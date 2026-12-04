@@ -47,6 +47,7 @@ function lookAt(gx, gy, vw, vh) {
 }
 function fit(vw, vh) {
   const b = bbox();
+  glide.target = null;
   Cam.zoom = Math.max(0.15, Math.min(2.5, Math.min(vw / (b.x1 - b.x0), vh / (b.y1 - b.y0)) * 0.95));
   lookAt(W / 2, H / 2, vw, vh);
   Cam.version++;
@@ -56,7 +57,20 @@ function setSize(w, h) {
   H = h;
   Cam.version++;
 }
+// Wheel and keys set a target; ease() moves the camera a little toward it each frame.
+const glide = { target: null, sx: 0, sy: 0 };
 function zoomAt(factor, sx, sy) {
+  glide.target = Math.max(0.15, Math.min(3, (glide.target ?? Cam.zoom) * factor));
+  glide.sx = sx; glide.sy = sy;
+}
+function ease() {
+  if (glide.target === null) return;
+  const gap = glide.target / Cam.zoom;
+  const done = Math.abs(gap - 1) < 0.002;
+  zoomNow(done ? gap : Math.pow(gap, 0.22), glide.sx, glide.sy);
+  if (done) glide.target = null;
+}
+function zoomNow(factor, sx, sy) {
   const before = Cam.zoom;
   Cam.zoom = Math.max(0.15, Math.min(3, Cam.zoom * factor));
   const k = Cam.zoom / before;
@@ -76,5 +90,5 @@ function pan(dx, dy) {
   Cam.follow = null;
 }
 
-window.Iso = { get W() { return W; }, get H() { return H; }, setSize, TW, TH, Cam, rot, local, screen, depth, unproject, bbox, lookAt, fit, zoomAt, rotate, pan };
+window.Iso = { get W() { return W; }, get H() { return H; }, setSize, TW, TH, Cam, rot, local, screen, depth, unproject, bbox, lookAt, fit, zoomAt, ease, rotate, pan };
 })();

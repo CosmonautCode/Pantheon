@@ -221,6 +221,7 @@ function frame(now) {
   ctx.fillStyle = "#2b6896";
   ctx.fillRect(0, 0, w, h);
   if (state.world) {
+    Iso.ease();
     follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);
@@ -329,7 +330,8 @@ function bindCamera() {
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
-    Iso.zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+    const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; // lines to pixels
+    Iso.zoomAt(Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.0012), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
   const act = {
     q: () => Iso.rotate(-1, state.view.w, state.view.h), e: () => Iso.rotate(1, state.view.w, state.view.h),

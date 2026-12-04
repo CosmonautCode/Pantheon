@@ -7,7 +7,7 @@ const COLOURS = {
   F: "#7f6141", w: "#5aa9d6", W: "#9c7246", "#": "#b9ae9c", D: "#b9ae9c",
 };
 const SEA = { deep: "#2b6896", shallow: "#4392bf" };
-let grid = null, shore = null, cache = null;
+let grid = null, shore = null;
 
 function hash(x, y) {
   let h = (x * 374761393 + y * 668265263) | 0;
@@ -32,8 +32,7 @@ function setGrid(rows) {
     }
     return 9;
   }));
-  cache = null;
-  pending = null;
+  levels = {}; job = null;
 }
 
 function poly(ctx, pts, fill) {
@@ -91,7 +90,6 @@ function detail(ctx, P, x, y, ch, z) {
 // wheel tick never redraws thousands of tiles; a sharper level is drawn in the background.
 const LEVELS = [0.25, 0.5, 1, 2];
 const MAX_SIDE = 8192;
-let pending = null;
 
 function levelFor(zoom, dpr) {
   const b = Iso.bbox();
@@ -99,7 +97,9 @@ function levelFor(zoom, dpr) {
   return fits.find((l) => l >= zoom) || fits[fits.length - 1];
 }
 
-function render(dpr, zoom) {
+// A level is drawn in slices of a few milliseconds per frame, so a new level never freezes
+// the view. Until it is done the nearest finished level is scaled in its place.
+function startJob(dpr, zoom) {
   const { Cam } = Iso;
   const b = Iso.bbox(), pad = 30;
   const w = Math.ceil((b.x1 - b.x0) * zoom + pad * 2), h = Math.ceil((b.y1 - b.y0) * zoom + pad * 2);
@@ -114,7 +114,13 @@ function render(dpr, zoom) {
   const tiles = [];
   for (let y = 0; y < Iso.H; y++) for (let x = 0; x < Iso.W; x++) tiles.push([Iso.depth(x + 0.5, y + 0.5), x, y]);
   tiles.sort((p, q) => p[0] - q[0]);
-  for (const [, x, y] of tiles) {
+  return { ctx, P, tiles, i: 0, done: { canvas, w, h, x0: b.x0, y0: b.y0, pad, zoom, rot: Cam.rot, rows: grid.length } };
+}
+
+function step(job, budgetMs) {
+  const { ctx, P, tiles } = job, end = performance.now() + budgetMs;
+  while (job.i < tiles.length && (budgetMs === Infinity || (job.i & 63) || performance.now() < end)) {
+    const [, x, y] = tiles[job.i++];
     const ch = grid[y][x];
     if (ch === "~") {
       const d = shore[y][x];
@@ -123,25 +129,31 @@ function render(dpr, zoom) {
       continue;
     }
     const base = COLOURS[ch] || COLOURS['"'];
-    const colour = shade(base, 0.94 + hash(x, y) * 0.1);
     const top = height(ch);
-    prism(ctx, P, x, y, top, ch === "W" && at(x, y + 1) === "~" ? -6 : 0, colour);
+    prism(ctx, P, x, y, top, ch === "W" && at(x, y + 1) === "~" ? -6 : 0, shade(base, 0.94 + hash(x, y) * 0.1));
     detail(ctx, P, x, y, ch, top);
   }
-  return { canvas, w, h, x0: b.x0, y0: b.y0, pad, zoom, rot: Cam.rot, key: `${Cam.rot}|${zoom}|${grid.length}` };
+  return job.i >= tiles.length;
 }
+
+let levels = {}, job = null;
 
 function draw(ctx, dpr) {
   const { Cam } = Iso;
   if (!grid) return;
-  const level = levelFor(Cam.zoom, dpr);
-  const key = `${Cam.rot}|${level}|${grid.length}`;
-  if (!cache || cache.rot !== Cam.rot || cache.key.split("|")[2] !== String(grid.length)) {
-    cache = render(dpr, level); // first draw, a rotation or a new map: draw now
-  } else if (cache.key !== key && pending !== key) {
-    pending = key;
-    setTimeout(() => { cache = render(dpr, level); pending = null; }, 120);
+  const stale = (c) => !c || c.rot !== Cam.rot || c.rows !== grid.length;
+  if (Object.values(levels).some(stale)) { levels = {}; job = null; }
+  const want = levelFor(Cam.zoom, dpr);
+  if (!Object.keys(levels).length) {
+    // First draw, a rotation or a new map: one small level now, the rest in slices.
+    const first = startJob(dpr, LEVELS[0]);
+    step(first, Infinity);
+    levels[LEVELS[0]] = first.done;
   }
+  if (!job && !levels[want]) job = startJob(dpr, want);
+  if (job && step(job, 6)) { levels[job.done.zoom] = job.done; job = null; }
+  const have = Object.values(levels).sort((p, q) => Math.abs(p.zoom - Cam.zoom) - Math.abs(q.zoom - Cam.zoom) || q.zoom - p.zoom);
+  const cache = levels[want] || have.find((c) => c.zoom >= Cam.zoom) || have[0];
   const k = Cam.zoom / cache.zoom;
   ctx.drawImage(cache.canvas, Cam.x + (cache.x0 * cache.zoom - cache.pad) * k, Cam.y + (cache.y0 * cache.zoom - cache.pad) * k, cache.w * k, cache.h * k);
 }
