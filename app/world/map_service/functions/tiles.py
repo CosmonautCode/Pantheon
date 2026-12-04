@@ -50,10 +50,46 @@ def _coast(cells: list[list[str]]) -> None:
 
 
 def _pier(cells: list[list[str]]) -> None:
+    spec = places.current()
     dx, dy = PLACES["port"].door
-    for y in range(dy, min(places.height(), dy + places.current().pier_length + 3)):
+    if spec.pier_dir == "left":
+        out = 0
+        for x in range(dx, -1, -1):
+            out += cells[dy][x] == "~"
+            if out > spec.pier_length:
+                break
+            for y in (dy, dy + 1):
+                cells[y][x] = "W"
+        return
+    for y in range(dy, min(places.height(), dy + spec.pier_length + 3)):
         for x in (dx, dx + 1):
             cells[y][x] = "W"
+
+
+def _nearest_road(cells: list[list[str]], x: int, y: int) -> tuple[int, int] | None:
+    for r in range(1, 25):
+        for ry in range(max(0, y - r), min(places.height(), y + r + 1)):
+            for rx in (x - r, x + r):
+                if 0 <= rx < places.width() and cells[ry][rx] == ".":
+                    return rx, ry
+        for rx in range(max(0, x - r), min(places.width(), x + r + 1)):
+            for ry in (y - r, y + r):
+                if 0 <= ry < places.height() and cells[ry][rx] == ".":
+                    return rx, ry
+    return None
+
+
+def _line_to(cells: list[list[str]], start: tuple[int, int], end: tuple[int, int]) -> None:
+    """An L-shaped path: across first, then up or down (for traced road networks)."""
+    (x0, y0), (x1, y1) = start, end
+    step = 1 if x1 >= x0 else -1
+    for x in range(x0, x1 + step, step):
+        if cells[y0][x] in '"s':
+            cells[y0][x] = "."
+    step = 1 if y1 >= y0 else -1
+    for y in range(y0, y1 + step, step):
+        if cells[y][x1] in '"s':
+            cells[y][x1] = "."
 
 
 def _trees(cells: list[list[str]]) -> None:
@@ -70,10 +106,15 @@ def grid() -> tuple[str, ...]:
 
 @lru_cache(maxsize=4)
 def _grid(map_key: str) -> tuple[str, ...]:
-    cells = [
-        ['"' if is_land(x, y) else "~" for x in range(places.width())]
-        for y in range(places.height())
-    ]
+    spec = places.current()
+    if spec.mask:
+        rows = [row.ljust(spec.width, "~")[: spec.width] for row in spec.mask[: spec.height]]
+        cells = [[{"#": '"', ".": ".", "w": "w"}.get(ch, "~") for ch in row] for row in rows]
+    else:
+        cells = [
+            ['"' if is_land(x, y) else "~" for x in range(places.width())]
+            for y in range(places.height())
+        ]
     _coast(cells)
     for y in places.current().roads_y:
         for x in range(places.width()):
@@ -101,8 +142,11 @@ def _grid(map_key: str) -> tuple[str, ...]:
             cells[dy - 1][dx] = "D"
         if cells[dy][dx] not in "W":
             cells[dy][dx] = "."
-        road = min(places.current().roads_y, key=lambda ry: abs(ry - dy))
-        _line(cells, (dx, dy), (dx, road))
+        if spec.roads_y:
+            road = min(spec.roads_y, key=lambda ry: abs(ry - dy))
+            _line(cells, (dx, dy), (dx, road))
+        elif (found := _nearest_road(cells, dx, dy)) is not None:
+            _line_to(cells, (dx, dy), found)
     _trees(cells)
     return tuple("".join(row) for row in cells)
 

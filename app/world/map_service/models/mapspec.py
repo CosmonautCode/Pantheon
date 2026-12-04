@@ -22,4 +22,6 @@ class MapSpec:
     roads_x: tuple[int, ...]
     pier_length: int = 6
     tiles_per_minute: int = 2  # walking speed; bigger islands walk faster
+    mask: tuple[str, ...] | None = None  # traced map: ~ sea, # land, w lake, . road
+    pier_dir: str = "down"  # down (south) or left (west) from the Harbour's door
     is_lake: Callable[[int, int], bool] | None = None  # fresh water inland (not walkable)

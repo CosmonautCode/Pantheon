@@ -47,7 +47,7 @@ function lookAt(gx, gy, vw, vh) {
 }
 function fit(vw, vh) {
   const b = bbox();
-  Cam.zoom = Math.max(0.5, Math.min(2.5, Math.min(vw / (b.x1 - b.x0), vh / (b.y1 - b.y0)) * 0.95));
+  Cam.zoom = Math.max(0.15, Math.min(2.5, Math.min(vw / (b.x1 - b.x0), vh / (b.y1 - b.y0)) * 0.95));
   lookAt(W / 2, H / 2, vw, vh);
   Cam.version++;
 }
@@ -58,7 +58,7 @@ function setSize(w, h) {
 }
 function zoomAt(factor, sx, sy) {
   const before = Cam.zoom;
-  Cam.zoom = Math.max(0.4, Math.min(3, Cam.zoom * factor));
+  Cam.zoom = Math.max(0.15, Math.min(3, Cam.zoom * factor));
   const k = Cam.zoom / before;
   Cam.x = sx - (sx - Cam.x) * k;
   Cam.y = sy - (sy - Cam.y) * k;
