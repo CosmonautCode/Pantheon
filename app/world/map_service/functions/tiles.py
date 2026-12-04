@@ -83,6 +83,12 @@ def _grid(map_key: str) -> tuple[str, ...]:
         for y in range(places.height()):
             if cells[y][x] == '"':
                 cells[y][x] = "."
+    lake = places.current().is_lake
+    if lake:
+        for y in range(places.height()):
+            for x in range(places.width()):
+                if cells[y][x] == '"' and lake(x, y):
+                    cells[y][x] = "w"
     for place in PLACES.values():
         fill = "#" if place.indoor else _OPEN_FILL.get(place.key, "P")
         for y in range(place.y, place.y + place.h):

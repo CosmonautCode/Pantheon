@@ -21,3 +21,4 @@ class MapSpec:
     roads_y: tuple[int, ...]
     roads_x: tuple[int, ...]
     pier_length: int = 6
+    is_lake: Callable[[int, int], bool] | None = None  # fresh water inland (not walkable)
