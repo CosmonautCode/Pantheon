@@ -61,7 +61,10 @@ def test_an_agent_reacts_at_most_three_times_a_round(world):
 async def test_a_conversation_alternates_and_stops_after_eight_lines(world):
     _together("mira", "jonas")
     _awake_only("mira", "jonas")
-    world.script["mira"] = [[call("start_conversation", villager="Jonas", topic="the harvest")], END]
+    world.script["mira"] = [
+        [call("start_conversation", villager="Jonas", topic="the harvest")],
+        END,
+    ]
     world.script["jonas"] = [[call("accept_conversation")], END]
     for slug, other in (("mira", "Jonas"), ("jonas", "Mira")):
         for n in range(4):

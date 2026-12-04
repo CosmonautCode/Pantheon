@@ -1,0 +1,175 @@
+"""Town Hall and notice board tools (doc 05 section 7)."""
+
+from __future__ import annotations
+
+from pydantic_ai import RunContext
+
+from app.foundation.common_service import agents, village_time
+from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
+from app.foundation.database_service.repositories import bodies, events, town
+from app.world.governance_service.functions import laws, votes
+
+__all__ = [
+    "TOOLS", "comment_on_proposal", "list_proposals", "post_notice", "read_constitution",
+    "read_notice_board", "read_public_record", "submit_proposal", "vote",
+]  # fmt: skip
+
+_HALL, _SQUARE = frozenset({"town_hall"}), frozenset({"square"})
+
+
+def _me(run: TurnRun) -> str:
+    return agents.name_of(run.slug).split()[0]
+
+
+def _details(kind: str, villager: str | None, amount: int | None, place: str | None,
+             tool: str | None, office: str | None) -> dict:  # fmt: skip
+    slug = agents.slug_for(villager) if villager else None
+    if kind in ("fund", "office", "restore", "ban") and slug is None:
+        raise Refused(f"A {kind} proposal must name a villager.")
+    if kind == "fund" and not amount:
+        raise Refused("Say how many credits.")
+    if kind == "office" and office not in votes.OFFICES:
+        raise Refused(f"Offices are: {', '.join(votes.OFFICES)}.")
+    if (
+        kind == "restore"
+        and (bodies.get(slug or "") or None)
+        and bodies.get(slug).status != "faded"
+    ):
+        raise Refused("Only a faded villager can be restored.")
+    if kind == "close_place" and not place:
+        raise Refused("Name the place to close.")
+    if kind == "ban" and not tool:
+        raise Refused("Name the action to ban.")
+    return {k: v for k, v in {"villager": slug, "amount": amount, "place": place,
+            "tool": tool, "office": office}.items() if v}  # fmt: skip
+
+
+async def submit_proposal(
+    ctx: RunContext[TurnRun], kind: str, text: str, villager: str | None = None,
+    amount: int | None = None, place: str | None = None, tool: str | None = None,
+    office: str | None = None,
+) -> str:  # fmt: skip
+    """Put a proposal to the village vote (open 12 hours, passes at 70% of the living).
+
+    Args:
+        kind: law, fund (Treasury pays someone), office (mayor, treasurer, constable),
+            restore (bring back a faded villager), close_place, or ban (an action for someone).
+        text: The proposal in one or two sentences, as it would read in the constitution.
+        villager: For fund, office, restore and ban: who it is about.
+        amount: For fund: how many credits.
+        place: For close_place: which place (e.g. "market").
+        tool: For ban: which action (e.g. "punch").
+        office: For office: which one.
+    """
+    run = ctx.deps
+    kind = kind.strip().lower()
+    if kind not in votes.KINDS:
+        raise Refused(f"Kinds are: {', '.join(votes.KINDS)}.")
+    details = _details(kind, villager, amount, place, tool, office)
+    pid = votes.submit(run.slug, kind, text.strip(), details, run.round)
+    events.record(
+        run, "proposal_submitted", f'{_me(run)} proposed #{pid}: "{text.strip()}"',
+        data={"reach": "village", "proposal": pid},
+    )  # fmt: skip
+    return f"Proposal #{pid} is open for 12 hours. Your vote counts as yes."
+
+
+async def vote(ctx: RunContext[TurnRun], proposal_id: int, choice: str) -> str:
+    """Vote on an open proposal.
+
+    Args:
+        proposal_id: The proposal's number.
+        choice: yes, no or abstain.
+    """
+    run = ctx.deps
+    choice = choice.strip().lower()
+    found = town.get_proposal(proposal_id)
+    if not found or found["status"] != "open":
+        raise Refused(f"There is no open proposal #{proposal_id}.")
+    if choice not in ("yes", "no", "abstain"):
+        raise Refused("Vote yes, no or abstain.")
+    town.cast_vote(proposal_id, run.slug, choice)
+    events.record(run, "voted", f"{_me(run)} voted on proposal #{proposal_id}.",
+                  data={"proposal": proposal_id})  # fmt: skip
+    return f"Your vote ({choice}) is counted."
+
+
+async def comment_on_proposal(ctx: RunContext[TurnRun], proposal_id: int, text: str) -> str:
+    """Add a public comment to a proposal.
+
+    Args:
+        proposal_id: The proposal's number.
+        text: Your comment.
+    """
+    run = ctx.deps
+    if not town.get_proposal(proposal_id):
+        raise Refused(f"There is no proposal #{proposal_id}.")
+    town.add_comment(proposal_id, run.slug, text.strip()[:400], run.round)
+    events.record(run, "commented", f'{_me(run)} on proposal #{proposal_id}: "{text.strip()}"')
+    return "Your comment is on the record."
+
+
+async def list_proposals(ctx: RunContext[TurnRun]) -> str:
+    """The open proposals and the latest results."""
+    lines = []
+    for p in town.proposals(limit=12):
+        tally = town.votes_on(p["id"])
+        yes = sum(1 for c in tally.values() if c == "yes")
+        lines.append(f"#{p['id']} [{p['status']}] {p['text']} ({yes} yes, {len(tally)} votes, "
+                     f"by {agents.name_of(p['author'])})")  # fmt: skip
+        lines += [f"   - {agents.name_of(c['author'])}: {c['text']}"
+                  for c in town.comments_on(p["id"])[-2:]]  # fmt: skip
+    return "\n".join(lines) or "No proposals yet."
+
+
+async def read_constitution(ctx: RunContext[TurnRun]) -> str:
+    """Read the village laws and offices."""
+    found = laws.laws_text()
+    return "\n".join(f"- {line}" for line in found) or "The constitution is still empty."
+
+
+async def read_public_record(ctx: RunContext[TurnRun], villager: str) -> str:
+    """Read a villager's public record: rulings, kept and broken promises, loans, offices.
+
+    Args:
+        villager: Whose record.
+    """
+    slug = agents.slug_for(villager)
+    if slug is None:
+        raise Refused(f"There is nobody called {villager}.")
+    found = [e for e in events.latest(400) if e["data"].get("public_record")
+             and slug in (e["actor"], e["target"])]  # fmt: skip
+    lines = [f"{village_time.label(e['round'])}: {e['text']}" for e in found[-10:]]
+    return "\n".join(lines) or f"{agents.name_of(slug)} has a clean record."
+
+
+async def post_notice(ctx: RunContext[TurnRun], text: str) -> str:
+    """Pin a notice on the Square board for everyone to read.
+
+    Args:
+        text: The notice.
+    """
+    run = ctx.deps
+    town.add_notice(run.slug, text.strip()[:400], run.round)
+    events.record(run, "notice_posted", f'{_me(run)} pinned a notice: "{text.strip()}"')
+    return "Your notice is on the board."
+
+
+async def read_notice_board(ctx: RunContext[TurnRun]) -> str:
+    """Read the notices on the Square board."""
+    found = town.notices(8)
+    return "\n".join(f"- {agents.name_of(n['author'])}: {n['text']}" for n in found) or (
+        "The board is bare."
+    )
+
+
+TOOLS = (
+    ToolDef(submit_proposal, tier="place", places=_HALL, minutes=15),
+    ToolDef(vote, tier="place", places=_HALL, minutes=2),
+    ToolDef(comment_on_proposal, tier="place", places=_HALL, minutes=5),
+    ToolDef(list_proposals, tier="place", places=_HALL, minutes=2),
+    ToolDef(read_constitution, tier="place", places=_HALL, minutes=2),
+    ToolDef(read_public_record, tier="place", places=_HALL, minutes=2),
+    ToolDef(post_notice, tier="place", places=_SQUARE, minutes=5),
+    ToolDef(read_notice_board, tier="place", places=_SQUARE, minutes=2),
+)

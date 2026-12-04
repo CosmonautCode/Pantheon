@@ -1,0 +1,35 @@
+"""Facade of the governance domain: proposals, votes, laws, offices, the Clerk."""
+
+from __future__ import annotations
+
+from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.world.governance_service.functions import clerk as gov_clerk
+from app.world.governance_service.functions import laws as gov_laws
+from app.world.governance_service.functions import tools as gov_tools
+
+__all__ = ["GovernanceManager"]
+
+
+class GovernanceManager:
+    """The village's self-rule; stateless."""
+
+    def settle(self, round_no: int) -> list[int]:
+        return gov_clerk.settle(round_no)
+
+    async def on_round(self, round_no: int) -> None:
+        gov_clerk.settle(round_no)
+
+    def laws_text(self) -> list[str]:
+        return gov_laws.laws_text()
+
+    def closed_places(self) -> set[str]:
+        return gov_laws.closed_places()
+
+    def banned(self, slug: str) -> set[str]:
+        return gov_laws.banned(slug)
+
+    def flags(self, run: TurnRun) -> set[str]:
+        return {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
+
+    def tools(self) -> tuple[ToolDef, ...]:
+        return gov_tools.TOOLS

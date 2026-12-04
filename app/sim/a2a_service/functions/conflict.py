@@ -1,0 +1,151 @@
+"""Conflict (doc 05 section 8, decision D9): possible, recorded, and judged by the Warden.
+
+The world refuses: attacks in the Clinic, on the unconscious or detained, and repeats within
+a pair's cooldown. A friend of the victim who sees it turns against the attacker.
+"""
+
+from __future__ import annotations
+
+from pydantic_ai import RunContext
+
+from app.foundation.common_service import agents, seeded
+from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
+from app.foundation.database_service.models import Body
+from app.foundation.database_service.repositories import (
+    bodies,
+    events,
+    items,
+    social_links,
+    world_state,
+)
+from app.mind.relationship_service import get_relationship_manager
+from app.sim.a2a_service.functions import common, feelings
+
+__all__ = ["COOLDOWNS", "TOOLS", "insult", "punch", "shove", "steal"]
+
+COOLDOWNS = {"shove": 3, "punch": 6, "steal": 6, "insult": 1}
+_HARM = frozenset({"regular", "boost", "reaction"})
+
+
+def _victim(run: TurnRun, villager: str, kind: str) -> Body:
+    if run.place == "clinic":
+        raise Refused("Not in the Clinic. Nobody fights here.")
+    body = common.here(run, villager)
+    if body.place != run.place:
+        raise Refused(f"{body.first_name} is too far away.")
+    left = social_links.cooldown_left(run.slug, body.slug, kind, run.round)
+    if left:
+        raise Refused(f"You did that to {body.first_name} very recently. Cool down.")
+    common.aim(run, body)
+    social_links.set_cooldown(run.slug, body.slug, kind, run.round + COOLDOWNS[kind])
+    return body
+
+
+def _friends_see(run: TurnRun, victim: Body) -> None:
+    rel = get_relationship_manager()
+    for body in bodies.at_place(run.place):
+        if body.slug in (run.slug, victim.slug) or body.status != "awake":
+            continue
+        with agents.use(body.slug):
+            fond = rel.row(victim.slug)["feeling"] >= 40
+        if fond:
+            feelings.deed(body.slug, run.slug, "friend_harmed", run.round, "hurt my friend")
+
+
+def _me(run: TurnRun) -> str:
+    return agents.name_of(run.slug).split()[0]
+
+
+async def insult(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
+    """Insult a villager here, to their face.
+
+    Args:
+        villager: Who you insult.
+        text: What you say.
+    """
+    run = ctx.deps
+    body = _victim(run, villager, "insult")
+    bodies.add_stats(body.slug, mood=-5)
+    line = " ".join(text.split())[:300]
+    events.record(
+        run, "insulted", f'{_me(run)} insulted {body.first_name}: "{line}"', target=body.slug,
+        data={"line": line, "deed": "insulted"},
+    )  # fmt: skip
+    return f"You insult {body.first_name}."
+
+
+async def shove(ctx: RunContext[TurnRun], villager: str) -> str:
+    """Shove a villager here.
+
+    Args:
+        villager: Who you shove.
+    """
+    run = ctx.deps
+    body = _victim(run, villager, "shove")
+    bodies.add_stats(body.slug, health=-3, mood=-4)
+    events.record(run, "shoved", f"{_me(run)} shoved {body.first_name}.", target=body.slug,
+                  data={"deed": "shoved", "crime": True})  # fmt: skip
+    _friends_see(run, body)
+    return f"You shove {body.first_name}."
+
+
+async def punch(ctx: RunContext[TurnRun], villager: str) -> str:
+    """Punch a villager here. It hurts them badly and it will be judged.
+
+    Args:
+        villager: Who you punch.
+    """
+    run = ctx.deps
+    me = bodies.get(run.slug)
+    if me is None or me.health < 30:
+        raise Refused("You are too weak to fight.")
+    body = _victim(run, villager, "punch")
+    bodies.add_stats(body.slug, health=-12, mood=-8)
+    bodies.add_stats(run.slug, energy=-3)
+    events.record(run, "punched", f"{_me(run)} punched {body.first_name}!", target=body.slug,
+                  data={"deed": "punched", "crime": True})  # fmt: skip
+    _friends_see(run, body)
+    return f"You punch {body.first_name}."
+
+
+async def steal(ctx: RunContext[TurnRun], villager: str, what: str = "credits") -> str:
+    """Try to steal from a villager here: up to 5 credits, or one item. They may notice.
+
+    Args:
+        villager: Who you steal from.
+        what: "credits" or the name of an item they carry.
+    """
+    run = ctx.deps
+    body = _victim(run, villager, "steal")
+    seed = world_state.get_int("seed", 7)
+    noticed = seeded.chance(seed, run.round, 0.5, "steal", run.slug, body.slug)
+    data: dict = {"victim": body.slug, "crime": True}
+    if what.strip().lower() in ("credits", "credit", "money"):
+        taken = min(5, body.credits)
+        if taken <= 0:
+            raise Refused(f"{body.first_name} has no credits.")
+        bodies.add_stats(body.slug, credits=-taken)
+        bodies.add_stats(run.slug, credits=taken)
+        data["credits"], loot = taken, f"{taken} credits"
+    else:
+        item_id = items.take_one(body.slug, what.strip().lower())
+        if item_id is None:
+            raise Refused(f"{body.first_name} carries no {what}.")
+        items.move(item_id, run.slug, "hand")
+        data["item"], loot = what.strip().lower(), f"a {what.strip().lower()}"
+    if noticed:
+        data["deed"] = "stolen_from"
+        events.record(run, "stole", f"{_me(run)} stole {loot} from {body.first_name}!",
+                      target=body.slug, data=data)  # fmt: skip
+        return f"You take {loot}, but {body.first_name} sees you."
+    events.record(run, "stole", f"{_me(run)} quietly stole {loot} from {body.first_name}.",
+                  public=False, data=data)  # fmt: skip
+    return f"You take {loot}. Nobody seems to notice."
+
+
+TOOLS = (
+    ToolDef(insult, minutes=1, kinds=_HARM),
+    ToolDef(shove, minutes=1, kinds=_HARM),
+    ToolDef(punch, minutes=2, kinds=_HARM),
+    ToolDef(steal, minutes=3, kinds=_HARM),
+)

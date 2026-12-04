@@ -43,7 +43,7 @@ def _waiting(slug: str) -> bool:
 def order(round_no: int, living: list[Body]) -> list[str]:
     """Emergencies first, then agents with something waiting, then the rest rotating."""
     needs = get_needs_manager()
-    awake = [b for b in living if b.status in ("awake", "detained")]
+    awake = [b for b in living if b.status == "awake"]  # detention removes regular turns
     if not awake:
         return []
     shift = round_no % len(awake)
@@ -96,7 +96,7 @@ async def run_round() -> list[TurnOutcome]:
     outcomes: list[TurnOutcome] = []
     for slug in order(round_no, bodies.all_bodies()):
         body = bodies.get(slug)
-        if body is None or body.status not in ("awake", "detained"):
+        if body is None or body.status != "awake":
             continue
         outcomes += await _turn_with_reactions(slug, round_no)
     hub.publish("round.ended", round=round_no, turns=len(outcomes))

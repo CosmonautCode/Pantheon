@@ -15,8 +15,8 @@ from app.foundation.common_service import agents
 __all__ = ["FakeModel", "call", "calls"]
 
 
-def call(name: str, **args: Any) -> ToolCallPart:
-    return ToolCallPart(tool_name=name, args=args)
+def call(tool: str, /, **args: Any) -> ToolCallPart:
+    return ToolCallPart(tool_name=tool, args=args)
 
 
 def calls(*parts: ToolCallPart) -> list[ToolCallPart]:

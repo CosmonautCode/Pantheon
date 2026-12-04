@@ -1,0 +1,84 @@
+"""Watch House tools: file a complaint, give a statement, read rulings; the Constable's arrest."""
+
+from __future__ import annotations
+
+from pydantic_ai import RunContext
+
+from app.foundation.common_service import agents
+from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
+from app.foundation.database_service.repositories import bodies, events, justice
+
+__all__ = ["TOOLS", "detain", "file_complaint", "give_statement", "read_rulings"]
+
+_WATCH = frozenset({"watch_house"})
+
+
+def _me(run: TurnRun) -> str:
+    return agents.name_of(run.slug).split()[0]
+
+
+async def file_complaint(ctx: RunContext[TurnRun], villager: str, what: str) -> str:
+    """Complain to the Warden about a villager who wronged you. The Warden checks the record.
+
+    Args:
+        villager: Who you accuse.
+        what: What they did.
+    """
+    run = ctx.deps
+    slug = agents.slug_for(villager)
+    if slug is None or slug == run.slug:
+        raise Refused(f"You cannot accuse {villager}.")
+    cid = justice.add_complaint(run.slug, slug, what.strip()[:300], run.round)
+    events.record(
+        run, "complaint_filed", f"{_me(run)} filed complaint #{cid} against "
+        f"{agents.name_of(slug)}: {what.strip()}", target=slug, data={"complaint": cid},
+    )  # fmt: skip
+    return f"Complaint #{cid} is filed. The Warden rules within the hour."
+
+
+async def give_statement(ctx: RunContext[TurnRun], complaint_id: int, text: str) -> str:
+    """Give the Warden your account of a complaint.
+
+    Args:
+        complaint_id: The complaint's number.
+        text: What you saw or know.
+    """
+    run = ctx.deps
+    if not any(c["id"] == complaint_id for c in justice.complaints("open")):
+        raise Refused(f"There is no open complaint #{complaint_id}.")
+    justice.add_statement(complaint_id, run.slug, text.strip()[:400], run.round)
+    return "The Warden has your statement."
+
+
+async def read_rulings(ctx: RunContext[TurnRun]) -> str:
+    """Read the Warden's latest rulings."""
+    found = [c for c in justice.complaints(limit=10) if c["ruling"]]
+    return "\n".join(f"#{c['id']}: {c['ruling']}" for c in found) or "No rulings yet."
+
+
+async def detain(ctx: RunContext[TurnRun], villager: str, reason: str) -> str:
+    """As Constable: hold a villager here at the Watch House for 2 hours.
+
+    Args:
+        villager: Who you detain.
+        reason: Why.
+    """
+    run = ctx.deps
+    slug = agents.slug_for(villager)
+    body = bodies.get(slug) if slug else None
+    if body is None or body.place != run.place or body.status != "awake":
+        raise Refused(f"{villager} is not here.")
+    bodies.update(slug, status="detained", status_until=run.round + 2, place="watch_house")
+    events.record(
+        run, "detained", f"Constable {_me(run)} detained {body.first_name}: {reason}",
+        target=slug, data={"public_record": True},
+    )  # fmt: skip
+    return f"{body.first_name} is held at the Watch House for 2 hours."
+
+
+TOOLS = (
+    ToolDef(file_complaint, tier="place", places=_WATCH, minutes=10),
+    ToolDef(give_statement, tier="place", places=_WATCH, minutes=5),
+    ToolDef(read_rulings, tier="place", places=_WATCH, minutes=2),
+    ToolDef(detain, tier="situational", needs=frozenset({"office:constable"}), minutes=10),
+)

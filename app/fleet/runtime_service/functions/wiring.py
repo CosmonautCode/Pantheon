@@ -13,7 +13,10 @@ from app.sim.a2a_service import get_a2a_manager
 from app.sim.narrator_service import get_narrator_manager
 from app.sim.turn_service import get_turn_manager
 from app.world.economy_service import get_economy_manager
+from app.world.gathering_service import get_gathering_manager
+from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
+from app.world.justice_service import get_justice_manager
 from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 from app.world.work_service import get_work_manager
@@ -32,9 +35,21 @@ def wire() -> None:
         get_map_manager(), get_needs_manager(), get_memory_manager(),
         get_relationship_manager(), get_social_manager(), get_a2a_manager(), get_turn_manager(),
         get_economy_manager(), get_item_manager(), get_work_manager(), get_narrator_manager(),
+        get_governance_manager(), get_justice_manager(), get_gathering_manager(),
     ):  # fmt: skip
         tools.register(owner.tools())
     turns, a2a = get_turn_manager(), get_a2a_manager()
+    gov = get_governance_manager()
     turns.add_view_provider(flags=a2a.flags, todo=a2a.todo)
-    turns.add_round_hook(a2a.on_round)
+    turns.add_view_provider(
+        flags=gov.flags, laws=gov.laws_text, closed=gov.closed_places, banned=gov.banned
+    )
+    for hook in (
+        a2a.on_round,
+        gov.on_round,
+        get_justice_manager().on_round,
+        get_gathering_manager().on_round,
+        get_narrator_manager().on_round,
+    ):
+        turns.add_round_hook(hook)
     _wired = True
