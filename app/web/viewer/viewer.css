@@ -18,7 +18,15 @@ button, select { background: var(--soft); color: var(--ink); border: 1px solid v
 button:hover { border-color: var(--accent); }
 button.on { border-color: var(--accent); color: var(--accent); }
 .link { color: var(--accent); text-decoration: none; margin-left: 8px; }
-.layout { display: grid; grid-template-columns: 1fr 380px; flex: 1; min-height: 0; }
+.layout { display: grid; grid-template-columns: 1fr 380px; grid-template-rows: minmax(0, 1fr);
+  flex: 1; min-height: 0; overflow: hidden; }
+.layout > * { min-height: 0; min-width: 0; }
+.side { overflow: hidden; }
+.foot { flex: none; position: relative; border-top: 1px solid var(--line); background: var(--panel); }
+.foot .fold { position: absolute; right: 8px; top: -22px; height: 22px; padding: 0 10px; z-index: 5;
+  border: 1px solid var(--line); border-bottom: none; border-radius: 6px 6px 0 0;
+  background: var(--panel); cursor: pointer; font-size: 12px; }
+.foot.folded .badges { display: none; }
 .stage { position: relative; overflow: hidden; background: #2b6896; }
 body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 #map { display: block; width: 100%; height: 100%; cursor: grab; }
@@ -53,7 +61,7 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 .turn .call.refused b, .turn .call.refused { color: var(--warn); }
 .turn .call .res { color: var(--dim); display: block; padding-left: 12px; }
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 5px;
-  padding: 5px 8px; max-height: 112px; overflow-y: auto;
+  padding: 5px 8px; max-height: 112px; overflow-y: auto; overflow-anchor: none;
   border-top: 1px solid var(--line); background: var(--panel); }
 .badge { display: flex; flex-direction: column; min-width: 0; padding: 2px 7px; white-space: nowrap;
   border: 1px solid var(--line); cursor: pointer; background: var(--soft); border-radius: 6px; }

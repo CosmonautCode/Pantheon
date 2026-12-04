@@ -371,6 +371,16 @@ async function start() {
 }
 
 window.addEventListener("resize", resize);
+{
+  const foot = $("foot"), fold = $("fold");
+  const set = (folded) => {
+    foot.classList.toggle("folded", folded);
+    fold.innerHTML = folded ? "&#9650; villagers" : "&#9660; villagers";
+    try { localStorage.setItem("pantheon.foldBadges", folded ? "1" : ""); } catch { /* private mode */ }
+  };
+  set(globalThis.localStorage?.getItem("pantheon.foldBadges") === "1");
+  fold.onclick = () => set(!foot.classList.contains("folded"));
+}
 if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement); // the badge bar can grow a row
 bindCamera();
 $("tab-live").onclick = () => showTab("live");

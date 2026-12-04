@@ -76,7 +76,11 @@ function renderBadges(state) {
       <span class="n"><i class="sw" style="background:${a.colour}"></i>${esc(b.name.split(" ")[0])}</span>
       <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} £${b.credits} ${b.status === "awake" ? "" : b.status}</span></div>`;
   }).join("");
-  if (renderBadges.last !== html) { renderBadges.last = html; $("badges").innerHTML = html; } // unchanged: no reflow
+  if (renderBadges.last === html) return; // unchanged: no reflow
+  renderBadges.last = html;
+  const bar = $("badges"), top = bar.scrollTop;
+  bar.innerHTML = html;
+  bar.scrollTop = top; // keep the row you scrolled to
 }
 
 function renderCard(state) {
