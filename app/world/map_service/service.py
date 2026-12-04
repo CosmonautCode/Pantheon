@@ -73,6 +73,12 @@ class MapManager:
     def describe_weather(self, kind: str) -> str:
         return map_weather.describe(kind)
 
+    def hours_of(self, key: str) -> tuple[int, int] | None:
+        return map_opening.hours_of(key)
+
+    def set_hours(self, key: str, hours: tuple[int, int] | None) -> None:
+        map_opening.set_hours(key, hours)
+
     def closed_reason(
         self, key: str, round_no: int, weather: str, closed_by_law: frozenset[str] = frozenset()
     ) -> str | None:

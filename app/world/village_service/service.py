@@ -137,3 +137,6 @@ class VillageManager:
 
     def scarce(self, kind: str) -> bool:
         return village_market.stock().get(kind, 0) <= village_market.SCARCE
+
+    def closed_until(self, place: str) -> int | None:
+        return village_closures.until(place)

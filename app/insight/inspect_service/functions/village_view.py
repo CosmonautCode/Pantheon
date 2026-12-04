@@ -22,6 +22,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
+from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["days", "economy", "export_lines", "matrix", "timeline", "town_view"]
@@ -56,6 +57,20 @@ def town_view() -> dict[str, Any]:
     }  # fmt: skip
 
 
+def _buildings() -> list[dict[str, Any]]:
+    maps, village = get_map_manager(), get_village_manager()
+    shut = village.closed_now()
+    found = []
+    for p in maps.places():
+        if p.kind == "home":
+            continue
+        hours = maps.hours_of(p.key)
+        found.append({"key": p.key, "name": p.name, "condition": village.condition(p.key),
+                      "hours": list(hours) if hours else None, "closed": p.key in shut,
+                      "closed_until": village.closed_until(p.key), "blurb": p.blurb})  # fmt: skip
+    return found
+
+
 def economy() -> dict[str, Any]:
     loans = [loan for slug in agents.slugs()
              for loan in commitments.involving("loans", slug, ("offered", "open", "defaulted"))
@@ -67,6 +82,7 @@ def economy() -> dict[str, Any]:
         "market_stock": get_village_manager().market_stock(),
         "boat_manifest": get_village_manager().boat_manifest(),
         "catalogue": get_item_manager().catalogue(),
+        "buildings": _buildings(),
         "offers": [o for slug in agents.slugs() for o in offers.open_from(slug)],
         "loans": loans,
     }

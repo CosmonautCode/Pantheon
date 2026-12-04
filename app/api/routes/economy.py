@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.world.item_service import get_item_manager
+from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["router"]
@@ -35,3 +36,32 @@ async def change_market(body: MarketChange) -> dict:
         village.set_price_factor(kind, max(0, price) / max(1, known[kind]))
     return {"stock": village.market_stock(), "manifest": village.boat_manifest(),
             "factors": village.price_factors()}  # fmt: skip
+
+
+class BuildingChange(BaseModel):
+    place: str
+    condition: int | None = Field(None, ge=0, le=100)
+    open_from: int | None = Field(None, ge=0, le=23)
+    open_until: int | None = Field(None, ge=1, le=24)
+    always_open: bool = False
+    closed_hours: int | None = Field(None, ge=0, le=240)  # 0 opens it now
+
+
+@router.post("/building")
+async def change_building(body: BuildingChange) -> dict:
+    maps, village = get_map_manager(), get_village_manager()
+    place = maps.place(body.place)
+    if place is None or place.kind == "home":
+        raise HTTPException(404, f"no public place called {body.place}")
+    if body.condition is not None:
+        village.set_condition(place.key, body.condition)
+    if body.always_open:
+        maps.set_hours(place.key, None)
+    elif body.open_from is not None and body.open_until is not None:
+        if body.open_from >= body.open_until:
+            raise HTTPException(422, "opening must be before closing")
+        maps.set_hours(place.key, (body.open_from, body.open_until))
+    if body.closed_hours is not None:
+        village.close_for(place.key, village.current_round() + body.closed_hours)
+    return {"place": place.key, "condition": village.condition(place.key),
+            "hours": maps.hours_of(place.key)}  # fmt: skip

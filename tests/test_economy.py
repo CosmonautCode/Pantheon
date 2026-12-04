@@ -97,3 +97,19 @@ def test_the_economy_page_sets_stock_cargo_and_prices(settings, fake, monkeypatc
         assert eco["price_factors"]["bread"] == 2.0
         assert client.post("/api/economy/market", json={"stock": {"gold": 1}}).status_code == 422
     get_settings.cache_clear()
+
+
+def test_buildings_can_be_repaired_reopened_and_given_new_hours(settings, fake, monkeypatch):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with TestClient(create_app()) as client:
+        r = client.post("/api/economy/building", json={"place": "market", "condition": 20,
+                        "open_from": 6, "open_until": 23, "closed_hours": 3})  # fmt: skip
+        assert r.is_success and r.json()["hours"] == [6, 23]
+        b = {x["key"]: x for x in client.get("/api/economy").json()["buildings"]}
+        assert b["market"]["condition"] == 20 and b["market"]["closed"]
+        assert client.post("/api/economy/building", json={"place": "market",
+                           "closed_hours": 0, "always_open": True}).is_success  # fmt: skip
+        b = {x["key"]: x for x in client.get("/api/economy").json()["buildings"]}
+        assert b["market"]["hours"] is None and not b["market"]["closed"]
+        assert client.post("/api/economy/building", json={"place": "home_1"}).status_code == 404
+    get_settings.cache_clear()

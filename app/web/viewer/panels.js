@@ -9,12 +9,12 @@ const $ = (id) => document.getElementById(id);
 const first = (state, slug) => (state.agents[slug]?.body?.name || slug || "").split(" ")[0];
 const KEEP_TURNS = 8;
 const STATS = [
-  ["health", "Health", "Health, 0 to 100. Falls when starving, sick or hurt. Sleep, meals and the Clinic restore it. At 0 they collapse."],
-  ["energy", "Energy", "Energy, 0 to 100. Falls each waking hour, faster at night and when working. Sleep, rest, meals and drinks restore it. At 0 they faint."],
-  ["fullness", "Fullness", "Fullness (hunger), 0 to 100. Falls 4 an hour. Eating restores it. At 0 health falls."],
-  ["mood", "Mood", "Mood, 0 to 100. Drifts to 50. Kindness, gifts, events and the Park raise it; insults, loneliness and staying put lower it."],
-  ["social", "Social", "Social need, 0 to 100. Falls 2 an hour awake. Talking, walks and events restore it. Below 20, mood falls."],
-  ["credits", "Cash", "Cash in pounds. Earned by working and trading; spent on food, care and goods."],
+  ["health", "&#9829;", "Health, 0 to 100. Falls when starving, sick or hurt. Sleep, meals and the Clinic restore it. At 0 they collapse."],
+  ["energy", "&#9889;", "Energy, 0 to 100. Falls each waking hour, faster at night and when working. Sleep, rest, meals and drinks restore it. At 0 they faint."],
+  ["fullness", "&#127838;", "Fullness (hunger), 0 to 100. Falls 4 an hour. Eating restores it. At 0 health falls."],
+  ["mood", "&#9786;", "Mood, 0 to 100. Drifts to 50. Kindness, gifts, events and the Park raise it; insults, loneliness and staying put lower it."],
+  ["social", "&#9775;", "Social need, 0 to 100. Falls 2 an hour awake. Talking, walks and events restore it. Below 20, mood falls."],
+  ["credits", "", "Cash in pounds. Earned by working and trading; spent on food, care and goods."],
 ];
 
 function addFeed(state, e, fresh = false) {
@@ -74,7 +74,7 @@ function renderBadges(state) {
     const b = a.body;
     return `<div class="badge${a.acting ? " acting" : ""}" data-slug="${slug}" title="${esc(b.name)}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash £${b.credits}. Click for the full card.">
       <span class="n"><i class="sw" style="background:${a.colour}"></i>${esc(b.name.split(" ")[0])}</span>
-      <span class="s">HP ${b.health} EN ${b.energy} FU ${b.fullness} £${b.credits} ${b.status === "awake" ? "" : b.status}</span></div>`;
+      <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} £${b.credits} ${b.status === "awake" ? "" : b.status}</span></div>`;
   }).join("");
 }
 

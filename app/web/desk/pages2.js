@@ -75,10 +75,31 @@
         <p class="muted">The Market sells only what is on its stalls; when two or fewer are left the price rises by half. The supply boat unloads its cargo into the Market each morning it docks (not in storms or shortages). Edit and save.</p>
         <table><thead><tr><th>Item</th><th title="The usual price">Base</th><th>Price now (£)</th><th>On the stalls</th><th>Boat brings</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="form-row"><span class="done" id="mk-note"></span><button id="mk-save" title="Save prices, stock and the boat's cargo">Save</button></div></div>
+      <div class="card2"><h3>Buildings</h3>
+        <p class="muted">Each public place: its condition (0 is broken and closed), opening hours, and a closure you can set. Villagers see the real condition and can repair it with parts.</p>
+        <table><thead><tr><th>Building</th><th>Condition</th><th>Opens</th><th>Closes</th><th title="Open at every hour">Always open</th><th title="Close it now for this many hours (0 opens it)">Close for (hours)</th><th>State</th><th></th></tr></thead>
+        <tbody>${e.buildings.map((b) => `<tr data-b="${b.key}" title="${esc(b.blurb)}"><td>${esc(b.name)}</td>
+          <td><input data-f="condition" type="number" min="0" max="100" value="${b.condition}" title="0 broken, 100 perfect"></td>
+          <td><input data-f="open_from" type="number" min="0" max="23" value="${b.hours ? b.hours[0] : 0}" title="Hour it opens"></td>
+          <td><input data-f="open_until" type="number" min="1" max="24" value="${b.hours ? b.hours[1] : 24}" title="Hour it closes (24 is midnight)"></td>
+          <td><input data-f="always_open" type="checkbox" style="width:auto" ${b.hours ? "" : "checked"}></td>
+          <td><input data-f="closed_hours" type="number" min="0" max="240" placeholder="-"></td>
+          <td>${b.closed ? '<span class="refused">closed</span>' : "open"}</td>
+          <td><button data-save="${b.key}" title="Save this building">save</button></td></tr>`).join("")}</tbody></table>
+        <span class="done" id="bd-note"></span></div>
       <div class="grid2">${itemForm()}<div class="card2" id="e-credits"></div></div>
       <div class="grid2"><div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => esc(o.from_slug)], ["To", (o) => esc(o.to_slug || "market")], ["Gives", (o) => esc(Object.entries(o.give).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", "))], ["Wants", (o) => esc(Object.entries(o.want).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", ") || "nothing")]])}</div>
       <div class="card2"><h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => esc(l.lender)], ["Borrower", (l) => esc(l.borrower)], ["Amount", (l) => `£${l.amount}`], ["Repaid", (l) => `£${l.repaid}`], ["Status", (l) => l.status]])}</div></div>`;
     Charts.bars(el.querySelector("#e-credits"), { title: "Cash by villager (£)", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: k, value: v })) });
+    el.querySelectorAll("[data-save]").forEach((btn) => (btn.onclick = async () => {
+      const row = el.querySelector(`tr[data-b="${btn.dataset.save}"]`);
+      const v = (f) => row.querySelector(`[data-f="${f}"]`);
+      const body = { place: btn.dataset.save, condition: Number(v("condition").value), always_open: v("always_open").checked,
+        open_from: Number(v("open_from").value), open_until: Number(v("open_until").value) };
+      if (v("closed_hours").value !== "") body.closed_hours = Number(v("closed_hours").value);
+      try { await Desk.post("/api/economy/building", body); el.querySelector("#bd-note").textContent = `saved ${btn.dataset.save}`; }
+      catch (err) { el.querySelector("#bd-note").textContent = String(err.detail || "refused"); }
+    }));
     el.querySelector("#mk-save").onclick = async () => {
       const read = (attr) => Object.fromEntries([...el.querySelectorAll(`[data-${attr}]`)].map((i) => [i.dataset[attr], Number(i.value)]));
       const prices = Object.fromEntries(Object.entries(read("price")).filter(([k, v]) => v !== now(e.catalogue.find((i) => i.kind === k))));

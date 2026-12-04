@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import json
+
 from app.foundation.common_service import village_time
+from app.foundation.database_service.errors import DatabaseNotConfigured
+from app.foundation.database_service.repositories import world_state
 from app.world.map_service.functions import places
 
-__all__ = ["closed_reason", "is_open"]
+__all__ = ["closed_reason", "hours_of", "is_open", "set_hours"]
 
 _RAIN_CLOSES = {"market": "The Market stalls are shut in bad weather."}
 
@@ -19,9 +23,10 @@ def closed_reason(
         return f"{place.name.capitalize()} is closed by village law."
     if weather in ("rain", "storm") and key in _RAIN_CLOSES:
         return _RAIN_CLOSES[key]
-    if place.hours is None:
+    hours = hours_of(key)
+    if hours is None:
         return None
-    start, end = place.hours
+    start, end = hours
     hour = village_time.hour_of(round_no)
     if start <= hour < end:
         return None
@@ -31,3 +36,24 @@ def closed_reason(
 
 def is_open(key: str, round_no: int, weather: str) -> bool:
     return closed_reason(key, round_no, weather) is None
+
+
+def _overrides() -> dict:
+    try:
+        return json.loads(world_state.get("opening_hours") or "{}")
+    except DatabaseNotConfigured:
+        return {}
+
+
+def hours_of(key: str) -> tuple[int, int] | None:
+    """Opening hours: the Overseer's, else the place's own. ``None`` means always open."""
+    found = _overrides().get(key, "default")
+    if found == "default":
+        return places.PLACES[key].hours
+    return None if found == "always" else (int(found[0]), int(found[1]))
+
+
+def set_hours(key: str, hours: tuple[int, int] | None) -> None:
+    found = _overrides()
+    found[key] = "always" if hours is None else [max(0, hours[0]), min(24, hours[1])]
+    world_state.set_value("opening_hours", json.dumps(found))
