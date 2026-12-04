@@ -26,13 +26,25 @@ const Desk = {
     document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.page === name));
     const world = name === "World";
     document.getElementById("world-view").classList.toggle("hidden", !world);
-    const el = document.getElementById("page");
-    el.classList.toggle("hidden", world);
+    const old = document.getElementById("page");
+    old.classList.toggle("hidden", world);
     if (world) { window.dispatchEvent(new Event("resize")); return; }
-    const scroll = el.scrollTop;
-    if (!quiet) el.innerHTML = "<p class='muted'>Loading...</p>";
+    // A live refresh draws the new page out of sight, charts and all, then swaps it in whole,
+    // so nothing blanks or flashes. A page you open shows "Loading..." while it loads.
+    const el = quiet ? old.cloneNode(false) : old;
+    if (quiet) {
+      el.removeAttribute("id");
+      el.style.cssText = `position:absolute; visibility:hidden; pointer-events:none; left:${old.offsetLeft}px; top:${old.offsetTop}px; width:${old.clientWidth}px; height:${old.clientHeight}px`;
+      old.after(el);
+    } else el.innerHTML = "<p class='muted'>Loading...</p>";
     try { await Desk.pages[name](el, arg); } catch (err) { el.innerHTML = `<p class="refused">Could not load: ${Desk.esc(err.detail || err.status || err)}</p>`; }
-    if (quiet) el.scrollTop = scroll;
+    if (!quiet) return;
+    if (Desk.current !== name || !old.isConnected) { el.remove(); return; } // you moved on meanwhile
+    const scroll = old.scrollTop;
+    el.style.cssText = "";
+    old.replaceWith(el);
+    el.id = "page";
+    el.scrollTop = scroll;
   },
   // Called for every live message: refresh the open page a moment after the village changes.
   live(msg) {

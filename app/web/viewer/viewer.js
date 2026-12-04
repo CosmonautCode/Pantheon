@@ -19,6 +19,8 @@ function hair(hex) {
 function resize() {
   const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const first = !state.view.w;
+  // Setting a canvas size blanks it, so only do it when the size really changed.
+  if (!first && Math.round(r.width) === Math.round(state.view.w) && Math.round(r.height) === Math.round(state.view.h) && dpr === state.view.dpr) return;
   state.view = { w: r.width, h: r.height, dpr };
   canvas.width = Math.round(r.width * dpr);
   canvas.height = Math.round(r.height * dpr);
