@@ -88,8 +88,8 @@ function detail(ctx, P, x, y, ch, z) {
 
 // Detail levels the terrain is drawn at. Zooming scales the nearest finished level, so a
 // wheel tick never redraws thousands of tiles; a sharper level is drawn in the background.
-const LEVELS = [0.25, 0.5, 1, 2];
-const MAX_SIDE = 8192;
+const LEVELS = [0.25, 0.5, 1, 1.6];
+const MAX_SIDE = 6144;
 
 function levelFor(zoom, dpr) {
   const b = Iso.bbox();
@@ -150,7 +150,10 @@ function draw(ctx, dpr) {
     step(first, Infinity);
     levels[LEVELS[0]] = first.done;
   }
-  if (!job && !levels[want]) job = startJob(dpr, want);
+  // Draw the wanted level first, then warm every other level, so zooming finds them ready.
+  const usable = LEVELS.filter((l) => l === levelFor(l, dpr));
+  const next = !levels[want] ? want : usable.find((l) => !levels[l]);
+  if (!job && next !== undefined) job = startJob(dpr, next);
   if (job && step(job, 6)) { levels[job.done.zoom] = job.done; job = null; }
   const have = Object.values(levels).sort((p, q) => Math.abs(p.zoom - Cam.zoom) - Math.abs(q.zoom - Cam.zoom) || q.zoom - p.zoom);
   const cache = levels[want] || have.find((c) => c.zoom >= Cam.zoom) || have[0];

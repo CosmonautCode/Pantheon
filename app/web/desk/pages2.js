@@ -45,7 +45,7 @@
 
   function itemForm() {
     const inputs = (prefix, what) => STATS.map((st) => `<input name="${prefix}${st}" type="number" min="-100" max="100" placeholder="${st}" title="Change to ${what} ${st}">`).join("");
-    return `<form class="card2" id="new-item"><h3>Create an item</h3>
+    return `<form id="new-item" class="eco-form">
       <p class="muted">Invent an item with a name, price and effects. Effects on the user apply when it is eaten or used; effects on a target apply when it is used on someone (negative effects count as an attack and are judged by the Warden). Tick "brought by the boat" and set how many arrive each morning.</p>
       <div class="form-row"><input name="name" placeholder="name, e.g. lucky charm" maxlength="40" required><input name="price" type="number" min="0" max="10000" value="10" title="Price in pounds"><input name="boat_count" type="number" min="0" max="50" value="3" title="How many the boat brings each morning"></div>
       <div class="form-row"><input name="about" placeholder="what it is (villagers read this)" maxlength="200"></div>
@@ -71,13 +71,18 @@
       <div class="tile"><div class="v">${Object.values(e.market_stock).reduce((a, b) => a + b, 0)}</div><div class="l">goods on the Market stalls</div></div>
       <div class="tile"><div class="v">${Object.values(e.boat_manifest).reduce((a, b) => a + b, 0)}</div><div class="l">goods the boat brings each morning</div></div>
       <div class="tile"><div class="v">${e.offers.length}</div><div class="l">open offers</div></div></div>
-      <div class="card2"><h3>Goods, prices and supply</h3>
-        <p class="muted">The Market sells only what is on its stalls; when two or fewer are left the price rises by half. The supply boat unloads its cargo into the Market each morning it docks (not in storms or shortages). Edit and save.</p>
-        <table><thead><tr><th>Item</th><th title="The usual price">Base</th><th>Price now (£)</th><th>On the stalls</th><th>Boat brings</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="grid2 eco-top"><div class="card2" id="e-credits"></div>
+      <div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => esc(o.from_slug)], ["To", (o) => esc(o.to_slug || "market")], ["Gives", (o) => esc(Object.entries(o.give).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", "))], ["Wants", (o) => esc(Object.entries(o.want).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", ") || "nothing")]])}
+      <h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => esc(l.lender)], ["Borrower", (l) => esc(l.borrower)], ["Amount", (l) => `£${l.amount}`], ["Repaid", (l) => `£${l.repaid}`], ["Status", (l) => l.status]])}</div>
+      </div>
+      <div class="grid2 eco-mid">
+      <div class="card2"><h3 title="The Market sells only what is on its stalls. With two or fewer left the price rises by half. The boat unloads its cargo each morning it docks (not in storms or shortages).">Goods, prices and supply</h3>
+        
+        <table><thead><tr><th>Item</th><th title="The usual price">Base</th><th>Now £</th><th title="On the Market stalls">Stock</th><th title="Brought by the boat each morning">Boat</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="form-row"><span class="done" id="mk-note"></span><button id="mk-save" title="Save prices, stock and the boat's cargo">Save</button></div></div>
-      <div class="card2"><h3>Buildings</h3>
-        <p class="muted">Each public place: its condition (0 is broken and closed), opening hours, and a closure you can set. Villagers see the real condition and can repair it with parts.</p>
-        <table><thead><tr><th>Building</th><th>Condition</th><th>Opens</th><th>Closes</th><th title="Open at every hour">Always open</th><th title="Close it now for this many hours (0 opens it)">Close for (hours)</th><th>State</th><th></th></tr></thead>
+      <div class="card2"><h3 title="Condition 0 is broken and closed. Villagers see the real condition and can repair it with parts.">Buildings</h3>
+        
+        <table><thead><tr><th>Building</th><th title="0 to 100">Cond.</th><th>Opens</th><th>Closes</th><th title="Open at every hour">24h</th><th title="Close it now for this many hours (0 opens it)">Shut (h)</th><th>State</th><th></th></tr></thead>
         <tbody>${e.buildings.map((b) => `<tr data-b="${b.key}" title="${esc(b.blurb)}"><td>${esc(b.name)}</td>
           <td><input data-f="condition" type="number" min="0" max="100" value="${b.condition}" title="0 broken, 100 perfect"></td>
           <td><input data-f="open_from" type="number" min="0" max="23" value="${b.hours ? b.hours[0] : 0}" title="Hour it opens"></td>
@@ -87,9 +92,8 @@
           <td>${b.closed ? '<span class="refused">closed</span>' : "open"}</td>
           <td><button data-save="${b.key}" title="Save this building">save</button></td></tr>`).join("")}</tbody></table>
         <span class="done" id="bd-note"></span></div>
-      <div class="grid2">${itemForm()}<div class="card2" id="e-credits"></div></div>
-      <div class="grid2"><div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => esc(o.from_slug)], ["To", (o) => esc(o.to_slug || "market")], ["Gives", (o) => esc(Object.entries(o.give).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", "))], ["Wants", (o) => esc(Object.entries(o.want).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", ") || "nothing")]])}</div>
-      <div class="card2"><h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => esc(l.lender)], ["Borrower", (l) => esc(l.borrower)], ["Amount", (l) => `£${l.amount}`], ["Repaid", (l) => `£${l.repaid}`], ["Status", (l) => l.status]])}</div></div>`;
+      </div>
+      <details class="card2"><summary><b>Create an item</b> <span class="muted">name, price, effects, boat supply</span></summary>${itemForm()}</details>`;
     Charts.bars(el.querySelector("#e-credits"), { title: "Cash by villager (£)", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: k, value: v })) });
     el.querySelectorAll("[data-save]").forEach((btn) => (btn.onclick = async () => {
       const row = el.querySelector(`tr[data-b="${btn.dataset.save}"]`);
