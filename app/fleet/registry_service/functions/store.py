@@ -1,0 +1,91 @@
+"""``registry.db``: the agents and the world settings. Seeded with the ten villagers."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from app.fleet.registry_service.functions.villagers import VILLAGERS
+from app.foundation.common_service.agents import AgentProfile
+from app.foundation.database_service.functions import sqlite
+
+__all__ = ["agents", "configure", "get_setting", "path", "reset", "set_setting", "update_agent"]
+
+_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS agents (slug TEXT PRIMARY KEY, name TEXT NOT NULL, "
+    "role TEXT NOT NULL, home INTEGER NOT NULL, colour TEXT NOT NULL, temperament TEXT NOT NULL, "
+    "skills TEXT NOT NULL, persona TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1)",
+    "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+)
+_EDITABLE = {"persona", "colour", "enabled", "temperament"}
+_path: Path | None = None
+
+
+def configure(db_path: Path) -> None:
+    """Set the file, create the tables, and seed the villagers into an empty registry."""
+    global _path
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    _path = db_path
+    with sqlite.write(db_path) as conn:
+        for statement in _SCHEMA:
+            conn.execute(statement)
+        if conn.execute("SELECT COUNT(*) FROM agents").fetchone()[0] == 0:
+            for v in VILLAGERS:
+                conn.execute(
+                    "INSERT INTO agents (slug, name, role, home, colour, temperament, skills, "
+                    "persona) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (v.slug, v.name, v.role, v.home, v.colour, v.temperament,
+                     json.dumps(v.skills), v.persona),
+                )  # fmt: skip
+
+
+def reset() -> None:
+    global _path
+    _path = None
+
+
+def path() -> Path:
+    if _path is None:
+        raise RuntimeError("the registry is not configured")
+    return _path
+
+
+def agents(enabled_only: bool = True) -> list[AgentProfile]:
+    sql = "SELECT * FROM agents" + (" WHERE enabled = 1" if enabled_only else "")
+    with sqlite.connect(path()) as conn:
+        rows = conn.execute(sql + " ORDER BY home").fetchall()
+    return [
+        AgentProfile(
+            slug=r["slug"], name=r["name"], role=r["role"], home=r["home"], colour=r["colour"],
+            persona=r["persona"], temperament=r["temperament"], skills=json.loads(r["skills"]),
+        )  # fmt: skip
+        for r in rows
+    ]
+
+
+def update_agent(slug: str, **fields: object) -> bool:
+    unknown = set(fields) - _EDITABLE
+    if unknown:
+        raise ValueError(f"cannot change: {sorted(unknown)}")
+    if not fields:
+        return False
+    sets = ", ".join(f"{name} = :{name}" for name in fields)
+    with sqlite.write(path()) as conn:
+        cursor = conn.execute(f"UPDATE agents SET {sets} WHERE slug = :slug", {**fields,
+                              "slug": slug})  # fmt: skip
+    return cursor.rowcount > 0
+
+
+def get_setting(key: str, default: str | None = None) -> str | None:
+    with sqlite.connect(path()) as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def set_setting(key: str, value: object) -> None:
+    with sqlite.write(path()) as conn:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, str(value)),
+        )

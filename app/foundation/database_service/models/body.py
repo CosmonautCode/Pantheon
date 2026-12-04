@@ -1,0 +1,51 @@
+"""An agent's body as the world knows it (a row of ``bodies``)."""
+
+from __future__ import annotations
+
+import json
+
+from pydantic import BaseModel, field_validator
+
+__all__ = ["STATS", "Body"]
+
+STATS = ("health", "energy", "fullness", "mood", "social")
+
+
+class Body(BaseModel):
+    slug: str
+    name: str
+    role: str
+    home: int
+    place: str
+    status: str = "awake"  # awake, asleep, unconscious, detained, faded
+    status_until: int | None = None
+    health: int = 100
+    energy: int = 80
+    fullness: int = 70
+    mood: int = 60
+    social: int = 60
+    credits: int = 20
+    skills: dict[str, int] = {}
+    collapses: list[int] = []
+    zero_energy_since: int | None = None
+    sick: bool = False
+    home_locked: bool = False
+    needs_round: int = 0
+    mood_word: str | None = None
+    intention: str | None = None
+
+    @field_validator("skills", "collapses", mode="before")
+    @classmethod
+    def _parse_json(cls, value: object) -> object:
+        return json.loads(value) if isinstance(value, str) else value
+
+    @property
+    def first_name(self) -> str:
+        return self.name.split()[0]
+
+    @property
+    def home_place(self) -> str:
+        return f"home_{self.home}"
+
+    def skill(self, name: str) -> int:
+        return int(self.skills.get(name, 0))
