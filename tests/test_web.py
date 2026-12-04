@@ -18,7 +18,7 @@ PATHS = (
     "/api/world", "/api/world?include_map=false", "/api/agents", "/api/agents/mira",
     "/api/world/events?limit=150", "/api/world/events?limit=400", "/api/relationships/matrix",
     "/api/town", "/api/economy", "/api/metrics", "/api/overseer/inbox", "/api/world/replay",
-    "/api/overseer/where",
+    "/api/overseer/where", "/api/metrics/history?limit=400", "/api/overseer/world_event_kinds",
 )  # fmt: skip
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
@@ -50,4 +50,5 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     assert viewer["badges"] == 10 and viewer["replayClock"].startswith("REPLAY | Day 1")
     desk = _run("desk", path)
     assert desk["errors"] == []
-    assert all(size > 50 for size in desk["pages"].values())
+    assert all(size > 50 for name, size in desk["pages"].items() if name != "World")
+    assert desk["pages"]["Metrics"] > 500 and desk["pages"]["Overseer"] > 2000

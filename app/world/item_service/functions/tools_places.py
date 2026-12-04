@@ -34,9 +34,10 @@ def _me(run: TurnRun) -> Body:
 
 def _price(item: catalogue.Item, body: Body, selling: bool) -> int:
     trade = body.skill("trading")
+    base = get_village_manager().price(item.kind, item.price)
     if selling:
-        return max(1, item.price - 1 + (1 if trade >= 2 else 0))
-    return max(1, item.price - (1 if trade >= 2 else 0))
+        return max(1, base - 1 + (1 if trade >= 2 else 0))
+    return max(1, base - (1 if trade >= 2 else 0))
 
 
 async def check_prices(ctx: RunContext[TurnRun]) -> str:

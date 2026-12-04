@@ -1,3 +1,3 @@
-"""The Matrix: a pixel village of ten LLM agents."""
+"""Pantheon: an island village of ten LLM agents."""
 
 __all__: list[str] = []

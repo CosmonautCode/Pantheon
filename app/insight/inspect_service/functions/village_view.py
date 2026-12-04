@@ -18,6 +18,7 @@ from app.foundation.database_service.repositories import (
     town,
     world_state,
 )
+from app.world.village_service import get_village_manager
 
 __all__ = ["economy", "export_lines", "matrix", "town_view"]
 
@@ -57,6 +58,7 @@ def economy() -> dict[str, Any]:
     return {
         "credits": {b.slug: b.credits for b in bodies.all_bodies()},
         "treasury": world_state.get_int("treasury", 100),
+        "price_factors": get_village_manager().price_factors(),
         "offers": [o for slug in agents.slugs() for o in offers.open_from(slug)],
         "loans": loans,
     }

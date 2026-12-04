@@ -1,4 +1,4 @@
-"""Copy the NVIDIA key from HyenaBot's registry into the Matrix registry (decision D2).
+"""Copy the NVIDIA key from HyenaBot's registry into Pantheon registry (decision D2).
 
 Usage: uv run python -m scripts.import_key [path to HyenaBot/app/data/registry.db]
 The key is never printed.
@@ -27,7 +27,7 @@ def main() -> int:
     registry = get_registry_manager()
     registry.open(get_settings().REGISTRY_PATH)
     registry.set_setting("nvidia_api_key", key)
-    print("Key copied into the Matrix registry.")
+    print("Key copied into Pantheon registry.")
     return 0
 
 

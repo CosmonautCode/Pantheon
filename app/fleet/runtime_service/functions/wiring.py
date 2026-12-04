@@ -6,6 +6,7 @@ The one place that knows all domains. Called once when the world opens.
 from __future__ import annotations
 
 from app.agent.tool_service import get_tool_manager
+from app.insight.analytics_service import get_analytics_manager
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.mind.social_service import get_social_manager
@@ -52,6 +53,7 @@ def wire() -> None:
         gov.on_round,
         get_justice_manager().on_round,
         get_narrator_manager().on_round,
+        get_analytics_manager().on_round,
     ):
         turns.add_round_hook(hook)
     _wired = True

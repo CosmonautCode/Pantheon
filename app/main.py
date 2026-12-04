@@ -34,7 +34,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="The Matrix", lifespan=_lifespan)
+    app = FastAPI(title="Pantheon", lifespan=_lifespan)
     for module in (world, agents, insight, overseer, pages):
         app.include_router(module.router)
     app.mount("/static", StaticFiles(directory=pages.WEB_DIR), name="static")

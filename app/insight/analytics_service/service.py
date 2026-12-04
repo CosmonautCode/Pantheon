@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.insight.analytics_service.functions import history as analytics_history
 from app.insight.analytics_service.functions import metrics as analytics_metrics
 
 __all__ = ["AnalyticsManager"]
@@ -17,3 +18,10 @@ class AnalyticsManager:
 
     def gini(self, values: list[int]) -> float:
         return analytics_metrics.gini(values)
+
+    def history(self, limit: int = 500) -> list[dict[str, Any]]:
+        return analytics_history.history(limit)
+
+    async def on_round(self, round_no: int) -> None:
+        """Keep one snapshot per village hour."""
+        analytics_history.snapshot(round_no)

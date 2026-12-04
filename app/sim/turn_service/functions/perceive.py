@@ -29,8 +29,8 @@ def witnesses(event: dict, living: list[Body]) -> list[Body]:
         members = set(event["data"].get("members", []))
         return [b for b in living if b.slug in members and b.slug != event["actor"]
                 and b.status in ("awake", "detained")]  # fmt: skip
-    if event["place"] is None:
-        return []
+    if event["place"] is None:  # nowhere in particular: only its target learns of it
+        return [b for b in living if b.slug == event["target"]]
     places = maps.shout_places(event["place"]) if reach == "shout" else (
         maps.hearing_places(event["place"])
     )  # fmt: skip

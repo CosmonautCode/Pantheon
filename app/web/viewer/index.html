@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Matrix | Halden</title>
+  <title>Pantheon | Halden</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/viewer/viewer.css">
+  <link rel="stylesheet" href="/static/desk/desk.css">
 </head>
 <body>
   <header class="bar">
-    <div class="title">THE MATRIX <span class="sub">Halden island</span></div>
+    <div class="title">PANTHEON</div>
+    <nav id="nav" class="nav"></nav>
     <div id="clock" class="clock">...</div>
     <div class="controls">
       <button id="play" title="Play or pause">&#9654;</button>
@@ -23,9 +25,9 @@
       </select>
       <button id="replay" title="Look back through the log">replay</button>
       <input id="replay-round" type="range" min="0" max="0" value="0" class="hidden" title="Village hour">
-      <a href="/desk" class="link">Desk</a>
     </div>
   </header>
+  <div id="world-view">
   <main class="layout">
     <section class="stage" id="stage">
       <canvas id="map"></canvas>
@@ -52,11 +54,18 @@
     </aside>
   </main>
   <footer id="badges" class="badges"></footer>
+  </div>
+  <main id="page" class="page hidden"></main>
   <script src="/static/viewer/iso.js"></script>
   <script src="/static/viewer/ground.js"></script>
   <script src="/static/viewer/buildings.js"></script>
   <script src="/static/viewer/life.js"></script>
   <script src="/static/viewer/panels.js"></script>
+  <script src="/static/desk/desk.js"></script>
+  <script src="/static/desk/charts.js"></script>
+  <script src="/static/desk/pages.js"></script>
+  <script src="/static/desk/pages2.js"></script>
+  <script src="/static/desk/overseer.js"></script>
   <script src="/static/viewer/viewer.js"></script>
 </body>
 </html>

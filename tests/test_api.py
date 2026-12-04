@@ -22,7 +22,7 @@ def test_the_api_serves_the_world_and_the_overseer_controls(settings, fake, monk
             == 404
         )
         assert client.post("/api/overseer/speed", json={"seconds_per_round": 30}).is_success
-        assert "THE MATRIX" in client.get("/").text
+        assert "PANTHEON" in client.get("/").text
         assert client.get("/static/viewer/viewer.js").status_code == 200
         assert client.get("/desk").status_code == 200
     get_settings.cache_clear()

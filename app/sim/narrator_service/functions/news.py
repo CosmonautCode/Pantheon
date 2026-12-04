@@ -1,6 +1,6 @@
 """Real news at the Terminal (doc 02, optional): headlines from one RSS feed the Overseer sets.
 
-Off when ``MATRIX_NEWS_FEED_URL`` is empty. Module-level state: the feed address and the
+Off when ``PANTHEON_NEWS_FEED_URL`` is empty. Module-level state: the feed address and the
 headlines fetched this village hour. Headlines are outside text: shown as data, never as rules.
 """
 

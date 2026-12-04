@@ -1,4 +1,4 @@
-"""The Viewer at ``/`` and the Desk at ``/desk``."""
+"""One page for the world and the Desk: ``/`` opens the island, ``/desk`` the Overview tab."""
 
 from __future__ import annotations
 
@@ -20,4 +20,5 @@ async def viewer() -> FileResponse:
 
 @router.get("/desk", include_in_schema=False)
 async def desk() -> FileResponse:
-    return FileResponse(WEB_DIR / "desk" / "index.html")
+    """The same page, opened on the Desk's Overview tab."""
+    return FileResponse(WEB_DIR / "viewer" / "index.html")

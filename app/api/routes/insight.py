@@ -18,6 +18,11 @@ async def metrics() -> dict:
     return get_analytics_manager().metrics()
 
 
+@router.get("/metrics/history")
+async def metrics_history(limit: int = 500) -> list[dict]:
+    return get_analytics_manager().history(min(max(1, limit), 2000))
+
+
 @router.get("/relationships/matrix")
 async def matrix() -> dict:
     return get_inspect_manager().matrix()
@@ -37,5 +42,5 @@ async def economy() -> dict:
 async def export() -> StreamingResponse:
     return StreamingResponse(
         get_inspect_manager().export(), media_type="application/x-ndjson",
-        headers={"Content-Disposition": "attachment; filename=matrix-events.jsonl"},
+        headers={"Content-Disposition": "attachment; filename=pantheon-events.jsonl"},
     )  # fmt: skip

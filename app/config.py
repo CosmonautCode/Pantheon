@@ -17,10 +17,10 @@ APP_DIR = Path(__file__).resolve().parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="MATRIX_", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="PANTHEON_", extra="ignore")
 
     NVIDIA_API_KEY: SecretStr | None = Field(
-        default=None, validation_alias=AliasChoices("MATRIX_NVIDIA_API_KEY", "NVIDIA_API_KEY")
+        default=None, validation_alias=AliasChoices("PANTHEON_NVIDIA_API_KEY", "NVIDIA_API_KEY")
     )
     LLM_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     LLM_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b"

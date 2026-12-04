@@ -43,8 +43,9 @@ let source = null;
 const frames = [];
 const listeners = {};
 const context = {
-  console, document, setTimeout, Math, JSON, String, Number, Object, Promise, performance,
-  devicePixelRatio: 1, Set, Map,
+  console, document, setTimeout, clearTimeout, Math, JSON, String, Number, Object, Promise,
+  performance, devicePixelRatio: 1, Set, Map, Array, RegExp, Event: class { constructor(t) { this.type = t; } },
+  dispatchEvent: () => true, location: { pathname: which === "desk" ? "/desk" : "/" },
   requestAnimationFrame: (cb) => frames.push(cb),
   addEventListener: (name, cb) => ((listeners[name] ||= []).push(cb)),
   fetch: async (url) => {
@@ -58,10 +59,9 @@ context.window = context;
 vm.createContext(context);
 process.on("unhandledRejection", (err) => errors.push(String(err && err.stack || err)));
 
-const scripts = which === "viewer"
-  ? ["viewer/iso.js", "viewer/ground.js", "viewer/buildings.js", "viewer/life.js", "viewer/panels.js",
-    "viewer/viewer.js"]
-  : ["desk/desk.js", "desk/pages.js", "desk/pages2.js"];
+// The one page loads every script, in the order index.html lists them.
+const html = fs.readFileSync(path.join(webDir, "viewer", "index.html"), "utf8");
+const scripts = [...html.matchAll(/src="\/static\/([^"]+)"/g)].map((m) => m[1]);
 for (const file of scripts) {
   try {
     vm.runInContext(fs.readFileSync(path.join(webDir, file), "utf8"), context, { filename: file });
@@ -101,7 +101,7 @@ if (which === "viewer") {
   for (const cb of listeners.load || []) cb();
   await settle();
   const pages = ["Overview", "Agents", "Relationships", "Town", "Economy", "Metrics", "Events",
-    "Overseer"];
+    "Overseer", "World"];
   result.pages = {};
   for (const name of pages) {
     await context.Desk.show(name);

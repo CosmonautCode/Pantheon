@@ -26,6 +26,35 @@ class Message(BaseModel):
     agent: str | None = None  # None: everyone
 
 
+class GodAct(BaseModel):
+    """One god tool. Which fields count depends on ``action`` (see the Overseer page)."""
+
+    action: str = Field(pattern=r"^[a-z_]{3,20}$")
+    agent: str | None = None  # None or empty: everyone
+    amount: int | None = Field(None, ge=-1000, le=1000)
+    treasury: bool = False
+    stat: str | None = None
+    message: str = Field("", max_length=600)
+    style: str = "overseer"
+    key: str | None = Field(None, max_length=30)
+    factor: float | None = Field(None, ge=0, le=20)
+    place: str | None = Field(None, max_length=40)
+    hours: int | None = Field(None, ge=0, le=240)
+    item: str | None = Field(None, max_length=30)
+    count: int = Field(1, ge=1, le=10)
+
+
+_PARAMS = {
+    "money": ("amount", "agent", "message", "treasury"),
+    "influence": ("agent", "stat", "amount", "message"),
+    "thought": ("agent", "message"),
+    "announce": ("message", "style"),
+    "set_price": ("key", "factor", "message"),
+    "close_place": ("place", "hours", "message"),
+    "gift": ("agent", "item", "count", "message"),
+}
+
+
 class Appear(BaseModel):
     place: str = Field(min_length=2, max_length=40)
     text: str = Field("", max_length=400)
@@ -105,3 +134,25 @@ async def appear(body: Appear) -> dict:
 @router.get("/where")
 async def where() -> dict:
     return {"place": get_narrator_manager().overseer_at()}
+
+
+@router.post("/god")
+async def god(body: GodAct) -> dict:
+    names = _PARAMS.get(body.action)
+    if names is None:
+        raise HTTPException(422, f"action must be one of {', '.join(_PARAMS)}")
+    params = {name: getattr(body, name) for name in names}
+    if any(v is None for k, v in params.items() if k not in ("agent",)):
+        raise HTTPException(422, f"{body.action} needs: {', '.join(names)}")
+    if "agent" in params:
+        params["agent"] = params["agent"] or None
+    try:
+        result = get_narrator_manager().god(body.action, **params)
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+    return {"result": result}
+
+
+@router.get("/world_event_kinds")
+async def world_event_kinds() -> list[str]:
+    return list(get_narrator_manager().world_event_kinds())

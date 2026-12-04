@@ -39,7 +39,7 @@ function turnBox(state, msg) {
   state.turns.set(msg.turn_id + ":" + msg.agent, box);
   $("live").prepend(box.el);
   while ($("live").children.length > KEEP_TURNS) $("live").lastChild.remove();
-  box.head = `<h4><span style="color:${state.agents[msg.agent]?.colour || "#fff"}">${esc(first(state, msg.agent))}</span><span class="k">${esc(msg.kind || "")} ${msg.place ? "at " + esc(state.places[msg.place]?.name || msg.place) : ""}</span></h4>`;
+  box.head = `<h4><span><i class="sw" style="background:${state.agents[msg.agent]?.colour || "#ccc"}"></i>${esc(first(state, msg.agent))}</span><span class="k">${esc(msg.kind || "")} ${msg.place ? "at " + esc(state.places[msg.place]?.name || msg.place) : ""}</span></h4>`;
   return box;
 }
 
@@ -65,7 +65,7 @@ function renderBadges(state) {
   $("badges").innerHTML = Object.entries(state.agents).map(([slug, a]) => {
     const b = a.body;
     return `<div class="badge${a.acting ? " acting" : ""}" data-slug="${slug}">
-      <span class="n" style="color:${a.colour}">${esc(b.name.split(" ")[0])}</span>
+      <span class="n"><i class="sw" style="background:${a.colour}"></i>${esc(b.name.split(" ")[0])}</span>
       <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} ${b.status === "awake" ? "" : b.status}</span></div>`;
   }).join("");
 }
@@ -76,7 +76,7 @@ function renderCard(state) {
   const b = d.body;
   const rels = [...d.relationships].sort((x, y) => Math.abs(y.trust - 50) + Math.abs(y.feeling) - Math.abs(x.trust - 50) - Math.abs(x.feeling)).slice(0, 5);
   el.innerHTML = `<span class="close" id="card-close">x</span>
-    <h3 style="color:${d.colour}">${esc(d.name)}</h3>
+    <h3><i class="sw" style="background:${d.colour}"></i>${esc(d.name)}</h3>
     <div class="row">${esc(d.role)} | ${esc(d.temperament)}</div>
     <div class="row">at ${esc(state.places[b.place]?.name || b.place)} | ${b.status}${b.mood_word ? " | feels " + esc(b.mood_word) : ""}</div>
     <div class="stats"><span>&#9829; ${b.health}</span><span>&#9889; ${b.energy}</span><span>&#127838; ${b.fullness}</span><span>&#9786; ${b.mood}</span><span>&#9775; ${b.social}</span><span>&#162; ${b.credits}</span></div>

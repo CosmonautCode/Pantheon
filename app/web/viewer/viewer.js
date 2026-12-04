@@ -107,6 +107,7 @@ function onWorldEvent(e) {
 }
 
 function onMessage(msg) {
+  window.Desk?.live(msg);
   if (msg.type === "world.event") return onWorldEvent(msg.event);
   if (msg.type.startsWith("turn.")) {
     Panels.onTurn(state, msg);

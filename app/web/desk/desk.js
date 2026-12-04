@@ -1,9 +1,11 @@
-// The Desk shell: tabs, fetch helpers, table rendering. Pages live in pages.js.
+// The Desk inside the world page: header tabs switch between the island and the pages
+// under the hood. Pages re-render live (debounced) as the village changes.
+(() => {
 "use strict";
-
+const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Town", "Economy", "Metrics", "Events"]);
 const Desk = {
-  pages: {},
-  api: (path, opts) => fetch(path, opts).then((r) => (r.ok ? r.json() : Promise.reject(r))),
+  pages: {}, current: "World", arg: null, timer: null,
+  api: (path, opts) => fetch(path, opts).then((r) => (r.ok ? r.json() : r.json().then((b) => Promise.reject(b)))),
   post(path, body) {
     return Desk.api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
   },
@@ -18,16 +20,33 @@ const Desk = {
     el.querySelectorAll("tr.click").forEach((tr) => (tr.onclick = () => onclick(rows[Number(tr.dataset.i)])));
   },
   register(name, render) { Desk.pages[name] = render; },
-  async show(name, arg) {
-    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.page === name));
+  async show(name, arg, quiet = false) {
+    Desk.current = name;
+    Desk.arg = arg;
+    document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.page === name));
+    const world = name === "World";
+    document.getElementById("world-view").classList.toggle("hidden", !world);
     const el = document.getElementById("page");
-    el.innerHTML = "<p class='muted'>Loading...</p>";
-    try { await Desk.pages[name](el, arg); } catch (err) { el.innerHTML = `<p class="refused">Could not load: ${Desk.esc(err.status || err)}</p>`; }
+    el.classList.toggle("hidden", world);
+    if (world) { window.dispatchEvent(new Event("resize")); return; }
+    const scroll = el.scrollTop;
+    if (!quiet) el.innerHTML = "<p class='muted'>Loading...</p>";
+    try { await Desk.pages[name](el, arg); } catch (err) { el.innerHTML = `<p class="refused">Could not load: ${Desk.esc(err.detail || err.status || err)}</p>`; }
+    if (quiet) el.scrollTop = scroll;
+  },
+  // Called for every live message: refresh the open page a moment after the village changes.
+  live(msg) {
+    if (!LIVE_PAGES.has(Desk.current) || !/^(world\.event|turn\.ended|round\.)/.test(msg.type)) return;
+    const active = document.activeElement;
+    if (active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && document.getElementById("page").contains(active)) return;
+    clearTimeout(Desk.timer);
+    Desk.timer = setTimeout(() => Desk.show(Desk.current, Desk.arg, true), 2500);
   },
   start(order) {
-    document.getElementById("tabs").innerHTML = order.map((n) => `<button data-page="${n}">${n}</button>`).join("");
-    document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => Desk.show(b.dataset.page)));
-    Desk.show(order[0]);
+    document.getElementById("nav").innerHTML = ["World", ...order].map((n) => `<button data-page="${n}">${n}</button>`).join("");
+    document.querySelectorAll("#nav button").forEach((b) => (b.onclick = () => Desk.show(b.dataset.page)));
+    Desk.show(location.pathname.startsWith("/desk") ? "Overview" : "World");
   },
 };
 window.Desk = Desk;
+})();

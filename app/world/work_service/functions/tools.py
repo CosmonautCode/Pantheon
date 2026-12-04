@@ -10,6 +10,7 @@ from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events
 from app.world.economy_service import get_economy_manager
 from app.world.item_service import get_item_manager
+from app.world.village_service import get_village_manager
 from app.world.work_service.functions import skills
 
 __all__ = ["TOOLS", "WAGE", "help_with_work", "study_skill", "teach", "treat_agent", "work"]
@@ -47,7 +48,7 @@ async def work(ctx: RunContext[TurnRun]) -> str:
         raise Refused("Only someone with Medicine skill can work at the Clinic.")
     if me.energy < 10:
         raise Refused("You are too tired to work. Rest or eat first.")
-    pay = WAGE * (2 if owner == run.slug else 1)
+    pay = get_village_manager().price("wage", WAGE) * (2 if owner == run.slug else 1)
     total = get_economy_manager().earn(run.slug, pay)
     bodies.add_stats(run.slug, energy=-6)
     note = ""

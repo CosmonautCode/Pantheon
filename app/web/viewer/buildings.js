@@ -11,7 +11,7 @@ const STYLE = {
   watch_house: { wall: "#c9c3b8", roof: "#34507a", h: 20, r: 10 },
   clinic: { wall: "#fbfbf7", roof: "#8fb0c4", h: 20, r: 9, cross: true },
   workshop: { wall: "#b8a48a", roof: "#4f6f6f", h: 18, r: 9, chimney: true },
-  terminal: { wall: "#26372f", roof: "#16301f", h: 46, r: 8, tower: true },
+  terminal: { wall: "#2c3e55", roof: "#1d2b3d", h: 46, r: 8, tower: true },
 };
 
 const S = (x, y, z) => Iso.screen(x, y, z);
@@ -62,7 +62,7 @@ function building(ctx, p, night, now) {
     for (let t = 0.7 / len; t < 1 - 0.4 / len; t += 1.3 / len) {
       if (doorWall && Math.abs(t - doorT) < 0.9 / len) continue;
       poly(ctx, wallQuad(a, b, t, t + 0.35 / len, base + st.h * 0.45, base + st.h * 0.75),
-        night ? "#ffd36b" : st.tower ? "#5cff9d" : "#9cc8e8");
+        night ? "#ffd36b" : st.tower ? "#7cc8ff" : "#9cc8e8");
     }
     if (doorWall && doorT >= 0) poly(ctx, wallQuad(a, b, doorT - 0.28 / len, doorT + 0.28 / len, base, base + 11), "#5a3b22");
   }
@@ -104,17 +104,17 @@ function cross(ctx, x, y, zTop) {
 
 function tower(ctx, x0, y0, x1, y1, top, night, now) {
   const z = Iso.Cam.zoom, [sx, sy] = S((x0 + x1) / 2, (y0 + y1) / 2, top);
-  ctx.fillStyle = night ? "#8dffc0" : "#5cff9d";
+  ctx.fillStyle = night ? "#b6e1ff" : "#7cc8ff";
   ctx.fillRect(sx - 6 * z, sy - 10 * z, 12 * z, 10 * z);
-  poly(ctx, [[sx - 8 * z, sy - 10 * z], [sx + 8 * z, sy - 10 * z], [sx, sy - 20 * z]], "#16301f");
+  poly(ctx, [[sx - 8 * z, sy - 10 * z], [sx + 8 * z, sy - 10 * z], [sx, sy - 20 * z]], "#1d2b3d");
   if (!night) return;
   const angle = (now / 1800) % (Math.PI * 2);
   const reach = 260 * z;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   const g = ctx.createRadialGradient(sx, sy - 5 * z, 0, sx, sy - 5 * z, reach);
-  g.addColorStop(0, "rgba(120,255,170,0.45)");
-  g.addColorStop(1, "rgba(120,255,170,0)");
+  g.addColorStop(0, "rgba(150,215,255,0.45)");
+  g.addColorStop(1, "rgba(150,215,255,0)");
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.moveTo(sx, sy - 5 * z);
@@ -130,11 +130,11 @@ function label(ctx, p) {
   const zTop = st ? 6 + st.h + st.r + 10 : 16;
   const [sx, sy] = S(p.x + p.w / 2, p.y + p.h / 2, zTop);
   const text = p.name.replace(/^the /, "").replace(/ \(the cafe\)/, "");
-  ctx.font = `${Math.round(10 + Iso.Cam.zoom * 2)}px Consolas, monospace`;
+  ctx.font = `${Math.round(10 + Iso.Cam.zoom * 2)}px Segoe UI, sans-serif`;
   const w = ctx.measureText(text).width + 10;
-  ctx.fillStyle = p.open ? "rgba(13,26,20,0.78)" : "rgba(70,25,25,0.8)";
+  ctx.fillStyle = p.open ? "rgba(255,255,255,0.9)" : "rgba(255,236,222,0.95)";
   ctx.fillRect(sx - w / 2, sy - 14, w, 17);
-  ctx.fillStyle = p.open ? "#d8f0dc" : "#ffb35c";
+  ctx.fillStyle = p.open ? "#16324a" : "#c25e12";
   ctx.fillText(text, sx - w / 2 + 5, sy - 1);
 }
 

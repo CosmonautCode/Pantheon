@@ -10,6 +10,7 @@ from app.world.village_service.functions import clock as village_clock
 from app.world.village_service.functions import closures as village_closures
 from app.world.village_service.functions import log as village_log
 from app.world.village_service.functions import populate as village_populate
+from app.world.village_service.functions import prices as village_prices
 from app.world.village_service.functions import replay as village_replay
 from app.world.village_service.functions import snapshot as village_snapshot
 
@@ -75,3 +76,12 @@ class VillageManager:
 
     async def on_round(self, round_no: int) -> None:
         village_boat.on_round(round_no)
+
+    def price(self, key: str, base: int) -> int:
+        return village_prices.price(key, base)
+
+    def price_factors(self) -> dict[str, float]:
+        return village_prices.factors()
+
+    def set_price_factor(self, key: str, value: float) -> None:
+        village_prices.set_factor(key, value)

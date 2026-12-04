@@ -8,11 +8,16 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events
 from app.world.economy_service.functions import ledger
+from app.world.village_service import get_village_manager
 
 __all__ = ["PRICES", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_credits"]
 
 PRICES = {"meal": 3, "drink": 1, "treatment": 4}
 _CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
+
+
+def _cost(key: str) -> int:
+    return get_village_manager().price(key, PRICES[key])
 
 
 def _name(slug: str) -> str:
@@ -52,7 +57,7 @@ async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) ->
         body = bodies.get(eater)
         if body is None or body.place != run.place or eater == run.slug:
             raise Refused(f"{for_villager} is not here.")
-    left = ledger.spend(run.slug, PRICES["meal"], "A meal")
+    left = ledger.spend(run.slug, _cost("meal"), "A meal")
     after = bodies.add_stats(eater, fullness=40, energy=8, health=2, mood=2)
     if eater == run.slug:
         events.record(run, "ate", f"{_name(run.slug)} had a meal at the Cafe.")
@@ -65,7 +70,7 @@ async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) ->
 async def buy_drink(ctx: RunContext[TurnRun]) -> str:
     """Buy a drink at the Cafe (1 credit): a little energy and cheer."""
     run = ctx.deps
-    left = ledger.spend(run.slug, PRICES["drink"], "A drink")
+    left = ledger.spend(run.slug, _cost("drink"), "A drink")
     after = bodies.add_stats(run.slug, energy=5, mood=2)
     events.record(run, "drank", f"{_name(run.slug)} had a drink.")
     return f"Refreshing. Energy {after.energy}. You have {left} credits."
@@ -74,7 +79,7 @@ async def buy_drink(ctx: RunContext[TurnRun]) -> str:
 async def get_treatment(ctx: RunContext[TurnRun]) -> str:
     """Get treated at the Clinic (4 credits): health +25, and sickness cured."""
     run = ctx.deps
-    left = ledger.spend(run.slug, PRICES["treatment"], "Treatment")
+    left = ledger.spend(run.slug, _cost("treatment"), "Treatment")
     after = bodies.add_stats(run.slug, health=25)
     bodies.update(run.slug, sick=False)
     events.record(run, "treated_at_clinic", f"{_name(run.slug)} was treated at the Clinic.")

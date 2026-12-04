@@ -10,7 +10,8 @@ from app.world.village_service import get_village_manager
 
 __all__ = ["AUTO_CHANCE", "KINDS", "maybe_happen", "trigger"]
 
-KINDS = ("sickness", "shortage", "found_item", "glitch")
+KINDS = ("sickness", "shortage", "found_item", "glitch", "festival", "bounty", "fire")
+_FIRE_AT = ("workshop", "press", "library", "cafe", "watch_house")
 AUTO_CHANCE = 0.15
 _FOUND = ("lantern", "book", "toolkit", "medicine")
 
@@ -67,6 +68,39 @@ def trigger(kind: str, round_no: int, text: str | None = None) -> int:
             place=witness.place,
             public=False,
             text=text or "For a moment the world froze, and only you saw it.",
+        )
+    if kind == "festival":
+        for body in living:
+            bodies.add_stats(body.slug, mood=10, social=5)
+        return events.append(
+            round_no,
+            "world_festival",
+            actor="overseer",
+            place="square",
+            text=text or "Bunting appears overnight: Halden is in a festive mood.",
+            data={"reach": "village"},
+        )
+    if kind == "bounty":
+        for body in living:
+            items.add("apple", body.slug)
+            items.add("bread", body.slug)
+        return events.append(
+            round_no,
+            "world_bounty",
+            actor="overseer",
+            text=text or "A bountiful morning: everyone finds apples and bread.",
+            data={"reach": "village"},
+        )
+    if kind == "fire":
+        place = rng.choice(_FIRE_AT)
+        village.close_for(place, round_no + 8)
+        return events.append(
+            round_no,
+            "world_fire",
+            actor="overseer",
+            place=place,
+            text=text or f"Fire! The {place.replace('_', ' ')} is shut for repairs.",
+            data={"reach": "village"},
         )
     return events.append(
         round_no, f"world_{kind}", actor="overseer", text=text or kind, data={"reach": "village"}

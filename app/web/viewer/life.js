@@ -81,13 +81,13 @@ function villager(ctx, a, now) {
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath(); ctx.ellipse(sx, sy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
   if (a.acting || a.selected) {
-    ctx.strokeStyle = a.selected ? "#ffffff" : "#5cff9d"; ctx.lineWidth = 1.5 * z;
+    ctx.strokeStyle = a.selected ? "#ffffff" : "#2b8fd6"; ctx.lineWidth = 1.5 * z;
     ctx.beginPath(); ctx.ellipse(sx, sy, 8 * z, 3.5 * z, 0, 0, Math.PI * 2); ctx.stroke();
   }
   if (b.status === "asleep" || b.status === "unconscious") {
     ctx.fillStyle = a.colour; ctx.fillRect(sx - 6 * z, sy - 4 * z, 12 * z, 4 * z);
     ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx - 9 * z, sy - 5 * z, 4 * z, 4 * z);
-    ctx.fillStyle = "#d8f0dc"; ctx.font = `${Math.round(9 * z)}px monospace`;
+    ctx.fillStyle = "#16324a"; ctx.font = `${Math.round(10 * z)}px Segoe UI, sans-serif`;
     ctx.fillText(b.status === "asleep" ? "z" : "x", sx + 4 * z, sy - 8 * z - ((now / 400) % 4) * z);
     return [sx, sy - 6 * z];
   }
@@ -108,15 +108,15 @@ function villager(ctx, a, now) {
 function overseer(ctx, o, now) {
   const z = Iso.Cam.zoom, [sx, sy] = S(o.gx, o.gy, 6);
   const pulse = 0.5 + Math.sin(now / 300) * 0.25;
-  ctx.fillStyle = `rgba(92,255,157,${pulse * 0.35})`;
+  ctx.fillStyle = `rgba(124,200,255,${pulse * 0.35})`;
   ctx.beginPath(); ctx.ellipse(sx, sy - 12 * z, 11 * z, 18 * z, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#0b2a17"; ctx.fillRect(sx - 4 * z, sy - 16 * z, 8 * z, 16 * z);
-  ctx.fillStyle = "#5cff9d"; ctx.fillRect(sx - 3 * z, sy - 22 * z, 6 * z, 6 * z);
+  ctx.fillStyle = "#16324a"; ctx.fillRect(sx - 4 * z, sy - 16 * z, 8 * z, 16 * z);
+  ctx.fillStyle = "#7cc8ff"; ctx.fillRect(sx - 3 * z, sy - 22 * z, 6 * z, 6 * z);
   return [sx, sy - 26 * z];
 }
 
 function bubble(ctx, anchor, text) {
-  ctx.font = "12px Consolas, monospace";
+  ctx.font = "12px Segoe UI, sans-serif";
   const words = String(text).split(" "), lines = [];
   let line = "";
   for (const w of words) {
@@ -133,12 +133,14 @@ function bubble(ctx, anchor, text) {
 }
 
 function nameTag(ctx, anchor, text, colour) {
-  ctx.font = "11px Consolas, monospace";
+  ctx.font = "11px Segoe UI, sans-serif";
   const w = ctx.measureText(text).width + 8;
-  ctx.fillStyle = "rgba(10,20,15,0.8)";
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
   ctx.fillRect(anchor[0] - w / 2, anchor[1] - 16, w, 14);
   ctx.fillStyle = colour;
-  ctx.fillText(text, anchor[0] - w / 2 + 4, anchor[1] - 5);
+  ctx.fillRect(anchor[0] - w / 2, anchor[1] - 16, 3, 14);
+  ctx.fillStyle = "#16324a";
+  ctx.fillText(text, anchor[0] - w / 2 + 6, anchor[1] - 5);
 }
 
 function sky(ctx, world, vw, vh, now) {

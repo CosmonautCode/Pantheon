@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
 from app.sim.narrator_service.functions import avatar as narrator_avatar
+from app.sim.narrator_service.functions import god as narrator_god
 from app.sim.narrator_service.functions import news as narrator_news
 from app.sim.narrator_service.functions import night as narrator_night
 from app.sim.narrator_service.functions import overseer as narrator_overseer
@@ -29,6 +30,13 @@ class NarratorManager:
 
     def overseer_at(self) -> str | None:
         return narrator_avatar.where()
+
+    def god(self, action: str, **params: object) -> int:
+        """One god tool (see ``functions/god.py``). Raises ``ValueError`` on bad input."""
+        return narrator_god.act(action, **params)
+
+    def world_event_kinds(self) -> tuple[str, ...]:
+        return narrator_world_events.KINDS
 
     def inbox(self) -> list[dict]:
         """What villagers typed at the Terminal for the Overseer, newest first."""
