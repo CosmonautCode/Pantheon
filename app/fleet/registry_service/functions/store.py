@@ -22,7 +22,7 @@ _path: Path | None = None
 
 
 def configure(db_path: Path) -> None:
-    """Set the file, create the tables, and seed the villagers into an empty registry."""
+    """Set the file, create the tables, and seed the roster once per roster version."""
     global _path
     db_path.parent.mkdir(parents=True, exist_ok=True)
     _path = db_path
@@ -36,14 +36,23 @@ def configure(db_path: Path) -> None:
         conn.execute(
             "UPDATE agents SET colour = '#222222' WHERE slug = 'mira' AND colour = '#f2f2ee'"
         )
-        if conn.execute("SELECT COUNT(*) FROM agents").fetchone()[0] == 0:
+        # The roster is seeded once per version: version 2 brought five villagers. A registry
+        # already at the current version is never touched again, so nobody comes back.
+        conn.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
+        row = conn.execute("SELECT value FROM meta WHERE key = 'roster'").fetchone()
+        if row is None or int(row["value"]) < ROSTER_VERSION:
             for v in VILLAGERS:
                 conn.execute(
-                    "INSERT INTO agents (slug, name, role, home, colour, temperament, skills, "
-                    "persona) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT OR IGNORE INTO agents (slug, name, role, home, colour, temperament, "
+                    "skills, persona) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     (v.slug, v.name, v.role, v.home, v.colour, v.temperament,
                      json.dumps(v.skills), v.persona),
                 )  # fmt: skip
+            conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('roster', ?)",
+                         (str(ROSTER_VERSION),))  # fmt: skip
+
+
+ROSTER_VERSION = 2
 
 
 def reset() -> None:
