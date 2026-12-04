@@ -6,7 +6,13 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.foundation.common_service import agents
-from app.foundation.database_service.repositories import bodies, items, town, world_state
+from app.foundation.database_service.repositories import (
+    bodies,
+    items,
+    relationships,
+    town,
+    world_state,
+)
 from app.main import create_app
 from app.sim.turn_service import get_turn_manager
 from app.sim.turn_service.functions import extras
@@ -105,3 +111,11 @@ def test_the_building_popup_sets_stock_and_prices(settings, fake, monkeypatch):
             client.post("/api/economy/place/market", json={"stock": {"gold": 1}}).status_code == 422
         )
     get_settings.cache_clear()
+
+
+def test_finch_and_kodi_arrive_engaged_and_close_to_waffles(world):
+    with agents.use("finch"):
+        assert relationships.get("kodi")["romance"] >= 80
+    with agents.use("waffles"):
+        assert relationships.get("kodi")["trust"] >= 70
+    assert "moss" not in agents.profile("finch").persona.lower()

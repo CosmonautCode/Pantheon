@@ -17,7 +17,7 @@ HALDEN = MapSpec(
     key="halden", label="Halden (small oval island)", width=48, height=32,
     places=build(
         [(6 + c * 4, 4 + r * 4) for r in range(2) for c in range(5)]
-        + [(40, 22), (38, 25), (3, 19), (3, 22), (22, 27), (9, 27)],
+        + [(40, 22), (38, 25), (3, 19), (3, 22), (22, 27), (9, 27), (40, 4), (32, 7), (19, 23)],
         {"library": (27, 4, 6, 3), "press": (34, 4, 5, 3), "terminal": (40, 8, 4, 3),
          "cafe": (5, 13, 7, 3), "square": (16, 12, 10, 5), "town_hall": (29, 12, 7, 4),
          "watch_house": (38, 13, 6, 4), "market": (12, 20, 9, 3), "clinic": (33, 19, 6, 3),

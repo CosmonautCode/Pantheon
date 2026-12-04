@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.foundation.common_service import agents
 from app.foundation.common_service.agents import AgentProfile
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import (
@@ -9,14 +10,26 @@ from app.foundation.database_service.repositories import (
     custom_items,
     events,
     items,
+    relationships,
     world_state,
 )
 from app.world.map_service import get_map_manager
 
-__all__ = ["STARTING_FOOD", "STARTING_KIT", "arm_watchman", "populate", "populated", "rehome"]
+__all__ = [
+    "STARTING_FOOD",
+    "STARTING_KIT",
+    "STARTING_TIES",
+    "arm_watchman",
+    "populate",
+    "populated",
+    "rehome",
+]
 
 STARTING_FOOD = ("bread", "apple")
 STARTING_KIT = {"moba": ("golf_club",)}  # a villager's own things on arrival
+# Ties that exist before the world starts: (a, b, trust, feeling, romance), both ways.
+STARTING_TIES = (("finch", "kodi", 85, 85, 90), ("waffles", "finch", 75, 75, 0),
+                 ("waffles", "kodi", 75, 75, 0))  # fmt: skip
 
 
 def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
@@ -44,6 +57,24 @@ def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
         )  # fmt: skip
         added.append(profile.slug)
     return added
+
+
+def apply_ties(added: list[str]) -> None:
+    """Set the starting ties of villagers who just arrived (both must exist). Run after every
+    villager's own store is open."""
+    present = {b.slug for b in bodies.all_bodies()}
+    for a, b, trust, feeling, romance in STARTING_TIES:
+        if (a in added or b in added) and {a, b} <= present:
+            for x, y in ((a, b), (b, a)):
+                with agents.use(x):
+                    relationships.ensure(y)
+                    relationships.update(
+                        y,
+                        trust=trust,
+                        feeling=feeling,
+                        romance=romance,
+                        level="trusted" if trust >= 80 else "friend",
+                    )
 
 
 def rehome() -> list[str]:

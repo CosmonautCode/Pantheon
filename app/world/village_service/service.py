@@ -52,6 +52,9 @@ class VillageManager:
     def populated(self) -> bool:
         return village_populate.populated()
 
+    def apply_ties(self, added: list[str]) -> None:
+        village_populate.apply_ties(added)
+
     def populate(self, profiles: list[AgentProfile]) -> list[str]:
         village_populate.rehome()
         added = village_populate.populate(profiles, village_clock.current_round())

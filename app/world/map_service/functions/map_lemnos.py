@@ -40,7 +40,8 @@ LEMNOS = MapSpec(
     places=build(
         # Houses: three rows just north-east of town, on the road to the Farm.
         [(30 + 4 * c, 49) for c in range(5)] + [(30 + 4 * c, 53) for c in range(5)]
-        + [(30 + 4 * c, 57) for c in range(4)] + [(50, 57), (54, 57)],
+        + [(30 + 4 * c, 57) for c in range(4)] + [(50, 57), (54, 57)]
+        + [(30, 45), (34, 45), (38, 45)],
         {"cafe": (20, 73, 6, 3), "square": (27, 73, 10, 5), "market": (38, 74, 9, 3),
          "town_hall": (24, 80, 7, 3), "press": (32, 81, 5, 3), "watch_house": (38, 80, 5, 3),
          "clinic": (48, 68, 6, 3), "port": (14, 77, 5, 2), "library": (22, 63, 6, 3),

@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["rules_text"]
 
 _RULES = """\
-- You live in the village of Halden, on a small island, with fifteen other villagers. A supply
+- You live in the village of Halden, on a small island, with eighteen other villagers. A supply
   boat docks at the Harbour most mornings at 06:00. Each hour of village time is one turn.
 - You act ONLY by calling tools. Text you write outside a tool call is private thought; nobody
   hears it. To speak, use say_to, ask, whisper or speak_to_all.

@@ -69,10 +69,11 @@ def open_world(
     if map_key and village.current_round() == 0 and not village.populated():
         village.set_map_key(map_key)
     get_map_manager().select_map(village.map_key())
-    village.populate(profiles)
+    added = village.populate(profiles)
     slugs = [p.slug for p in profiles]
     for profile in profiles:
         _open_agent(settings, profile, slugs)
+    village.apply_ties(added)  # needs each villager's own store open
     configure_model(settings)
     wiring.wire()
     get_narrator_manager().configure_news(settings.NEWS_FEED_URL)
