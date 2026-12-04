@@ -59,7 +59,7 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 .turn h4 .k { color: var(--dim); font-weight: normal; }
 .turn .think { color: #44627a; white-space: pre-wrap; font-style: italic; max-height: 120px;
   overflow-y: auto; margin: 2px 0 4px; }
-.turn .call { margin: 2px 0; }
+.turn .call { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .turn .call b { color: var(--accent); font-weight: normal; }
 .turn .call.refused b, .turn .call.refused { color: var(--warn); }
 .turn .call .res { color: var(--dim); display: block; padding-left: 12px; }
