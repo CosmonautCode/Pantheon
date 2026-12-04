@@ -108,7 +108,7 @@ setInterval(drawStatus, 1000);
 let lastPaused = null;
 function showPaused(paused) {
   $("paused").classList.toggle("hidden", !paused);
-  $("clock").classList.toggle("paused", paused);
+  $("clock").classList.toggle("dimmed", paused);
   if (lastPaused !== null && lastPaused !== paused) {
     const f = $("flash");
     f.className = `flash${paused ? " pause" : ""}`;
