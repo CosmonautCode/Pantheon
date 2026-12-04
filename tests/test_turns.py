@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, events, observations, turns
+from app.foundation.database_service.repositories import events as log
 from app.sim.turn_service import get_turn_manager
+from app.sim.turn_service.functions import recall
 from tests.fakes import call
 
 
@@ -75,3 +77,13 @@ async def test_the_layers_carry_place_people_and_unseen_observations(world):
     assert "Jonas Pike, the farmer" in text
     assert "Need a hand?" in text
     assert "## Who is engaging you" in text and "You are at House 1" in text
+
+
+async def test_each_turn_recalls_todays_boat_and_what_you_already_said(world):
+    log.append(2, "boat_docked", actor="boat", place="port", text="docked",
+               data={"reach": "village", "cargo": {"fish": 5}})  # fmt: skip
+    log.append(3, "asked", actor="tilly", place="cafe", text="Tilly asked",
+               data={"line": "What came off the boat?"})  # fmt: skip
+    assert "unloaded 5 fish" in recall.today(4)
+    assert "What came off the boat?" in recall.already_said("tilly", 4)
+    assert recall.already_said("mira", 4) is None
