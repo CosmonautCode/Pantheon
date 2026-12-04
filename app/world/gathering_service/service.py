@@ -12,8 +12,11 @@ __all__ = ["GatheringManager"]
 class GatheringManager:
     """Events and projects; stateless."""
 
-    async def on_round(self, round_no: int) -> None:
-        gathering_hold.hold_due(round_no)
+    def starting(self, round_no: int) -> list[dict]:
+        return gathering_hold.starting(round_no)
+
+    def hold(self, event: dict, round_no: int) -> None:
+        gathering_hold.hold(event, round_no)
 
     def tools(self) -> tuple[ToolDef, ...]:
         return gathering_tools.TOOLS

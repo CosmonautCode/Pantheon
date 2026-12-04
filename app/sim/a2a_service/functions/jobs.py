@@ -124,6 +124,6 @@ TOOLS = (
     ToolDef(post_job, tier="place", places=_SQUARE, minutes=5),
     ToolDef(browse_jobs, tier="place", places=_SQUARE, minutes=2),
     ToolDef(take_job, tier="place", places=_SQUARE, minutes=2),
-    ToolDef(finish_job, minutes=1),
-    ToolDef(pay_job, minutes=2),
+    ToolDef(finish_job, tier="situational", needs=frozenset({"job_taken"}), minutes=1),
+    ToolDef(pay_job, tier="situational", needs=frozenset({"job_posted"}), minutes=2),
 )

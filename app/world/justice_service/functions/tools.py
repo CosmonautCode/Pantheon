@@ -6,9 +6,9 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, justice
+from app.foundation.database_service.repositories import bodies, events, justice, town
 
-__all__ = ["TOOLS", "detain", "file_complaint", "give_statement", "read_rulings"]
+__all__ = ["TOOLS", "appeal", "detain", "file_complaint", "give_statement", "read_rulings"]
 
 _WATCH = frozenset({"watch_house"})
 
@@ -76,9 +76,33 @@ async def detain(ctx: RunContext[TurnRun], villager: str, reason: str) -> str:
     return f"{body.first_name} is held at the Watch House for 2 hours."
 
 
+async def appeal(ctx: RunContext[TurnRun], complaint_id: int, why: str) -> str:
+    """Appeal a ruling against you: the village votes on it at the Town Hall.
+
+    Args:
+        complaint_id: The complaint that was ruled against you.
+        why: Why the ruling was wrong.
+    """
+    run = ctx.deps
+    found = justice.get(complaint_id)
+    if not found or found["accused"] != run.slug or found["status"] != "upheld":
+        raise Refused(f"There is no upheld ruling #{complaint_id} against you to appeal.")
+    if any(p["kind"] == "appeal" and p["details"].get("complaint") == complaint_id
+           for p in town.proposals(limit=200)):  # fmt: skip
+        raise Refused("That ruling was already appealed.")
+    text = f"Overturn the ruling on complaint #{complaint_id}: {why.strip()}"
+    pid = town.add_proposal(run.slug, "appeal", text, {"complaint": complaint_id}, run.round,
+                            run.round + 12)  # fmt: skip
+    town.cast_vote(pid, run.slug, "yes")
+    events.record(run, "proposal_submitted", f'{_me(run)} appealed: "{text}" (proposal #{pid})',
+                  data={"reach": "village", "proposal": pid})  # fmt: skip
+    return f"Your appeal is proposal #{pid}. The village has 12 hours to vote."
+
+
 TOOLS = (
     ToolDef(file_complaint, tier="place", places=_WATCH, minutes=10),
     ToolDef(give_statement, tier="place", places=_WATCH, minutes=5),
     ToolDef(read_rulings, tier="place", places=_WATCH, minutes=2),
+    ToolDef(appeal, tier="place", places=frozenset({"town_hall"}), minutes=10),
     ToolDef(detain, tier="situational", needs=frozenset({"office:constable"}), minutes=10),
 )

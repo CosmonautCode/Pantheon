@@ -32,6 +32,7 @@ class GenerationRequest(BaseModel):
     history_json: tuple[str, ...] = ()
     sampling: Sampling = Sampling()
     deps: Any = None
+    model: str | None = None  # one villager's own model (D3); None: the default
     request_limit: int | None = None  # model requests in the tool loop; None: no limit
     retry_rate_limit: bool = True  # False for background work: give the slot back at once
 

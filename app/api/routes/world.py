@@ -32,6 +32,11 @@ async def world_events(after: int = Query(0, ge=0), limit: int = Query(200, ge=1
     return village.events_after(after, limit) if after else village.latest_events(limit)
 
 
+@router.get("/world/replay")
+async def replay(round: int = Query(0, ge=0)) -> dict:  # noqa: A002 - the query name
+    return get_village_manager().replay(round)
+
+
 async def _sse() -> AsyncIterator[str]:
     yield ": connected\n\n"
     async for message in get_event_hub().subscribe():

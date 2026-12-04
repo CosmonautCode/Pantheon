@@ -19,6 +19,7 @@ from app.world.item_service import get_item_manager
 from app.world.justice_service import get_justice_manager
 from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
+from app.world.village_service import get_village_manager
 from app.world.work_service import get_work_manager
 
 __all__ = ["wire"]
@@ -44,11 +45,11 @@ def wire() -> None:
     turns.add_view_provider(
         flags=gov.flags, laws=gov.laws_text, closed=gov.closed_places, banned=gov.banned
     )
+    turns.add_view_provider(closed=get_village_manager().closed_now)
     for hook in (
         a2a.on_round,
         gov.on_round,
         get_justice_manager().on_round,
-        get_gathering_manager().on_round,
         get_narrator_manager().on_round,
     ):
         turns.add_round_hook(hook)

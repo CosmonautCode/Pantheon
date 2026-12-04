@@ -8,7 +8,7 @@ from app.agent.tool_service import get_tool_manager
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import TurnRun, TurnView
 from app.foundation.database_service.models import Body
-from app.foundation.database_service.repositories import bodies, items, observations
+from app.foundation.database_service.repositories import bodies, items, observations, turns
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.turn_service.functions import extras
 from app.sim.turn_service.functions.perceive import TO_ME
@@ -79,6 +79,15 @@ def _tools_text(defs: list, run: TurnRun) -> str:
     return "\n".join(lines)
 
 
+def _stuck(me: Body) -> str | None:
+    """The same intention three turns running: say so, so the agent acts or changes plan."""
+    last = [t["intention"] for t in turns.recent(4) if t["kind"] == "regular" and t["intention"]]
+    if len(last) >= 3 and len(set(last[:3])) == 1:
+        return (f'You have meant to "{last[0]}" for three hours now. Do it this turn, or '
+                "choose something else.")  # fmt: skip
+    return None
+
+
 def prepare(run: TurnRun, trigger: list[dict]) -> Prepared:
     me = bodies.get(run.slug)
     if me is None:
@@ -99,6 +108,9 @@ def prepare(run: TurnRun, trigger: list[dict]) -> Prepared:
     who = "\n".join(rel.describe(s, full=True) for s in sorted(who_slugs)) or None
     defs = get_tool_manager().defs_for(view)
     recently = _recently(unseen)
+    nudge = _stuck(me)
+    if nudge:
+        recently.append(nudge)
     query = " ".join([*(o["text"] for o in unseen[-5:]), me.intention or "", me.place])
     return Prepared(
         view=view, where=_where(me, run, weather, closed), who=who, who_slugs=who_slugs,

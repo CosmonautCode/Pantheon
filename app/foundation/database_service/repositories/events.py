@@ -9,7 +9,16 @@ from app.foundation.common_service.models.tools import TurnRun
 from app.foundation.database_service.functions import world_db
 from app.foundation.database_service.repositories.rows import as_dicts, dumps, loads
 
-__all__ = ["after", "append", "count_by_kind", "get", "latest", "of_round", "record"]
+__all__ = [
+    "add_data",
+    "after",
+    "append",
+    "count_by_kind",
+    "get",
+    "latest",
+    "of_round",
+    "record",
+]
 
 
 def append(
@@ -81,3 +90,15 @@ def count_by_kind() -> dict[str, int]:
     with world_db.connect() as conn:
         rows = conn.execute("SELECT kind, COUNT(*) AS n FROM events GROUP BY kind").fetchall()
     return {row["kind"]: row["n"] for row in rows}
+
+
+def add_data(event_id: int, **values: Any) -> None:
+    """Add keys to an event's data (the tone of a line, measured after it was said)."""
+    found = get(event_id)
+    if found is None:
+        return
+    with world_db.write() as conn:
+        conn.execute(
+            "UPDATE events SET data = ? WHERE id = ?",
+            (dumps({**found["data"], **values}), event_id),
+        )

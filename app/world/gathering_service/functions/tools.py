@@ -15,6 +15,7 @@ __all__ = [
 ]  # fmt: skip
 
 _SQUARE = frozenset({"square"})
+_PUBLIC = frozenset({"square", "town_hall", "cafe"})
 
 
 def _me(run: TurnRun) -> str:
@@ -137,9 +138,9 @@ async def check_projects(ctx: RunContext[TurnRun]) -> str:
 
 TOOLS = (
     ToolDef(propose_event, tier="place", places=_SQUARE, minutes=5),
-    ToolDef(rsvp_event, minutes=1),
-    ToolDef(list_events, minutes=1),
+    ToolDef(rsvp_event, tier="place", places=_PUBLIC, minutes=1),
+    ToolDef(list_events, tier="place", places=_PUBLIC, minutes=1),
     ToolDef(start_project, tier="place", places=_SQUARE, minutes=10),
-    ToolDef(contribute, minutes=5),
-    ToolDef(check_projects, minutes=1),
+    ToolDef(contribute, tier="place", places=frozenset({"square", "workshop"}), minutes=5),
+    ToolDef(check_projects, tier="place", places=_PUBLIC, minutes=1),
 )

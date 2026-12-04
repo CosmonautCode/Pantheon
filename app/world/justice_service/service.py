@@ -15,5 +15,8 @@ class JusticeManager:
     async def on_round(self, round_no: int) -> None:
         justice_warden.rule_due(round_no)
 
+    def overturn(self, complaint_id: int, round_no: int) -> str:
+        return justice_warden.overturn(complaint_id, round_no)
+
     def tools(self) -> tuple[ToolDef, ...]:
         return justice_tools.TOOLS

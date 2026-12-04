@@ -32,11 +32,13 @@ class Settings(BaseSettings):
     TEMPERATURE: float = 0.9
     TOP_P: float = 0.95
     MAX_OUTPUT_TOKENS: int = 4096
-    HISTORY_TURNS: int = 2  # earlier turns replayed to the model
+    HISTORY_TURNS: int = 1  # earlier turns replayed to the model
 
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
     SENTIMENT_MODEL: str = "cardiffnlp/twitter-roberta-base-sentiment-latest"
     USE_LOCAL_MODELS: bool = True  # embeddings and sentiment; off in tests
+
+    NEWS_FEED_URL: str = ""  # optional RSS feed for read_world_news at the Terminal
 
     WORLD_SEED: int = 7
     SECONDS_PER_ROUND: float = 240.0  # D8: one village hour per 4 real minutes

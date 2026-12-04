@@ -12,9 +12,12 @@ from app.foundation.database_service.repositories import bodies, events, justice
 from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
 
-__all__ = ["CRIMES", "LOOKBACK", "evidence", "rule_due"]
+__all__ = ["CRIMES", "LOOKBACK", "evidence", "overturn", "rule_due"]
 
-CRIMES = {"insulted": (2, 0), "shoved": (4, 0), "punched": (5, 6), "stole": (0, 4)}
+CRIMES = {
+    "insulted": (2, 0), "shoved": (4, 0), "punched": (5, 6), "stole": (0, 4),
+    "broke_in": (3, 4), "vandalised": (5, 0),
+}  # fmt: skip
 LOOKBACK = 48
 
 
@@ -28,7 +31,7 @@ def evidence(complaint: dict) -> list[dict]:
     ]  # fmt: skip
 
 
-def _penalise(complaint: dict, found: list[dict], round_no: int) -> str:
+def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> str:
     accused, filer = complaint["accused"], complaint["filer"]
     fine = sum(CRIMES[e["kind"]][0] for e in found)
     detention = max(CRIMES[e["kind"]][1] for e in found)
@@ -37,6 +40,7 @@ def _penalise(complaint: dict, found: list[dict], round_no: int) -> str:
     owed = min(fine + stolen, bodies.get(accused).credits if bodies.get(accused) else 0)
     if owed:
         economy.transfer(accused, filer, owed, "The fine")
+        paid["owed"] = owed
         parts.append(f"pays {owed} credits to {agents.name_of(filer)}")
     if detention:
         bodies.update(accused, status="detained", status_until=round_no + detention,
@@ -47,12 +51,12 @@ def _penalise(complaint: dict, found: list[dict], round_no: int) -> str:
 
 def _rule(complaint: dict, round_no: int) -> None:
     found = evidence(complaint)
+    paid: dict = {"owed": 0}
     accused, filer = agents.name_of(complaint["accused"]), agents.name_of(complaint["filer"])
     if found:
         what = ", ".join(sorted({e["kind"] for e in found}))
-        ruling = f"Upheld: the record shows {accused} {what} {filer}. {accused} " + _penalise(
-            complaint, found, round_no
-        ) + "."  # fmt: skip
+        penalty = _penalise(complaint, found, round_no, paid)
+        ruling = f"Upheld: the record shows {accused} {what} {filer}. {accused} {penalty}."
         status = "upheld"
         get_relationship_manager().apply_deed(
             complaint["accused"], complaint["filer"], "complaint_upheld", round_no=round_no,
@@ -66,7 +70,7 @@ def _rule(complaint: dict, round_no: int) -> None:
             round_no, "ruling", actor="warden", target=complaint["accused"], place="watch_house",
             text=f"The Warden rules on complaint #{complaint['id']}: {ruling}",
             data={"reach": "village", "public_record": True, "complaint": complaint["id"],
-                  "filer": complaint["filer"]},
+                  "filer": complaint["filer"], "owed": paid["owed"]},
         )  # fmt: skip
 
 
@@ -75,3 +79,22 @@ def rule_due(round_no: int) -> int:
     for complaint in due:
         _rule(complaint, round_no)
     return len(due)
+
+
+def overturn(complaint_id: int, round_no: int) -> str:
+    """An appeal passed: refund the fine, end any detention, and record it."""
+    ruling = next((e for e in events.latest(500, "ruling")
+                   if e["data"].get("complaint") == complaint_id), None)  # fmt: skip
+    if ruling is None:
+        return "There was no such ruling."
+    accused, filer = ruling["target"], ruling["data"].get("filer")
+    owed = ruling["data"].get("owed", 0)
+    if owed and filer:
+        back = min(owed, bodies.get(filer).credits if bodies.get(filer) else 0)
+        if back:
+            get_economy_manager().transfer(filer, accused, back, "The refund")
+    body = bodies.get(accused)
+    if body and body.status == "detained":
+        bodies.update(accused, status="awake", status_until=None)
+    justice.set_status(complaint_id, "overturned")
+    return f"The ruling on complaint #{complaint_id} is overturned."

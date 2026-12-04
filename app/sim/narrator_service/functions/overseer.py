@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import events
+from app.sim.narrator_service.functions import world_events
 from app.world.village_service import get_village_manager
 
-__all__ = ["OVERSEER", "message", "world_event"]
+__all__ = ["OVERSEER", "inbox", "message", "world_event"]
 
 OVERSEER = "overseer"
 
@@ -30,7 +31,10 @@ def message(slug: str | None, text: str) -> int:
 
 
 def world_event(kind: str, text: str) -> int:
-    """A world event the Overseer triggers (a shortage, a glitch): everyone hears of it."""
-    round_no = get_village_manager().current_round()
-    return events.append(round_no, f"world_{kind}", actor=OVERSEER, text=text,
-                         data={"reach": "village"})  # fmt: skip
+    """A world event the Overseer triggers: real effects for known kinds (sickness, shortage,
+    found_item, glitch); any other kind is announced to everyone."""
+    return world_events.trigger(kind, get_village_manager().current_round(), text or None)
+
+
+def inbox(limit: int = 50) -> list[dict]:
+    return list(reversed(events.latest(limit, "asked_overseer")))

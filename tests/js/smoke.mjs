@@ -35,6 +35,7 @@ const document = {
   getElementById: (id) => (elements[id] ||= element(id)),
   createElement: (tag) => element(tag),
   querySelectorAll: () => [],
+  body: element("body"),
 };
 let source = null;
 const frames = [];
@@ -76,6 +77,10 @@ if (which === "viewer") {
     source?.onmessage({ data: JSON.stringify({ type: "turn.started", agent: "mira" }) });
   } catch (err) { errors.push(`stream: ${err.stack}`); }
   await settle();
+  if (fixtures["/api/world/replay"]) {
+    try { await elements.replay.onclick(); await settle(); } catch (err) { errors.push(`replay: ${err.stack}`); }
+    result.replayClock = elements.clock?.textContent;
+  }
   result.badges = elements.badges?.innerHTML.split('class="badge').length - 1;
   result.clock = elements.clock?.textContent;
 } else {

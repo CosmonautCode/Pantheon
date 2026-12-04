@@ -17,7 +17,7 @@ _SCHEMA = (
     "skills TEXT NOT NULL, persona TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1)",
     "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
 )
-_EDITABLE = {"persona", "colour", "enabled", "temperament"}
+_EDITABLE = {"persona", "colour", "enabled", "temperament", "model"}
 _path: Path | None = None
 
 
@@ -29,6 +29,9 @@ def configure(db_path: Path) -> None:
     with sqlite.write(db_path) as conn:
         for statement in _SCHEMA:
             conn.execute(statement)
+        have = {row["name"] for row in conn.execute("PRAGMA table_info(agents)")}
+        if "model" not in have:
+            conn.execute("ALTER TABLE agents ADD COLUMN model TEXT")
         if conn.execute("SELECT COUNT(*) FROM agents").fetchone()[0] == 0:
             for v in VILLAGERS:
                 conn.execute(
@@ -64,6 +67,7 @@ def agents(enabled_only: bool = True) -> list[AgentProfile]:
             persona=r["persona"],
             temperament=r["temperament"],
             skills=json.loads(r["skills"]),
+            model=r["model"] or None,
         )  # fmt: skip
         for r in rows
     ]

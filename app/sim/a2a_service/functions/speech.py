@@ -37,7 +37,7 @@ async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
     body = common.here(run, villager)
     common.aim(run, body)
     line = _line(text)
-    events.record(
+    event_id = events.record(
         run,
         "said",
         f'{_me(run)} to {body.first_name}: "{line}"',
@@ -45,7 +45,7 @@ async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
         data={"line": line},
     )
     social_links.answer_questions(run.slug, body.slug)
-    await feelings.heard(body.slug, run.slug, line, run.round)
+    await feelings.heard(body.slug, run.slug, line, run.round, event_id)
     return f"You said it to {body.first_name}."
 
 
@@ -60,7 +60,7 @@ async def ask(ctx: RunContext[TurnRun], villager: str, question: str) -> str:
     body = common.here(run, villager)
     common.aim(run, body)
     line = _line(question)
-    events.record(
+    event_id = events.record(
         run,
         "asked",
         f'{_me(run)} asked {body.first_name}: "{line}"',
@@ -68,7 +68,7 @@ async def ask(ctx: RunContext[TurnRun], villager: str, question: str) -> str:
         data={"line": line},
     )
     social_links.add_question(run.slug, body.slug, line, run.round)
-    await feelings.heard(body.slug, run.slug, line, run.round)
+    await feelings.heard(body.slug, run.slug, line, run.round, event_id)
     return f"You asked {body.first_name}."
 
 
@@ -85,7 +85,7 @@ async def whisper(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
         raise Refused("You must be in the same place to whisper.")
     common.aim(run, body)
     line = _line(text)
-    events.record(
+    event_id = events.record(
         run,
         "whispered",
         f'{_me(run)} whispered to {body.first_name}: "{line}"',
@@ -93,7 +93,7 @@ async def whisper(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
         public=False,
         data={"line": line, "seen_as": f"{_me(run)} whispered something to {body.first_name}."},
     )
-    await feelings.heard(body.slug, run.slug, line, run.round)
+    await feelings.heard(body.slug, run.slug, line, run.round, event_id)
     return f"You whispered to {body.first_name}."
 
 

@@ -81,11 +81,12 @@ def set_state(name: str, detail: str | None = None) -> ModelState:
     return _state
 
 
-def build_model() -> OpenAIChatModel:
+def build_model(model: str | None = None) -> OpenAIChatModel:
+    """The configured model, or ``model`` on the same endpoint (one villager's own, D3)."""
     if _client is None:
         raise LlmNotReady(f"LLM provider is {_state.state}: {_state.detail or 'not configured'}")
     provider = OpenAICompatibleProvider(PROVIDER_NAME, openai_client=_client)
-    return OpenAIChatModel(_model_id, provider=provider)
+    return OpenAIChatModel(model or _model_id, provider=provider)
 
 
 async def check() -> ModelState:

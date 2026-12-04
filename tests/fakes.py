@@ -56,7 +56,7 @@ class FakeModel:
                 )
             }
 
-    def model(self) -> FunctionModel:
+    def model(self, *_: object) -> FunctionModel:
         return FunctionModel(stream_function=self.stream, model_name="fake")
 
     def offered(self, slug: str) -> list[str]:

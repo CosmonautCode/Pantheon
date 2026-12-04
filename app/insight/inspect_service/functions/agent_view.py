@@ -40,7 +40,7 @@ def detail(slug: str) -> dict[str, Any] | None:
         memory = get_memory_manager()
         return {
             "slug": slug, "name": profile.name, "role": profile.role, "colour": profile.colour,
-            "persona": profile.persona, "temperament": profile.temperament,
+            "persona": profile.persona, "temperament": profile.temperament, "model": profile.model,
             "body": body.model_dump() if body else None,
             "items": [i["kind"] for i in items.held(slug)],
             "relationships": relationships.all_rows(),

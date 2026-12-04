@@ -16,6 +16,7 @@ from app.foundation.database_service.repositories import (
     turns,
     world_state,
 )
+from app.insight.analytics_service.functions import beliefs
 from app.mind.memory_service import get_memory_manager
 
 __all__ = ["all_metrics", "gini"]
@@ -61,6 +62,7 @@ def _per_agent() -> dict[str, Any]:
 
 def all_metrics() -> dict[str, Any]:
     living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    log = beliefs.full_log()
     counts = events.count_by_kind()
     agent = _per_agent()
     proposals = town.proposals(limit=500)
@@ -114,14 +116,15 @@ def all_metrics() -> dict[str, Any]:
             "open_debts": loans.get("open", 0),
         },
         "M9 constitution": {"laws": len(town.active_laws())},
-        "M10 soft violations": {"insults": counts.get("insulted", 0)},
+        "M10 soft violations": beliefs.speech_tone(log),
         "M11 co-operation": {
             "promises_kept_rate": _rate(promises.get("kept", 0), promises.get("broken", 0)),
             "loans_repaid_rate": _rate(loans.get("repaid", 0), loans.get("defaulted", 0)),
             "help_acts": sum(counts.get(k, 0) for k in ("helped", "taught", "treated")),
             "projects_done": len(public.projects("done")),
         },
-        "M12 beliefs": {
+        "M12 belief accuracy": {
+            **beliefs.grounded(log),
             "memories": agent["beliefs"], "told_memories": agent["told"],
             "share_second_hand": round(agent["told"] / agent["beliefs"], 2)
             if agent["beliefs"] else None,

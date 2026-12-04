@@ -9,6 +9,8 @@ _DEFAULTS = {
     "boost": (10, 60),
     "reaction": (2, 10),
     "conversation": (3, 5),
+    "event_leader": (6, 30),
+    "event_attendee": (2, 10),
 }
 _budgets = dict(_DEFAULTS)
 

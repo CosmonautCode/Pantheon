@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PATHS = (
     "/api/world", "/api/world?include_map=false", "/api/agents", "/api/agents/mira",
     "/api/world/events?limit=120", "/api/world/events?limit=400", "/api/relationships/matrix",
-    "/api/town", "/api/economy", "/api/metrics",
+    "/api/town", "/api/economy", "/api/metrics", "/api/overseer/inbox", "/api/world/replay",
+    "/api/overseer/where",
 )  # fmt: skip
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
@@ -43,7 +44,7 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     viewer = _run("viewer", path)
     assert viewer["errors"] == []
     assert viewer["calls"]["fillRect"] > 48 * 32  # every tile, then sprites
-    assert viewer["badges"] == 10 and viewer["clock"].startswith("Day 1")
+    assert viewer["badges"] == 10 and viewer["replayClock"].startswith("REPLAY | Day 1")
     desk = _run("desk", path)
     assert desk["errors"] == []
     assert all(size > 50 for size in desk["pages"].values())

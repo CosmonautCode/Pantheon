@@ -83,7 +83,7 @@ async def list_recipes(ctx: RunContext[TurnRun]) -> str:
     """What can be made at the Workshop."""
     return "\n".join(
         f"- {k}: " + ", ".join(f"{n} {part}" for part, n in parts.items())
-        for k, parts in catalogue.RECIPES.items()
+        for k, parts in catalogue.recipes().items()
     )
 
 
@@ -95,7 +95,7 @@ async def craft(ctx: RunContext[TurnRun], recipe: str) -> str:
     """
     run, me = ctx.deps, _me(ctx.deps)
     kind = catalogue.normalise(recipe)
-    needs = catalogue.RECIPES.get(kind)
+    needs = catalogue.recipes().get(kind)
     if needs is None:
         raise Refused(f"There is no recipe for {recipe}.")
     have = inventory.carried(run.slug)

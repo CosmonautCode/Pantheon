@@ -8,9 +8,19 @@ import math
 
 from app.foundation.database_service.repositories import bodies, town
 
-__all__ = ["KINDS", "OFFICES", "OPEN_ROUNDS", "PASS_SHARE", "needed", "outcome", "submit"]
+__all__ = [
+    "ALL_KINDS",
+    "KINDS",
+    "OFFICES",
+    "OPEN_ROUNDS",
+    "PASS_SHARE",
+    "needed",
+    "outcome",
+    "submit",
+]
 
-KINDS = ("law", "fund", "office", "restore", "close_place", "ban")
+KINDS = ("law", "fund", "office", "restore", "close_place", "ban", "recipe")  # at the Hall
+ALL_KINDS = (*KINDS, "appeal")
 OFFICES = ("mayor", "treasurer", "constable")
 OPEN_ROUNDS, PASS_SHARE = 12, 0.7
 

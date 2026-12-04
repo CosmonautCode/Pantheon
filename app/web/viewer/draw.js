@@ -126,5 +126,14 @@ function sky(ctx, world, now) {
   }
 }
 
-window.Draw = { T, tile, building, label, sprite, bubble, sky };
+function overseer(ctx, o, now) {
+  const x = Math.round(o.x), y = Math.round(o.y), glow = 0.5 + Math.sin(now / 300) * 0.25;
+  ctx.fillStyle = `rgba(92,255,157,${glow * 0.35})`;
+  ctx.beginPath(); ctx.ellipse(x, y + 4, 10, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#0b2a17"; ctx.fillRect(x - 4, y - 5, 8, 12);
+  ctx.fillStyle = "#5cff9d"; ctx.fillRect(x - 3, y - 11, 6, 6);
+  ctx.fillStyle = "#0b2a17"; ctx.fillRect(x - 2, y - 9, 1, 1); ctx.fillRect(x + 1, y - 9, 1, 1);
+}
+
+window.Draw = { T, tile, building, label, sprite, bubble, sky, overseer };
 })();

@@ -58,6 +58,7 @@ class AgentProfile:
     persona: str = ""
     temperament: str = ""
     skills: dict[str, int] = field(default_factory=dict)
+    model: str | None = None  # D3: a villager's own model; None means the default
 
 
 _profiles: dict[str, AgentProfile] = {}

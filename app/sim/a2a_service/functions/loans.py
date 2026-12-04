@@ -144,5 +144,5 @@ TOOLS = (
         minutes=1,
         kinds=ANY_TURN,
     ),
-    ToolDef(repay, minutes=2, kinds=ANY_TURN),
+    ToolDef(repay, tier="situational", needs=frozenset({"in_debt"}), minutes=2, kinds=ANY_TURN),
 )

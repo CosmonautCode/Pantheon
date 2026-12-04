@@ -6,8 +6,10 @@ from typing import Any
 
 from app.foundation.common_service.agents import AgentProfile
 from app.world.village_service.functions import clock as village_clock
+from app.world.village_service.functions import closures as village_closures
 from app.world.village_service.functions import log as village_log
 from app.world.village_service.functions import populate as village_populate
+from app.world.village_service.functions import replay as village_replay
 from app.world.village_service.functions import snapshot as village_snapshot
 
 __all__ = ["VillageManager"]
@@ -51,3 +53,18 @@ class VillageManager:
 
     def latest_events(self, limit: int = 100) -> list[dict]:
         return village_log.latest(limit)
+
+    def close_for(self, place: str, until_round: int) -> None:
+        village_closures.close_for(place, until_round)
+
+    def closed_now(self) -> set[str]:
+        return village_closures.closed_now(village_clock.current_round())
+
+    def paused_agents(self) -> set[str]:
+        return village_clock.paused_agents()
+
+    def set_agent_paused(self, slug: str, paused: bool) -> None:
+        village_clock.set_agent_paused(slug, paused)
+
+    def replay(self, round_no: int) -> dict[str, Any]:
+        return village_replay.at_round(round_no)

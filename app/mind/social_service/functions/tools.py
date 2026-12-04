@@ -88,7 +88,7 @@ async def self_care(ctx: RunContext[TurnRun]) -> str:
 
 TOOLS = (
     ToolDef(write_diary, minutes=5),
-    ToolDef(read_diary, minutes=2),
+    ToolDef(read_diary, tier="place", places=frozenset({"home"}), minutes=2),
     ToolDef(propose_soul_entry, minutes=1),
     ToolDef(add_todo, minutes=0),
     ToolDef(done_todo, minutes=0),

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
 from app.sim.a2a_service.functions import conflict as a2a_conflict
+from app.sim.a2a_service.functions import conflict_more as a2a_conflict_more
 from app.sim.a2a_service.functions import conversations as a2a_conversations
+from app.sim.a2a_service.functions import groups as a2a_groups
 from app.sim.a2a_service.functions import jobs as a2a_jobs
 from app.sim.a2a_service.functions import knowing as a2a_knowing
 from app.sim.a2a_service.functions import letters as a2a_letters
@@ -25,7 +27,7 @@ class A2AManager:
         return (
             a2a_speech.TOOLS + a2a_knowing.TOOLS + a2a_offers.TOOLS + a2a_promises.TOOLS
             + a2a_loans.TOOLS + a2a_letters.TOOLS + a2a_repair.TOOLS + a2a_conversations.TOOLS
-            + a2a_jobs.TOOLS + a2a_conflict.TOOLS
+            + a2a_jobs.TOOLS + a2a_conflict.TOOLS + a2a_conflict_more.TOOLS + a2a_groups.TOOLS
         )  # fmt: skip
 
     def flags(self, run: TurnRun) -> set[str]:

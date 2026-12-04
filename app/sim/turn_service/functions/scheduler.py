@@ -16,6 +16,7 @@ from app.foundation.events_service import get_event_hub
 from app.sim.a2a_service import get_a2a_manager
 from app.sim.turn_service.functions import perceive, pipeline, reactions
 from app.sim.turn_service.models.turn import TurnOutcome
+from app.world.gathering_service import get_gathering_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
 
@@ -43,7 +44,8 @@ def _waiting(slug: str) -> bool:
 def order(round_no: int, living: list[Body]) -> list[str]:
     """Emergencies first, then agents with something waiting, then the rest rotating."""
     needs = get_needs_manager()
-    awake = [b for b in living if b.status == "awake"]  # detention removes regular turns
+    held = get_village_manager().paused_agents()
+    awake = [b for b in living if b.status == "awake" and b.slug not in held]
     if not awake:
         return []
     shift = round_no % len(awake)
@@ -70,6 +72,20 @@ async def _play_conversations(round_no: int) -> list[TurnOutcome]:
     return done
 
 
+async def _hold_events(round_no: int) -> list[TurnOutcome]:
+    """Events due now: the leader gets a 6-action turn, each guest a 2-action turn."""
+    gathering = get_gathering_manager()
+    done: list[TurnOutcome] = []
+    for event in gathering.starting(round_no):
+        frame = [{"text": f'The event "{event["title"]}" is starting now.'}]
+        if event["leader_there"]:
+            done.append(await pipeline.run_turn(event["leader"], "event_leader", round_no, frame))
+        for guest in event["attendees"]:
+            done.append(await pipeline.run_turn(guest, "event_attendee", round_no, frame))
+        gathering.hold(event, round_no)
+    return done
+
+
 async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
     outcome = await pipeline.run_turn(slug, "regular", round_no)
     done = [outcome]
@@ -93,7 +109,7 @@ async def run_round() -> list[TurnOutcome]:
         except Exception:  # noqa: BLE001 - one broken system job must not stop the village
             logger.exception("Round hook %s failed", getattr(hook, "__name__", hook))
     perceive.deliver_new()
-    outcomes: list[TurnOutcome] = []
+    outcomes: list[TurnOutcome] = await _hold_events(round_no)
     for slug in order(round_no, bodies.all_bodies()):
         body = bodies.get(slug)
         if body is None or body.status != "awake":

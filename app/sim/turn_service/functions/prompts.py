@@ -15,6 +15,13 @@ def opening(kind: str, round_no: int, trigger: list[dict]) -> str:
             f"{when}. Just now: {what}\nYou may respond with at most two actions (for example "
             "say_to back), or do nothing. Then call end_turn."
         )
+    if kind in ("event_leader", "event_attendee"):
+        frame = " ".join(e["text"] for e in trigger if e.get("text"))
+        if kind == "event_leader":
+            role = "You lead it: open it, speak to everyone, keep it going"
+        else:
+            role = "You are a guest: join in with a line or two"
+        return f"{when}. {frame} {role}. Then call end_turn."
     if kind == "conversation":
         frame = " ".join(e["text"] for e in trigger if e.get("text"))
         return (

@@ -6,12 +6,14 @@ so an hour is never counted twice.
 
 from __future__ import annotations
 
-from app.foundation.common_service import village_time
+from app.foundation.common_service import seeded, village_time
 from app.foundation.database_service.models import Body
-from app.foundation.database_service.repositories import bodies, events
+from app.foundation.database_service.repositories import bodies, events, world_state
 from app.world.needs_service.functions import collapse
 
-__all__ = ["hour_deltas", "tick", "tick_all"]
+__all__ = ["SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
+
+SPREAD = 0.1
 
 
 def hour_deltas(body: Body, round_no: int) -> dict[str, int]:
@@ -75,5 +77,20 @@ def tick(body: Body, round_no: int) -> Body:
     return bodies.get(body.slug) or body
 
 
+def spread_sickness(round_no: int, seed: int) -> list[str]:
+    """Each awake villager sharing a place with a sick one catches it at 10% per hour."""
+    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    sick_places = {b.place for b in living if b.sick}
+    caught = []
+    for body in living:
+        if body.sick or body.place not in sick_places or body.status == "asleep":
+            continue
+        if seeded.chance(seed, round_no, SPREAD, "sick", body.slug):
+            bodies.update(body.slug, sick=True)
+            caught.append(body.slug)
+    return caught
+
+
 def tick_all(round_no: int) -> list[Body]:
+    spread_sickness(round_no, world_state.get_int("seed", 7))
     return [tick(body, round_no) for body in bodies.all_bodies() if body.status != "faded"]

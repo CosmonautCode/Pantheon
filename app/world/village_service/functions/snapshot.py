@@ -7,7 +7,7 @@ from typing import Any
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import bodies
 from app.world.map_service import get_map_manager
-from app.world.village_service.functions import clock
+from app.world.village_service.functions import clock, closures
 
 __all__ = ["snapshot"]
 
@@ -24,8 +24,10 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
         "night": village_time.is_night(round_no),
         "weather": weather,
         "paused": clock.is_paused(),
+        "paused_agents": sorted(clock.paused_agents()),
         "agents": [b.model_dump() for b in bodies.all_bodies()],
     }
+    shut = frozenset(closures.closed_now(round_no))
     if include_map:
         data["map"] = {"grid": list(maps.grid())}
         data["places"] = [
@@ -39,7 +41,7 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
                 "h": p.h,
                 "door": p.door,
                 "indoor": p.indoor,
-                "open": maps.closed_reason(p.key, round_no, weather) is None,
+                "open": maps.closed_reason(p.key, round_no, weather, shut) is None,
             }  # fmt: skip
             for p in maps.places()
         ]

@@ -155,5 +155,5 @@ TOOLS = (
     ToolDef(request, minutes=2, kinds=ANY_TURN),
     ToolDef(accept, tier="situational", needs=_ANSWER, minutes=2, kinds=ANY_TURN),
     ToolDef(decline, tier="situational", needs=_ANSWER, minutes=1, kinds=ANY_TURN),
-    ToolDef(see_offers, minutes=0, kinds=ANY_TURN),
+    ToolDef(see_offers, tier="situational", needs=_ANSWER, minutes=0, kinds=ANY_TURN),
 )

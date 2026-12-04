@@ -5,7 +5,7 @@
 const canvas = document.getElementById("map");
 const ctx = canvas.getContext("2d");
 const T = Draw.T;
-const state = { world: null, places: {}, agents: {}, feed: [], selected: null, live: [] };
+const state = { world: null, places: {}, agents: {}, feed: [], selected: null, live: [], replay: null };
 const SPEECH = { said: "line", asked: "line", announced: "line", whispered: null };
 
 const api = (path, opts) => fetch(path, opts).then((r) => r.json());
@@ -43,6 +43,12 @@ function placeAgents(animate) {
   }
 }
 
+function placeOverseer(place) {
+  if (!place) { state.overseer = null; return; }
+  const [x, y] = slot(place, -1.5, 1);
+  state.overseer = { ...(state.overseer || {}), place, x, y: y - 6 };
+}
+
 function applyWorld(world, animate) {
   state.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
@@ -56,12 +62,15 @@ function applyWorld(world, animate) {
 }
 
 async function refresh(animate = true) {
-  applyWorld(await api("/api/world?include_map=false"), animate);
+  if (state.replay !== null) return;
+  const [world, overseer] = await Promise.all([api("/api/world?include_map=false"), api("/api/overseer/where")]);
+  applyWorld(world, animate);
+  placeOverseer(overseer.place);
 }
 
 function renderClock() {
-  const w = state.world;
-  document.getElementById("clock").textContent =
+  const w = state.replay !== null ? { ...state.world, ...state.replayWorld } : state.world;
+  document.getElementById("clock").textContent = (state.replay !== null ? "REPLAY | " : "") +
     `${w.time} | ${w.weather}${w.night ? " | night" : ""} | round ${w.round}`;
   document.getElementById("play").innerHTML = w.paused ? "&#9654;" : "&#10074;&#10074;";
 }
@@ -91,11 +100,15 @@ function addFeed(e) {
 }
 
 function onWorldEvent(e) {
+  if (state.replay !== null) return;
   addFeed(e);
   const a = state.agents[e.actor];
   if (a && e.kind in SPEECH) {
     a.bubble = SPEECH[e.kind] ? e.data.line : "...";
     a.bubbleUntil = performance.now() + 7000;
+  } else if (e.kind === "overseer_appeared") {
+    placeOverseer(e.data.to);
+    if (state.overseer && e.data.line) { state.overseer.bubble = e.data.line; state.overseer.bubbleUntil = performance.now() + 9000; }
   } else if (a && e.kind === "emoted") {
     a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000;
   }
@@ -164,11 +177,46 @@ function frame(now) {
     }
     const list = Object.values(state.agents).sort((a, b) => a.y - b.y);
     list.forEach((a) => Draw.sprite(ctx, a, now));
+    if (state.overseer && state.replay === null) Draw.overseer(ctx, state.overseer, now);
     Draw.sky(ctx, state.world, now);
     Object.values(state.places).forEach((p) => Draw.label(ctx, p));
     list.forEach((a) => Draw.bubble(ctx, a, now));
+    if (state.overseer && state.replay === null) Draw.bubble(ctx, state.overseer, now);
   }
   requestAnimationFrame(frame);
+}
+
+async function showReplay(round) {
+  const r = await api(`/api/world/replay?round=${round}`);
+  state.replay = round;
+  state.replayWorld = { time: r.time, night: r.night, weather: r.weather, round: r.round };
+  for (const body of r.agents) {
+    const a = state.agents[body.slug];
+    if (a) a.body = { ...a.body, place: body.place, status: body.status };
+  }
+  placeAgents(true);
+  renderClock();
+  const list = document.getElementById("feed");
+  list.innerHTML = "";
+  r.events.forEach((e) => { if (e.text) list.insertAdjacentHTML("beforeend", `<li class="k-${e.kind}"><span class="t">${timeOf(e.round)}</span>${esc(e.text)}</li>`); });
+}
+
+async function toggleReplay() {
+  const slider = document.getElementById("replay-round");
+  if (state.replay === null) {
+    slider.max = String(state.world.round);
+    slider.value = String(Math.max(0, state.world.round - 1));
+    slider.classList.remove("hidden");
+    document.body.classList.add("replaying");
+    await showReplay(Number(slider.value));
+  } else {
+    state.replay = null;
+    slider.classList.add("hidden");
+    document.body.classList.remove("replaying");
+    document.getElementById("feed").innerHTML = "";
+    const keep = state.feed; state.feed = []; keep.forEach(addFeed);
+    await refresh(true);
+  }
 }
 
 async function start() {
@@ -183,6 +231,8 @@ async function start() {
   requestAnimationFrame(frame);
 }
 
+document.getElementById("replay").onclick = toggleReplay;
+document.getElementById("replay-round").oninput = (e) => showReplay(Number(e.target.value));
 document.getElementById("play").onclick = () => post(state.world.paused ? "/api/overseer/resume" : "/api/overseer/pause").then(() => refresh(false));
 document.getElementById("step").onclick = () => post("/api/overseer/step", { rounds: 1 });
 document.getElementById("speed").onchange = (e) => post("/api/overseer/speed", { seconds_per_round: Number(e.target.value) });

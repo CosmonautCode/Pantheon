@@ -62,7 +62,7 @@ async def generate(
     on_event: DeltaCallback | None = None,
 ) -> GenerationResult:
     """One run. Raises an ``LlmError`` subclass on failure."""
-    agent = llm_agent.get_agent(tuple(tools))
+    agent = llm_agent.get_agent(tuple(tools), request.model)
     history = llm_history.rebuild(request.history_json)
     attempts = RATE_LIMIT_ATTEMPTS if request.retry_rate_limit else 1
     priority = request.retry_rate_limit

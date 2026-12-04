@@ -21,7 +21,9 @@ __all__ = [
     "TurnView",
 ]
 
-ANY_TURN = frozenset({"regular", "boost", "reaction", "conversation"})
+ANY_TURN = frozenset(
+    {"regular", "boost", "reaction", "conversation", "event_leader", "event_attendee"}
+)
 REGULAR_ONLY = frozenset({"regular", "boost"})
 
 

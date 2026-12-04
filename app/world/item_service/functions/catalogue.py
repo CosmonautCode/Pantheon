@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-__all__ = ["CARRY_LIMIT", "ITEMS", "RECIPES", "Item", "get", "normalise"]
+from app.foundation.database_service.repositories import town
+
+__all__ = ["CARRY_LIMIT", "ITEMS", "RECIPES", "Item", "get", "normalise", "recipes"]
 
 CARRY_LIMIT = 10
 
@@ -46,10 +48,28 @@ RECIPES: dict[str, dict[str, int]] = {
 }
 
 
+def _voted() -> dict[str, dict[str, int]]:
+    """Recipes the village voted in (decision D7): declarative, never code."""
+    return {
+        law["data"]["item"]: law["data"]["parts"]
+        for law in town.active_laws()
+        if law["kind"] == "recipe" and law["data"].get("item")
+    }
+
+
+def recipes() -> dict[str, dict[str, int]]:
+    return {**RECIPES, **_voted()}
+
+
 def normalise(text: str) -> str:
     word = text.strip().lower().replace(" ", "_").removeprefix("a_").removeprefix("an_")
     return word[:-1] if word.endswith("s") and word[:-1] in ITEMS else word
 
 
 def get(text: str) -> Item | None:
-    return ITEMS.get(normalise(text))
+    kind = normalise(text)
+    if kind in ITEMS:
+        return ITEMS[kind]
+    if kind in _voted():
+        return Item(kind, 5, f"a {kind.replace('_', ' ')} (a village recipe)")
+    return None

@@ -5,13 +5,24 @@ from __future__ import annotations
 from app.agent.tool_service.functions import registry
 from app.foundation.common_service.models.tools import ToolDef, TurnView
 
-__all__ = ["allowed", "for_turn"]
+__all__ = ["SHORT_KINDS", "SHORT_TURN_TOOLS", "allowed", "for_turn"]
+
+# Reactions, conversation lines and event turns are a few actions long: only these tools.
+SHORT_KINDS = frozenset({"reaction", "conversation", "event_attendee", "event_leader"})
+SHORT_TURN_TOOLS = frozenset(
+    "say_to ask whisper emote tell give_item give_credits accept decline offer promise thank "
+    "apologise forgive hug insult shove punch defend flee accept_conversation "
+    "decline_conversation end_conversation accept_loan save_memory check_self end_turn go_to "
+    "look_around join_group speak_to_all".split()
+)
 
 
 def allowed(defn: ToolDef, view: TurnView) -> bool:
     if defn.name in view.banned:
         return False
     if view.status not in defn.statuses or view.kind not in defn.kinds:
+        return False
+    if view.kind in SHORT_KINDS and defn.name not in SHORT_TURN_TOOLS:
         return False
     if defn.places:
         here = view.place.split("_")[0] if view.place.startswith("home_") else view.place

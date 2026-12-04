@@ -5,7 +5,9 @@ from __future__ import annotations
 from app.foundation.database_service.functions import world_db
 from app.foundation.database_service.repositories.rows import as_dicts
 
-__all__ = ["add_complaint", "add_statement", "complaints", "rule", "statements_on"]
+__all__ = [
+    "add_complaint", "add_statement", "complaints", "get", "rule", "set_status", "statements_on",
+]  # fmt: skip
 
 
 def add_complaint(filer: str, accused: str, what: str, round_no: int) -> int:
@@ -50,3 +52,14 @@ def statements_on(complaint_id: int) -> list[dict]:
             "SELECT * FROM statements WHERE complaint_id = ? ORDER BY id", (complaint_id,)
         ).fetchall()
     return as_dicts(rows)
+
+
+def get(complaint_id: int) -> dict | None:
+    with world_db.connect() as conn:
+        row = conn.execute("SELECT * FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def set_status(complaint_id: int, status: str) -> None:
+    with world_db.write() as conn:
+        conn.execute("UPDATE complaints SET status = ? WHERE id = ?", (status, complaint_id))

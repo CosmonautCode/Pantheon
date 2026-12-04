@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import TurnRun
-from app.foundation.database_service.repositories import commitments, offers, social_links
+from app.foundation.database_service.repositories import commitments, groups, offers, social_links
 from app.sim.a2a_service.functions import goods, loans, promises
 
 __all__ = ["flags", "todo"]
@@ -22,6 +22,15 @@ def flags(run: TurnRun) -> set[str]:
         found.add("in_conversation")
     if any(p["to_slug"] == me for p in commitments.involving("promises", me, ("open",))):
         found.add("promised_to")
+    if groups.of(me):
+        found.add("group_member")
+    if groups.of(me, "invited"):
+        found.add("group_invited")
+    for job in commitments.involving("jobs", me, ("open", "taken", "done")):
+        if job["poster"] == me and job["status"] in ("taken", "done"):
+            found.add("job_posted")
+        if job["taker"] == me and job["status"] == "taken":
+            found.add("job_taken")
     for loan in commitments.involving("loans", me, ("offered", "open")):
         if loan["borrower"] == me:
             found.add("loan_offered" if loan["status"] == "offered" else "in_debt")

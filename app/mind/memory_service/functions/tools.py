@@ -56,5 +56,5 @@ async def forget_memory(ctx: RunContext[TurnRun], memory_id: int) -> str:
 TOOLS = (
     ToolDef(save_memory, minutes=1, kinds=ANY_TURN),
     ToolDef(search_memory, minutes=1),
-    ToolDef(forget_memory, minutes=1),
+    ToolDef(forget_memory, tier="place", places=frozenset({"home"}), minutes=1),
 )

@@ -108,12 +108,10 @@ async def test_a_broken_promise_and_a_repaid_loan_move_trust(world):
     ]
     await get_turn_manager().run_turn("mira", "regular", 2)
     loan = commitments.involving("loans", "jonas", ("offered",))[0]
-    world.script["jonas"] = [
-        [call("accept_loan", loan_id=loan["id"])],
-        [call("repay", loan_id=loan["id"], credits=5)],
-        END,
-    ]
+    world.script["jonas"] = [[call("accept_loan", loan_id=loan["id"])], END]
     await get_turn_manager().run_turn("jonas", "regular", 3)
+    world.script["jonas"] = [[call("repay", loan_id=loan["id"], credits=5)], END]
+    await get_turn_manager().run_turn("jonas", "regular", 4)
     await get_a2a_manager().on_round(6)
     with agents.use("jonas"):
         assert relationships.get("mira")["trust"] == 42  # promise broken: -8

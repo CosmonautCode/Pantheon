@@ -8,6 +8,7 @@ from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, town
 from app.world.governance_service.functions import laws, votes
+from app.world.item_service import get_item_manager
 
 __all__ = [
     "TOOLS", "comment_on_proposal", "list_proposals", "post_notice", "read_constitution",
@@ -21,8 +22,29 @@ def _me(run: TurnRun) -> str:
     return agents.name_of(run.slug).split()[0]
 
 
+def _recipe(text: str | None) -> dict:
+    """ "bench: 3 parts, 1 flowers" -> {"item": "bench", "parts": {"parts": 3, "flowers": 1}}"""
+    name, _, needs = (text or "").partition(":")
+    item = "_".join(name.strip().lower().split())
+    parts: dict[str, int] = {}
+    for chunk in needs.split(","):
+        words = chunk.strip().split()
+        if not words:
+            continue
+        count = int(words[0]) if words[0].isdigit() else 1
+        kind = get_item_manager().known(" ".join(words[1:] if words[0].isdigit() else words))
+        if kind is None:
+            raise Refused(f"Unknown part in '{chunk.strip()}'. Write e.g. 'bench: 3 parts'.")
+        parts[kind] = parts.get(kind, 0) + count
+    if not item or not parts or len(item) > 30:
+        raise Refused("Write the recipe as 'name: 3 parts, 1 flowers'.")
+    return {"item": item, "parts": parts}
+
+
 def _details(kind: str, villager: str | None, amount: int | None, place: str | None,
              tool: str | None, office: str | None) -> dict:  # fmt: skip
+    if kind == "recipe":
+        return _recipe(tool)
     slug = agents.slug_for(villager) if villager else None
     if kind in ("fund", "office", "restore", "ban") and slug is None:
         raise Refused(f"A {kind} proposal must name a villager.")
@@ -53,12 +75,14 @@ async def submit_proposal(
 
     Args:
         kind: law, fund (Treasury pays someone), office (mayor, treasurer, constable),
-            restore (bring back a faded villager), close_place, or ban (an action for someone).
+            restore (bring back a faded villager), close_place, ban (an action for someone),
+            or recipe (a new crafting recipe).
         text: The proposal in one or two sentences, as it would read in the constitution.
         villager: For fund, office, restore and ban: who it is about.
         amount: For fund: how many credits.
         place: For close_place: which place (e.g. "market").
-        tool: For ban: which action (e.g. "punch").
+        tool: For ban: which action (e.g. "punch"). For recipe: "name: parts", e.g.
+            "bench: 3 parts" (a new thing the Workshop can make, once passed).
         office: For office: which one.
     """
     run = ctx.deps

@@ -25,6 +25,10 @@ def witnesses(event: dict, living: list[Body]) -> list[Body]:
     maps = get_map_manager()
     if reach == "village":
         return [b for b in living if b.slug != event["actor"]]
+    if reach == "members":
+        members = set(event["data"].get("members", []))
+        return [b for b in living if b.slug in members and b.slug != event["actor"]
+                and b.status in ("awake", "detained")]  # fmt: skip
     if event["place"] is None:
         return []
     places = maps.shout_places(event["place"]) if reach == "shout" else (
@@ -43,6 +47,8 @@ def witnesses(event: dict, living: list[Body]) -> list[Body]:
 
 
 def _text_for(event: dict, body: Body) -> str | None:
+    if event["data"].get("reach") == "members":
+        return event["text"]
     if body.slug == event["target"] or event["public"]:
         return event["text"]
     return event["data"].get("seen_as")

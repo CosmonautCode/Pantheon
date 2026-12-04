@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
+from app.fleet.runtime_service import get_runtime_manager
 from app.insight.inspect_service import get_inspect_manager
 
 __all__ = ["router"]
@@ -30,3 +32,20 @@ async def turn(slug: str, turn_id: int) -> dict:
     if found is None:
         raise HTTPException(404, "no such turn")
     return found
+
+
+class AgentChange(BaseModel):
+    persona: str | None = Field(None, min_length=20, max_length=2000)
+    temperament: str | None = Field(None, max_length=120)
+    colour: str | None = Field(None, pattern=r"^#[0-9a-fA-F]{6}$")
+    model: str | None = Field(None, max_length=120)  # "" goes back to the default model
+
+
+@router.patch("/{slug}")
+async def change_agent(slug: str, body: AgentChange) -> dict:
+    fields = body.model_dump(exclude_none=True)
+    if not fields:
+        raise HTTPException(422, "nothing to change")
+    if not get_runtime_manager().update_agent(slug, **fields):
+        raise HTTPException(404, f"no agent {slug}")
+    return {"changed": sorted(fields)}

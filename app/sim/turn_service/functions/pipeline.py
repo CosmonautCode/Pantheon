@@ -76,6 +76,7 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
             user_text=prompts.opening(kind, round_no, trigger), instructions=composed.text,
             history_json=tuple(turns.history(_history_turns)), sampling=_sampling, deps=run,
             request_limit=calls + 3,
+            model=agents.profile(slug).model,
         )  # fmt: skip
         hub.publish("turn.started", agent=slug, kind=kind, turn_id=run.turn_id, round=round_no)
         try:
