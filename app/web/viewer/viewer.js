@@ -369,7 +369,7 @@ async function start() {
 }
 
 window.addEventListener("resize", resize);
-new ResizeObserver(resize).observe(canvas.parentElement); // the badge bar can grow a row
+if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement); // the badge bar can grow a row
 bindCamera();
 $("tab-live").onclick = () => showTab("live");
 $("tab-feed").onclick = () => showTab("feed");
