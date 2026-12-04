@@ -1,0 +1,46 @@
+"""The whole village in one dictionary, for the Viewer and the API."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from app.foundation.common_service import village_time
+from app.foundation.database_service.repositories import bodies
+from app.world.map_service import get_map_manager
+from app.world.village_service.functions import clock
+
+__all__ = ["snapshot"]
+
+
+def snapshot(*, include_map: bool = True) -> dict[str, Any]:
+    maps = get_map_manager()
+    round_no = clock.current_round()
+    weather = maps.weather(clock.seed(), round_no)
+    data: dict[str, Any] = {
+        "round": round_no,
+        "day": village_time.day_of(round_no),
+        "hour": village_time.hour_of(round_no),
+        "time": village_time.label(round_no),
+        "night": village_time.is_night(round_no),
+        "weather": weather,
+        "paused": clock.is_paused(),
+        "agents": [b.model_dump() for b in bodies.all_bodies()],
+    }
+    if include_map:
+        data["map"] = {"grid": list(maps.grid())}
+        data["places"] = [
+            {
+                "key": p.key,
+                "name": p.name,
+                "kind": p.kind,
+                "x": p.x,
+                "y": p.y,
+                "w": p.w,
+                "h": p.h,
+                "door": p.door,
+                "indoor": p.indoor,
+                "open": maps.closed_reason(p.key, round_no, weather) is None,
+            }  # fmt: skip
+            for p in maps.places()
+        ]
+    return data

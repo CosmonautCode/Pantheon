@@ -5,10 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from app.foundation.common_service.clock import now_ms
+from app.foundation.common_service.models.tools import TurnRun
 from app.foundation.database_service.functions import world_db
 from app.foundation.database_service.repositories.rows import as_dicts, dumps, loads
 
-__all__ = ["append", "after", "count_by_kind", "get", "latest", "of_round"]
+__all__ = ["after", "append", "count_by_kind", "get", "latest", "of_round", "record"]
 
 
 def append(
@@ -29,6 +30,14 @@ def append(
             (round_no, now_ms(), kind, actor, target, place, int(public), text, dumps(data or {})),
         )
     return int(cursor.lastrowid)
+
+
+def record(run: TurnRun, kind: str, text: str, **fields: Any) -> int:
+    """An event done by the acting agent at its place, remembered on the turn."""
+    fields.setdefault("place", run.place)
+    event_id = append(run.round, kind, actor=run.slug, text=text, **fields)
+    run.events.append(event_id)
+    return event_id
 
 
 def _decode(rows: list[dict]) -> list[dict]:

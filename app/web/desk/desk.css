@@ -1,0 +1,16 @@
+.tabs { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.tabs button.on { border-color: var(--accent); color: var(--accent); }
+.page { padding: 14px 18px; height: calc(100vh - 50px); overflow-y: auto; }
+.page h2 { color: var(--accent); margin: 0 0 10px; font-size: 16px; }
+.page h3 { margin: 16px 0 6px; font-size: 14px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+th { color: var(--dim); font-weight: normal; }
+tr.click { cursor: pointer; }
+tr.click:hover { background: #1b3527; }
+pre { white-space: pre-wrap; background: #0a140f; border: 1px solid var(--line); padding: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.muted { color: var(--dim); }
+.refused { color: var(--warn); }
+textarea, input { background: #0a140f; color: var(--ink); border: 1px solid var(--line); font: inherit; padding: 6px; width: 100%; }
+.cell { text-align: center; }

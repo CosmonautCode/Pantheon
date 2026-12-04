@@ -1,0 +1,30 @@
+"""Turn budgets (doc 03): actions and village minutes per turn kind. Settings at start-up."""
+
+from __future__ import annotations
+
+__all__ = ["configure", "for_kind", "reset"]
+
+_DEFAULTS = {
+    "regular": (10, 60),
+    "boost": (10, 60),
+    "reaction": (2, 10),
+    "conversation": (3, 5),
+}
+_budgets = dict(_DEFAULTS)
+
+
+def configure(*, regular_calls: int, reaction_calls: int) -> None:
+    _budgets["regular"] = (regular_calls, 60)
+    _budgets["boost"] = (regular_calls, 60)
+    _budgets["reaction"] = (reaction_calls, 10)
+
+
+def reset() -> None:
+    _budgets.clear()
+    _budgets.update(_DEFAULTS)
+
+
+def for_kind(kind: str) -> tuple[int, int]:
+    """``(actions, minutes)``. ``end_turn`` is free: one extra action is added for it."""
+    calls, minutes = _budgets.get(kind, _budgets["regular"])
+    return calls + 1, minutes

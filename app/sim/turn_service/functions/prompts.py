@@ -1,0 +1,27 @@
+"""The user message that opens each kind of turn."""
+
+from __future__ import annotations
+
+from app.foundation.common_service import village_time
+
+__all__ = ["opening"]
+
+
+def opening(kind: str, round_no: int, trigger: list[dict]) -> str:
+    when = village_time.label(round_no)
+    if kind == "reaction" and trigger:
+        what = " ".join(e["text"] for e in trigger if e.get("text"))
+        return (
+            f"{when}. Just now: {what}\nYou may respond with at most two actions (for example "
+            "say_to back), or do nothing. Then call end_turn."
+        )
+    if kind == "conversation":
+        return (
+            f"{when}. You are in a conversation. Say your next line with say_to (one line), "
+            "or end_conversation. Then call end_turn."
+        )
+    return (
+        f"{when}. It is your turn for this hour. Look at your situation, decide what you want, "
+        "and act with tools. Talk to people with say_to; walking, eating and working take "
+        "time. Finish with end_turn."
+    )

@@ -1,0 +1,92 @@
+"""Facade of the LLM domain."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+from pydantic_ai import Tool
+
+from app.agent.llm_service.errors import (
+    LlmAuthError,
+    LlmCancelled,
+    LlmContextTooLong,
+    LlmError,
+    LlmGenerationError,
+    LlmModelNotFoundError,
+    LlmNotReady,
+    LlmRateLimitedError,
+    LlmTimeoutError,
+    LlmUnavailableError,
+)
+from app.agent.llm_service.functions import client as llm_client
+from app.agent.llm_service.functions import generate as llm_generate
+from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.models import (
+    DeltaCallback,
+    GenerationRequest,
+    GenerationResult,
+    ModelState,
+    Sampling,
+)
+
+__all__ = [
+    "GenerationRequest",
+    "GenerationResult",
+    "LlmAuthError",
+    "LlmCancelled",
+    "LlmContextTooLong",
+    "LlmError",
+    "LlmGenerationError",
+    "LlmManager",
+    "LlmModelNotFoundError",
+    "LlmNotReady",
+    "LlmRateLimitedError",
+    "LlmTimeoutError",
+    "LlmUnavailableError",
+    "ModelState",
+    "Sampling",
+]
+
+
+class LlmManager:
+    """Runs the model; stateless."""
+
+    def configure(
+        self,
+        *,
+        api_key: str | None,
+        base_url: str,
+        model: str,
+        timeout: float,
+        max_retries: int,
+        max_concurrency: int,
+        rpm: int,
+        first_pause: float,
+    ) -> None:
+        llm_client.configure(
+            api_key=api_key, base_url=base_url, model=model, timeout=timeout,
+            max_retries=max_retries,
+        )  # fmt: skip
+        llm_limiter.configure(max_concurrency=max_concurrency, rpm=rpm, first_pause=first_pause)
+
+    async def generate(
+        self,
+        request: GenerationRequest,
+        tools: Sequence[Tool] = (),
+        *,
+        on_event: DeltaCallback | None = None,
+    ) -> GenerationResult:
+        return await llm_generate.generate(request, tools, on_event=on_event)
+
+    async def check(self) -> ModelState:
+        return await llm_client.check()
+
+    def state(self) -> ModelState:
+        return llm_client.state()
+
+    def usage(self) -> dict[str, Any]:
+        return llm_limiter.usage()
+
+    async def close(self) -> None:
+        await llm_client.close()

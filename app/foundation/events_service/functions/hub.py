@@ -16,8 +16,8 @@ QUEUE_SIZE = 500
 _subscribers: set[asyncio.Queue[dict[str, Any]]] = set()
 
 
-def publish(kind: str, **data: Any) -> None:
-    message = {"kind": kind, **data}
+def publish(topic: str, **data: Any) -> None:
+    message = {"type": topic, **data}
     for queue in list(_subscribers):
         if queue.full():
             queue.get_nowait()

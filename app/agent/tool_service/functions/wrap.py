@@ -1,0 +1,65 @@
+"""Turn a ``ToolDef`` into a pydantic-ai ``Tool`` that keeps the turn's budget and records.
+
+Each call takes one action from the budget and the tool's village minutes. A ``Refused`` call
+gives the minutes back. Every call is stored in the agent's ``tool_calls`` and streamed to the
+Viewer. A bug inside a tool is logged and reported to the model as a failure, never raised.
+"""
+
+from __future__ import annotations
+
+import functools
+import inspect
+import json
+import logging
+import typing
+from typing import Any
+
+from pydantic_ai import RunContext, Tool
+
+from app.foundation.common_service.models.tools import Refused, ToolDef, TurnOver, TurnRun
+from app.foundation.database_service.repositories import turns
+from app.foundation.events_service import get_event_hub
+
+__all__ = ["build"]
+
+logger = logging.getLogger(__name__)
+
+
+def _record(run: TurnRun, name: str, kwargs: dict[str, Any], result: str, refused: bool) -> None:
+    args = json.dumps(kwargs, ensure_ascii=False, default=str)
+    turns.record_call(
+        run.turn_id, name, args, result, refused=refused, round_no=run.round, place=run.place
+    )
+    get_event_hub().publish(
+        "turn.tool", agent=run.slug, turn_id=run.turn_id, tool=name, args=kwargs,
+        result=result[:400], refused=refused,
+    )  # fmt: skip
+
+
+def build(defn: ToolDef) -> Tool:
+    func = defn.func
+
+    @functools.wraps(func)
+    async def call(ctx: RunContext[TurnRun], **kwargs: Any) -> str:
+        run = ctx.deps
+        refused = True
+        try:
+            run.take_call()
+            run.spend(defn.minutes)
+            try:
+                result = await func(ctx, **kwargs)
+                refused = False
+            except Refused:
+                run.minutes_left += defn.minutes
+                raise
+        except (Refused, TurnOver) as err:
+            result = str(err)
+        except Exception as err:  # noqa: BLE001 - a tool bug must not end the village
+            logger.exception("Tool %s failed", defn.name)
+            result = f"That did not work ({type(err).__name__})."
+        _record(run, defn.name, kwargs, result, refused)
+        return result
+
+    call.__signature__ = inspect.signature(func, eval_str=True)  # type: ignore[attr-defined]
+    call.__annotations__ = typing.get_type_hints(func)
+    return Tool(call, takes_ctx=True, name=defn.name)

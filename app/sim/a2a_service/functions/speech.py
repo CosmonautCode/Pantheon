@@ -1,0 +1,122 @@
+"""Talking tools (doc 05 section 1): say_to, ask, whisper, speak_to_all, emote."""
+
+from __future__ import annotations
+
+from pydantic_ai import RunContext
+
+from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
+from app.foundation.database_service.repositories import bodies, events
+from app.sim.a2a_service.functions import common, feelings
+
+__all__ = ["TOOLS", "ask", "emote", "say_to", "speak_to_all", "whisper"]
+
+EMOTES = ("wave", "smile", "frown", "laugh", "cry", "shrug", "nod", "sigh")
+_MAX_CHARS = 400
+
+
+def _line(text: str) -> str:
+    text = " ".join(text.split())
+    if not text:
+        raise Refused("Say something.")
+    return text[:_MAX_CHARS]
+
+
+def _me(run: TurnRun) -> str:
+    body = bodies.get(run.slug)
+    return body.first_name if body else run.slug
+
+
+async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
+    """Say something to a villager here. Others nearby may overhear.
+
+    Args:
+        villager: Who you speak to.
+        text: What you say, in your own voice.
+    """
+    run = ctx.deps
+    body = common.here(run, villager)
+    common.aim(run, body)
+    line = _line(text)
+    events.record(run, "said", f'{_me(run)} to {body.first_name}: "{line}"', target=body.slug,
+                  data={"line": line})  # fmt: skip
+    await feelings.heard(body.slug, run.slug, line, run.round)
+    return f"You said it to {body.first_name}."
+
+
+async def ask(ctx: RunContext[TurnRun], villager: str, question: str) -> str:
+    """Ask a villager here a question. It stays open until they answer.
+
+    Args:
+        villager: Who you ask.
+        question: The question.
+    """
+    run = ctx.deps
+    body = common.here(run, villager)
+    common.aim(run, body)
+    line = _line(question)
+    events.record(run, "asked", f'{_me(run)} asked {body.first_name}: "{line}"',
+                  target=body.slug, data={"line": line})  # fmt: skip
+    await feelings.heard(body.slug, run.slug, line, run.round)
+    return f"You asked {body.first_name}."
+
+
+async def whisper(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
+    """Whisper to a villager here. Only they hear it; others see that you whispered.
+
+    Args:
+        villager: Who you whisper to.
+        text: What you whisper.
+    """
+    run = ctx.deps
+    body = common.here(run, villager)
+    if run.place != body.place:
+        raise Refused("You must be in the same place to whisper.")
+    common.aim(run, body)
+    line = _line(text)
+    events.record(
+        run, "whispered", f'{_me(run)} whispered to {body.first_name}: "{line}"',
+        target=body.slug, public=False,
+        data={"line": line, "seen_as": f"{_me(run)} whispered something to {body.first_name}."},
+    )  # fmt: skip
+    await feelings.heard(body.slug, run.slug, line, run.round)
+    return f"You whispered to {body.first_name}."
+
+
+async def speak_to_all(ctx: RunContext[TurnRun], text: str) -> str:
+    """Speak up so everyone at the Square and nearby hears you.
+
+    Args:
+        text: What you announce.
+    """
+    run = ctx.deps
+    line = _line(text)
+    events.record(run, "announced", f'{_me(run)} announced: "{line}"',
+                  data={"line": line, "reach": "shout"})  # fmt: skip
+    return "Your voice carries across the square."
+
+
+async def emote(ctx: RunContext[TurnRun], kind: str, villager: str | None = None) -> str:
+    """Show a feeling with your body: wave, smile, frown, laugh, cry, shrug, nod or sigh.
+
+    Args:
+        kind: One of wave, smile, frown, laugh, cry, shrug, nod, sigh.
+        villager: Optional: who it is aimed at.
+    """
+    run = ctx.deps
+    kind = kind.strip().lower()
+    if kind not in EMOTES:
+        raise Refused(f"Choose one of: {', '.join(EMOTES)}.")
+    body = common.here(run, villager, awake=False) if villager else None
+    at = f" at {body.first_name}" if body else ""
+    events.record(run, "emoted", f"{_me(run)} {kind}s{at}.", target=body.slug if body else None,
+                  data={"emote": kind})  # fmt: skip
+    return f"You {kind}{at}."
+
+
+TOOLS = (
+    ToolDef(say_to, minutes=2, kinds=ANY_TURN),
+    ToolDef(ask, minutes=2, kinds=ANY_TURN),
+    ToolDef(whisper, minutes=2, kinds=ANY_TURN),
+    ToolDef(speak_to_all, tier="place", places=frozenset({"square"}), minutes=5),
+    ToolDef(emote, minutes=1, kinds=ANY_TURN),
+)

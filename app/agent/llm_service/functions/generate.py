@@ -1,0 +1,92 @@
+"""One model run: limiter slot, streaming tool loop, reasoning and usage (from HyenaBot).
+
+A 429 makes the limiter pause every new request. The run is tried again, at most
+``RATE_LIMIT_ATTEMPTS`` times, but only when the model streamed nothing yet: a run that
+already called a tool is never repeated, so a world action cannot happen twice.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Sequence
+
+from pydantic_ai import Tool
+from pydantic_ai.exceptions import AgentRunError, ModelAPIError, UserError
+from pydantic_ai.usage import UsageLimits
+
+from app.agent.llm_service.errors import LlmGenerationError, LlmRateLimitedError
+from app.agent.llm_service.functions import agent as llm_agent
+from app.agent.llm_service.functions import client as llm_client
+from app.agent.llm_service.functions import errors as llm_errors
+from app.agent.llm_service.functions import history as llm_history
+from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.functions import settings as llm_settings
+from app.agent.llm_service.functions import stream as llm_stream
+from app.agent.llm_service.models.generation import (
+    DeltaCallback,
+    GenerationRequest,
+    GenerationResult,
+)
+
+__all__ = ["RATE_LIMIT_ATTEMPTS", "generate"]
+
+logger = logging.getLogger(__name__)
+RATE_LIMIT_ATTEMPTS = 3
+
+
+async def _run(agent, request, history, trace, on_event, priority):
+    async with llm_limiter.slot(priority=priority):
+        try:
+            return await agent.run(
+                request.user_text,
+                message_history=history,
+                instructions=request.instructions,
+                model_settings=llm_settings.to_model_settings(request.sampling),
+                event_stream_handler=llm_stream.make_handler(trace, on_event),
+                deps=request.deps,
+                usage_limits=UsageLimits(request_limit=request.request_limit),
+            )
+        except ModelAPIError as err:
+            mapped, state = llm_errors.map_provider_error(err)
+            if state is not None:
+                llm_client.set_state(state, str(err))
+            raise mapped from err
+        except (AgentRunError, UserError) as err:
+            raise LlmGenerationError(f"{type(err).__name__}: {err}") from err
+
+
+async def generate(
+    request: GenerationRequest,
+    tools: Sequence[Tool],
+    *,
+    on_event: DeltaCallback | None = None,
+) -> GenerationResult:
+    """One run. Raises an ``LlmError`` subclass on failure."""
+    agent = llm_agent.get_agent(tuple(tools))
+    history = llm_history.rebuild(request.history_json)
+    attempts = RATE_LIMIT_ATTEMPTS if request.retry_rate_limit else 1
+    priority = request.retry_rate_limit
+    for attempt in range(1, attempts + 1):
+        trace = llm_stream.StreamTrace()
+        try:
+            result = await _run(agent, request, history, trace, on_event, priority)
+            break
+        except LlmRateLimitedError:
+            pause = llm_limiter.backoff()
+            if attempt == attempts or trace.events:
+                raise
+            logger.warning("Rate limited; trying again in %.0f s (attempt %s)", pause, attempt)
+    llm_limiter.recovered()
+    llm_client.set_state("ready")
+    new_messages = result.new_messages()
+    text, tagged_reasoning = llm_stream.split_think_tags(str(result.output))
+    usage = result.usage
+    return GenerationResult(
+        output_text=text,
+        history_json=llm_history.dump_turn(new_messages),
+        prompt_tokens=usage.input_tokens or None,
+        completion_tokens=usage.output_tokens or None,
+        reasoning_text=llm_history.reasoning_of(new_messages) or tagged_reasoning,
+        first_token_ms=trace.first_token_ms,
+        model=llm_client.model_id(),
+    )

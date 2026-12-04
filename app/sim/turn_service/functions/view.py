@@ -1,0 +1,108 @@
+"""Steps 2 to 4: what the agent perceives this turn, as gates and as prompt text."""
+
+from __future__ import annotations
+
+from collections import Counter
+
+from app.agent.tool_service import get_tool_manager
+from app.foundation.common_service import agents, village_time
+from app.foundation.common_service.models.tools import TurnRun, TurnView
+from app.foundation.database_service.models import Body
+from app.foundation.database_service.repositories import bodies, items, observations
+from app.mind.relationship_service import get_relationship_manager
+from app.sim.turn_service.functions import extras
+from app.sim.turn_service.functions.perceive import TO_ME
+from app.sim.turn_service.models.turn import Prepared
+from app.world.map_service import get_map_manager
+from app.world.needs_service import get_needs_manager
+from app.world.village_service import get_village_manager
+
+__all__ = ["prepare"]
+
+
+def _flags(body: Body, run: TurnRun) -> set[str]:
+    flags = {f"skill:{name}" for name, level in body.skills.items() if level >= 1}
+    if body.place == body.home_place:
+        flags.add("at_own_home")
+    return flags | extras.flags(run)
+
+
+def _people_here(me: Body) -> tuple[list[str], set[str]]:
+    lines, slugs = [], set()
+    for body in bodies.at_place(me.place):
+        if body.slug == me.slug:
+            continue
+        slugs.add(body.slug)
+        state = "" if body.status == "awake" else f" ({body.status})"
+        doing = f", {body.intention}" if body.intention and body.status == "awake" else ""
+        lines.append(f"- {body.name}, {body.role}{state}{doing}")
+    return lines, slugs
+
+
+def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
+    maps = get_map_manager()
+    place = maps.place(me.place)
+    night = "night" if village_time.is_night(run.round) else "day"
+    lines = [
+        f"{village_time.label(run.round)} ({night}). Weather: {maps.describe_weather(weather)}.",
+        f"You are at {place.name if place else me.place}: {place.blurb if place else ''}.",
+    ]
+    if closed:
+        lines.append(closed)
+    people, _ = _people_here(me)
+    lines += ["Here with you:", *people] if people else ["Nobody else is here."]
+    lines.append(get_needs_manager().describe(me))
+    carried = Counter(item["kind"] for item in items.held(me.slug))
+    held = ", ".join(f"{n} {k}" if n > 1 else k for k, n in carried.items())
+    lines.append(f"You carry: {held or 'nothing'}.")
+    return "\n".join(lines)
+
+
+def _recently(unseen: list[dict]) -> list[str]:
+    maps = get_map_manager()
+    lines = []
+    for obs in unseen:
+        place = maps.place(obs["place"]) if obs["place"] else None
+        at = f" at {place.name}" if place else ""
+        lines.append(f"{village_time.label(obs['round'])}{at}: {obs['text']}")
+    return lines
+
+
+def _tools_text(defs: list, run: TurnRun) -> str:
+    place_tools = sorted(d.name for d in defs if d.tier == "place")
+    situational = sorted(d.name for d in defs if d.tier == "situational")
+    lines = [f"Actions left this turn: {run.calls_left}. Village minutes left: {run.minutes_left}."]
+    if place_tools:
+        lines.append("Here you can also: " + ", ".join(place_tools) + ".")
+    if situational:
+        lines.append("Right now you can also: " + ", ".join(situational) + ".")
+    return "\n".join(lines)
+
+
+def prepare(run: TurnRun, trigger: list[dict]) -> Prepared:
+    me = bodies.get(run.slug)
+    if me is None:
+        raise KeyError(run.slug)
+    village = get_village_manager()
+    weather = get_map_manager().weather(village.seed(), run.round)
+    closed = get_map_manager().closed_reason(me.place, run.round, weather, extras.closed_places())
+    view = TurnView(
+        slug=run.slug, round=run.round, kind=run.kind, place=me.place,
+        place_open=closed is None, status=me.status, flags=frozenset(_flags(me, run)),
+        banned=frozenset(extras.banned(run.slug)),
+    )  # fmt: skip
+    unseen = observations.unseen()
+    who_slugs = {o["source"] for o in unseen if o["kind"] == TO_ME and o["source"]}
+    who_slugs |= {e["actor"] for e in trigger if e.get("actor")}
+    who_slugs &= set(agents.slugs())
+    rel = get_relationship_manager()
+    who = "\n".join(rel.describe(s, full=True) for s in sorted(who_slugs)) or None
+    defs = get_tool_manager().defs_for(view)
+    recently = _recently(unseen)
+    query = " ".join([*(o["text"] for o in unseen[-5:]), me.intention or "", me.place])
+    return Prepared(
+        view=view, where=_where(me, run, weather, closed), who=who, who_slugs=who_slugs,
+        recently=recently, last_observation_id=unseen[-1]["id"] if unseen else None,
+        tools_text=_tools_text(defs, run), todo=extras.todo(run.slug), laws=extras.laws(),
+        query=query,
+    )  # fmt: skip

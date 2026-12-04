@@ -1,0 +1,86 @@
+"""Rounds (doc 03): who acts in what order, reactions after each turn, night jobs.
+
+Module-level state: hooks other domains register to run at the start of each round (the
+Clerk counting votes, the Warden ruling) and at night (diaries, reviews).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Awaitable, Callable
+
+from app.foundation.common_service import agents, village_time
+from app.foundation.database_service.models import Body
+from app.foundation.database_service.repositories import bodies, observations
+from app.foundation.events_service import get_event_hub
+from app.sim.turn_service.functions import perceive, pipeline, reactions
+from app.sim.turn_service.models.turn import TurnOutcome
+from app.world.needs_service import get_needs_manager
+from app.world.village_service import get_village_manager
+
+__all__ = ["add_round_hook", "order", "reset_hooks", "run_round"]
+
+logger = logging.getLogger(__name__)
+RoundHook = Callable[[int], Awaitable[None]]
+_hooks: list[RoundHook] = []
+
+
+def add_round_hook(hook: RoundHook) -> None:
+    _hooks.append(hook)
+
+
+def reset_hooks() -> None:
+    _hooks.clear()
+
+
+def _waiting(slug: str) -> bool:
+    with agents.use(slug):
+        return any(o["kind"] == perceive.TO_ME for o in observations.unseen(limit=20))
+
+
+def order(round_no: int, living: list[Body]) -> list[str]:
+    """Emergencies first, then agents with something waiting, then the rest rotating."""
+    needs = get_needs_manager()
+    awake = [b for b in living if b.status in ("awake", "detained")]
+    if not awake:
+        return []
+    shift = round_no % len(awake)
+    rotated = awake[shift:] + awake[:shift]
+    urgent = [b.slug for b in rotated if needs.urgent(b)]
+    waiting = [b.slug for b in rotated if b.slug not in urgent and _waiting(b.slug)]
+    rest = [b.slug for b in rotated if b.slug not in urgent and b.slug not in waiting]
+    return urgent + waiting + rest
+
+
+async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
+    outcome = await pipeline.run_turn(slug, "regular", round_no)
+    done = [outcome]
+    for target, trigger in reactions.queue(list(outcome.events), from_reaction=False):
+        done.append(await pipeline.run_turn(target, "reaction", round_no, trigger))
+    return done
+
+
+async def run_round() -> list[TurnOutcome]:
+    """Play one village hour, then move the clock on."""
+    village = get_village_manager()
+    round_no = village.current_round()
+    hub = get_event_hub()
+    hub.publish("round.started", round=round_no, time=village_time.label(round_no))
+    reactions.new_round()
+    get_needs_manager().tick_all(round_no)
+    perceive.deliver_new()
+    for hook in list(_hooks):
+        try:
+            await hook(round_no)
+        except Exception:  # noqa: BLE001 - one broken system job must not stop the village
+            logger.exception("Round hook %s failed", getattr(hook, "__name__", hook))
+    perceive.deliver_new()
+    outcomes: list[TurnOutcome] = []
+    for slug in order(round_no, bodies.all_bodies()):
+        body = bodies.get(slug)
+        if body is None or body.status not in ("awake", "detained"):
+            continue
+        outcomes += await _turn_with_reactions(slug, round_no)
+    hub.publish("round.ended", round=round_no, turns=len(outcomes))
+    village.advance()
+    return outcomes

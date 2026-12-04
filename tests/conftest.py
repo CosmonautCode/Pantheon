@@ -7,11 +7,19 @@ from pathlib import Path
 
 import pytest
 
+from app.agent.llm_service.functions import agent as llm_agent
+from app.agent.llm_service.functions import client as llm_client
+from app.agent.llm_service.functions import limiter
+from app.agent.tool_service.functions import registry as tool_registry
 from app.config import Settings, get_settings
 from app.fleet.registry_service.functions import store as registry_store
+from app.fleet.runtime_service import get_runtime_manager
+from app.fleet.runtime_service.functions import wiring
 from app.foundation.common_service import agents
 from app.foundation.database_service.functions import world_db
 from app.foundation.events_service.functions import hub
+from app.sim.turn_service.functions import budgets, extras, reactions, scheduler
+from tests.fakes import FakeModel
 
 
 @pytest.fixture(autouse=True)
@@ -21,6 +29,15 @@ def _clean_state() -> Iterator[None]:
     world_db.reset()
     registry_store.reset()
     hub.reset()
+    llm_agent.reset()
+    llm_client.reset()
+    limiter.reset()
+    tool_registry.reset()
+    wiring._wired = False
+    extras.reset()
+    scheduler.reset_hooks()
+    reactions.new_round()
+    budgets.reset()
     get_settings.cache_clear()
 
 
@@ -29,3 +46,18 @@ def settings(tmp_path: Path) -> Settings:
     return Settings(
         _env_file=None, DATA_DIR=tmp_path / "data", USE_LOCAL_MODELS=False, NVIDIA_API_KEY=None
     )
+
+
+@pytest.fixture
+def fake(monkeypatch) -> FakeModel:
+    model = FakeModel()
+    monkeypatch.setattr(llm_client, "build_model", model.model)
+    return model
+
+
+@pytest.fixture
+def world(settings, fake) -> FakeModel:
+    """An opened world of ten villagers, with a scripted model. Rounds are run by the test."""
+    get_runtime_manager().open(settings)
+    limiter.configure(max_concurrency=4, rpm=100_000)
+    return fake

@@ -56,8 +56,14 @@ def agents(enabled_only: bool = True) -> list[AgentProfile]:
         rows = conn.execute(sql + " ORDER BY home").fetchall()
     return [
         AgentProfile(
-            slug=r["slug"], name=r["name"], role=r["role"], home=r["home"], colour=r["colour"],
-            persona=r["persona"], temperament=r["temperament"], skills=json.loads(r["skills"]),
+            slug=r["slug"],
+            name=r["name"],
+            role=r["role"],
+            home=r["home"],
+            colour=r["colour"],
+            persona=r["persona"],
+            temperament=r["temperament"],
+            skills=json.loads(r["skills"]),
         )  # fmt: skip
         for r in rows
     ]

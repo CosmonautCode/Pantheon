@@ -1,0 +1,89 @@
+"""The running world: one round after another at the chosen speed, pausable and steppable.
+
+Module-level state: the loop task and a wake-up event. Pause and speed live in ``world.db``
+so they survive a restart; ``wake`` makes a change apply at once.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+
+from app.sim.turn_service.functions import scheduler
+from app.world.village_service import get_village_manager
+
+__all__ = ["is_running", "start", "step", "stop", "wake"]
+
+logger = logging.getLogger(__name__)
+_task: asyncio.Task | None = None
+_wake: asyncio.Event | None = None
+_steps = 0
+_default_speed = 240.0
+
+
+def _event() -> asyncio.Event:
+    global _wake
+    if _wake is None:
+        _wake = asyncio.Event()
+    return _wake
+
+
+def wake() -> None:
+    _event().set()
+
+
+def step(rounds: int = 1) -> None:
+    """Play ``rounds`` rounds even while paused."""
+    global _steps
+    _steps += max(1, rounds)
+    wake()
+
+
+async def _sleep(seconds: float) -> None:
+    event = _event()
+    event.clear()
+    try:
+        await asyncio.wait_for(event.wait(), timeout=max(0.0, seconds))
+    except TimeoutError:
+        pass
+
+
+async def _loop() -> None:
+    global _steps
+    village = get_village_manager()
+    while True:
+        if village.is_paused() and _steps <= 0:
+            await _sleep(3600)
+            continue
+        started = time.monotonic()
+        try:
+            await scheduler.run_round()
+        except Exception:  # noqa: BLE001 - log and keep the world alive
+            logger.exception("A round failed")
+        if _steps > 0:
+            _steps -= 1
+            continue
+        await _sleep(village.speed(_default_speed) - (time.monotonic() - started))
+
+
+def start(default_speed: float) -> None:
+    global _task, _default_speed
+    _default_speed = default_speed
+    if _task is None or _task.done():
+        _task = asyncio.create_task(_loop(), name="village-clock")
+
+
+async def stop() -> None:
+    global _task, _wake, _steps
+    if _task is not None:
+        _task.cancel()
+        try:
+            await _task
+        except asyncio.CancelledError:
+            pass
+    _task, _wake, _steps = None, None, 0
+
+
+def is_running() -> bool:
+    return _task is not None and not _task.done()

@@ -13,8 +13,8 @@ __all__ = ["EventHub"]
 class EventHub:
     """Publishes world events to the Viewer; stateless."""
 
-    def publish(self, kind: str, **data: Any) -> None:
-        events_hub.publish(kind, **data)
+    def publish(self, topic: str, **data: Any) -> None:
+        events_hub.publish(topic, **data)
 
     def subscribe(self) -> AsyncIterator[dict[str, Any]]:
         return events_hub.subscribe()

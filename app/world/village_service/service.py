@@ -1,0 +1,53 @@
+"""Facade of the village domain: the clock, the population and the snapshot."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from app.foundation.common_service.agents import AgentProfile
+from app.world.village_service.functions import clock as village_clock
+from app.world.village_service.functions import log as village_log
+from app.world.village_service.functions import populate as village_populate
+from app.world.village_service.functions import snapshot as village_snapshot
+
+__all__ = ["VillageManager"]
+
+
+class VillageManager:
+    """Reads and moves the world clock; stateless."""
+
+    def current_round(self) -> int:
+        return village_clock.current_round()
+
+    def advance(self) -> int:
+        return village_clock.advance()
+
+    def seed(self) -> int:
+        return village_clock.seed()
+
+    def set_seed(self, value: int) -> None:
+        village_clock.set_seed(value)
+
+    def is_paused(self) -> bool:
+        return village_clock.is_paused()
+
+    def set_paused(self, paused: bool) -> None:
+        village_clock.set_paused(paused)
+
+    def speed(self, default: float) -> float:
+        return village_clock.speed(default)
+
+    def set_speed(self, seconds: float) -> None:
+        village_clock.set_speed(seconds)
+
+    def populate(self, profiles: list[AgentProfile]) -> list[str]:
+        return village_populate.populate(profiles, village_clock.current_round())
+
+    def snapshot(self, *, include_map: bool = True) -> dict[str, Any]:
+        return village_snapshot.snapshot(include_map=include_map)
+
+    def events_after(self, event_id: int, limit: int = 500) -> list[dict]:
+        return village_log.after(event_id, limit)
+
+    def latest_events(self, limit: int = 100) -> list[dict]:
+        return village_log.latest(limit)

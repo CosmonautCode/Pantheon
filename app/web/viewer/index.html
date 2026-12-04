@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Matrix</title>
+  <link rel="stylesheet" href="/static/viewer/viewer.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="title">THE MATRIX</div>
+    <div id="clock" class="clock">...</div>
+    <div class="controls">
+      <button id="play" title="Play or pause">&#9654;</button>
+      <button id="step" title="Play one village hour">step</button>
+      <select id="speed" title="Real time per village hour">
+        <option value="3600">real time</option>
+        <option value="240" selected>4 min / hour</option>
+        <option value="60">1 min / hour</option>
+        <option value="15">15 s / hour</option>
+        <option value="0">as fast as the model</option>
+      </select>
+      <a href="/desk" class="link">Desk</a>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="stage">
+      <canvas id="map" width="768" height="512"></canvas>
+      <div id="card" class="card hidden"></div>
+    </section>
+    <aside class="feed">
+      <div class="feed-head">
+        <span>Village feed</span>
+        <select id="feed-filter"><option value="">everyone</option></select>
+      </div>
+      <ol id="feed"></ol>
+    </aside>
+  </main>
+  <footer id="badges" class="badges"></footer>
+  <script src="/static/viewer/draw.js"></script>
+  <script src="/static/viewer/viewer.js"></script>
+</body>
+</html>
