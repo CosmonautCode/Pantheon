@@ -7,8 +7,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from app.foundation.database_service.repositories import bodies, events
-from app.sim.turn_service.functions import blocks
+from app.foundation.database_service.repositories import bodies, events, social_links
 
 __all__ = ["PER_ROUND", "REACTIVE", "new_round", "queue"]
 
@@ -38,7 +37,7 @@ def queue(event_ids: list[int], *, from_reaction: bool) -> list[tuple[str, list[
         body = bodies.get(target)
         if body is None or body.status != "awake" or _used[target] >= PER_ROUND:
             continue
-        if blocks.avoids(target, event["actor"]):
+        if event["actor"] and social_links.avoids(target, event["actor"]):
             continue
         found.setdefault(target, []).append(event)
     for slug in found:

@@ -7,7 +7,7 @@ import json
 from collections import defaultdict
 from typing import Any
 
-from pydantic_ai.messages import ModelMessage, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
 from app.foundation.common_service import agents
@@ -24,7 +24,10 @@ def calls(*parts: ToolCallPart) -> list[ToolCallPart]:
 
 
 class FakeModel:
-    """``script[slug]`` is a list of steps; a step is a list of tool calls or a text."""
+    """``script[slug]`` is a list of steps; a step is a list of tool calls or a text.
+
+    After ``end_turn`` the model answers with text, so the next step waits for the next turn.
+    """
 
     def __init__(self, script: dict[str, list[Any]] | None = None, text: str = "done"):
         self.script: dict[str, list[Any]] = defaultdict(list, script or {})
@@ -36,7 +39,11 @@ class FakeModel:
         slug = agents.current_or_none()
         self.seen.append((slug, info))
         steps = self.script[slug] if slug else []
-        step = steps.pop(0) if steps else self.text
+        ended = any(
+            isinstance(p, ToolReturnPart) and p.tool_name == "end_turn"
+            for p in getattr(messages[-1], "parts", [])
+        )
+        step = steps.pop(0) if steps and not ended else self.text
         if isinstance(step, str):
             yield step
             return

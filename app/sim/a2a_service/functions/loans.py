@@ -1,0 +1,148 @@
+"""Loans (doc 05 section 4): offered, accepted, repaid or defaulted, with fixed trust
+effects. ``check_due`` runs at the start of every round.
+"""
+
+from __future__ import annotations
+
+from pydantic_ai import RunContext
+
+from app.foundation.common_service import agents
+from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
+from app.foundation.database_service.repositories import commitments, events
+from app.sim.a2a_service.functions import common, feelings
+from app.world.economy_service import get_economy_manager
+
+__all__ = ["TOOLS", "accept_loan", "check_due", "lend", "repay", "todo_lines"]
+
+
+def _first(slug: str) -> str:
+    return agents.name_of(slug).split()[0]
+
+
+async def lend(ctx: RunContext[TurnRun], villager: str, credits: int, due_in_hours: int) -> str:
+    """Offer a loan to a villager here. The money moves when they accept it.
+
+    Args:
+        villager: Who you lend to.
+        credits: How much.
+        due_in_hours: When it must be paid back, in village hours.
+    """
+    run = ctx.deps
+    body = common.here(run, villager)
+    if credits <= 0:
+        raise Refused("Lend at least 1 credit.")
+    get_economy_manager().spend(run.slug, credits, "That loan")
+    loan = commitments.add(
+        "loans",
+        lender=run.slug,
+        borrower=body.slug,
+        amount=credits,
+        due_round=run.round + max(2, due_in_hours),
+        created_round=run.round,
+    )
+    events.record(
+        run,
+        "lent",
+        f"{_first(run.slug)} offered {body.first_name} a loan of {credits} credits.",
+        target=body.slug,
+        data={"loan": loan},
+    )
+    return f"Loan #{loan} is offered. The {credits} credits are held until they accept."
+
+
+async def accept_loan(ctx: RunContext[TurnRun], loan_id: int) -> str:
+    """Accept a loan offered to you.
+
+    Args:
+        loan_id: The loan's number.
+    """
+    run = ctx.deps
+    found = commitments.get("loans", loan_id)
+    if not found or found["borrower"] != run.slug or found["status"] != "offered":
+        raise Refused(f"There is no loan #{loan_id} offered to you.")
+    commitments.update("loans", loan_id, status="open", only_if="offered")
+    get_economy_manager().earn(run.slug, found["amount"])
+    events.record(
+        run,
+        "borrowed",
+        f"{_first(run.slug)} accepted a loan of {found['amount']} "
+        f"credits from {_first(found['lender'])}.",
+        target=found["lender"],
+    )
+    return f"You have the {found['amount']} credits. Repay them on time."
+
+
+async def repay(ctx: RunContext[TurnRun], loan_id: int, credits: int) -> str:
+    """Pay back some or all of a loan.
+
+    Args:
+        loan_id: The loan's number.
+        credits: How much you pay now.
+    """
+    run = ctx.deps
+    found = commitments.get("loans", loan_id)
+    if not found or found["borrower"] != run.slug or found["status"] != "open":
+        raise Refused(f"You have no open loan #{loan_id}.")
+    owed = found["amount"] - found["repaid"]
+    pay = max(1, min(credits, owed))
+    get_economy_manager().transfer(run.slug, found["lender"], pay, "That payment")
+    done = pay == owed
+    commitments.update(
+        "loans", loan_id, repaid=found["repaid"] + pay, status="repaid" if done else "open"
+    )
+    if done:
+        feelings.deed(found["lender"], run.slug, "loan_repaid", run.round, "repaid in full")
+    events.record(
+        run,
+        "repaid",
+        f"{_first(run.slug)} repaid {pay} credits to {_first(found['lender'])}.",
+        target=found["lender"],
+        data={"loan": loan_id, "public_record": done},
+    )
+    return f"Paid {pay}. " + ("The loan is settled." if done else f"{owed - pay} still owed.")
+
+
+def check_due(round_no: int) -> None:
+    """Loans past their time are defaulted; loans never accepted go back to the lender."""
+    for found in commitments.overdue("loans", round_no, ("open",)):
+        if commitments.update("loans", found["id"], status="defaulted", only_if="open"):
+            feelings.deed(
+                found["lender"], found["borrower"], "loan_defaulted", round_no, "did not repay"
+            )
+            events.append(
+                round_no,
+                "loan_defaulted",
+                actor=found["borrower"],
+                target=found["lender"],
+                data={"public_record": True},
+                text=f"{_first(found['borrower'])} did not repay a loan to "
+                f"{_first(found['lender'])}.",
+            )
+    for found in commitments.overdue("loans", round_no, ("offered",)):
+        if commitments.update("loans", found["id"], status="withdrawn", only_if="offered"):
+            get_economy_manager().earn(found["lender"], found["amount"])
+
+
+def todo_lines(slug: str) -> list[str]:
+    lines = []
+    for loan in commitments.involving("loans", slug, ("open", "offered")):
+        owed = loan["amount"] - loan["repaid"]
+        if loan["borrower"] == slug:
+            state = "offered to you" if loan["status"] == "offered" else "you owe"
+            lines.append(f"Loan #{loan['id']}: {state} {owed} credits to {_first(loan['lender'])}")
+        else:
+            lines.append(f"Loan #{loan['id']}: {_first(loan['borrower'])} owes you {owed} credits")
+    return lines
+
+
+TOOLS = (
+    ToolDef(lend, minutes=2, kinds=ANY_TURN),
+    ToolDef(
+        accept_loan,
+        tier="situational",
+        needs=frozenset({"loan_offered"}),
+        minutes=1,
+        kinds=ANY_TURN,
+    ),
+    ToolDef(repay, minutes=2, kinds=ANY_TURN),
+)

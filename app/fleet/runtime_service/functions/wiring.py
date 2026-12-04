@@ -34,4 +34,7 @@ def wire() -> None:
         get_economy_manager(), get_item_manager(), get_work_manager(), get_narrator_manager(),
     ):  # fmt: skip
         tools.register(owner.tools())
+    turns, a2a = get_turn_manager(), get_a2a_manager()
+    turns.add_view_provider(flags=a2a.flags, todo=a2a.todo)
+    turns.add_round_hook(a2a.on_round)
     _wired = True

@@ -16,9 +16,10 @@ def opening(kind: str, round_no: int, trigger: list[dict]) -> str:
             "say_to back), or do nothing. Then call end_turn."
         )
     if kind == "conversation":
+        frame = " ".join(e["text"] for e in trigger if e.get("text"))
         return (
-            f"{when}. You are in a conversation. Say your next line with say_to (one line), "
-            "or end_conversation. Then call end_turn."
+            f"{when}. {frame} Say your next line with say_to (one line), or end_conversation "
+            "if you are done. Then call end_turn."
         )
     return (
         f"{when}. It is your turn for this hour. Look at your situation, decide what you want, "

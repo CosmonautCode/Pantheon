@@ -1,0 +1,42 @@
+"""What A2A adds to a turn's view: gate flags and to-do lines."""
+
+from __future__ import annotations
+
+from app.foundation.common_service import agents
+from app.foundation.common_service.models.tools import TurnRun
+from app.foundation.database_service.repositories import commitments, offers, social_links
+from app.sim.a2a_service.functions import goods, loans, promises
+
+__all__ = ["flags", "todo"]
+
+
+def flags(run: TurnRun) -> set[str]:
+    me = run.slug
+    found = set()
+    waiting = offers.open_for(me)
+    if any(o["to_slug"] == me for o in waiting) or (waiting and run.place == "market"):
+        found.add("offer_waiting")
+    if any(c["partner"] == me for c in social_links.conversations_of(me, ("asked",))):
+        found.add("conversation_asked")
+    if social_links.conversations_of(me, ("active",)):
+        found.add("in_conversation")
+    if any(p["to_slug"] == me for p in commitments.involving("promises", me, ("open",))):
+        found.add("promised_to")
+    for loan in commitments.involving("loans", me, ("offered", "open")):
+        if loan["borrower"] == me:
+            found.add("loan_offered" if loan["status"] == "offered" else "in_debt")
+    return found
+
+
+def todo(slug: str) -> list[str]:
+    lines = promises.todo_lines(slug) + loans.todo_lines(slug)
+    for o in offers.open_for(slug):
+        if o["to_slug"] == slug:
+            who = agents.name_of(o["from_slug"]).split()[0]
+            lines.append(
+                f"Offer #{o['id']} from {who}: gives {goods.describe(o['give'])}, wants "
+                f"{goods.describe(o['want'])} (accept or decline)"
+            )
+    for q in social_links.open_questions(slug)[-3:]:
+        lines.append(f"{agents.name_of(q['from_slug']).split()[0]} asked you: {q['text']}")
+    return lines

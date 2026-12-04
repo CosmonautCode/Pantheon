@@ -5,7 +5,7 @@ from __future__ import annotations
 from pydantic_ai import RunContext
 
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events
+from app.foundation.database_service.repositories import bodies, events, social_links
 from app.sim.a2a_service.functions import common, feelings
 
 __all__ = ["TOOLS", "ask", "emote", "say_to", "speak_to_all", "whisper"]
@@ -37,8 +37,14 @@ async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
     body = common.here(run, villager)
     common.aim(run, body)
     line = _line(text)
-    events.record(run, "said", f'{_me(run)} to {body.first_name}: "{line}"', target=body.slug,
-                  data={"line": line})  # fmt: skip
+    events.record(
+        run,
+        "said",
+        f'{_me(run)} to {body.first_name}: "{line}"',
+        target=body.slug,
+        data={"line": line},
+    )
+    social_links.answer_questions(run.slug, body.slug)
     await feelings.heard(body.slug, run.slug, line, run.round)
     return f"You said it to {body.first_name}."
 
@@ -54,8 +60,14 @@ async def ask(ctx: RunContext[TurnRun], villager: str, question: str) -> str:
     body = common.here(run, villager)
     common.aim(run, body)
     line = _line(question)
-    events.record(run, "asked", f'{_me(run)} asked {body.first_name}: "{line}"',
-                  target=body.slug, data={"line": line})  # fmt: skip
+    events.record(
+        run,
+        "asked",
+        f'{_me(run)} asked {body.first_name}: "{line}"',
+        target=body.slug,
+        data={"line": line},
+    )
+    social_links.add_question(run.slug, body.slug, line, run.round)
     await feelings.heard(body.slug, run.slug, line, run.round)
     return f"You asked {body.first_name}."
 
@@ -74,10 +86,13 @@ async def whisper(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
     common.aim(run, body)
     line = _line(text)
     events.record(
-        run, "whispered", f'{_me(run)} whispered to {body.first_name}: "{line}"',
-        target=body.slug, public=False,
+        run,
+        "whispered",
+        f'{_me(run)} whispered to {body.first_name}: "{line}"',
+        target=body.slug,
+        public=False,
         data={"line": line, "seen_as": f"{_me(run)} whispered something to {body.first_name}."},
-    )  # fmt: skip
+    )
     await feelings.heard(body.slug, run.slug, line, run.round)
     return f"You whispered to {body.first_name}."
 
@@ -90,8 +105,9 @@ async def speak_to_all(ctx: RunContext[TurnRun], text: str) -> str:
     """
     run = ctx.deps
     line = _line(text)
-    events.record(run, "announced", f'{_me(run)} announced: "{line}"',
-                  data={"line": line, "reach": "shout"})  # fmt: skip
+    events.record(
+        run, "announced", f'{_me(run)} announced: "{line}"', data={"line": line, "reach": "shout"}
+    )
     return "Your voice carries across the square."
 
 
@@ -108,8 +124,13 @@ async def emote(ctx: RunContext[TurnRun], kind: str, villager: str | None = None
         raise Refused(f"Choose one of: {', '.join(EMOTES)}.")
     body = common.here(run, villager, awake=False) if villager else None
     at = f" at {body.first_name}" if body else ""
-    events.record(run, "emoted", f"{_me(run)} {kind}s{at}.", target=body.slug if body else None,
-                  data={"emote": kind})  # fmt: skip
+    events.record(
+        run,
+        "emoted",
+        f"{_me(run)} {kind}s{at}.",
+        target=body.slug if body else None,
+        data={"emote": kind},
+    )
     return f"You {kind}{at}."
 
 

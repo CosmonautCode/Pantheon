@@ -1,0 +1,91 @@
+"""Goods in offers: "2 apples, 3 credits" as ``{"apple": 2, "credits": 3}``, and escrow.
+
+Escrowed items stay owned by the giver with ``held_in='escrow'``; escrowed credits are taken
+from the giver at once. Settling moves them to the receiver; cancelling gives them back.
+"""
+
+from __future__ import annotations
+
+import re
+
+from app.foundation.common_service.models.tools import Refused
+from app.foundation.database_service.repositories import items
+from app.world.economy_service import get_economy_manager
+from app.world.item_service import get_item_manager
+
+__all__ = ["deliver", "describe", "hand_over", "hold", "parse", "release"]
+
+_PART = re.compile(r"^\s*(\d+)?\s*([a-z_ ]+?)\s*$")
+
+
+def parse(text: str | None) -> dict[str, int]:
+    found: dict[str, int] = {}
+    for chunk in re.split(r",| and ", (text or "").lower()):
+        if not chunk.strip() or chunk.strip() in ("nothing", "none"):
+            continue
+        match = _PART.match(chunk)
+        if not match:
+            hint = "Write e.g. '2 apples, 3 credits'."
+            raise Refused(f"I do not understand '{chunk.strip()}'. {hint}")
+        count, word = int(match.group(1) or 1), match.group(2).strip()
+        kind = "credits" if word in ("credit", "credits") else get_item_manager().known(word)
+        if kind is None:
+            raise Refused(f"There is no such thing as '{word}'.")
+        if count <= 0:
+            raise Refused("Amounts must be at least 1.")
+        found[kind] = found.get(kind, 0) + count
+    return found
+
+
+def describe(goods: dict[str, int]) -> str:
+    if not goods:
+        return "nothing"
+    return ", ".join(f"{n} {k}" if n > 1 or k == "credits" else f"a {k}" for k, n in goods.items())
+
+
+def _check(slug: str, goods: dict[str, int], held_in: str = "hand") -> None:
+    for kind, n in goods.items():
+        if kind != "credits" and items.count(slug, kind, held_in) < n:
+            raise Refused(f"There is not enough {kind} ({n} needed).")
+
+
+def hold(slug: str, goods: dict[str, int]) -> None:
+    """Put the giver's side into escrow. Refuses if they do not have it."""
+    _check(slug, goods)
+    if goods.get("credits"):
+        get_economy_manager().spend(slug, goods["credits"], "That offer")
+    for kind, n in goods.items():
+        for _ in range(n if kind != "credits" else 0):
+            items.move(get_item_manager().take(slug, kind), slug, "escrow")
+
+
+def release(slug: str, goods: dict[str, int]) -> None:
+    """Give escrowed goods back to their owner."""
+    if goods.get("credits"):
+        get_economy_manager().earn(slug, goods["credits"])
+    for kind, n in goods.items():
+        for _ in range(n if kind != "credits" else 0):
+            item_id = items.take_one(slug, kind, "escrow")
+            if item_id is not None:
+                items.move(item_id, slug, "hand")
+
+
+def deliver(giver: str, receiver: str, goods: dict[str, int]) -> None:
+    """Escrowed goods go to the receiver."""
+    if goods.get("credits"):
+        get_economy_manager().earn(receiver, goods["credits"])
+    for kind, n in goods.items():
+        for _ in range(n if kind != "credits" else 0):
+            item_id = items.take_one(giver, kind, "escrow")
+            if item_id is not None:
+                items.move(item_id, receiver, "hand")
+
+
+def hand_over(giver: str, receiver: str, goods: dict[str, int]) -> None:
+    """Goods not in escrow move now (the accepting side's part of a trade)."""
+    _check(giver, goods)
+    if goods.get("credits"):
+        get_economy_manager().transfer(giver, receiver, goods["credits"], "That")
+    for kind, n in goods.items():
+        for _ in range(n if kind != "credits" else 0):
+            items.move(get_item_manager().take(giver, kind), receiver, "hand")

@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
-from app.foundation.common_service.models.tools import ToolDef
+from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.sim.a2a_service.functions import conversations as a2a_conversations
+from app.sim.a2a_service.functions import jobs as a2a_jobs
+from app.sim.a2a_service.functions import knowing as a2a_knowing
+from app.sim.a2a_service.functions import letters as a2a_letters
+from app.sim.a2a_service.functions import loans as a2a_loans
+from app.sim.a2a_service.functions import offers as a2a_offers
+from app.sim.a2a_service.functions import promises as a2a_promises
+from app.sim.a2a_service.functions import repair as a2a_repair
 from app.sim.a2a_service.functions import speech as a2a_speech
+from app.sim.a2a_service.functions import views as a2a_views
 
 __all__ = ["A2AManager"]
 
@@ -12,4 +21,26 @@ class A2AManager:
     """Agent-to-agent tools and their bookkeeping; stateless."""
 
     def tools(self) -> tuple[ToolDef, ...]:
-        return a2a_speech.TOOLS
+        return (
+            a2a_speech.TOOLS + a2a_knowing.TOOLS + a2a_offers.TOOLS + a2a_promises.TOOLS
+            + a2a_loans.TOOLS + a2a_letters.TOOLS + a2a_repair.TOOLS + a2a_conversations.TOOLS
+            + a2a_jobs.TOOLS
+        )  # fmt: skip
+
+    def flags(self, run: TurnRun) -> set[str]:
+        return a2a_views.flags(run)
+
+    def todo(self, slug: str) -> list[str]:
+        return a2a_views.todo(slug)
+
+    async def on_round(self, round_no: int) -> None:
+        """Expire offers and settle overdue promises and loans."""
+        a2a_offers.expire(round_no)
+        a2a_promises.check_due(round_no)
+        a2a_loans.check_due(round_no)
+
+    def conversations_to_play(self) -> list[tuple[int, str, str]]:
+        return a2a_conversations.next_up()
+
+    def advance_conversation(self, conversation_id: int) -> None:
+        a2a_conversations.advance(conversation_id)

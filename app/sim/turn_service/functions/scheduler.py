@@ -13,6 +13,7 @@ from app.foundation.common_service import agents, village_time
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, observations
 from app.foundation.events_service import get_event_hub
+from app.sim.a2a_service import get_a2a_manager
 from app.sim.turn_service.functions import perceive, pipeline, reactions
 from app.sim.turn_service.models.turn import TurnOutcome
 from app.world.needs_service import get_needs_manager
@@ -22,6 +23,7 @@ __all__ = ["add_round_hook", "order", "reset_hooks", "run_round"]
 
 logger = logging.getLogger(__name__)
 RoundHook = Callable[[int], Awaitable[None]]
+MAX_CONVERSATION_TURNS = 16
 _hooks: list[RoundHook] = []
 
 
@@ -52,12 +54,28 @@ def order(round_no: int, living: list[Body]) -> list[str]:
     return urgent + waiting + rest
 
 
+async def _play_conversations(round_no: int) -> list[TurnOutcome]:
+    """Play every active conversation to its end: one line per turn, speakers alternating."""
+    a2a = get_a2a_manager()
+    done: list[TurnOutcome] = []
+    for _ in range(MAX_CONVERSATION_TURNS):
+        waiting = a2a.conversations_to_play()
+        if not waiting:
+            break
+        for conversation_id, speaker, frame in waiting:
+            done.append(
+                await pipeline.run_turn(speaker, "conversation", round_no, [{"text": frame}])
+            )
+            a2a.advance_conversation(conversation_id)
+    return done
+
+
 async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
     outcome = await pipeline.run_turn(slug, "regular", round_no)
     done = [outcome]
     for target, trigger in reactions.queue(list(outcome.events), from_reaction=False):
         done.append(await pipeline.run_turn(target, "reaction", round_no, trigger))
-    return done
+    return done + await _play_conversations(round_no)
 
 
 async def run_round() -> list[TurnOutcome]:
