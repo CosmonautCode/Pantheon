@@ -49,6 +49,8 @@ def health() -> list[dict]:
     saved = economy.bank_view()["savings"]
     wealth = gini([b.credits + saved.get(b.slug, 0) for b in living])
     regime = get_governance_manager().nation().get("regime", "democracy")
+    trade = economy.trade_flows(round_no)
+    balance = trade["exports"] - trade["imports"]
     return [
         _measure("Sleeping now", round(asleep, 2), f"{asleep:.0%}",
                  _rate(asleep, 0.6, 0.3) if night else "green",
@@ -65,6 +67,8 @@ def health() -> list[dict]:
                  "Faints and collapses since midnight"),
         _measure("Regime", regime, regime, "green" if regime == "democracy" else "red",
                  "Democracy, emergency rule or dictatorship"),
+        _measure("Trade balance", balance, f"£{balance}", _rate(balance, 0, -30),
+                 "Exports minus imports today: money coming into the island minus leaving it"),
         _measure("Inequality", round(wealth, 2), f"{wealth:.2f}", _rate(wealth, 0.3, 0.5),
                  "Gini of cash plus savings: 0 is equal, 1 is one person holds all"),
     ]  # fmt: skip

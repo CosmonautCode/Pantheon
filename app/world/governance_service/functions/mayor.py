@@ -10,9 +10,10 @@ from app.foundation.database_service.repositories import events, town
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import budget, council, nation
 
-__all__ = ["TOOLS", "appoint", "set_tax", "spend_treasury"]
+__all__ = ["MAX_CUSTOMS", "TOOLS", "appoint", "set_customs", "set_tax", "spend_treasury"]
 
 _MAYOR = frozenset({"office:mayor"})
+MAX_CUSTOMS = 20
 
 
 def _me(run: TurnRun) -> str:
@@ -37,6 +38,28 @@ async def set_tax(ctx: RunContext[TurnRun], percent: int, reason: str) -> str:
         data={"reach": "village", "public_record": True},
     )
     return f"The wage tax is now {percent}%."
+
+
+async def set_customs(ctx: RunContext[TurnRun], imports: int, exports: int, reason: str) -> str:
+    """As mayor: set customs duty on the boat's trade, 0 to 20% each. More needs a vote.
+
+    Args:
+        imports: Percent on goods bought from the boat.
+        exports: Percent on goods sold to the boat.
+        reason: Why, in a sentence the village will read.
+    """
+    run = ctx.deps
+    if not (0 <= imports <= MAX_CUSTOMS and 0 <= exports <= MAX_CUSTOMS):
+        raise Refused(f"Alone you may set 0 to {MAX_CUSTOMS}% each.")
+    get_economy_manager().set_rules(import_duty=imports, export_duty=exports)
+    events.record(
+        run,
+        "tax_set",
+        f"Mayor {_me(run)} set customs to {imports}% on imports and "
+        f"{exports}% on exports: {reason}",
+        data={"reach": "village", "public_record": True},
+    )
+    return f"Customs: {imports}% on imports, {exports}% on exports."
 
 
 async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, reason: str) -> str:
@@ -93,5 +116,6 @@ async def appoint(ctx: RunContext[TurnRun], office: str, villager: str) -> str:
 TOOLS = (
     ToolDef(set_tax, tier="situational", needs=_MAYOR, minutes=5),
     ToolDef(spend_treasury, tier="situational", needs=_MAYOR, minutes=5),
+    ToolDef(set_customs, tier="situational", needs=_MAYOR, minutes=5),
     ToolDef(appoint, tier="situational", needs=_MAYOR, minutes=5),
 )

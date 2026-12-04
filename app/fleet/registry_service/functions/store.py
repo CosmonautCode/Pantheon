@@ -58,7 +58,7 @@ def configure(db_path: Path) -> None:
                          (str(ROSTER_VERSION),))  # fmt: skip
 
 
-ROSTER_VERSION = 3  # 2: five new villagers; 3: Vince becomes a criminal
+ROSTER_VERSION = 4  # 2: five new villagers; 3: Vince becomes a criminal; 4: Moba
 
 
 def reset() -> None:

@@ -54,8 +54,11 @@ class BuildingChange(BaseModel):
 async def change_building(body: BuildingChange) -> dict:
     maps, village = get_map_manager(), get_village_manager()
     place = maps.place(body.place)
-    if place is None or place.kind == "home":
-        raise HTTPException(404, f"no public place called {body.place}")
+    if place is None:
+        raise HTTPException(404, f"no place called {body.place}")
+    if place.kind == "home" and (body.always_open or body.open_from is not None
+                                 or body.closed_hours is not None):  # fmt: skip
+        raise HTTPException(422, "a house has no opening hours")
     if body.condition is not None:
         village.set_condition(place.key, body.condition)
     if body.always_open:
@@ -88,6 +91,8 @@ class VoteRules(BaseModel):
     term_days: int | None = Field(None, ge=1, le=60)
     decrees_allowed: bool | None = None
     petition_share: float | None = Field(None, ge=0.1, le=0.95)
+    mandatory: bool | None = None
+    absence_fine: int | None = Field(None, ge=0, le=50)
 
 
 @router.post("/vote_rules")
@@ -119,8 +124,32 @@ class EconRules(BaseModel):
     max_loan: int | None = Field(None, ge=1, le=100000)
     lend_share: float | None = Field(None, ge=0, le=1)
     savings_rate: int | None = Field(None, ge=0, le=20)
+    import_duty: int | None = Field(None, ge=0, le=100)
+    export_duty: int | None = Field(None, ge=0, le=100)
+    stall_fee: int | None = Field(None, ge=0, le=20)
+    boat_buys: int | None = Field(None, ge=0, le=100)
 
 
 @router.post("/rules")
 async def change_econ_rules(body: EconRules) -> dict:
     return get_economy_manager().set_rules(**body.model_dump(exclude_none=True))
+
+
+class PlaceChange(BaseModel):
+    stock: dict[str, int] | None = None  # item: how many the building holds
+    prices: dict[str, int] | None = None  # item (or "meal", "drink"): the price there
+
+
+@router.post("/place/{key}")
+async def change_place(key: str, body: PlaceChange) -> dict:
+    items = get_item_manager()
+    if get_map_manager().place(key) is None:
+        raise HTTPException(404, f"no place called {key}")
+    try:
+        if body.stock is not None:
+            items.set_place_stock(key, body.stock)
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+    if body.prices:
+        items.set_place_prices(key, body.prices)
+    return {"stock": items.place_stock(key)}

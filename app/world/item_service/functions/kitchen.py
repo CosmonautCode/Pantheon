@@ -9,6 +9,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items
+from app.world.economy_service import get_economy_manager
 
 __all__ = ["DISHES", "FOOD", "TOOLS", "cook", "pantry", "todo"]
 
@@ -31,7 +32,8 @@ def pantry(slug: str) -> dict[str, int]:
 
 
 def _use(slug: str, kind: str) -> None:
-    item_id = items.take_one(slug, kind, "hand") or items.take_one(slug, kind, "home")
+    item_id = (items.take_one(slug, kind, "hand") or items.take_one(slug, kind, "home")
+               or items.take_one(slug, kind, "shop"))  # fmt: skip
     if item_id is None:
         raise Refused(f"You have no {kind} in hand or in your pantry.")
     items.move(item_id, None, "gone")
@@ -46,6 +48,9 @@ async def cook(ctx: RunContext[TurnRun], dish: str) -> str:
     """
     run = ctx.deps
     me = bodies.get(run.slug)
+    cook_here = run.place == "cafe" and get_economy_manager().shop_owner("cafe") == run.slug
+    if not (run.place == getattr(me, "home_place", None) or cook_here):
+        raise Refused("Cook in your own kitchen at home, or at the Kettle if you run it.")
     dish = dish.strip().lower()
     if dish not in DISHES:
         raise Refused(f"You can cook: {', '.join(DISHES)}.")
@@ -55,14 +60,17 @@ async def cook(ctx: RunContext[TurnRun], dish: str) -> str:
         for _ in range(n):
             _use(run.slug, kind)
     portions = 2 if me and me.skill("cooking") >= 1 else 1
+    shelf = "shop" if run.place == "cafe" else "home"  # the cook fills the Kettle's shelf
     for _ in range(portions):
-        items.add(dish, run.slug, held_in="home")
+        items.add(dish, run.slug, held_in=shelf)
     events.record(run, "cooked", f"{me.first_name if me else run.slug} cooked {dish} at home.")
+    if shelf == "shop":
+        return f"You cook {portions} {dish} and put it on the Kettle's shelf for customers."
     return f"You cook {portions} {dish} and put it in your pantry. Eat it any time at home."
 
 
 def _count(slug: str, kind: str) -> int:
-    return sum(1 for held_in in ("hand", "home") for i in items.held(slug, held_in)
+    return sum(1 for held_in in ("hand", "home", "shop") for i in items.held(slug, held_in)
                if i["kind"] == kind)  # fmt: skip
 
 
@@ -82,6 +90,5 @@ def todo(slug: str, round_no: int) -> list[str]:
 
 
 TOOLS = (
-    ToolDef(cook, tier="place", places=frozenset({"home"}), needs=frozenset({"at_own_home"}),
-            minutes=30),
+    ToolDef(cook, tier="place", places=frozenset({"home", "cafe"}), minutes=30),
 )  # fmt: skip

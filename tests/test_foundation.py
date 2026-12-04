@@ -16,13 +16,13 @@ def test_settings_default_to_four_minutes_per_village_hour(settings):
     assert settings.WORLD_PATH.name == "world.db"
 
 
-def test_registry_seeds_the_fifteen_villagers_once(settings):
+def test_registry_seeds_the_sixteen_villagers_once(settings):
     registry = get_registry_manager()
     registry.open(settings.REGISTRY_PATH)
     registry.open(settings.REGISTRY_PATH)
     found = registry.agents()
-    assert len(found) == 15
-    assert [a.home for a in found] == list(range(1, 16))
+    assert len(found) == 16
+    assert [a.home for a in found] == list(range(1, 17))
     assert found[0].name == "Mira Vance" and found[0].skills == {"medicine": 2}
 
 

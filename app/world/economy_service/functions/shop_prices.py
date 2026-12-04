@@ -10,7 +10,7 @@ from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["HIGH", "LOW", "SHOPS", "get", "owner_of", "set_owners", "set_price"]
+__all__ = ["HIGH", "LOW", "SHOPS", "get", "override", "owner_of", "set_owners", "set_price"]
 
 LOW, HIGH = 0.5, 3.0
 SHOPS = ("cafe", "market", "tavern", "black_market")
@@ -50,3 +50,10 @@ def set_price(place: str, item: str, price: int, base: int) -> tuple[int, int]:
     found.setdefault(place, {})[item] = int(price)
     world_state.set_value("shop_prices", json.dumps(found))
     return old, int(price)
+
+
+def override(place: str, item: str, price: int) -> None:
+    """The Overseer's price, with no limits."""
+    found = _load()
+    found.setdefault(place, {})[item] = max(0, int(price))
+    world_state.set_value("shop_prices", json.dumps(found))

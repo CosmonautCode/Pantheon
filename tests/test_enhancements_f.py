@@ -87,3 +87,21 @@ async def test_an_emergency_keeps_the_town_hall_open_all_night(world):
     assert get_map_manager().hours_of("town_hall") is None
     await _turn(world, "cyrus", call("end_emergency"), round_no=5)
     assert get_map_manager().hours_of("town_hall") == (8, 22)
+
+
+def test_the_building_popup_sets_stock_and_prices(settings, fake, monkeypatch):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with TestClient(create_app()) as client:
+        ok = client.post("/api/economy/place/market", json={"stock": {"fish": 7},
+                         "prices": {"fish": 9}})  # fmt: skip
+        assert ok.is_success and ok.json()["stock"]["fish"] == 7
+        assert client.get("/api/places/market").json()["held"]["fish"] == 7
+        cafe = client.post("/api/economy/place/cafe", json={"stock": {"bread": 3},
+                           "prices": {"meal": 5}})  # fmt: skip
+        assert cafe.json()["stock"].get("bread") == 3
+        home = client.post("/api/economy/place/home_2", json={"stock": {"soup": 2}})
+        assert home.json()["stock"].get("soup") == 2
+        assert (
+            client.post("/api/economy/place/market", json={"stock": {"gold": 1}}).status_code == 422
+        )
+    get_settings.cache_clear()

@@ -52,11 +52,11 @@ def money(round_no: int, amount: int, agent: str | None, message: str, treasury:
     slugs, economy = _who(agent), get_economy_manager()
     if amount == 0:
         raise ValueError("amount must not be 0")
-    if treasury and amount > 0:
-        economy.treasury_add(-amount * len(slugs))
+    if treasury and amount > 0 and economy.treasury() < amount * len(slugs):
+        raise ValueError("the Treasury cannot pay that")
     for slug in slugs:
-        if amount > 0:
-            economy.earn(slug, amount)
+        if amount > 0:  # from the Treasury, or else a gift from the Mainland (counted as such)
+            economy.pay("treasury" if treasury else "mainland", slug, amount, "The Overseer")
         else:
             taken = min(-amount, bodies.get(slug).credits)
             bodies.add_stats(slug, credits=-taken)

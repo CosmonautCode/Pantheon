@@ -11,7 +11,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events
-from app.world.economy_service.functions import bank, bank_requests, econ_rules, ledger
+from app.world.economy_service.functions import accounts, bank, bank_requests, econ_rules
 
 __all__ = [
     "BANKER_FEE",
@@ -135,7 +135,7 @@ async def approve_loan(ctx: RunContext[TurnRun], villager: str) -> str:
     run = ctx.deps
     slug = agents.slug_for(villager) or ""
     loan, found = bank_requests.approve(slug, run.round)
-    ledger.earn(run.slug, BANKER_FEE)
+    accounts.pay(accounts.BANK, run.slug, BANKER_FEE, "The banker's fee")  # out of interest
     events.record(
         run,
         "loan_approved",

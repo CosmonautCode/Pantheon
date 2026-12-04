@@ -1,4 +1,5 @@
-"""Daily money of the state (plan 14 E5, E8): house upkeep at 07:00, public salaries at 18:00.
+"""Daily money of the state (plan 14 E5, E8): house upkeep at 07:00, public salaries at 18:00,
+paid for the share of an 8-shift day worked (all wages are paid at 18:00 the same way).
 
 Upkeep a villager cannot pay becomes a debt; after 3 days the Clerk warns them in public, after
 5 the Bank takes the debt over as an overdue loan (a third of each wage repays it).
@@ -12,7 +13,17 @@ from app.foundation.common_service import agents, village_time
 from app.foundation.database_service.repositories import bodies, events, town, world_state
 from app.world.economy_service.functions import bank, bank_requests, econ_rules, ledger
 
-__all__ = ["SALARY_HOUR", "UPKEEP_HOUR", "add_debt", "debts", "on_round", "todo"]
+__all__ = [
+    "FULL_DAY",
+    "SALARY_HOUR",
+    "UPKEEP_HOUR",
+    "add_debt",
+    "day_share",
+    "debts",
+    "on_round",
+    "shifts_today",
+    "todo",
+]
 
 UPKEEP_HOUR, SALARY_HOUR = 7, 18
 WARN_DAYS, BANK_DAYS = 3, 5
@@ -85,12 +96,38 @@ def _upkeep(round_no: int) -> None:
     _save(found)
 
 
-def _worked_today(slug: str, round_no: int) -> bool:
-    day = village_time.day_of(round_no)
-    return any(
-        e["actor"] == slug and village_time.day_of(e["round"]) == day
-        for e in events.latest(600, kind="worked")
-    )
+FULL_DAY = 8  # shifts in a full working day; pay is for the share of it worked
+WORK_FROM, WORK_TO, OVERTIME = 8, 17, 1.25  # normal hours; outside them a shift pays 25% more
+
+
+def _pay_window(round_no: int) -> int:
+    """Shifts since the last payday (18:00): evening work is paid the next day."""
+    return round_no - 24
+
+
+def _shifts(slug: str, round_no: int, place: str | None) -> list[dict]:
+    since = _pay_window(round_no)
+    return [
+        e for e in events.latest(1500, kind="worked")
+        if e["actor"] == slug and since < e["round"] <= round_no
+        and (place is None or e["place"] == place)
+    ]  # fmt: skip
+
+
+def shifts_today(slug: str, round_no: int, place: str | None = None) -> int:
+    return len(_shifts(slug, round_no, place))
+
+
+def overtime(hour: int) -> bool:
+    return not WORK_FROM <= hour < WORK_TO
+
+
+def day_share(slug: str, round_no: int, place: str | None = None) -> float:
+    """The share of a full day's pay earned since the last payday: 1/8 a shift in normal
+    hours, 25% more a shift outside them, at most 8 shifts counted."""
+    worked = _shifts(slug, round_no, place)[:FULL_DAY]
+    weights = [OVERTIME if overtime(village_time.hour_of(e["round"])) else 1.0 for e in worked]
+    return sum(weights) / FULL_DAY
 
 
 def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> None:
@@ -100,14 +137,15 @@ def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> 
     unpaid = []
     for slug in servants:
         body = bodies.get(slug)
-        absent = slug not in on_leave and not _worked_today(slug, round_no)
-        if body is None or body.status == "faded" or absent:
+        share = 1.0 if slug in on_leave else day_share(slug, round_no)
+        pay = round(int(rules["salary"]) * share)
+        if body is None or body.status == "faded" or not pay:
             continue
-        if ledger.treasury() < rules["salary"]:
+        if ledger.treasury() < pay:
             unpaid.append(body.first_name)
             continue
-        ledger.treasury_add(-int(rules["salary"]))
-        ledger.earn(slug, int(rules["salary"]))
+        ledger.treasury_add(-pay)
+        ledger.earn(slug, pay)
     if not unpaid:
         council = json.loads(world_state.get("council") or "[]")
         for slug, pay in [(mayor, rules["mayor_salary"])] + [

@@ -23,18 +23,27 @@
       <div class="form-row"><span class="done" id="ni-note"></span><button type="submit">Create</button></div></form>`;
   };
 
+  Desk.moneyCard = (m) => m ? `<div class="card2 vote-rules" title="A closed economy: money only enters or leaves through the boat (and the Overseer's gifts)"><b>Money</b>
+      <span title="All money on the island">supply <b>£${m.total}</b></span><span>villagers £${m.villagers}</span><span>Treasury £${m.treasury}</span><span>Bank £${m.bank}</span>
+      <span title="Today, with the Mainland">imports £${m.imports} | exports £${m.exports} | customs £${m.customs} | gifts £${m.gifts}</span>
+      <span style="color:${m.exports - m.imports >= 0 ? "#2e8b57" : "#c0392b"}" title="Exports minus imports today">trade balance £${m.exports - m.imports}</span></div>` : "";
+
   Desk.econCard = (e) => {
     const r = e.rules || {}, b = e.bank || {};
     const jobs = PUBLIC.map((p) => `<label title="Paid a daily salary from the Treasury instead of shift wages"><input type="checkbox" name="pj" value="${p}" ${r.public_jobs?.includes(p) ? "checked" : ""}> ${p.replace("_", " ")}</label>`).join(" ");
     const debts = Object.entries(e.upkeep_debts || {}).map(([s, d]) => `${esc(s)} £${d.owed} (${d.days}d)`).join(", ") || "none";
-    return `<form class="card2 vote-rules" id="econ-rules"><b title="Changes apply from the next shift, meal or payday">Money rules</b>
-      ${num("wage", "wage £", r.wage, "Pay for one shift; double at your own workplace")}
+    return `${Desk.moneyCard(e.money)}<form class="card2 vote-rules" id="econ-rules"><b title="Changes apply from the next shift, meal or payday">Money rules</b>
+      ${num("wage", "usual wage £", r.wage, "A guide for hiring: employers set the wage they pay")}
       ${num("meal", "meal £", r.meal, "A hot meal at the Cafe")}
       ${num("upkeep", "upkeep £/day", r.upkeep, "Each villager's house, paid to the Treasury at 07:00")}
       ${num("salary", "salary £/day", r.salary, "Paid to public servants at 18:00 from the Treasury, if they worked that day")}
       ${num("mayor_salary", "mayor £/day", r.mayor_salary, "The mayor's pay, only when the Treasury can pay the public servants first")}
       ${num("councillor_salary", "councillor £/day", r.councillor_salary, "Each councillor's pay")}
       <span class="muted">Public jobs:</span> ${jobs}
+      ${num("import_duty", "import duty %", r.import_duty, "Customs on goods bought from the boat, to the Treasury")}
+      ${num("export_duty", "export duty %", r.export_duty, "Customs on goods sold to the boat, to the Treasury")}
+      ${num("stall_fee", "stall fee £", r.stall_fee, "Paid to the Market trader to list goods")}
+      ${num("boat_buys", "boat buys/day", r.boat_buys, "Most items the boat buys from the island each day")}
       <b title="The Bank lends from its reserve: its capital plus deposits">Bank</b>
       ${num("bank_capital", "capital £", r.bank_capital, "The Bank's own money when it opens (used only before the reserve exists)")}
       ${num("loan_interest", "interest %", r.loan_interest, "Added when a loan is made")}
@@ -49,7 +58,7 @@
     if (!ev.target || ev.target.id !== "econ-rules") return;
     ev.preventDefault();
     const f = ev.target, body = {};
-    ["wage", "meal", "upkeep", "salary", "mayor_salary", "councillor_salary", "bank_capital", "loan_interest", "max_loan", "lend_share", "savings_rate"]
+    ["wage", "meal", "upkeep", "import_duty", "export_duty", "stall_fee", "boat_buys", "salary", "mayor_salary", "councillor_salary", "bank_capital", "loan_interest", "max_loan", "lend_share", "savings_rate"]
       .forEach((k) => (body[k] = Number(f[k].value)));
     body.public_jobs = [...f.querySelectorAll("[name=pj]:checked")].map((c) => c.value);
     const note = document.getElementById("er-note");

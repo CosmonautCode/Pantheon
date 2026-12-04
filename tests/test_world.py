@@ -12,7 +12,7 @@ from app.world.needs_service import get_needs_manager
 def test_every_place_is_reachable_from_every_other():
     maps = get_map_manager()
     keys = [p.key for p in maps.places()]
-    assert len(keys) == 32 and len({p.kind for p in maps.places()}) == 18
+    assert len(keys) == 33 and len({p.kind for p in maps.places()}) == 18
     for a, b in itertools.combinations(keys, 2):
         assert maps.distance(a, b) > 0
 

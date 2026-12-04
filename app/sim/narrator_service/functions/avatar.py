@@ -113,7 +113,7 @@ def say(text: str, villager: str | None = None) -> int:
 def give(villager: str, item: str | None, cash: int) -> int:
     target = _here(villager)
     if cash > 0:
-        get_economy_manager().earn(target, cash)
+        get_economy_manager().pay("mainland", target, cash, "A gift from the Overseer")
     if item:
         items.add(item, target)
     what = " and ".join(

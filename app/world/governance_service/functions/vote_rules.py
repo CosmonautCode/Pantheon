@@ -16,6 +16,8 @@ DEFAULTS = {
     "term_days": 7,  # the mayor's term; an election opens when it ends (democracy only)
     "decrees_allowed": True,  # the mayor may declare a dictatorship alone
     "petition_share": 0.5,  # more than this share of the living signing restores democracy
+    "mandatory": True,  # everyone must vote yes, no or abstain; a vote stays open until all have
+    "absence_fine": 2,  # pounds to the Treasury for not voting by the close
 }  # fmt: skip
 
 
@@ -34,6 +36,8 @@ def set_rules(
     term_days: int | None = None,
     decrees_allowed: bool | None = None,
     petition_share: float | None = None,
+    mandatory: bool | None = None,
+    absence_fine: int | None = None,
 ) -> dict:
     found = get()
     if open_hours is not None:
@@ -48,6 +52,10 @@ def set_rules(
         found["decrees_allowed"] = bool(decrees_allowed)
     if petition_share is not None:
         found["petition_share"] = max(0.1, min(0.95, float(petition_share)))
+    if mandatory is not None:
+        found["mandatory"] = bool(mandatory)
+    if absence_fine is not None:
+        found["absence_fine"] = max(0, min(50, int(absence_fine)))
     world_state.set_value("vote_rules", json.dumps(found))
     return found
 

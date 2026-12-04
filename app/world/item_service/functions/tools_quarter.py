@@ -27,6 +27,17 @@ _CONTRABAND_MARKUP = 1.5
 _FENCE_RATE = 0.6
 
 
+def _pay_keeper(buyer: str, place: str, price: int, what: str) -> int:
+    """Pay the keeper of ``place`` (plan 15: money goes to them, it does not vanish)."""
+    economy = get_economy_manager()
+    keeper = economy.shop_owner(place)
+    if keeper and keeper != buyer:
+        economy.sale(buyer, keeper, price, what)
+    elif not keeper:
+        economy.pay(buyer, "treasury", price, what)
+    return bodies.get(buyer).credits
+
+
 def _name(run: TurnRun) -> str:
     return agents.name_of(run.slug).split()[0]
 
@@ -38,7 +49,7 @@ async def order_a_round(ctx: RunContext[TurnRun]) -> str:
     price = get_economy_manager().shop_price("tavern", "drink", DRINK_PRICE)
     if get_village_manager().calendar_active("Tavern night", run.round):
         price = max(1, price // 2)
-    left = get_economy_manager().spend(run.slug, price, "A drink at the Tavern")
+    left = _pay_keeper(run.slug, "tavern", price, "A drink at the Tavern")
     bodies.add_stats(run.slug, mood=10, health=-2, energy=-2)
     events.record(run, "drank", f"{_name(run)} had a drink at the Tavern.")
     return f"You drink. It warms you. You have £{left}."
@@ -95,7 +106,7 @@ async def buy_contraband(ctx: RunContext[TurnRun], item: str) -> str:
     if found is None:
         raise Refused(f"Nobody here has {item}.")
     price = contraband_price(found)
-    left = get_economy_manager().spend(run.slug, price, "Something from the back alley")
+    left = _pay_keeper(run.slug, "black_market", price, "Something from the back alley")
     inventory.grant(run.slug, kind)
     events.record(run, "contraband", f"{_name(run)} bought something in the back alley.",
                   data={"item": kind, "secret": True})  # fmt: skip
@@ -112,8 +123,17 @@ async def fence_item(ctx: RunContext[TurnRun], item: str) -> str:
     found = catalogue.get(item)
     if found is None:
         raise Refused(f"Nobody wants {item}.")
-    items.move(inventory.take(run.slug, found.kind), None, "gone")
-    total = get_economy_manager().earn(run.slug, max(1, round(found.price * _FENCE_RATE)))
+    item_id = inventory.take(run.slug, found.kind)
+    fence = get_economy_manager().shop_owner("black_market")
+    price = max(1, round(found.price * _FENCE_RATE))
+    if fence and fence != run.slug:
+        try:
+            get_economy_manager().sale(fence, run.slug, price, "Fenced goods")
+        except Refused as err:
+            items.move(item_id, run.slug, "hand")
+            raise Refused("The fence has no cash for it today.") from err
+    items.move(item_id, None, "gone")
+    total = bodies.get(run.slug).credits
     return f"Sold, no questions asked. You have £{total}."
 
 

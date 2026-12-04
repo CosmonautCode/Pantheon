@@ -34,7 +34,13 @@ def _place_line(me: Body) -> str | None:
         return f"The Market stalls really hold: {listed or 'nothing'}."
     if me.place == "cafe":
         meal = economy.shop_price("cafe", "meal", village.price("meal", economy.rules()["meal"]))
-        return f"The Cafe sells a hot meal for £{meal}."
+        cook = economy.shop_owner("cafe")
+        shelf = get_item_manager().place_stock("cafe") if cook else {}
+        menu = ", ".join(f"{n} {k}" for k, n in sorted(shelf.items())) or "nothing: no meals"
+        return (
+            f"The Kettle serves a hot meal (stew or soup when made, else a plate) for "
+            f"£{meal}: use buy_meal. Its shelf holds {menu}."
+        )
     if me.place == "bank":
         bank = economy.bank_view()
         return f"The Bank's reserve is £{bank['reserve']}; it can lend £{bank['lendable']} now."
@@ -51,7 +57,7 @@ def facts(me: Body) -> str:
     lines = [
         "Facts you can rely on (anything else you hear may be wrong): "
         f"the Treasury holds £{economy.treasury()}; wage tax {n.get('tax_rate', 0)}%; upkeep "
-        f"£{rules['upkeep']} a day; a shift pays £{rules['wage']}; regime "
+        f"£{rules['upkeep']} a day; customs {rules['import_duty']}% on imports; regime "
         f"{n.get('regime', 'democracy')}; mayor {agents.name_of(mayor) if mayor else 'nobody'}. "
         f"You carry £{me.credits}, have £{saved} saved and owe the Bank £{owed}. Your standing "
         f"in the village is {standing} of 100.",

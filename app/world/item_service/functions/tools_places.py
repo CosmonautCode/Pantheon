@@ -10,7 +10,6 @@ from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, To
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import (
     bodies,
-    custom_items,
     events,
     items,
     world_state,
@@ -20,8 +19,8 @@ from app.world.item_service.functions import catalogue, inventory
 from app.world.village_service import get_village_manager
 
 __all__ = [
-    "TOOLS", "buy_from_boat", "buy_item", "check_prices", "craft", "fish", "harvest",
-    "list_recipes", "pick_flowers", "sell_item", "watch_the_sea",
+    "TOOLS", "craft", "fish", "harvest", "list_recipes", "pick_flowers", "stall_price",
+    "watch_the_sea",
 ]  # fmt: skip
 
 
@@ -36,7 +35,7 @@ def _me(run: TurnRun) -> Body:
     return body
 
 
-def _price(item: catalogue.Item, body: Body, selling: bool) -> int:
+def stall_price(item: catalogue.Item, body: Body, selling: bool) -> int:
     """The stall price: the Overseer's price, half again when the stall is nearly empty
     (selling to the stall pays less than buying), a little better with Trading skill."""
     trade = body.skill("trading")
@@ -51,57 +50,6 @@ def _price(item: catalogue.Item, body: Body, selling: bool) -> int:
     if selling:
         return max(1, base - 1 + (1 if trade >= 2 else 0))
     return max(1, base - (1 if trade >= 2 else 0))
-
-
-async def check_prices(ctx: RunContext[TurnRun]) -> str:
-    """What the Market stalls have on them, how many, and for how much."""
-    me = _me(ctx.deps)
-    lines = []
-    for kind, count in sorted(get_village_manager().market_stock().items()):
-        item = catalogue.get(kind)
-        if item is None:
-            continue
-        have = f"{count} left" if count else "sold out (the boat brings more)"
-        buy, sell = _price(item, me, False), _price(item, me, True)
-        lines.append(f"- {kind}: buy £{buy}, sell £{sell} ({have})")
-    return "\n".join(lines) or "The stalls are bare. The supply boat restocks them."
-
-
-async def buy_item(ctx: RunContext[TurnRun], item: str) -> str:
-    """Buy something from the Market stalls.
-
-    Args:
-        item: What to buy (check_prices lists them).
-    """
-    run, me = ctx.deps, _me(ctx.deps)
-    found = catalogue.get(item)
-    village = get_village_manager()
-    if found is None or found.kind not in village.market_stock():
-        raise Refused(f"The stalls do not sell {item}. Use check_prices.")
-    if village.market_stock()[found.kind] <= 0:
-        raise Refused(f"The {found.kind} is sold out until the supply boat comes.")
-    left = get_economy_manager().spend(run.slug, _price(found, me, False), f"A {found.kind}")
-    village.take_from_market(found.kind)
-    inventory.grant(run.slug, found.kind)
-    events.record(run, "bought", f"{me.first_name} bought a {found.kind} at the Market.")
-    return f"You bought a {found.kind}. You have £{left}."
-
-
-async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
-    """Sell something you carry to the Market stalls.
-
-    Args:
-        item: What to sell.
-    """
-    run, me = ctx.deps, _me(ctx.deps)
-    found = catalogue.get(item)
-    if found is None:
-        raise Refused(f"Nobody buys {item}.")
-    items.move(inventory.take(run.slug, found.kind), None, "gone")
-    get_village_manager().add_to_market(found.kind)
-    total = get_economy_manager().earn(run.slug, _price(found, me, True))
-    events.record(run, "sold", f"{me.first_name} sold a {found.kind} at the Market.")
-    return f"Sold. You have £{total}."
 
 
 async def list_recipes(ctx: RunContext[TurnRun]) -> str:
@@ -164,29 +112,6 @@ async def fish(ctx: RunContext[TurnRun]) -> str:
     return "You catch a fish!"
 
 
-_BOAT_STOCK = ("medicine", "parts", "book", "lantern", "toolkit", "tea")
-
-
-async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
-    """Buy from the supply boat while it is docked (06:00 to 09:00): goods from the mainland.
-
-    Args:
-        item: medicine, parts, book, lantern, toolkit, tea, or anything new the trader brings.
-    """
-    run, me = ctx.deps, _me(ctx.deps)
-    if not get_village_manager().boat_docked():
-        raise Refused("The boat is not in. It docks at 06:00 most mornings.")
-    found = catalogue.get(item)
-    stock = _BOAT_STOCK + tuple(i["kind"] for i in custom_items.all_items() if i["boat"])
-    if found is None or found.kind not in stock:
-        raise Refused(f"The boat's trader sells: {', '.join(stock)}.")
-    price = max(1, _price(found, me, False) - 1)
-    left = get_economy_manager().spend(run.slug, price, f"A {found.kind}")
-    inventory.grant(run.slug, found.kind)
-    events.record(run, "bought", f"{me.first_name} bought a {found.kind} off the boat.")
-    return f"You bought a {found.kind} for {price}. You have £{left}."
-
-
 async def watch_the_sea(ctx: RunContext[TurnRun]) -> str:
     """Sit at the end of the pier and watch the sea for a while."""
     body = bodies.add_stats(ctx.deps.slug, mood=5, energy=1)
@@ -195,14 +120,10 @@ async def watch_the_sea(ctx: RunContext[TurnRun]) -> str:
 
 
 TOOLS = (
-    ToolDef(check_prices, tier="place", places=_place("market"), minutes=1),
-    ToolDef(buy_item, tier="place", places=_place("market"), minutes=5),
-    ToolDef(sell_item, tier="place", places=_place("market"), minutes=5),
     ToolDef(list_recipes, tier="place", places=_place("workshop"), minutes=0),
     ToolDef(craft, tier="place", places=_place("workshop"), minutes=30, kinds=REGULAR_ONLY),
     ToolDef(harvest, tier="place", places=_place("farm"), minutes=30, kinds=REGULAR_ONLY),
     ToolDef(pick_flowers, tier="place", places=_place("park"), minutes=10),
     ToolDef(fish, tier="place", places=_place("port"), minutes=30, kinds=REGULAR_ONLY),
-    ToolDef(buy_from_boat, tier="place", places=_place("port"), minutes=5),
     ToolDef(watch_the_sea, tier="place", places=_place("port"), minutes=20),
 )

@@ -129,24 +129,5 @@ async function openCard(state, slug) {
   renderCard(state);
 }
 
-window.Panels = { openPlaceCard, esc, timeOf, api, post, addFeed, refilter, onTurn, renderBadges, renderCard, openCard };
+window.Panels = { esc, timeOf, api, post, addFeed, refilter, onTurn, renderBadges, renderCard, openCard };
 })();
-
-// The card for a building you click: who is there, its state and what it holds.
-async function openPlaceCard(state, key) {
-  const el = $("card");
-  const p = await (await fetch(`/api/places/${encodeURIComponent(key)}`)).json();
-  state.selected = null;
-  const hours = p.hours ? `${String(p.hours[0]).padStart(2, "0")}:00 to ${String(p.hours[1]).padStart(2, "0")}:00` : "always open";
-  const stock = (p.stock || []).map((s) => `<li>${esc(s.item)}${s.count !== undefined ? ` x${s.count}` : ""}${s.price !== undefined ? ` <span class="muted">£${s.price}</span>` : ""}${s.note ? ` <span class="muted">(${esc(s.note)})</span>` : ""}</li>`).join("");
-  const stored = Object.entries(p.stored || {}).map(([k, n]) => `<li>${esc(k.replace(/_/g, " "))} x${n}</li>`).join("");
-  const bank = p.bank ? `<div class="row">Reserve £${p.bank.reserve} | on loan £${p.bank.outstanding} | can lend £${p.bank.lendable}</div>` : "";
-  el.innerHTML = `<span class="close" id="card-close">x</span>
-    <h3>${esc(p.name)}</h3><div class="row muted">${esc(p.blurb || "")}</div>
-    <div class="row">${p.closed ? '<span class="refused">closed</span>' : "open"} | ${hours}${p.condition !== undefined ? ` | condition ${p.condition}` : ""}${p.owner ? ` | run by ${esc(p.owner)}` : ""}</div>
-    ${p.residents ? `<div class="row">Lives here: ${p.residents.map(esc).join(", ") || "nobody"}</div><div class="row"><b>Stored at home</b></div><ul>${stored || "<li class='muted'>nothing</li>"}</ul>` : ""}
-    ${p.stock && p.stock.length ? `<div class="row"><b>${p.key === "port" ? "The boat brings each morning" : "Inventory"}</b></div><ul>${stock}</ul>` : ""}${bank}
-    <div class="row">Here now: ${(p.people || []).map((x) => esc(x.name) + (x.status === "awake" ? "" : ` (${x.status})`)).join(", ") || "nobody"}</div>`;
-  el.classList.remove("hidden");
-  $("card-close").onclick = () => el.classList.add("hidden");
-}

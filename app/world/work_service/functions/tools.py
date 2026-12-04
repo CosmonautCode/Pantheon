@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
-from app.foundation.common_service import agents
+from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events
 from app.world.economy_service import get_economy_manager
-from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
 from app.world.needs_service import get_needs_manager
-from app.world.village_service import get_village_manager
-from app.world.work_service.functions import skills
+from app.world.work_service.functions import employment, skills
 
 __all__ = [
     "TOOLS",
+    "MAX_SHIFTS",
+    "SHIFT_ENERGY",
     "WAGE",
     "WORKPLACES",
     "help_with_work",
@@ -26,6 +26,9 @@ __all__ = [
     "work",
 ]
 
+# A full day of 8 shifts (2 energy each) plus 16 waking hours (3 an hour) costs 64 of 80.
+SHIFT_ENERGY, MAX_SHIFTS, TIRED = 2, 8, 20
+LUNCH = 12  # nobody works from 12:00 to 13:00
 WAGE = 5  # the default; the live wage is in the economy rules (Economy tab)
 WORKPLACES = {
     "mira": "clinic", "jonas": "farm", "odette": "library", "rex": "watch_house",
@@ -52,6 +55,12 @@ _JOBS = {  # place: (what the work is, goods made, the villager whose own place 
 }
 
 
+def _shifts_today(slug: str, round_no: int) -> int:
+    day = village_time.day_of(round_no)
+    return sum(1 for e in events.latest(800, kind="worked")
+               if e["actor"] == slug and village_time.day_of(e["round"]) == day)  # fmt: skip
+
+
 def _me(slug: str) -> Body:
     body = bodies.get(slug)
     if body is None:
@@ -68,46 +77,65 @@ def _other(run: TurnRun, name: str) -> Body:
 
 
 async def work(ctx: RunContext[TurnRun]) -> str:
-    """Work a shift here for wages (double at your own workplace) and sometimes goods. Public
-    servants (doctor, watchman, gravedigger, librarian) are paid a daily salary instead."""
+    """Work a shift. At your own place you make goods to sell (Farm, Harbour, Workshop,
+    Graveyard) or keep your shop going; public servants are paid a daily salary. At someone
+    else's place you work only when they hired you, and they pay your wage."""
     run, me = ctx.deps, _me(ctx.deps.slug)
     what, goods, owner = _JOBS[run.place]
     if run.place == "clinic" and me.skill("medicine") < 1:
         raise Refused("Only someone with Medicine skill can work at the Clinic.")
-    if me.energy < 10:
-        raise Refused("You are too tired to work. Rest or eat first.")
+    if me.energy < TIRED:
+        raise Refused("You are too tired to work. Eat, rest or go home and sleep.")
+    if village_time.hour_of(run.round) == LUNCH:
+        raise Refused(
+            "It is the lunch break (12:00 to 13:00). Eat and rest; work resumes at 13:00."
+        )
+    if _shifts_today(run.slug, run.round) >= MAX_SHIFTS:
+        raise Refused(f"You have worked {MAX_SHIFTS} shifts today. Rest, eat, see people.")
     unwell = run.slug in get_needs_manager().on_sick_leave(run.round)
     if unwell:
         bodies.add_stats(run.slug, mood=-5, health=-5)
     economy = get_economy_manager()
-    rules = economy.rules()
-    public = owner == run.slug and run.place in rules["public_jobs"]
-    pay = 0 if public else get_village_manager().price("wage", int(rules["wage"]))
-    pay *= 2 if owner == run.slug else 1
-    if run.place == "park":
-        pay += len([b for b in bodies.at_place("park") if b.slug != run.slug])  # tips
-    tax = round(pay * get_governance_manager().tax_rate() / 100)
-    if tax:
-        economy.treasury_add(tax)
-    pay -= tax
-    to_bank = economy.garnish(run.slug, pay, run.round)
-    pay -= to_bank
-    total = economy.earn(run.slug, pay)
-    bodies.add_stats(run.slug, energy=-6)
-    note = ""
+    own = owner == run.slug
+    public = own and run.place in economy.rules()["public_jobs"]
+    hired = None if own else employment.contract(run.slug, run.place)
+    if not own and hired is None:
+        raise Refused("Nobody has hired you here. Ask the owner to hire you, or work at your own "
+                      "place.")  # fmt: skip
+    pay, to_bank, note = 0, 0, ""
+    # A hired worker is paid by the employer at 18:00 for the share of the day worked.
+    if run.place == "park" and own:  # busking: those listening tip a pound if they can
+        for body in bodies.at_place("park"):
+            if body.slug != run.slug and body.credits > 0:
+                pay += economy.sale(body.slug, run.slug, 1, "A tip")
+    goods = employment.goods_for(run.place, _shifts_today(run.slug, run.round)) if own else None
+    bodies.add_stats(run.slug, energy=-SHIFT_ENERGY)
     if goods:
         try:
             get_item_manager().grant(run.slug, goods)
-            note = f" and a {goods}"
+            made = goods.replace("_", " ")
+            note = f" You made {made}: sell it at the Market, to a shop or to the boat."
         except Refused:
-            note = ""
-    events.record(run, "worked", f"{me.first_name} went to {what}.", data={"pay": pay})
+            note = " Your hands are full, so nothing more could be made."
+    events.record(
+        run,
+        "worked",
+        f"{me.first_name} went to {what}.",
+        data={"pay": pay, "employer": hired["owner"] if hired else None},
+    )
     if unwell:
-        note += ". You should be resting: it costs you mood and health"
+        note += " You should be resting: it costs you mood and health."
     if public:
-        return f"You {what}. Your salary is paid from the Treasury at 18:00{note}."
+        return f"You {what}. Your salary is paid from the Treasury at 18:00.{note}"
     bank_note = f" £{to_bank} went to the Bank for your overdue loan." if to_bank else ""
-    return f"You {what}. You earn £{pay}{note}.{bank_note} You have £{total}."
+    total = bodies.get(run.slug).credits
+    if hired:
+        earned = f" {agents.name_of(hired['owner']).split()[0]} pays your day's wage at 18:00."
+    else:
+        earned = (
+            f" You earn £{pay}." if pay else " A shift pays nothing itself: you earn by selling."
+        )
+    return f"You {what}.{earned}{note}{bank_note} You have £{total}."
 
 
 async def study_skill(ctx: RunContext[TurnRun], skill: str) -> str:
@@ -160,21 +188,18 @@ async def teach(ctx: RunContext[TurnRun], villager: str, skill: str) -> str:
 
 
 async def help_with_work(ctx: RunContext[TurnRun], villager: str) -> str:
-    """Help a villager here with their work: you both earn £2 more this hour.
+    """Help a villager here with their work: company and goodwill (no pay).
 
     Args:
         villager: Who you help.
     """
     run, me = ctx.deps, _me(ctx.deps.slug)
     other = _other(run, villager)
-    economy = get_economy_manager()
-    economy.earn(run.slug, 2)
-    economy.earn(other.slug, 2)
-    bodies.add_stats(run.slug, energy=-4, social=4)
+    bodies.add_stats(run.slug, energy=-2, social=4)
     bodies.add_stats(other.slug, social=4)
     events.record(run, "helped", f"{me.first_name} helped {other.first_name} with the work.",
                   target=other.slug, data={"deed": "helped"})  # fmt: skip
-    return f"You work alongside {other.first_name}. You both earn £2."
+    return f"You work alongside {other.first_name}. They will remember it."
 
 
 _WORKPLACES = frozenset(_JOBS)

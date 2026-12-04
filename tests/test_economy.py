@@ -25,25 +25,25 @@ async def test_eating_restores_fullness_and_food_is_used_up(world):
     assert get_item_manager().carried("mira") == {"apple": 1}
 
 
-async def test_a_shift_pays_double_at_your_own_workplace_and_makes_goods(world):
+async def test_a_shift_makes_goods_at_your_own_place_and_nothing_unhired_elsewhere(world):
     bodies.update("jonas", place="farm")
     bodies.update("odette", place="farm")
     world.script["jonas"] = [[call("work")], END]
     world.script["odette"] = [[call("work")], END]
     await get_turn_manager().run_turn("jonas", "regular", 2)
     await get_turn_manager().run_turn("odette", "regular", 2)
-    assert bodies.get("jonas").credits == 30 and bodies.get("odette").credits == 25  # £5 wage
-    assert get_item_manager().carried("jonas")["apple"] == 2
+    assert bodies.get("jonas").credits == 20 and bodies.get("odette").credits == 20
+    assert get_item_manager().carried("jonas")["apple"] == 2  # a starting apple and a new one
 
 
 async def test_buying_needs_credits_and_trading_skill_lowers_prices(world):
-    bodies.update("silas", place="market", credits=2)
+    bodies.update("hugo", place="market", credits=2)
     bodies.update("pia", place="market", credits=2)
-    world.script["silas"] = [[call("buy_item", item="fish")], END]
+    world.script["hugo"] = [[call("buy_item", item="fish")], END]
     world.script["pia"] = [[call("buy_item", item="fish")], END]
-    await get_turn_manager().run_turn("silas", "regular", 2)
+    await get_turn_manager().run_turn("hugo", "regular", 2)
     await get_turn_manager().run_turn("pia", "regular", 2)
-    assert get_item_manager().carried("silas").get("fish") == 1  # Trading 2: 2 credits
+    assert get_item_manager().carried("hugo").get("fish") == 1  # Trading 2: 2 credits
     assert "fish" not in get_item_manager().carried("pia")
 
 
@@ -71,19 +71,23 @@ async def test_treating_a_patient_heals_them_and_raises_their_trust(world):
     assert row["trust"] == 55 and row["feeling"] == 6
 
 
-async def test_the_market_sells_only_its_stock_and_the_boat_restocks_it(world):
+async def test_the_market_sells_only_its_stock_and_the_trader_chooses_what_to_buy(world):
     village = get_village_manager()
     village.set_market_stock({"fish": 1})
-    village.set_boat_manifest({"fish": 5, "bread": 2})
-    bodies.update("silas", place="market", credits=20)
-    world.script["silas"] = [[call("buy_item", item="fish")], [call("buy_item", item="fish")], END]
-    await get_turn_manager().run_turn("silas", "regular", 2)
-    assert get_item_manager().carried("silas").get("fish") == 1
+    village.set_boat_manifest({"tea": 5, "medicine": 2})
+    bodies.update("hugo", place="market", credits=20)
+    world.script["hugo"] = [[call("buy_item", item="fish")], [call("buy_item", item="fish")], END]
+    await get_turn_manager().run_turn("hugo", "regular", 2)
+    assert get_item_manager().carried("hugo").get("fish") == 1
     assert village.market_stock()["fish"] == 0
     get_map_manager().set_weather("clear", 0, 48)
-    await village.on_round(24)  # day 2, 06:00: the boat docks and unloads
-    assert village.boat_docked()
-    assert village.market_stock()["fish"] == 5 and village.market_stock()["bread"] == 2
+    bodies.update("silas", credits=100, place="port")
+    await village.on_round(24)  # day 2, 06:00: the boat docks with its cargo
+    assert village.boat_docked() and village.market_stock().get("tea", 0) == 0  # not automatic
+    world.script["silas"] = [[call("buy_wholesale", item="tea", count=3)], END]
+    await get_turn_manager().run_turn("silas", "regular", 25)  # he chooses what to stock
+    assert village.market_stock()["tea"] == 3 and village.boat_cargo()["tea"] == 2
+    assert bodies.get("silas").credits < 100
 
 
 def test_the_economy_page_sets_stock_cargo_and_prices(settings, fake, monkeypatch):
@@ -111,7 +115,7 @@ def test_buildings_can_be_repaired_reopened_and_given_new_hours(settings, fake, 
                            "closed_hours": 0, "always_open": True}).is_success  # fmt: skip
         b = {x["key"]: x for x in client.get("/api/economy").json()["buildings"]}
         assert b["market"]["hours"] is None and not b["market"]["closed"]
-        assert client.post("/api/economy/building", json={"place": "home_1"}).status_code == 404
+        assert client.post("/api/economy/building", json={"place": "nowhere"}).status_code == 404
     get_settings.cache_clear()
 
 
@@ -132,7 +136,9 @@ async def test_the_bank_keeps_savings_and_the_tavern_sells_drinks(world):
     world.script["hugo"] = [[call("deposit", amount=15)], [call("withdraw", amount=5)], END]
     await get_turn_manager().run_turn("hugo", "regular", 4)
     assert bodies.get("hugo").credits == 10
-    bodies.update("nell", place="tavern", credits=5, mood=50)
-    world.script["nell"] = [[call("order_a_round")], END]
-    await get_turn_manager().run_turn("nell", "regular", 14)
-    assert bodies.get("nell").credits == 2 and bodies.get("nell").mood > 50
+    bodies.update("nell", place="tavern", credits=0)
+    bodies.update("pia", place="tavern", credits=5, mood=50)
+    world.script["pia"] = [[call("order_a_round")], END]
+    await get_turn_manager().run_turn("pia", "regular", 14)  # 20:00
+    assert bodies.get("pia").credits == 2 and bodies.get("pia").mood > 50
+    assert bodies.get("nell").credits == 3  # the drink's price goes to the landlady

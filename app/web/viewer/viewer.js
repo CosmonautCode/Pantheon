@@ -258,6 +258,8 @@ function pick(sx, sy) {
 }
 
 function placeAt(sx, sy) {
+  const named = Object.values(state.places).find((p) => p.labelBox && sx >= p.labelBox[0] && sx <= p.labelBox[0] + p.labelBox[2] && sy >= p.labelBox[1] && sy <= p.labelBox[1] + p.labelBox[3]);
+  if (named) return named; // a click on a building's name
   const [gx, gy] = Iso.unproject(sx, sy);
   return Object.values(state.places).find((p) => gx >= p.x && gx < p.x + p.w && gy >= p.y && gy < p.y + p.h + 1);
 }
@@ -310,7 +312,7 @@ function bindCamera() {
       const slug = pick(sx, sy);
       const place = slug ? null : placeAt(sx, sy);
       if (slug) Panels.openCard(state, slug);
-      else if (place) Panels.openPlaceCard(state, place.key);
+      else if (place) PlaceCard.open(state, place.key);
     }
     drag = null;
   };

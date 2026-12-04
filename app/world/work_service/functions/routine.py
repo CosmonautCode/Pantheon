@@ -19,9 +19,12 @@ def routine(slug: str, round_no: int) -> list[str]:
         return []
     name = get_map_manager().place(place).name
     hour = village_time.hour_of(round_no)
-    line = f"Your usual day: your work is at {name} from 09:00 to 17:00"
-    line += " (paid shifts pay you double there). Eat, see people, sleep at home by midnight."
-    if 9 <= hour < 17 and body.place != place:
+    line = f"Your usual day: your work is at {name} from 08:00 to 17:00, with a lunch break "
+    line += "from 12:00 to 13:00 (work outside those hours is paid 25% more as overtime). "
+    line += "Eat breakfast early, then go to work; sleep at home by midnight."
+    if hour == 12:
+        line += " It is the lunch break now: eat and rest, nobody works."
+    elif 8 <= hour < 17 and body.place != place:
         line += f" It is working hours now and you are not at {name}."
     if place == "clinic" and get_needs_manager().is_bedtime(round_no):
         line += _night_at_clinic()

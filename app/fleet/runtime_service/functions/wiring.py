@@ -6,6 +6,7 @@ The one place that knows all domains. Called once when the world opens.
 from __future__ import annotations
 
 from app.agent.tool_service import get_tool_manager
+from app.foundation.common_service import village_time
 from app.insight.analytics_service import get_analytics_manager
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
@@ -58,6 +59,8 @@ def wire() -> None:
     banker = next((s for s, place in work.workplaces().items() if place == "bank"), None)
     economy.set_banker(banker)
     economy.set_shop_owners(work.workplaces())
+    work.set_owners(work.workplaces())
+    turns.add_view_provider(todo=work.todo)
     turns.add_view_provider(todo=get_justice_manager().todo)
     turns.add_view_provider(todo=lambda slug: village.calendar_todo(village.current_round()))
     turns.add_view_provider(
@@ -70,6 +73,7 @@ def wire() -> None:
     turns.add_round_hook(_economy_round)
     for hook in (
         get_village_manager().on_round,
+        get_item_manager().on_round,
         a2a.on_round,
         gov.on_round,
         get_justice_manager().on_round,
@@ -81,6 +85,14 @@ def wire() -> None:
 
 
 async def _economy_round(round_no: int) -> None:
+    economy = get_economy_manager()
+    if village_time.hour_of(round_no) == 18:  # payday: employers pay the day's wages
+
+        def pay(owner: str, worker: str, amount: int) -> None:
+            economy.sale(owner, worker, amount, "A day's wage")
+            economy.garnish(worker, amount, round_no)
+
+        get_work_manager().payday(round_no, pay, economy.day_share)
     get_economy_manager().on_round(
         round_no, get_work_manager().workplaces(), get_needs_manager().on_sick_leave(round_no)
     )

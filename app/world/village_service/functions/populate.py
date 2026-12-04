@@ -13,9 +13,10 @@ from app.foundation.database_service.repositories import (
 )
 from app.world.map_service import get_map_manager
 
-__all__ = ["STARTING_FOOD", "arm_watchman", "populate", "populated", "rehome"]
+__all__ = ["STARTING_FOOD", "STARTING_KIT", "arm_watchman", "populate", "populated", "rehome"]
 
 STARTING_FOOD = ("bread", "apple")
+STARTING_KIT = {"moba": ("golf_club",)}  # a villager's own things on arrival
 
 
 def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
@@ -35,7 +36,7 @@ def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
                 needs_round=round_no,
             )  # fmt: skip
         )
-        for kind in STARTING_FOOD:
+        for kind in (*STARTING_FOOD, *STARTING_KIT.get(profile.slug, ())):
             items.add(kind, profile.slug)
         events.append(
             round_no, "arrived", actor=profile.slug, place=f"home_{profile.home}",

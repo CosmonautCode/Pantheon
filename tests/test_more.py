@@ -65,6 +65,7 @@ async def test_an_event_gives_the_leader_and_guests_their_own_turns(world):
 
 
 async def test_a_passed_appeal_overturns_a_ruling(world):
+    get_governance_manager().set_vote_rules(mandatory=False)  # settle early
     _at("cafe", "silas", "bram")
     await _turn(world, "silas", call("shove", villager="Bram"), round_no=2)
     cid = justice.add_complaint("bram", "silas", "he shoved me", 2)
@@ -93,6 +94,7 @@ async def test_a_passed_appeal_overturns_a_ruling(world):
 
 
 async def test_a_recipe_voted_in_can_be_crafted(world):
+    get_governance_manager().set_vote_rules(mandatory=False)  # settle early
     _at("town_hall", "ines")
     await _turn(world, "ines", call("submit_proposal", kind="recipe", text="Benches for all",
                                     tool="bench: 3 parts"))  # fmt: skip

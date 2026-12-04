@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.world.economy_service.functions import accounts as economy_accounts
 from app.world.economy_service.functions import bank as economy_bank
 from app.world.economy_service.functions import bank_requests as economy_bank_requests
 from app.world.economy_service.functions import bank_tools as economy_bank_tools
@@ -33,6 +34,24 @@ class EconomyManager:
     def treasury_add(self, amount: int) -> int:
         return economy_ledger.treasury_add(amount)
 
+    def pay(self, payer: str, payee: str, amount: int, why: str) -> None:
+        economy_accounts.pay(payer, payee, amount, why)
+
+    def sale(self, buyer: str, seller: str, amount: int, why: str) -> int:
+        return economy_accounts.sale(buyer, seller, amount, why)
+
+    def import_purchase(self, buyer: str, price: int, round_no: int, why: str) -> int:
+        return economy_accounts.import_purchase(buyer, price, round_no, why)
+
+    def export_sale(self, seller: str, price: int, round_no: int, why: str) -> int:
+        return economy_accounts.export_sale(seller, price, round_no, why)
+
+    def money_supply(self) -> dict:
+        return economy_accounts.money_supply()
+
+    def trade_flows(self, round_no: int) -> dict:
+        return economy_accounts.flows(round_no)
+
     def rules(self) -> dict:
         return economy_rules.get()
 
@@ -56,6 +75,12 @@ class EconomyManager:
     def add_debt(self, slug: str, amount: int) -> None:
         economy_payroll.add_debt(slug, amount)
 
+    def shifts_today(self, slug: str, round_no: int, place: str | None = None) -> int:
+        return economy_payroll.shifts_today(slug, round_no, place)
+
+    def day_share(self, slug: str, round_no: int, place: str | None = None) -> float:
+        return economy_payroll.day_share(slug, round_no, place)
+
     def upkeep_debts(self) -> dict:
         return economy_payroll.debts()
 
@@ -64,6 +89,9 @@ class EconomyManager:
 
     def set_shop_price(self, place: str, item: str, price: int, base: int) -> tuple[int, int]:
         return economy_shop_prices.set_price(place, item, price, base)
+
+    def override_price(self, place: str, item: str, price: int) -> None:
+        economy_shop_prices.override(place, item, price)
 
     def shop_owner(self, place: str) -> str | None:
         return economy_shop_prices.owner_of(place)

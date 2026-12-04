@@ -106,3 +106,8 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 
 #live { overflow-anchor: none; }
 #live .turn { contain: layout paint; }
+
+.card table.pc { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 12px; }
+.card table.pc td, .card table.pc th { padding: 1px 4px; text-align: left; }
+.card table.pc input, .card .pc-edit input[type=number] { width: 54px; }
+.card table.pc select { max-width: 130px; }

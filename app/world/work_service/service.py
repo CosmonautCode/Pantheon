@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
 from app.world.work_service.functions import clinic as work_clinic
+from app.world.work_service.functions import employment as work_employment
 from app.world.work_service.functions import routine as work_routine
 from app.world.work_service.functions import skills as work_skills
 from app.world.work_service.functions import tools as work_tools
@@ -21,8 +22,17 @@ class WorkManager:
     def routine(self, slug: str, round_no: int) -> list[str]:
         return work_routine.routine(slug, round_no)
 
+    def set_owners(self, workplaces: dict[str, str]) -> None:
+        work_employment.set_owners(workplaces)
+
+    def payday(self, round_no: int, pay, shifts_at) -> list[str]:
+        return work_employment.payday(round_no, pay, shifts_at)
+
+    def todo(self, slug: str) -> list[str]:
+        return work_employment.todo(slug)
+
     def workplaces(self) -> dict[str, str]:
         return dict(work_tools.WORKPLACES)
 
     def tools(self) -> tuple[ToolDef, ...]:
-        return work_tools.TOOLS + work_clinic.TOOLS + work_upkeep.TOOLS
+        return work_tools.TOOLS + work_clinic.TOOLS + work_upkeep.TOOLS + work_employment.TOOLS

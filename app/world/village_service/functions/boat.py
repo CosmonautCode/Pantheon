@@ -29,7 +29,7 @@ def on_round(round_no: int) -> None:
             "boat_missed",
             actor="boat",
             place="port",
-            text="The supply boat did not come today: no new goods for the Market.",
+            text="The supply boat did not come today: no imports and no buyer for exports.",
             data={"reach": "village"},
         )
         return
@@ -41,7 +41,7 @@ def on_round(round_no: int) -> None:
         "boat_docked",
         actor="boat",
         place="port",
-        text=f"The supply boat has docked at the Harbour until 09:00 and unloaded "
-        f"{listed} for the Market.",
+        text=f"The supply boat has docked at the Harbour until 09:00 with {listed} for sale. "
+        "It also buys the island's goods (fish, apples, crafts) for the Mainland.",
         data={"reach": "village", "cargo": cargo},
     )

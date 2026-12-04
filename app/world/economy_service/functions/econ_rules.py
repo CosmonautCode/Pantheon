@@ -23,12 +23,17 @@ DEFAULTS = {
     "max_loan": 100,
     "lend_share": 0.5,  # most of its reserve the Bank may have out on loan
     "savings_rate": 1,  # percent a day on savings
+    "import_duty": 10,  # percent customs on goods bought from the boat (plan 15)
+    "export_duty": 5,  # percent on goods sold to the boat
+    "stall_fee": 1,  # paid to the Market trader by anyone who lists goods at the Market
+    "boat_buys": 12,  # most items the boat buys from the island a day
 }
 _LIMITS = {
     "wage": (0, 100), "meal": (0, 100), "upkeep": (0, 100), "salary": (0, 500),
     "mayor_salary": (0, 500), "councillor_salary": (0, 500), "bank_capital": (0, 100000),
     "loan_interest": (0, 100), "max_loan": (1, 100000), "lend_share": (0.0, 1.0),
-    "savings_rate": (0, 20),
+    "savings_rate": (0, 20), "import_duty": (0, 100), "export_duty": (0, 100),
+    "stall_fee": (0, 20), "boat_buys": (0, 100),
 }  # fmt: skip
 
 

@@ -28,6 +28,7 @@ async def _votes(world, pid: int, choices: dict[str, str]) -> None:
 
 
 async def test_a_proposal_passes_at_seventy_percent_and_becomes_law(world):
+    get_governance_manager().set_vote_rules(mandatory=False)  # settle early
     pid = await _propose(world, "cyrus", kind="close_place", text="The Market closes.",
                          place="market")  # fmt: skip
     await _votes(world, pid, {s: "yes" for s in ("mira", "jonas", "odette", "rex", "tilly")})
@@ -42,6 +43,7 @@ async def test_a_proposal_passes_at_seventy_percent_and_becomes_law(world):
 
 
 async def test_a_proposal_fails_early_when_seventy_percent_is_out_of_reach(world):
+    get_governance_manager().set_vote_rules(mandatory=False)  # settle early
     pid = await _propose(world, "silas", kind="fund", text="Pay Silas 50.", villager="Silas",
                          amount=50)  # fmt: skip
     await _votes(
@@ -55,6 +57,7 @@ async def test_a_proposal_fails_early_when_seventy_percent_is_out_of_reach(world
 
 
 async def test_a_banned_action_is_not_offered(world):
+    get_governance_manager().set_vote_rules(mandatory=False)  # settle early
     pid = await _propose(world, "mira", kind="ban", text="Rex may not punch.", villager="Rex",
                          tool="punch")  # fmt: skip
     voters = (
@@ -136,3 +139,17 @@ async def test_a_majority_of_votes_cast_decides_with_no_minimum_turnout(world):
     assert gov.settle(proposal["closes_round"] - 1) == []  # still open
     assert gov.settle(proposal["closes_round"]) == [pid]  # 1 yes, 0 no: passes
     assert town.get_proposal(pid)["status"] == "passed"
+
+
+async def test_voting_is_compulsory_and_absent_voters_are_fined(world):
+    gov = get_governance_manager()
+    assert gov.vote_rules()["mandatory"]
+    pid = await _propose(world, "cyrus", kind="close_place", text="The Park closes.",
+                         place="park")  # fmt: skip
+    proposal = town.get_proposal(pid)
+    for slug in ("mira", "jonas", "odette", "rex", "tilly", "silas", "ines", "bram"):
+        town.cast_vote(pid, slug, "yes")
+    assert gov.settle(4) == []  # a majority, but not everyone has voted yet
+    bodies.update("pia", credits=10)
+    assert gov.settle(proposal["closes_round"]) == [pid]
+    assert bodies.get("pia").credits == 8  # £2 for not voting

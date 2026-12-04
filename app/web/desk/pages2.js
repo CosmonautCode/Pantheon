@@ -40,6 +40,8 @@
         <label title="Days a mayor serves before an election opens (democracy only)">term <input name="term_days" type="number" min="1" max="60" value="${vr.term_days ?? 7}"> days</label>
         <label title="The mayor may declare a dictatorship alone"><input name="decrees_allowed" type="checkbox" ${vr.decrees_allowed !== false ? "checked" : ""}> decrees allowed</label>
         <label title="More than this percentage of the living signing the petition restores democracy">petition <input name="petition_share" type="number" min="10" max="95" value="${Math.round((vr.petition_share ?? 0.5) * 100)}"> %</label>
+        <label title="Everyone must vote yes, no or abstain; a vote stays open until all have voted or time runs out"><input name="mandatory" type="checkbox" ${vr.mandatory !== false ? "checked" : ""}> compulsory</label>
+        <label title="Fine for not voting by the close, paid to the Treasury">fine £<input name="absence_fine" type="number" min="0" max="50" value="${vr.absence_fine ?? 2}"></label>
         <button type="submit">Save</button><span class="done" id="vr-note"></span></form>${Desk.sleepCard(t.sleep_rules)}${Desk.politicsCard(t.politics)}
       <div class="grid2"><div><h3>Proposals</h3>${Desk.table(t.proposals, [
         ["#", (p) => p.id], ["Status", (p) => p.status], ["Kind", (p) => p.kind], ["Text", (p) => esc(p.text)],
@@ -55,7 +57,7 @@
       try {
         await Desk.post("/api/economy/vote_rules", { open_hours: Number(f.open_hours.value), pass_share: Number(f.pass_share.value) / 100,
           reminders: f.reminders.checked, term_days: Number(f.term_days.value), decrees_allowed: f.decrees_allowed.checked,
-          petition_share: Number(f.petition_share.value) / 100 });
+          petition_share: Number(f.petition_share.value) / 100, mandatory: f.mandatory.checked, absence_fine: Number(f.absence_fine.value) });
         el.querySelector("#vr-note").textContent = "saved";
       } catch (err) { el.querySelector("#vr-note").textContent = String(err.detail || "refused"); }
     };

@@ -54,6 +54,13 @@ ITEMS: dict[str, Item] = {
         Item("book", 3, "a book"),
         Item("parts", 3, "useful parts for building"),
         Item(
+            "golf_club",
+            6,
+            "a golf club: swing it anywhere for fun",
+            {"mood": 5, "energy": -1},
+            consumed=False,
+        ),
+        Item(
             "construction_material",
             4,
             "construction material (planks, stone, mortar): repairs buildings and houses",

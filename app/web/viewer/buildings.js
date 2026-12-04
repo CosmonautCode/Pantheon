@@ -129,6 +129,7 @@ function tower(ctx, x0, y0, x1, y1, top, night, now) {
 }
 
 function label(ctx, p) {
+  p.labelBox = null;
   if (p.kind === "home" || Iso.Cam.zoom < 0.55) return;
   const st = STYLE[p.kind];
   const zTop = st ? 6 + st.h + st.r + 10 : 16;
@@ -138,6 +139,7 @@ function label(ctx, p) {
   const w = ctx.measureText(text).width + 10;
   ctx.fillStyle = p.open ? "rgba(255,255,255,0.9)" : "rgba(255,236,222,0.95)";
   ctx.fillRect(sx - w / 2, sy - 14, w, 17);
+  p.labelBox = [sx - w / 2, sy - 14, w, 17]; // clickable: opens the building's popup
   ctx.fillStyle = p.open ? "#16324a" : "#c25e12";
   ctx.fillText(text, sx - w / 2 + 5, sy - 1);
 }

@@ -89,6 +89,8 @@ def economy() -> dict[str, Any]:
         "catalogue": get_item_manager().catalogue(),
         "buildings": _buildings(),
         "rules": get_economy_manager().rules(),
+        "money": get_economy_manager().money_supply()
+        | get_economy_manager().trade_flows(world_state.get_int("round", 0)),
         "bank": get_economy_manager().bank_view(),
         "upkeep_debts": get_economy_manager().upkeep_debts(),
         "offers": [o for slug in agents.slugs() for o in offers.open_from(slug)],

@@ -139,6 +139,12 @@ class VillageManager:
     def add_to_market(self, kind: str, count: int = 1) -> None:
         village_market.add(kind, count)
 
+    def boat_cargo(self) -> dict[str, int]:
+        return village_market.cargo()
+
+    def take_boat_cargo(self, kind: str) -> bool:
+        return village_market.take_cargo(kind)
+
     def boat_manifest(self) -> dict[str, int]:
         return village_market.manifest()
 

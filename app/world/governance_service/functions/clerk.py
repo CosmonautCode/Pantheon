@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from app.foundation.common_service import village_time
-from app.foundation.database_service.repositories import events, town, world_state
+from app.foundation.database_service.repositories import bodies, events, town, world_state
+from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import laws, vote_rules, votes
 
 __all__ = ["announce", "open_votes", "settle"]
@@ -20,6 +21,7 @@ def settle(round_no: int) -> list[int]:
         yes = sum(1 for c in tally.values() if c == "yes")
         no = sum(1 for c in tally.values() if c == "no")
         note = laws.enact(proposal, round_no) if result == "passed" else "Nothing changes."
+        note += _fine_absent(proposal, tally)
         events.append(
             round_no,
             f"proposal_{result}",
@@ -45,9 +47,9 @@ def open_votes(slug: str, round_no: int | None = None) -> list[str]:
         no = sum(1 for c in tally.values() if c == "no")
         left = f", {p['closes_round'] - round_no} hours left" if round_no is not None else ""
         lines.append(
-            f'VOTE NEEDED: #{p["id"]} "{p["text"]}" ({yes} yes, {no} no so far{left}). A '
-            "simple majority of those who vote decides it, so your vote counts: go to the Town "
-            "Hall and vote yes or no."
+            f'VOTE NEEDED: #{p["id"]} "{p["text"]}" ({yes} yes, {no} no so far{left}). '
+            "Voting is compulsory: go to the Town Hall and vote yes, no or abstain. Not voting "
+            "by the close costs a fine."
         )
     return lines
 
@@ -94,3 +96,23 @@ def _remind(round_no: int) -> None:
     events.append(round_no, "clerk_notice", actor="clerk", place="town_hall",
                   text=f"The Clerk calls again: these votes still need you: {names}.",
                   data={"reach": "village"})  # fmt: skip
+
+
+def _fine_absent(proposal: dict, tally: dict) -> str:
+    """Compulsory voting: who did not vote pays a small fine to the Treasury (or owes it)."""
+    rules = vote_rules.get()
+    fine = int(rules["absence_fine"])
+    if not rules["mandatory"] or not fine:
+        return ""
+    absent = [b for b in bodies.all_bodies() if b.status != "faded" and b.slug not in tally]
+    economy = get_economy_manager()
+    for body in absent:
+        paid = min(fine, body.credits)
+        if paid:
+            economy.spend(body.slug, paid, "The fine for not voting")
+            economy.treasury_add(paid)
+        if fine - paid:
+            economy.add_debt(body.slug, fine - paid)
+    if not absent:
+        return ""
+    return f" Fined £{fine} for not voting: {', '.join(b.first_name for b in absent)}."

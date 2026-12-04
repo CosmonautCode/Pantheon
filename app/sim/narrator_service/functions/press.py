@@ -9,6 +9,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, public
+from app.world.economy_service import get_economy_manager
 
 __all__ = ["TOOLS", "read_newspaper", "write_article"]
 
@@ -38,7 +39,9 @@ async def read_newspaper(ctx: RunContext[TurnRun]) -> str:
     parts = [f"THE DAILY GATE, day {paper['day']}\n{paper['text']}"] if paper else []
     for article in public.articles_since(run.round - 36)[-4:]:
         if article["author"] != run.slug and public.add_reader(article["id"], run.slug):
-            bodies.add_stats(article["author"], credits=1)
+            reader = bodies.get(run.slug)
+            if reader and reader.credits >= 1:  # the reader buys it from the writer (plan 15)
+                get_economy_manager().sale(run.slug, article["author"], 1, "The paper")
         parts.append(f"{article['title']} (by {agents.name_of(article['author'])}, "
                      f"{village_time.label(article['round'])})\n{article['text']}")  # fmt: skip
     return "\n\n".join(parts) or "There is no paper yet."

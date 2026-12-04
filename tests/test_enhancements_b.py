@@ -25,10 +25,11 @@ async def _turn(world, slug: str, *steps, round_no: int = 4) -> None:
     await get_turn_manager().run_turn(slug, "regular", round_no)
 
 
-async def test_every_villager_earns_double_the_new_wage_at_their_own_workplace(world):
+async def test_every_villager_can_work_a_shift_at_their_own_workplace(world):
     bodies.update("nell", place="tavern", credits=0, energy=80)
     await _turn(world, "nell", call("work"), round_no=7)  # 13:00: the Tavern opens at noon
-    assert bodies.get("nell").credits == 10  # £5, doubled at her own tavern
+    assert get_economy_manager().shifts_today("nell", 7) == 1
+    assert bodies.get("nell").credits == 0  # a shift pays nothing by itself (plan 15)
 
 
 async def test_public_servants_are_paid_a_salary_from_the_treasury_when_they_worked(world):
@@ -38,7 +39,7 @@ async def test_public_servants_are_paid_a_salary_from_the_treasury_when_they_wor
     assert bodies.get("rex").credits == 0  # salary, not wages
     before = economy.treasury()
     economy.on_round(H18, get_work_manager().workplaces())
-    assert bodies.get("rex").credits == 15 and economy.treasury() == before - 15
+    assert bodies.get("rex").credits == 2 and economy.treasury() == before - 2  # 1 of 8 shifts
 
 
 def test_an_empty_treasury_leaves_salaries_unpaid_and_says_so(world):
@@ -71,9 +72,8 @@ async def test_the_banker_decides_loans_and_overdue_wages_repay_a_third(world):
     assert bodies.get("silas").credits == 40
     loan = bank.loans_of("silas")[0]
     assert loan["amount"] == 44  # 10% interest
-    bodies.update("silas", place="market", energy=80)
-    await _turn(world, "silas", call("work"), round_no=loan["due_round"] + 1)
-    assert bodies.get("silas").credits == 40 + 10 - 3  # a third of £10 went to the Bank
+    taken = get_economy_manager().garnish("silas", 10, loan["due_round"] + 1)
+    assert taken == 3  # a third of a £10 wage goes to the Bank once overdue
 
 
 async def test_the_bank_rule_refuses_when_the_banker_is_away_and_wages_are_too_low(world):
@@ -94,3 +94,14 @@ async def test_a_public_job_is_paid_from_the_treasury_when_finished(world):
     await _turn(world, "vince", call("take_job", job_id=job["id"]))
     await _turn(world, "vince", call("finish_job", job_id=job["id"]))
     assert bodies.get("vince").credits == 12
+
+
+async def test_a_working_day_is_affordable_and_capped_at_eight_shifts(world):
+    bodies.update("jonas", place="farm", energy=80, credits=0)
+    await _turn(world, "jonas", call("work"))
+    assert bodies.get("jonas").energy == 78  # a shift costs 2 energy
+    for _ in range(7):
+        events.append(4, "worked", actor="jonas", place="farm", text="worked", data={"pay": 10})
+    before = bodies.get("jonas").credits
+    await _turn(world, "jonas", call("work"), round_no=5)
+    assert bodies.get("jonas").credits == before  # the ninth shift is refused

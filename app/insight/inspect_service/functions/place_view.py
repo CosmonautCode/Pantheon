@@ -46,6 +46,7 @@ def place(key: str) -> dict[str, Any] | None:
     info: dict[str, Any] = {"key": key, "name": found.name, "kind": found.kind,
                             "blurb": found.blurb, "hours": maps.hours_of(key),
                             "closed": key in village.closed_now()}  # fmt: skip
+    info["items"] = sorted(i["kind"] for i in get_item_manager().catalogue())
     info["people"] = [{"name": b.name, "status": b.status} for b in bodies.at_place(key)]
     if found.kind == "home":
         number = int(key.split("_")[1])
@@ -53,9 +54,12 @@ def place(key: str) -> dict[str, Any] | None:
         info["residents"] = [b.name for b in residents]
         info["stored"] = dict(Counter(i["kind"] for b in residents
                                       for i in items.held(b.slug, "home")))  # fmt: skip
+        info["held"] = get_item_manager().place_stock(key)
+        info["condition"] = village.condition(key)
         return info
     info["condition"] = village.condition(key)
     info["stock"] = _stock(key)
+    info["held"] = get_item_manager().place_stock(key)  # what it holds, editable
     owner = get_economy_manager().shop_owner(key)
     info["owner"] = agents.name_of(owner) if owner else None
     if key == "bank":

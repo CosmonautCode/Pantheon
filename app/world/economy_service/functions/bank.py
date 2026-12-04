@@ -55,7 +55,7 @@ def reserve() -> int:
     return int(saved)
 
 
-def _add_reserve(amount: int) -> int:
+def add_reserve(amount: int) -> int:
     balance = reserve() + amount
     world_state.set_value("bank_cash", balance)
     return balance
@@ -68,7 +68,7 @@ def deposit(slug: str, amount: int) -> int:
     found = savings()
     found[slug] = found.get(slug, 0) + amount
     _save(found)
-    _add_reserve(amount)
+    add_reserve(amount)
     return found[slug]
 
 
@@ -80,7 +80,7 @@ def withdraw(slug: str, amount: int) -> int:
         raise Refused(f"The Bank holds only £{reserve()} in cash today. Try a smaller sum.")
     found[slug] -= amount
     _save(found)
-    _add_reserve(-amount)
+    add_reserve(-amount)
     return ledger.earn(slug, amount)
 
 
@@ -159,7 +159,7 @@ def make_loan(slug: str, amount: int, days: int, round_no: int) -> int:
         created_round=round_no,
     )
     commitments.update("loans", loan, status="open")
-    _add_reserve(-amount)
+    add_reserve(-amount)
     ledger.earn(slug, amount)
     return loan
 
@@ -175,7 +175,7 @@ def receive(loan: dict, pay: int) -> bool:
         repaid=loan["repaid"] + pay,
         status="repaid" if done else loan["status"],
     )
-    _add_reserve(pay)
+    add_reserve(pay)
     return done
 
 
@@ -213,5 +213,5 @@ def take_over_debt(slug: str, owed: int, round_no: int) -> int:
         "loans", lender=BANK, borrower=slug, amount=owed, due_round=round_no, created_round=round_no
     )
     commitments.update("loans", loan, status="open")
-    _add_reserve(-owed)
+    add_reserve(-owed)
     return loan

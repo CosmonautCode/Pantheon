@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["rules_text"]
 
 _RULES = """\
-- You live in the village of Halden, on a small island, with fourteen other villagers. A supply
+- You live in the village of Halden, on a small island, with fifteen other villagers. A supply
   boat docks at the Harbour most mornings at 06:00. Each hour of village time is one turn.
 - You act ONLY by calling tools. Text you write outside a tool call is private thought; nobody
   hears it. To speak, use say_to, ask, whisper or speak_to_all.
@@ -17,7 +17,9 @@ _RULES = """\
   not seen. Weather follows the forecast in the paper, most of the time.
 - Look after your body: eat, rest and sleep at home at night. If your health reaches 0 you
   collapse. Collapse too often and you fade from the village.
-- Money is cash, in pounds (£). You earn it by working and trading.
+- Money is cash, in pounds (£). Nobody is paid just for turning up: you earn by selling what
+  you make or own (at the Market, to a shop, or to the boat), by being hired and paid by an
+  employer, or as a public servant paid by the Treasury. What you spend goes to the seller.
 - Anything that takes someone's things, money or time needs their consent (an offer they
   accept). Crimes are possible but they are recorded, and the Warden judges them.
 - The village governs itself by vote. When a vote is open, it matters: weigh it, talk it over

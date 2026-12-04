@@ -6,11 +6,11 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events
-from app.world.economy_service.functions import econ_rules, ledger, shop_prices
+from app.foundation.database_service.repositories import bodies, events, items
+from app.world.economy_service.functions import accounts, econ_rules, ledger, shop_prices
 from app.world.village_service import get_village_manager
 
-__all__ = ["PRICES", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash"]
+__all__ = ["FOOD", "PRICES", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash"]
 
 PRICES = {"meal": 3, "drink": 1, "treatment": 4}
 _CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
@@ -20,6 +20,38 @@ def _cost(key: str) -> int:
     base = econ_rules.get()["meal"] if key == "meal" else PRICES[key]
     price = get_village_manager().price(key, base)
     return shop_prices.get("cafe", key, price) if key in ("meal", "drink") else price
+
+
+FOOD = ("stew", "soup", "bread", "vegetables", "fish", "apple", "flour")  # served in this order
+
+
+def _owner(place: str) -> str:
+    """Who is paid at ``place``: the shopkeeper, else the Treasury (the Clinic is a public
+    service: the doctor is paid a salary and fees go to the Treasury)."""
+    return shop_prices.owner_of(place) or accounts.TREASURY
+
+
+def _pay_owner(buyer: str, place: str, amount: int, what: str) -> int:
+    owner = _owner(place)
+    if owner == buyer:
+        return bodies.get(buyer).credits  # eating at your own Cafe costs nothing but stock
+    accounts.sale(buyer, owner, amount, what)
+    return bodies.get(buyer).credits
+
+
+def _use_cafe_stock() -> str:
+    """A meal comes from the Cafe's own shelf: stew or soup when the cook has made some, else
+    a plate cooked from bread, vegetables or fish. Returns what was served."""
+    owner = _owner("cafe")
+    for kind in FOOD:
+        item_id = items.take_one(owner, kind, "shop") if owner != accounts.TREASURY else None
+        if item_id is not None:
+            items.move(item_id, None, "gone")
+            return {"stew": "a bowl of stew", "soup": "a bowl of soup"}.get(
+                kind, f"a hot plate ({kind})"
+            )
+    raise Refused("The Kettle's kitchen is empty: the cook needs bread, vegetables or fish "
+                  "to cook with (from her own shifts, the Market or the boat).")  # fmt: skip
 
 
 def _name(slug: str) -> str:
@@ -47,7 +79,8 @@ async def give_cash(ctx: RunContext[TurnRun], villager: str, amount: int, why: s
 
 
 async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) -> str:
-    """Buy a hot meal at the Cafe (£3), for yourself or as a treat for someone here.
+    """Buy a hot meal at the Cafe: stew or soup when the cook has made some, else a hot plate.
+    For yourself, or as a treat for someone here. This is how you get stew: just buy a meal.
 
     Args:
         for_villager: Optional: who you treat to the meal.
@@ -59,11 +92,12 @@ async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) ->
         body = bodies.get(eater)
         if body is None or body.place != run.place or eater == run.slug:
             raise Refused(f"{for_villager} is not here.")
-    left = ledger.spend(run.slug, _cost("meal"), "A meal")
+    dish = _use_cafe_stock()
+    left = _pay_owner(run.slug, "cafe", _cost("meal"), "A meal")
     after = bodies.add_stats(eater, fullness=40, energy=8, health=2, mood=2)
     if eater == run.slug:
-        events.record(run, "ate", f"{_name(run.slug)} had a meal at the Cafe.")
-        return f"A warm meal. Fullness {after.fullness}. You have £{left}."
+        events.record(run, "ate", f"{_name(run.slug)} had {dish} at the Cafe.")
+        return f"You eat {dish}. Fullness {after.fullness}. You have £{left}."
     events.record(run, "treated", f"{_name(run.slug)} bought {_name(eater)} a meal.",
                   target=eater, data={"deed": "treated_to_food"})  # fmt: skip
     return f"You treat {_name(eater)} to a meal. You have £{left}."
@@ -72,7 +106,7 @@ async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) ->
 async def buy_drink(ctx: RunContext[TurnRun]) -> str:
     """Buy a drink at the Cafe (£1): a little energy and cheer."""
     run = ctx.deps
-    left = ledger.spend(run.slug, _cost("drink"), "A drink")
+    left = _pay_owner(run.slug, "cafe", _cost("drink"), "A drink")
     after = bodies.add_stats(run.slug, energy=5, mood=2)
     events.record(run, "drank", f"{_name(run.slug)} had a drink.")
     return f"Refreshing. Energy {after.energy}. You have £{left}."
@@ -81,7 +115,7 @@ async def buy_drink(ctx: RunContext[TurnRun]) -> str:
 async def get_treatment(ctx: RunContext[TurnRun]) -> str:
     """Get treated at the Clinic (£4): health +25, and sickness cured."""
     run = ctx.deps
-    left = ledger.spend(run.slug, _cost("treatment"), "Treatment")
+    left = _pay_owner(run.slug, "clinic", _cost("treatment"), "Treatment")
     after = bodies.add_stats(run.slug, health=25)
     bodies.update(run.slug, sick=False)
     events.record(run, "treated_at_clinic", f"{_name(run.slug)} was treated at the Clinic.")

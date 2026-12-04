@@ -7,14 +7,15 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import custom_items, events
+from app.foundation.database_service.repositories import custom_items, events, items, world_state
 from app.world.economy_service import get_economy_manager
-from app.world.item_service.functions import catalogue
+from app.world.item_service.functions import catalogue, inventory
 from app.world.village_service import get_village_manager
 
-__all__ = ["TOOLS", "base_price", "set_price"]
+__all__ = ["KETTLE", "TOOLS", "base_price", "seed_shelves", "set_price", "stock_shelf"]
 
 _SHOPS = frozenset({"cafe", "market", "tavern", "black_market"})
+KETTLE = (("stew", 12), ("soup", 8), ("bread", 20), ("vegetables", 12), ("fish", 8))
 _CAFE = {"meal": "meal", "drink": "drink", "a meal": "meal", "a drink": "drink"}
 
 
@@ -59,4 +60,38 @@ async def set_price(ctx: RunContext[TurnRun], item: str, price: int) -> str:
     return f"{key} now costs £{new} here (usual £{base})."
 
 
-TOOLS = (ToolDef(set_price, tier="place", places=_SHOPS, minutes=2),)
+async def stock_shelf(ctx: RunContext[TurnRun], item: str) -> str:
+    """Put food you carry on your own shop's shelf (the Cafe cooks meals from its shelf).
+
+    Args:
+        item: What to stock: bread, vegetables, fish, apple, flour, soup or stew.
+    """
+    run = ctx.deps
+    if get_economy_manager().shop_owner(run.place) != run.slug:
+        raise Refused("You can only stock your own shop.")
+    found = catalogue.get(item)
+    if found is None:
+        raise Refused(f"There is no {item} on the island.")
+    items.move(inventory.take(run.slug, found.kind), run.slug, "shop")
+    left = len(items.held(run.slug, "shop"))
+    return f"The {found.kind} is on your shelf. {left} things on the shelf now."
+
+
+TOOLS = (
+    ToolDef(set_price, tier="place", places=_SHOPS, minutes=2),
+    ToolDef(stock_shelf, tier="place", places=_SHOPS, minutes=2),
+)
+
+
+def seed_shelves() -> None:
+    """Once per world: the Kettle opens well stocked (plan 15), so the first days do not go
+    hungry while the farmer and fishers start selling."""
+    if world_state.get("shelves_seeded") == "2":
+        return
+    cook = get_economy_manager().shop_owner("cafe")
+    if cook:
+        have = {k: sum(1 for i in items.held(cook, "shop") if i["kind"] == k) for k, _ in KETTLE}
+        for kind, count in KETTLE:
+            for _ in range(max(0, count - have[kind])):
+                items.add(kind, cook, held_in="shop")
+    world_state.set_value("shelves_seeded", "2")

@@ -69,9 +69,9 @@ async def test_a_want_ad_reaches_villagers_who_carry_the_item(world):
     assert not any("Need fish" in line for line in extras.todo("mira"))
 
 
-def test_society_health_judges_eight_measures(world):
+def test_society_health_judges_nine_measures(world):
     rows = get_analytics_manager().society()
-    assert len(rows) == 8 and {r["status"] for r in rows} <= {"green", "amber", "red"}
+    assert len(rows) == 9 and {r["status"] for r in rows} <= {"green", "amber", "red"}
 
 
 def test_speech_with_a_wrong_treasury_figure_or_invented_goods_is_corrected(world):

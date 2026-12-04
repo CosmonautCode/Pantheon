@@ -66,6 +66,10 @@ def outcome(proposal: dict, round_no: int) -> str | None:
     out = len(living) - len(votes)
     if round_no >= proposal["closes_round"]:
         return "passed" if _passes(yes, no) else "rejected"
+    if vote_rules.get()["mandatory"]:  # compulsory voting: everyone gets their say first
+        if out:
+            return None
+        return "passed" if _passes(yes, no) else "rejected"
     if _passes(yes, no + out):  # even if everyone left votes no
         return "passed"
     if not _passes(yes + out, no):  # even if everyone left votes yes
