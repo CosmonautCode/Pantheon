@@ -15,7 +15,8 @@ tuning) is next.
    `.env.example`), or copy it from HyenaBot's registry once:
    `uv run python -m scripts.import_key` (the key is stored in `app/data/registry.db`, never
    printed).
-3. `run_matrix.bat` (or `uv run uvicorn app.main:create_app --factory --port 8090`).
+3. `uv run python -m app.main` (or `run_matrix.bat`). Host and port come from
+   `MATRIX_WEB_HOST` and `MATRIX_WEB_PORT` (default 127.0.0.1:8090).
 4. Open http://127.0.0.1:8090 for the Viewer and http://127.0.0.1:8090/desk for the Desk.
    The world starts paused: press play, or step one hour at a time.
 
