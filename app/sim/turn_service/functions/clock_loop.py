@@ -11,7 +11,7 @@ import logging
 import time
 
 from app.foundation.events_service import get_event_hub
-from app.sim.turn_service.functions import scheduler
+from app.sim.turn_service.functions import gate, scheduler
 from app.world.village_service import get_village_manager
 
 __all__ = ["is_running", "start", "step", "stop", "wake"]
@@ -32,6 +32,7 @@ def _event() -> asyncio.Event:
 
 def wake() -> None:
     _event().set()
+    gate.wake()
 
 
 def step(rounds: int = 1) -> None:
@@ -60,10 +61,12 @@ async def _loop() -> None:
             await _sleep(3600)
             continue
         started = time.monotonic()
+        gate.open_for_step(_steps > 0)
         try:
             await scheduler.run_round()
         except Exception:  # noqa: BLE001 - log and keep the world alive
             logger.exception("A round failed")
+        gate.open_for_step(False, active=False)
         if _steps > 0:
             _steps -= 1
             continue
@@ -93,6 +96,7 @@ async def stop() -> None:
         except asyncio.CancelledError:
             pass
     _task, _wake, _steps = None, None, 0
+    gate.reset()
 
 
 def is_running() -> bool:

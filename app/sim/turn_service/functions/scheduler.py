@@ -14,7 +14,7 @@ from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, observations
 from app.foundation.events_service import get_event_hub
 from app.sim.a2a_service import get_a2a_manager
-from app.sim.turn_service.functions import perceive, pipeline, reactions
+from app.sim.turn_service.functions import gate, perceive, pipeline, reactions
 from app.sim.turn_service.models.turn import TurnOutcome
 from app.world.gathering_service import get_gathering_manager
 from app.world.needs_service import get_needs_manager
@@ -65,6 +65,7 @@ async def _play_conversations(round_no: int) -> list[TurnOutcome]:
         if not waiting:
             break
         for conversation_id, speaker, frame in waiting:
+            await gate.wait_if_paused()
             done.append(
                 await pipeline.run_turn(speaker, "conversation", round_no, [{"text": frame}])
             )
@@ -87,9 +88,11 @@ async def _hold_events(round_no: int) -> list[TurnOutcome]:
 
 
 async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
+    await gate.wait_if_paused()
     outcome = await pipeline.run_turn(slug, "regular", round_no)
     done = [outcome]
     for target, trigger in reactions.queue(list(outcome.events), from_reaction=False):
+        await gate.wait_if_paused()
         done.append(await pipeline.run_turn(target, "reaction", round_no, trigger))
     return done + await _play_conversations(round_no)
 

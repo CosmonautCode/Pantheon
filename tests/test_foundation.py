@@ -47,6 +47,7 @@ def test_world_and_agent_databases_migrate_once(settings):
         "0005",
         "0006",
         "0007",
+        "0008",
     ]
     assert db.open_world(settings.WORLD_PATH) == []
     bodies.insert(Body(slug="mira", name="Mira Vance", role="doctor", home=1, place="home_1"))

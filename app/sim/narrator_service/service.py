@@ -11,6 +11,7 @@ from app.sim.narrator_service.functions import night as narrator_night
 from app.sim.narrator_service.functions import overseer as narrator_overseer
 from app.sim.narrator_service.functions import press as narrator_press
 from app.sim.narrator_service.functions import printer as narrator_printer
+from app.sim.narrator_service.functions import scripts as narrator_scripts
 from app.sim.narrator_service.functions import summary as narrator_summary
 from app.sim.narrator_service.functions import terminal as narrator_terminal
 from app.sim.narrator_service.functions import world_events as narrator_world_events
@@ -49,6 +50,15 @@ class NarratorManager:
     def custom_items(self) -> list[dict]:
         return narrator_god_world.list_items()
 
+    def create_script(self, round_no: int, **spec: object) -> int:
+        return narrator_scripts.create(round_no, **spec)
+
+    def cancel_script(self, script_id: int) -> None:
+        narrator_scripts.cancel(script_id)
+
+    def script_metrics(self) -> dict:
+        return {"metrics": narrator_scripts.METRICS, "ops": tuple(narrator_scripts.OPS)}
+
     def world_event_kinds(self) -> tuple[str, ...]:
         return narrator_world_events.KINDS
 
@@ -65,6 +75,7 @@ class NarratorManager:
     async def on_round(self, round_no: int) -> None:
         """The Printer at 07:00, the night work at 02:00."""
         narrator_world_events.maybe_happen(round_no)
+        narrator_scripts.run_due(round_no)
         await narrator_summary.summarise_due(round_no)
         await narrator_printer.print_due(round_no)
         await narrator_night.night_due(round_no)

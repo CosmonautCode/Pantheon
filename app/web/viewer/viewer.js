@@ -105,16 +105,12 @@ function drawStatus() {
 }
 setInterval(drawStatus, 1000);
 
-let lastPaused = null;
 function showPaused(paused) {
-  $("paused").classList.toggle("hidden", !paused);
+  const b = $("play");
+  b.textContent = paused ? "Paused" : "Running";
+  b.classList.toggle("running", !paused);
+  b.title = paused ? "Paused: click to resume" : "Running: click to pause (it stops after the turn in progress)";
   $("clock").classList.toggle("dimmed", paused);
-  if (lastPaused !== null && lastPaused !== paused) {
-    const f = $("flash");
-    f.className = `flash${paused ? " pause" : ""}`;
-    void f.offsetWidth;
-  }
-  lastPaused = paused;
 }
 
 function renderClock() {
@@ -122,7 +118,6 @@ function renderClock() {
   showPaused(!!state.world.paused && state.replay === null);
   $("clock").textContent = (state.replay !== null ? "REPLAY | " : "") +
     `${w.time} | ${w.weather}${w.night ? " | night" : ""}${w.boat ? " | boat in" : ""} | round ${w.round}`;
-  $("play").innerHTML = w.paused ? "&#9654;" : "&#10074;&#10074;";
 }
 
 function onWorldEvent(e) {

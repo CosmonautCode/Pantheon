@@ -76,5 +76,5 @@ Desk.register("Events", async (el) => {
   el.innerHTML = `<h2>Event log <span class="muted">(newest first, live)</span></h2>` + Desk.table(events, [["#", (e) => e.id], ["When", (e) => Desk.time(e.round)], ["Kind", (e) => esc(e.kind)], ["Place", (e) => esc(e.place || "")], ["Text", (e) => esc(e.text || "")]]);
 });
 
-window.addEventListener("load", () => Desk.start(["Overview", "Agents", "Relationships", "Town", "Economy", "Events", "Overseer", "Metrics"]));
+window.addEventListener("load", () => Desk.start(["Overview", "Timeline", "Agents", "Relationships", "Town", "Economy", "Events", "Overseer", "Metrics"]));
 })();

@@ -28,6 +28,11 @@ async def days() -> list[dict]:
     return get_inspect_manager().days()
 
 
+@router.get("/timeline")
+async def timeline() -> dict:
+    return get_inspect_manager().timeline()
+
+
 @router.get("/system")
 async def system() -> dict:
     return get_analytics_manager().system()

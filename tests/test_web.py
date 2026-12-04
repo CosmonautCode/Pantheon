@@ -19,7 +19,8 @@ PATHS = (
     "/api/world/events?limit=150", "/api/world/events?limit=400", "/api/relationships/matrix",
     "/api/town", "/api/economy", "/api/metrics", "/api/overseer/inbox", "/api/world/replay",
     "/api/overseer/where", "/api/metrics/history?limit=400", "/api/overseer/world_event_kinds",
-    "/api/days", "/api/system", "/api/overseer/sims",
+    "/api/days", "/api/system", "/api/overseer/sims", "/api/timeline",
+    "/api/overseer/scripts/options",
 )  # fmt: skip
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

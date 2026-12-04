@@ -15,6 +15,7 @@ from app.foundation.database_service.repositories import (
     offers,
     public,
     relationships,
+    scripts,
     stats,
     town,
     world_state,
@@ -22,7 +23,7 @@ from app.foundation.database_service.repositories import (
 from app.world.governance_service import get_governance_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["days", "economy", "export_lines", "matrix", "town_view"]
+__all__ = ["days", "economy", "export_lines", "matrix", "timeline", "town_view"]
 
 
 def matrix() -> dict[str, Any]:
@@ -90,3 +91,26 @@ def days() -> list[dict[str, Any]]:
             "talk": snap.get("talk"), "sick": snap.get("sick"),
         })  # fmt: skip
     return found
+
+
+_KEY = {
+    "proposal_passed": "town", "proposal_rejected": "town", "ruling": "justice",
+    "collapsed": "health", "faded": "health", "project_done": "town", "event_held": "social",
+    "boat_missed": "world", "punched": "crime", "stole": "crime", "broke_in": "crime",
+    "attacked": "crime", "script_result": "overseer", "tax_set": "town", "appointed": "town",
+    "price_change": "overseer", "weather_change": "overseer", "trader_stock": "overseer",
+}  # fmt: skip
+
+
+def timeline() -> dict[str, Any]:
+    """Key events so far (from the log) and the scripted events, for the Timeline page."""
+    key = []
+    for e in events.latest(5000):
+        kind = _KEY.get(e["kind"]) or (
+            "overseer" if e["kind"].startswith(("overseer_", "world_")) else None
+        )
+        if kind:
+            key.append({"round": e["round"], "kind": e["kind"], "category": kind,
+                        "text": e["text"]})  # fmt: skip
+    return {"round": world_state.get_int("round", 0), "events": key[-400:],
+            "scripts": scripts.all_scripts()}  # fmt: skip

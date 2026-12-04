@@ -37,3 +37,6 @@ class InspectManager:
 
     def days(self) -> list[dict[str, Any]]:
         return inspect_village.days()
+
+    def timeline(self) -> dict[str, Any]:
+        return inspect_village.timeline()

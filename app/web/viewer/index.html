@@ -15,7 +15,7 @@
     <div class="when"><div id="clock" class="clock" title="Village time, weather and the hour (round) number">...</div>
       <div id="status" class="status" title="What the simulation is doing right now">starting...</div></div>
     <div class="controls">
-      <button id="play" title="Play or pause the simulation">&#9654;</button>
+      <button id="play" class="play" title="Click to pause or resume the simulation">paused</button>
       <button id="step" title="Play exactly one village hour (every villager gets one turn, plus reactions), then stop">step</button>
       <select id="speed" title="How much real time one village hour takes. The model may make it slower than this.">
         <option value="3600">real time</option>
@@ -32,8 +32,6 @@
   <main class="layout">
     <section class="stage" id="stage">
       <canvas id="map"></canvas>
-      <div id="paused" class="paused hidden" title="The simulation is paused"><span></span><span></span><b>Paused</b></div>
-      <div id="flash" class="flash hidden"></div>
       <div class="cam">
         <button id="rot-l" title="Rotate left (Q)">&#10226;</button>
         <button id="rot-r" title="Rotate right (E)">&#10227;</button>
@@ -72,6 +70,7 @@
   <script src="/static/desk/pages.js"></script>
   <script src="/static/desk/pages2.js"></script>
   <script src="/static/desk/overseer.js"></script>
+  <script src="/static/desk/timeline.js"></script>
   <script src="/static/viewer/viewer.js"></script>
 </body>
 </html>

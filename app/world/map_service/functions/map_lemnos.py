@@ -40,7 +40,7 @@ LEMNOS = MapSpec(
         [(22 + 5 * c, 63) for c in range(5)] + [(22 + 5 * c, 68) for c in range(5)],
         {"cafe": (20, 73, 6, 3), "square": (27, 73, 10, 5), "market": (38, 74, 9, 3),
          "town_hall": (24, 80, 7, 3), "press": (32, 81, 5, 3), "watch_house": (38, 80, 5, 3),
-         "clinic": (45, 68, 6, 3), "port": (14, 77, 5, 2), "library": (54, 51, 6, 3),
+         "clinic": (48, 68, 6, 3), "port": (14, 77, 5, 2), "library": (54, 51, 6, 3),
          "park": (18, 86, 7, 2), "farm": (48, 42, 10, 4), "workshop": (88, 72, 7, 3),
          "terminal": (138, 9, 3, 2)},
     ),

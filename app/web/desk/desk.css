@@ -50,3 +50,11 @@ textarea, input, .page select { background: #fff; color: var(--ink); border: 1px
 .subtabs button.on { background: var(--accent); color: var(--accent-ink); }
 .matrix td.rel { color: #16324a; min-width: 54px; }
 .card2.sim { margin-bottom: 28px; }
+.calendar { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.day-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; text-align: left;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.day-cell span { font-size: 11px; color: var(--dim); }
+.day-cell.past { background: var(--soft); }
+.day-cell.today { border-color: var(--accent); }
+.day-cell.on { background: var(--accent); color: var(--accent-ink); }
+.day-cell.on span { color: var(--accent-ink); }
