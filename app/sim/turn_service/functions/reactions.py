@@ -9,9 +9,10 @@ from collections import Counter
 
 from app.foundation.database_service.repositories import bodies, events, social_links
 
-__all__ = ["PER_ROUND", "REACTIVE", "new_round", "queue"]
+__all__ = ["PER_ROUND", "PER_TURN", "REACTIVE", "new_round", "queue"]
 
 PER_ROUND = 3
+PER_TURN = 3  # reactors one turn may wake (doc 05: at most 3 reactors per event)
 REACTIVE = {
     "said", "asked", "whispered", "hugged", "gave", "offered", "requested", "shoved",
     "punched", "insulted", "conversation_asked", "promised", "lent", "thanked", "apologised",
@@ -40,6 +41,7 @@ def queue(event_ids: list[int], *, from_reaction: bool) -> list[tuple[str, list[
         if event["actor"] and social_links.avoids(target, event["actor"]):
             continue
         found.setdefault(target, []).append(event)
-    for slug in found:
+    chosen = list(found.items())[:PER_TURN]
+    for slug, _ in chosen:
         _used[slug] += 1
-    return list(found.items())
+    return chosen

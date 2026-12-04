@@ -148,3 +148,12 @@ async def test_a_job_reward_is_held_and_paid_to_the_taker(world):
     world.script["cyrus"] = [[call("pay_job", job_id=job["id"])], END]
     await get_turn_manager().run_turn("cyrus", "regular", 3)
     assert bodies.get("cyrus").credits == 15 and bodies.get("pia").credits == 25
+
+
+def test_one_turn_wakes_at_most_three_reactors(world):
+    reactions.new_round()
+    ids = [
+        events.append(0, "said", actor="cyrus", target=s, place="cafe", text="Morning")
+        for s in ("mira", "jonas", "odette", "rex", "tilly")
+    ]
+    assert len(reactions.queue(ids, from_reaction=False)) == reactions.PER_TURN
