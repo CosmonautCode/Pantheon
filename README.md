@@ -5,21 +5,21 @@ after each other, turn by turn. It recreates the **Emergence World** experience 
 2026) on top of the memory and trust systems built for the **Long Horizon Telegram Agent**
 (`C:\Users\crims\Desktop\HyenaBot`).
 
-Status: **planning**. Nothing is built. Read the documents in order.
+Status: **phases 0 to 6 built**. Phase 7 (long runs and
+tuning) is next.
 
-| # | Document | What it decides |
-|---|---|---|
-| 00 | Goal and research | What we are building, what Emergence World did and found, what we copy and what we change |
-| 01 | Architecture | Process, services, data stores, and how the HyenaBot memory and trust code is reused |
-| 02 | World and locations | The village map, its 14 locations, what each one unlocks, time, weather |
-| 03 | Turn engine | Turn types, scheduling, budgets, the turn pipeline, reactions, conversations, cost |
-| 04 | Agents, health and economy | The ten villagers, health and needs, death and recovery, credits, items |
-| 05 | Agent to agent | Every way agents affect each other, consent, promises, governance, conflict, loop guards |
-| 06 | Tool catalogue | Every tool: tier, where it works, cost, effect |
-| 07 | Memory and trust in the world | The nine prompt layers, stores and relationship model, adapted to a world |
-| 08 | Viewer and observability | The pixel viewer, the control desk, metrics, logs, replay |
-| 09 | Phases, decisions and risks | Build order, decisions for you, risks, cost estimate |
-| | Tracking | Task table (filled once the plan is approved) |
+## Run it
+
+1. `uv sync`
+2. The model key (decision D2): either set `MATRIX_NVIDIA_API_KEY` in `.env` (see
+   `.env.example`), or copy it from HyenaBot's registry once:
+   `uv run python -m scripts.import_key` (the key is stored in `app/data/registry.db`, never
+   printed).
+3. `run_matrix.bat` (or `uv run uvicorn app.main:create_app --factory --port 8090`).
+4. Open http://127.0.0.1:8090 for the Viewer and http://127.0.0.1:8090/desk for the Desk.
+   The world starts paused: press play, or step one hour at a time.
+
+Tests: `uv run pytest`. Lint: `uv run ruff check .`. Data lives in `app/data/` (git-ignored).
 
 ## The idea on one page
 
