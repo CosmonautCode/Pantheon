@@ -62,7 +62,7 @@ function addCall(box, c) {
   const line = document.createElement("div");
   line.className = `call${c.refused ? " refused" : ""}`;
   line.innerHTML = `<b>${esc(c.tool)}</b> ${esc(Object.values(c.args || {}).join(", ").slice(0, 90))}<span class="res">${esc(c.result)}</span>`;
-  box.parts.calls.append(line);
+  box.parts.calls.appendChild(line);
 }
 
 function onTurn(state, msg) {
