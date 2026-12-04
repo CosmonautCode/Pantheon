@@ -7,7 +7,7 @@ from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, items
 from app.world.map_service import get_map_manager
 
-__all__ = ["STARTING_FOOD", "populate", "rehome"]
+__all__ = ["STARTING_FOOD", "populate", "populated", "rehome"]
 
 STARTING_FOOD = ("bread", "apple")
 
@@ -47,3 +47,7 @@ def rehome() -> list[str]:
             bodies.update(body.slug, place=body.home_place)
             moved.append(body.slug)
     return moved
+
+
+def populated() -> bool:
+    return bool(bodies.all_bodies())

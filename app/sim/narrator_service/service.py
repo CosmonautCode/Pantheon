@@ -30,6 +30,15 @@ class NarratorManager:
     def appear(self, place: str, text: str | None) -> int:
         return narrator_avatar.appear(place, text)
 
+    def avatar(self, action: str, **params: object) -> int:
+        """move, leave, say, give or act. Raises ``ValueError`` on bad input."""
+        handlers = {"move": narrator_avatar.move, "leave": narrator_avatar.leave,
+                    "say": narrator_avatar.say, "give": narrator_avatar.give,
+                    "act": narrator_avatar.act}  # fmt: skip
+        if action not in handlers:
+            raise ValueError(f"action must be one of {', '.join(handlers)}")
+        return handlers[action](**params)
+
     def overseer_at(self) -> str | None:
         return narrator_avatar.where()
 

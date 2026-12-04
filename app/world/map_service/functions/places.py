@@ -1,61 +1,53 @@
-"""The places of Halden, the island village (doc 02), as data: where, when open, what for.
-
-Ten homes (one per villager) count as one kind of place, so there are 23 place keys and 14
-kinds. Coordinates are tiles on the 48 x 32 map; the island fills most of it, the sea the
-rest. ``door`` is where paths reach the place.
+"""The places of the current island, as data. The island is chosen per simulation
+(``select``): Halden or the Lemnos shape. ``PLACES`` is updated in place, so every
+module that holds it sees the current map.
 """
 
 from __future__ import annotations
 
+from app.world.map_service.functions.map_halden import HALDEN
+from app.world.map_service.functions.map_lemnos import LEMNOS
+from app.world.map_service.models.mapspec import MapSpec
 from app.world.map_service.models.place import Place
 
 __all__ = [
-    "HEIGHT", "ISLAND", "KINDS", "PLACES", "WIDTH", "get", "home_key", "keys", "resolve",
+    "ISLAND", "MAPS", "PLACES", "current", "get", "height", "home_key", "keys", "kinds",
+    "resolve", "select", "width",
 ]  # fmt: skip
 
-WIDTH, HEIGHT = 48, 32
 ISLAND = "Halden"
+MAPS: dict[str, MapSpec] = {m.key: m for m in (HALDEN, LEMNOS)}
+PLACES: dict[str, Place] = {}
+_current: list[MapSpec] = [HALDEN]
 
 
-def _home(n: int) -> Place:
-    row, col = divmod(n - 1, 5)
-    return Place(f"home_{n}", f"House {n}", "home", 6 + col * 4, 4 + row * 4, 3, 2,
-                 capacity=4, blurb="a whitewashed cottage: rest, sleep, privacy")  # fmt: skip
+def select(key: str) -> MapSpec:
+    spec = MAPS.get(key)
+    if spec is None:
+        raise KeyError(f"no map called {key}")
+    _current[0] = spec
+    PLACES.clear()
+    PLACES.update((p.key, p) for p in spec.places)
+    return spec
 
 
-PLACES: dict[str, Place] = {
-    p.key: p
-    for p in (
-        *(_home(n) for n in range(1, 11)),
-        Place("library", "the Library", "library", 27, 4, 6, 3, hours=(8, 22),
-              blurb="an old stone library: books, the island archive, study"),
-        Place("press", "the Press", "press", 34, 4, 5, 3, hours=(8, 20),
-              blurb="a cramped print shop that sets The Daily Gate"),
-        Place("terminal", "the Terminal", "terminal", 40, 8, 4, 3,
-              blurb="a green-lit tower on the north-east cliff, where the outside leaks in"),
-        Place("cafe", "The Kettle (the cafe)", "cafe", 5, 13, 7, 3, hours=(6, 24),
-              blurb="food, drink and gossip by the window"),
-        Place("square", "the Town Square", "square", 16, 12, 10, 5, indoor=False,
-              blurb="the cobbled heart of the island: notice board, well and stage"),
-        Place("town_hall", "the Town Hall", "town_hall", 29, 12, 7, 4, hours=(8, 20),
-              blurb="proposals, votes and the constitution"),
-        Place("watch_house", "the Watch House", "watch_house", 38, 13, 6, 4,
-              blurb="complaints, statements and rulings"),
-        Place("market", "the Market", "market", 12, 20, 9, 3, indoor=False, hours=(8, 20),
-              blurb="striped stalls selling what the island and the boat bring"),
-        Place("clinic", "the Clinic", "clinic", 33, 19, 6, 3, capacity=6,
-              blurb="treatment and health checks"),
-        Place("workshop", "the Workshop", "workshop", 24, 19, 7, 3, hours=(8, 20),
-              blurb="craft, repair and paid work"),
-        Place("park", "the Park", "park", 14, 25, 8, 3, indoor=False,
-              blurb="benches, wild flowers and a view of the sea"),
-        Place("farm", "the Farm and Orchard", "farm", 4, 24, 9, 3, indoor=False, hours=(6, 20),
-              blurb="terraced fields and apple trees: paid work and food"),
-        Place("port", "the Harbour", "port", 25, 25, 8, 2, indoor=False,
-              blurb="the stone quay and the wooden pier, where the supply boat docks"),
-    )
-}  # fmt: skip
-KINDS = tuple(dict.fromkeys(p.kind for p in PLACES.values()))
+def current() -> MapSpec:
+    return _current[0]
+
+
+def width() -> int:
+    return _current[0].width
+
+
+def height() -> int:
+    return _current[0].height
+
+
+def kinds() -> tuple[str, ...]:
+    return tuple(dict.fromkeys(p.kind for p in PLACES.values()))
+
+
+select("halden")
 
 
 def keys() -> list[str]:

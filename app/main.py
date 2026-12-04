@@ -24,6 +24,7 @@ __all__ = ["create_app", "main"]
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     logging.basicConfig(level=settings.LOG_LEVEL, format="%(asctime)s %(levelname)s %(message)s")
+    app.state.settings = settings
     runtime = get_runtime_manager()
     runtime.open(settings)
     runtime.start(settings)

@@ -19,6 +19,7 @@ from app.foundation.database_service.repositories import (
     town,
     world_state,
 )
+from app.world.governance_service import get_governance_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["days", "economy", "export_lines", "matrix", "town_view"]
@@ -49,6 +50,7 @@ def town_view() -> dict[str, Any]:
         "complaints": justice.complaints(limit=30), "notices": town.notices(15),
         "newspaper": public.newspaper(), "projects": public.projects(None),
         "events": public.events_planned(),
+        "nation": get_governance_manager().nation(),
     }  # fmt: skip
 
 

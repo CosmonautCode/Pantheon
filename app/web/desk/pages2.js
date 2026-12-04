@@ -28,7 +28,9 @@
   Desk.register("Town", async (el) => {
     const t = await Desk.api("/api/town");
     const offices = Object.entries(t.offices).map(([o, h]) => `${o}: ${esc(h || "vacant")}`).join(" | ") || "none yet";
-    el.innerHTML = `<h2>Town</h2><p>Offices: ${offices}</p>
+    const n = t.nation || {};
+    el.innerHTML = `<h2>${esc(n.name || "Town")} <span class="muted">${esc(n.kind || "")}</span></h2>
+      <p title="The mayor leads the nation: may set tax up to 10%, spend up to £20 and appoint officers alone; bigger changes need a vote">Leader (mayor): <b>${esc(n.leader || "nobody yet")}</b> | wage tax ${n.tax_rate ?? 0}% | offices: ${offices}</p>
       <div class="grid2"><div><h3>Proposals</h3>${Desk.table(t.proposals, [
         ["#", (p) => p.id], ["Status", (p) => p.status], ["Kind", (p) => p.kind], ["Text", (p) => esc(p.text)],
         ["Votes", (p) => Object.entries(p.votes).map(([v, c]) => `${esc(v)}:${c}`).join(" ")],

@@ -11,6 +11,8 @@ __all__ = [
     "advance",
     "current_round",
     "is_paused",
+    "map_key",
+    "set_map_key",
     "paused_agents",
     "set_agent_paused",
     "seed",
@@ -71,3 +73,11 @@ def set_agent_paused(slug: str, paused: bool) -> None:
     found = paused_agents()
     found = found | {slug} if paused else found - {slug}
     world_state.set_value("paused_agents", json.dumps(sorted(found)))
+
+
+def map_key() -> str:
+    return world_state.get("map") or "halden"
+
+
+def set_map_key(key: str) -> None:
+    world_state.set_value("map", key)

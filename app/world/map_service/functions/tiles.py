@@ -7,31 +7,20 @@ Built once from the places. Tiles: ``~`` sea, ``s`` sand, ``"`` grass, ``.`` pat
 
 from __future__ import annotations
 
-import math
 from functools import lru_cache
 
-from app.world.map_service.functions.places import HEIGHT, PLACES, WIDTH
+from app.world.map_service.functions import places
+from app.world.map_service.functions.map_common import hash01
+from app.world.map_service.functions.places import PLACES
 
 __all__ = ["WALKABLE", "grid", "is_land", "walkable"]
 
 WALKABLE = frozenset('s".P,FWD')
-_ROADS_Y = (10, 18)
-_ROADS_X = (13, 27, 37)
 _OPEN_FILL = {"square": "P", "park": ",", "farm": "F", "market": "P", "port": "W"}
-_CX, _CY, _RX, _RY = 23.5, 15.5, 23.0, 15.0
-
-
-def _hash(x: int, y: int) -> float:
-    h = (x * 374761393 + y * 668265263) & 0xFFFFFFFF
-    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
-    return (h ^ (h >> 16)) / 0xFFFFFFFF
 
 
 def is_land(x: int, y: int) -> bool:
-    """A squared-off oval with a wobbly coast."""
-    dx, dy = abs(x + 0.5 - _CX) / _RX, abs(y + 0.5 - _CY) / _RY
-    wobble = 0.09 * math.sin(x * 0.7) + 0.07 * math.cos(y * 0.9 + x * 0.3)
-    return dx**4 + dy**4 + wobble <= 1.0
+    return places.current().is_land(x, y)
 
 
 def _line(cells: list[list[str]], start: tuple[int, int], end: tuple[int, int]) -> None:
@@ -48,41 +37,50 @@ def _line(cells: list[list[str]], start: tuple[int, int], end: tuple[int, int]) 
 
 
 def _coast(cells: list[list[str]]) -> None:
-    for y in range(HEIGHT):
-        for x in range(WIDTH):
+    for y in range(places.height()):
+        for x in range(places.width()):
             if cells[y][x] != '"':
                 continue
             near = [(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]
-            if any(not (0 <= nx < WIDTH and 0 <= ny < HEIGHT) or cells[ny][nx] == "~"
-                   for nx, ny in near):  # fmt: skip
+            if any(
+                not (0 <= nx < places.width() and 0 <= ny < places.height()) or cells[ny][nx] == "~"
+                for nx, ny in near
+            ):
                 cells[y][x] = "s"
 
 
 def _pier(cells: list[list[str]]) -> None:
     dx, dy = PLACES["port"].door
-    for y in range(dy, HEIGHT):
+    for y in range(dy, min(places.height(), dy + places.current().pier_length + 3)):
         for x in (dx, dx + 1):
             cells[y][x] = "W"
 
 
 def _trees(cells: list[list[str]]) -> None:
-    for y in range(1, HEIGHT - 1):
-        for x in range(1, WIDTH - 1):
+    for y in range(1, places.height() - 1):
+        for x in range(1, places.width() - 1):
             near = {cells[y + b][x + a] for a in (-1, 0, 1) for b in (-1, 0, 1)}
-            if cells[y][x] == '"' and near <= {'"', "T", "s"} and _hash(x, y) < 0.16:
+            if cells[y][x] == '"' and near <= {'"', "T", "s"} and hash01(x, y) < 0.16:
                 cells[y][x] = "T"
 
 
-@lru_cache
 def grid() -> tuple[str, ...]:
-    cells = [['"' if is_land(x, y) else "~" for x in range(WIDTH)] for y in range(HEIGHT)]
+    return _grid(places.current().key)
+
+
+@lru_cache(maxsize=4)
+def _grid(map_key: str) -> tuple[str, ...]:
+    cells = [
+        ['"' if is_land(x, y) else "~" for x in range(places.width())]
+        for y in range(places.height())
+    ]
     _coast(cells)
-    for y in _ROADS_Y:
-        for x in range(WIDTH):
+    for y in places.current().roads_y:
+        for x in range(places.width()):
             if cells[y][x] == '"':
                 cells[y][x] = "."
-    for x in _ROADS_X:
-        for y in range(HEIGHT):
+    for x in places.current().roads_x:
+        for y in range(places.height()):
             if cells[y][x] == '"':
                 cells[y][x] = "."
     for place in PLACES.values():
@@ -97,13 +95,13 @@ def grid() -> tuple[str, ...]:
             cells[dy - 1][dx] = "D"
         if cells[dy][dx] not in "W":
             cells[dy][dx] = "."
-        road = min(_ROADS_Y, key=lambda ry: abs(ry - dy))
+        road = min(places.current().roads_y, key=lambda ry: abs(ry - dy))
         _line(cells, (dx, dy), (dx, road))
     _trees(cells)
     return tuple("".join(row) for row in cells)
 
 
 def walkable(x: int, y: int) -> bool:
-    if not (0 <= x < WIDTH and 0 <= y < HEIGHT):
+    if not (0 <= x < places.width() and 0 <= y < places.height()):
         return False
     return grid()[y][x] in WALKABLE

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.fleet.runtime_service import get_runtime_manager
 from app.sim.narrator_service import get_narrator_manager
+from app.world.map_service import get_map_manager
 
 __all__ = ["router"]
 
@@ -72,6 +73,29 @@ _PARAMS = {
         "message",
     ),
 }
+
+
+class AvatarAct(BaseModel):
+    action: str = Field(pattern=r"^(move|leave|say|give|act)$")
+    place: str | None = None
+    text: str | None = Field(None, max_length=400)
+    villager: str | None = None
+    item: str | None = Field(None, max_length=30)
+    cash: int = Field(0, ge=0, le=1000)
+    kind: str | None = None
+
+
+_AVATAR = {"move": ("place",), "leave": (), "say": ("text", "villager"),
+           "give": ("villager", "item", "cash"), "act": ("kind", "villager")}  # fmt: skip
+
+
+class SaveName(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+
+
+class NewSim(BaseModel):
+    map: str = Field(pattern=r"^[a-z_]{2,20}$")
+    seed: int = Field(7, ge=0, le=10**9)
 
 
 class Appear(BaseModel):
@@ -180,3 +204,46 @@ async def world_event_kinds() -> list[str]:
 @router.get("/items")
 async def custom_items() -> list[dict]:
     return get_narrator_manager().custom_items()
+
+
+@router.post("/avatar")
+async def avatar(body: AvatarAct) -> dict:
+    params = {name: getattr(body, name) for name in _AVATAR[body.action]}
+    try:
+        return {"event_id": get_narrator_manager().avatar(body.action, **params)}
+    except (ValueError, TypeError) as err:
+        raise HTTPException(422, str(err)) from err
+
+
+@router.get("/sims")
+async def sims(request: Request) -> dict:
+    settings = request.app.state.settings
+    from_world = get_map_manager()
+    return {
+        "saves": get_runtime_manager().saves(settings),
+        "maps": from_world.maps(),
+        "current_map": from_world.current_map(),
+    }
+
+
+@router.post("/sims/save")
+async def save_sim(body: SaveName, request: Request) -> dict:
+    try:
+        return get_runtime_manager().save(request.app.state.settings, body.name)
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+
+
+@router.post("/sims/load")
+async def load_sim(body: SaveName, request: Request) -> dict:
+    try:
+        return await get_runtime_manager().load(request.app.state.settings, body.name)
+    except ValueError as err:
+        raise HTTPException(404, str(err)) from err
+
+
+@router.post("/sims/new")
+async def new_sim(body: NewSim, request: Request) -> dict:
+    if body.map not in {m["key"] for m in get_map_manager().maps()}:
+        raise HTTPException(422, f"no map called {body.map}")
+    return await get_runtime_manager().new(request.app.state.settings, body.map, body.seed)

@@ -9,6 +9,7 @@ from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, To
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events
 from app.world.economy_service import get_economy_manager
+from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
 from app.world.village_service import get_village_manager
 from app.world.work_service.functions import skills
@@ -63,6 +64,10 @@ async def work(ctx: RunContext[TurnRun]) -> str:
     if me.energy < 10:
         raise Refused("You are too tired to work. Rest or eat first.")
     pay = get_village_manager().price("wage", WAGE) * (2 if owner == run.slug else 1)
+    tax = round(pay * get_governance_manager().tax_rate() / 100)
+    if tax:
+        get_economy_manager().treasury_add(tax)
+    pay -= tax
     total = get_economy_manager().earn(run.slug, pay)
     bodies.add_stats(run.slug, energy=-6)
     note = ""

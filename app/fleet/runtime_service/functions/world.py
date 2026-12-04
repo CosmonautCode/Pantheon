@@ -14,6 +14,7 @@ from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.narrator_service import get_narrator_manager
 from app.sim.turn_service import get_turn_manager
+from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["configure_model", "open_world"]
@@ -53,15 +54,21 @@ def _open_agent(settings: Settings, profile: agents.AgentProfile, others: list[s
                 relationships.ensure(other)
 
 
-def open_world(settings: Settings) -> list[str]:
-    """Open everything. Returns the slugs of the villagers. Safe to call again."""
+def open_world(
+    settings: Settings, map_key: str | None = None, seed: int | None = None
+) -> list[str]:
+    """Open everything. Returns the slugs of the villagers. Safe to call again. ``map_key``
+    and ``seed`` apply to a brand-new world only."""
     registry = get_registry_manager()
     registry.open(settings.REGISTRY_PATH)
     profiles = registry.agents()
     agents.register(profiles)
     get_database_manager().open_world(settings.WORLD_PATH)
     village = get_village_manager()
-    village.set_seed(settings.WORLD_SEED)
+    village.set_seed(seed if seed is not None else settings.WORLD_SEED)
+    if map_key and village.current_round() == 0 and not village.populated():
+        village.set_map_key(map_key)
+    get_map_manager().select_map(village.map_key())
     village.populate(profiles)
     slugs = [p.slug for p in profiles]
     for profile in profiles:

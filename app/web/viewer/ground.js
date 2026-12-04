@@ -1,7 +1,6 @@
 // The island terrain: one cached image per rotation and zoom, then blitted under the camera.
 (() => {
 "use strict";
-const { W, H } = Iso;
 const HEIGHTS = { "~": 0, w: 2, s: 4, W: 9 };
 const COLOURS = {
   '"': "#7db35a", T: "#78ad55", ",": "#8fc66a", s: "#e6d49d", ".": "#cdb38a", P: "#c2b6a2",
@@ -21,10 +20,11 @@ function shade(hex, f) {
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 const height = (ch) => (ch in HEIGHTS ? HEIGHTS[ch] : 6);
-const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? grid[y][x] : "~");
+const at = (x, y) => (x >= 0 && y >= 0 && x < Iso.W && y < Iso.H ? grid[y][x] : "~");
 
 function setGrid(rows) {
   grid = rows;
+  Iso.setSize(rows[0].length, rows.length);
   shore = rows.map((row, y) => [...row].map((ch, x) => {
     if (ch !== "~") return 0;
     for (let d = 1; d <= 2; d++) for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++) {
@@ -99,7 +99,7 @@ function render(dpr) {
     return [(lx - b.x0) * Cam.zoom + pad, (ly - b.y0) * Cam.zoom + pad];
   };
   const tiles = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) tiles.push([Iso.depth(x + 0.5, y + 0.5), x, y]);
+  for (let y = 0; y < Iso.H; y++) for (let x = 0; x < Iso.W; x++) tiles.push([Iso.depth(x + 0.5, y + 0.5), x, y]);
   tiles.sort((p, q) => p[0] - q[0]);
   for (const [, x, y] of tiles) {
     const ch = grid[y][x];
@@ -131,7 +131,7 @@ function waves(ctx, now) {
   ctx.strokeStyle = "rgba(255,255,255,0.35)";
   ctx.lineWidth = Math.max(1, Iso.Cam.zoom);
   for (let i = 0; i < 160; i++) {
-    const x = Math.floor(hash(i, 7) * W), y = Math.floor(hash(i, 11) * H);
+    const x = Math.floor(hash(i, 7) * Iso.W), y = Math.floor(hash(i, 11) * Iso.H);
     if (grid[y][x] !== "~") continue;
     const phase = (now / 1400 + hash(i, 3) * 6) % 6;
     if (phase > 1) continue;

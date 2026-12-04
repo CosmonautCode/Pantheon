@@ -1,0 +1,95 @@
+"""The places every island has (names, hours, what they are for); each map only says where."""
+
+from __future__ import annotations
+
+import math
+
+from app.world.map_service.models.place import Place
+
+__all__ = ["build", "hash01", "wobble"]
+
+# key: (name, kind, indoor, hours, capacity, blurb)
+_SPEC = {
+    "library": ("the Library", True, (8, 22), None, "an old stone library: books, archive, study"),
+    "press": ("the Press", True, (8, 20), None, "a cramped print shop that sets The Daily Gate"),
+    "terminal": (
+        "the Terminal",
+        True,
+        None,
+        None,
+        "a lit tower on the cape, where the outside leaks in",
+    ),
+    "cafe": ("The Kettle (the cafe)", True, (6, 24), None, "food, drink and gossip by the window"),
+    "square": (
+        "the Town Square",
+        False,
+        None,
+        None,
+        "the cobbled heart: notice board, well and stage",
+    ),
+    "town_hall": ("the Town Hall", True, (8, 20), None, "proposals, votes and the constitution"),
+    "watch_house": ("the Watch House", True, None, None, "complaints, statements and rulings"),
+    "market": (
+        "the Market",
+        False,
+        (8, 20),
+        None,
+        "striped stalls: what the island and boat bring",
+    ),
+    "clinic": ("the Clinic", True, None, 6, "treatment and health checks"),
+    "workshop": ("the Workshop", True, (8, 20), None, "craft, repair and paid work"),
+    "park": ("the Park", False, None, None, "benches, wild flowers and a view of the sea"),
+    "farm": (
+        "the Farm and Orchard",
+        False,
+        (6, 20),
+        None,
+        "fields and apple trees: paid work and food",
+    ),
+    "port": ("the Harbour", False, None, None, "the quay and pier, where the supply boat docks"),
+}
+
+
+def build(homes: list[tuple[int, int]], spots: dict[str, tuple[int, int, int, int]]) -> tuple:
+    found = [
+        Place(
+            f"home_{n}",
+            f"House {n}",
+            "home",
+            x,
+            y,
+            3,
+            2,
+            capacity=4,
+            blurb="a whitewashed cottage: rest, sleep, privacy",
+        )
+        for n, (x, y) in enumerate(homes, start=1)
+    ]
+    for key, (x, y, w, h) in spots.items():
+        name, indoor, hours, capacity, blurb = _SPEC[key]
+        found.append(
+            Place(
+                key,
+                name,
+                key,
+                x,
+                y,
+                w,
+                h,
+                indoor=indoor,
+                hours=hours,
+                capacity=capacity,
+                blurb=blurb,
+            )
+        )
+    return tuple(found)
+
+
+def hash01(x: int, y: int) -> float:
+    h = (x * 374761393 + y * 668265263) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return (h ^ (h >> 16)) / 0xFFFFFFFF
+
+
+def wobble(x: int, y: int) -> float:
+    return 0.09 * math.sin(x * 0.7) + 0.07 * math.cos(y * 0.9 + x * 0.3)

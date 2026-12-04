@@ -10,8 +10,8 @@ from app.world.map_service.functions import places, tiles
 __all__ = ["distance", "walk_energy", "walk_minutes"]
 
 
-@lru_cache(maxsize=64)
-def _from(start: tuple[int, int]) -> dict[tuple[int, int], int]:
+@lru_cache(maxsize=128)
+def _from(start: tuple[int, int], map_key: str = "") -> dict[tuple[int, int], int]:
     seen = {start: 0}
     queue = deque([start])
     while queue:
@@ -28,7 +28,7 @@ def distance(a: str, b: str) -> int:
     if a == b:
         return 0
     start, goal = places.PLACES[a].door, places.PLACES[b].door
-    found = _from(start).get(goal)
+    found = _from(start, places.current().key).get(goal)
     if found is None:
         raise KeyError(f"no path from {a} to {b}")
     return found

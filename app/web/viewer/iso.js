@@ -1,7 +1,8 @@
 // Isometric camera: rotate the grid in quarter turns, project to the screen, pan and zoom.
 (() => {
 "use strict";
-const W = 48, H = 32, TW = 32, TH = 16;
+let W = 48, H = 32;
+const TW = 32, TH = 16;
 const Cam = { x: 0, y: 0, zoom: 1, rot: 0, follow: null, version: 0 };
 
 function rot(x, y, r = Cam.rot) {
@@ -50,6 +51,11 @@ function fit(vw, vh) {
   lookAt(W / 2, H / 2, vw, vh);
   Cam.version++;
 }
+function setSize(w, h) {
+  W = w;
+  H = h;
+  Cam.version++;
+}
 function zoomAt(factor, sx, sy) {
   const before = Cam.zoom;
   Cam.zoom = Math.max(0.4, Math.min(3, Cam.zoom * factor));
@@ -70,5 +76,5 @@ function pan(dx, dy) {
   Cam.follow = null;
 }
 
-window.Iso = { W, H, TW, TH, Cam, rot, local, screen, depth, unproject, bbox, lookAt, fit, zoomAt, rotate, pan };
+window.Iso = { get W() { return W; }, get H() { return H; }, setSize, TW, TH, Cam, rot, local, screen, depth, unproject, bbox, lookAt, fit, zoomAt, rotate, pan };
 })();

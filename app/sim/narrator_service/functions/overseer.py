@@ -37,4 +37,7 @@ def world_event(kind: str, text: str) -> int:
 
 
 def inbox(limit: int = 50) -> list[dict]:
-    return list(reversed(events.latest(limit, "asked_overseer")))
+    """Messages for the Overseer: typed at the Terminal, or said to its figure."""
+    found = [e for e in events.latest(1500) if e["kind"] == "asked_overseer"
+             or (e["kind"] == "said" and e["target"] == OVERSEER)]  # fmt: skip
+    return list(reversed(found[-limit:]))

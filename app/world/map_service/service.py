@@ -18,6 +18,16 @@ __all__ = ["MapManager", "Place"]
 class MapManager:
     """Answers questions about space and weather; stateless."""
 
+    def select_map(self, key: str) -> str:
+        return map_places.select(key).key
+
+    def current_map(self) -> str:
+        return map_places.current().key
+
+    def maps(self) -> list[dict]:
+        return [{"key": m.key, "label": m.label, "width": m.width, "height": m.height}
+                for m in map_places.MAPS.values()]  # fmt: skip
+
     def places(self) -> list[Place]:
         return list(map_places.PLACES.values())
 

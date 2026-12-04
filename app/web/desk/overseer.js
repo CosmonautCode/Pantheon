@@ -27,6 +27,8 @@ const SEND = {
   gift: (f) => ["/api/overseer/god", { action: "gift", agent: f.agent, item: f.item, count: Number(f.count), message: f.message }],
   event: (f) => ["/api/overseer/world_event", { kind: f.kind, text: f.message }],
   appear: (f) => ["/api/overseer/appear", { place: f.place, text: f.message }],
+  weather: (f) => ["/api/overseer/god", { action: "set_weather", key: f.kind, hours: Number(f.hours), message: f.message }],
+  condition: (f) => ["/api/overseer/god", { action: "set_condition", place: f.place, amount: Number(f.value), message: f.message }],
   item: (f) => {
     const pick = (prefix) => Object.fromEntries(STATS.map((s) => [s, Number(f[prefix + s] || 0)]).filter(([, v]) => v));
     return ["/api/overseer/god", { action: "create_item", name: f.name, price: Number(f.price), about: f.about,
@@ -35,6 +37,7 @@ const SEND = {
 };
 
 Desk.register("Overseer", async (el) => {
+  const sims = await Desk.api("/api/overseer/sims");
   const [agents, inbox, world, kinds, eco] = await Promise.all([
     Desk.api("/api/agents"), Desk.api("/api/overseer/inbox"), Desk.api("/api/world?include_map=false"),
     Desk.api("/api/overseer/world_event_kinds"), Desk.api("/api/economy"),
@@ -44,6 +47,15 @@ Desk.register("Overseer", async (el) => {
   el.innerHTML = `<h2>Overseer</h2>
     <p><button id="pause">pause world</button> <button id="resume">resume world</button> <button id="step">step one hour</button>
     <span class="muted">Treasury $£{eco.treasury}. Prices: ${esc(factors)}.</span></p>
+    <div class="card2 sim"><h3>Simulation</h3>
+      <p class="muted">This world: map <b>${esc(sims.maps.find((m) => m.key === sims.current_map)?.label || sims.current_map)}</b>, ${esc(world.time)}.
+      Save it, load an earlier save, or start a new world. Starting new saves the current one first (autosave).</p>
+      <div class="form-row"><input id="sv-name" placeholder="save name" maxlength="40" title="Name for this save"><button id="sv-save" title="Copy the whole world and every villager's memories into a save">save</button></div>
+      <div class="form-row"><select id="sv-pick" title="Saved worlds, newest first">${sims.saves.map((s) => `<option value="${esc(s.name)}">${esc(s.name)} | ${esc(s.time)} | ${esc(s.map)}</option>`).join("") || "<option value=''>no saves yet</option>"}</select>
+        <button id="sv-load" title="Replace the running world with this save (the clock pauses)">load</button></div>
+      <div class="form-row"><select id="sv-map" title="The island for the new world">${sims.maps.map((m) => `<option value="${m.key}">${esc(m.label)}</option>`).join("")}</select>
+        <input id="sv-seed" type="number" min="0" value="${Math.floor(Math.random() * 100000)}" title="Seed: the same seed gives the same weather and chances"><button id="sv-new" title="Start a fresh world with the same ten villagers and empty memories">start new</button></div>
+      <p id="sv-note" class="done"></p></div>
     <div class="grid3">
     ${card("announce", "Announce to the island", "Everyone hears it: as the Overseer, a notice on the board, or a late edition of the paper.",
       `<div class="form-row"><select name="style">${opts(["overseer", "notice", "newspaper"], ["as the Overseer", "a notice on the board", "a late newspaper edition"])}</select></div>${msg("what everyone reads")}`)}
@@ -60,6 +72,10 @@ Desk.register("Overseer", async (el) => {
       `<div class="form-row"><select name="place">${opts(PLACES)}</select><input name="hours" type="number" min="0" max="240" value="6"></div>${msg()}`)}
     ${card("gift", "Send gifts", "Items appear with the villagers.",
       `<div class="form-row">${who(agents)}<select name="item">${opts(ITEMS)}</select><input name="count" type="number" min="1" max="10" value="1"></div>${msg()}`)}
+    ${card("weather", "Set the weather", "Override the natural weather for some hours. It has real effects: mood, energy, walking, the boat, wear on buildings.",
+      `<div class="form-row"><select name="kind">${opts(["clear", "cloudy", "fog", "rain", "storm", "heatwave"])}</select><input name="hours" type="number" min="1" max="72" value="6" title="Hours"></div>${msg()}`)}
+    ${card("condition", "Set a building's condition", "0 is broken (it closes), 100 is perfect. Villagers see the real state and can repair with parts.",
+      `<div class="form-row"><select name="place">${opts(PLACES)}</select><input name="value" type="number" min="0" max="100" value="40" title="Condition 0 to 100"></div>${msg()}`)}
     ${card("item", "Create an item", "Invent a new item. Set what it does to the one who uses it, and (for gifts or weapons) to someone it is used on. Tick 'sold at the harbour' and the trader brings it on the morning boat.",
       `<div class="form-row"><input name="name" placeholder="name, e.g. lucky charm" maxlength="40" required><input name="price" type="number" min="0" max="10000" value="10" title="Price in pounds"></div>
        <div class="form-row"><input name="about" placeholder="what it is (villagers read this)" maxlength="200"></div>
@@ -68,11 +84,28 @@ Desk.register("Overseer", async (el) => {
        <div class="form-row"><label title="Gone after one use"><input type="checkbox" name="consumed" checked style="width:auto"> used up</label><label title="The harbour trader sells it"><input type="checkbox" name="boat" checked style="width:auto"> sold at the harbour</label></div>${msg("announcement (optional)")}`)}
     ${card("event", "World event", "Something happens to the island, with real effects.",
       `<div class="form-row"><select name="kind">${opts(kinds)}</select></div>${msg("what everyone hears (optional)")}`)}
-    ${card("appear", "Appear in the village", "You stand at a place for two hours. Those nearby see and hear you.",
+    ${card("appear", "Appear in the village", "You appear at a place and stay until you leave. Walk, speak and give from the World tab's 'You' panel.",
       `<div class="form-row"><select name="place">${opts(PLACES)}</select></div>${msg("what you say there (optional)")}`)}
     </div>
     <div class="grid2"><div class="card2"><h3>Pause one villager</h3>${Desk.table(agents, [["Villager", (a) => esc(a.name)], ["", (a) => `<button data-a="${a.slug}" data-held="${held.has(a.slug) ? 1 : 0}">${held.has(a.slug) ? "resume" : "pause"}</button>`]])}</div>
     <div class="card2"><h3>Inbox (typed at the Terminal)</h3>${Desk.table(inbox, [["When", (e) => Desk.time(e.round)], ["From", (e) => esc(e.actor)], ["Message", (e) => esc(e.data.line || e.text)]])}</div></div>`;
+  const note = (t) => (el.querySelector("#sv-note").textContent = t);
+  el.querySelector("#sv-save").onclick = async () => {
+    try { const r = await Desk.post("/api/overseer/sims/save", { name: el.querySelector("#sv-name").value || `save-${world.round}` }); note(`saved as ${r.name}`); }
+    catch (err) { note(err.detail || "could not save"); }
+  };
+  el.querySelector("#sv-load").onclick = async () => {
+    const name = el.querySelector("#sv-pick").value;
+    if (!name) return;
+    note("loading..."); await Desk.post("/api/overseer/sims/load", { name }); location.reload();
+  };
+  let armed = false;
+  el.querySelector("#sv-new").onclick = async (e) => {
+    if (!armed) { armed = true; e.target.textContent = "click again to start new"; return; }
+    note("starting a new world (the current one is autosaved)...");
+    await Desk.post("/api/overseer/sims/new", { map: el.querySelector("#sv-map").value, seed: Number(el.querySelector("#sv-seed").value) });
+    location.reload();
+  };
   el.querySelector("#pause").onclick = () => Desk.post("/api/overseer/pause");
   el.querySelector("#resume").onclick = () => Desk.post("/api/overseer/resume");
   el.querySelector("#step").onclick = () => Desk.post("/api/overseer/step", { rounds: 1 });

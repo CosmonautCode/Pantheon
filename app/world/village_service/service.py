@@ -47,6 +47,9 @@ class VillageManager:
     def set_speed(self, seconds: float) -> None:
         village_clock.set_speed(seconds)
 
+    def populated(self) -> bool:
+        return village_populate.populated()
+
     def populate(self, profiles: list[AgentProfile]) -> list[str]:
         village_populate.rehome()
         return village_populate.populate(profiles, village_clock.current_round())
@@ -106,3 +109,9 @@ class VillageManager:
 
     def set_price_factor(self, key: str, value: float) -> None:
         village_prices.set_factor(key, value)
+
+    def map_key(self) -> str:
+        return village_clock.map_key()
+
+    def set_map_key(self, key: str) -> None:
+        village_clock.set_map_key(key)

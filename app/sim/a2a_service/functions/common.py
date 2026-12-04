@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
+import json
+
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, TurnRun
 from app.foundation.database_service.models import Body
-from app.foundation.database_service.repositories import bodies
+from app.foundation.database_service.repositories import bodies, world_state
 from app.world.map_service import get_map_manager
 
-__all__ = ["AIMED_LIMIT", "aim", "here", "target", "within_hearing"]
+__all__ = ["AIMED_LIMIT", "aim", "here", "overseer_here", "target", "within_hearing"]
 
 AIMED_LIMIT = 4  # actions aimed at one agent per turn (doc 05 guards)
 
 
 def target(run: TurnRun, name: str) -> Body:
     """The villager called ``name``. Refuses unknown names, oneself and the faded."""
+    if name.strip().lower().removeprefix("the ") == "overseer":
+        raise Refused(
+            "To speak to the Overseer, use say_to with villager 'Overseer' only "
+            "where its figure stands, or type at the Terminal."
+        )
     slug = agents.slug_for(name)
     if slug is None:
         raise Refused(f"There is nobody called {name} in the village.")
@@ -44,3 +51,8 @@ def aim(run: TurnRun, body: Body) -> None:
     if run.aimed[body.slug] >= AIMED_LIMIT:
         raise Refused(f"You have done enough to {body.first_name} this hour. Let them answer.")
     run.aimed[body.slug] += 1
+
+
+def overseer_here(run: TurnRun) -> bool:
+    found = json.loads(world_state.get("overseer_at") or "null")
+    return bool(found) and found["place"] == run.place

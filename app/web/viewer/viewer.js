@@ -58,6 +58,7 @@ function applyWorld(world, animate) {
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
   if (world.map) {
     Ground.setGrid(world.map.grid);
+    Iso.fit(state.view.w, state.view.h);
     state.trees = []; state.lamps = [];
     world.map.grid.forEach((row, y) => [...row].forEach((ch, x) => {
       if (ch === "T") state.trees.push([x, y]);
@@ -279,10 +280,11 @@ async function toggleReplay() {
 }
 
 function showTab(name) {
-  $("live").classList.toggle("hidden", name !== "live");
-  $("feed").classList.toggle("hidden", name !== "feed");
-  $("tab-live").classList.toggle("on", name === "live");
-  $("tab-feed").classList.toggle("on", name === "feed");
+  for (const t of ["live", "feed", "me"]) {
+    $(t).classList.toggle("hidden", name !== t);
+    $(`tab-${t}`).classList.toggle("on", name === t);
+  }
+  if (name === "me") Avatar.render(state);
 }
 
 function bindCamera() {
@@ -359,6 +361,7 @@ window.addEventListener("resize", resize);
 bindCamera();
 $("tab-live").onclick = () => showTab("live");
 $("tab-feed").onclick = () => showTab("feed");
+$("tab-me").onclick = () => showTab("me");
 $("replay").onclick = toggleReplay;
 $("replay-round").oninput = (e) => showReplay(Number(e.target.value));
 $("play").onclick = () => post(state.world.paused ? "/api/overseer/resume" : "/api/overseer/pause").then(() => refresh(false));
