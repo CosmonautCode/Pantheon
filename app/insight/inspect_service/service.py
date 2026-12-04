@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 from app.insight.inspect_service.functions import agent_view as inspect_agent
+from app.insight.inspect_service.functions import village_view as inspect_village
 
 __all__ = ["InspectManager"]
 
@@ -20,3 +22,15 @@ class InspectManager:
 
     def turn(self, slug: str, turn_id: int) -> dict[str, Any] | None:
         return inspect_agent.turn(slug, turn_id)
+
+    def matrix(self) -> dict[str, Any]:
+        return inspect_village.matrix()
+
+    def town(self) -> dict[str, Any]:
+        return inspect_village.town_view()
+
+    def economy(self) -> dict[str, Any]:
+        return inspect_village.economy()
+
+    def export(self) -> Iterator[str]:
+        return inspect_village.export_lines()

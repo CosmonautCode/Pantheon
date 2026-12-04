@@ -1,0 +1,41 @@
+"""Read models for the Desk: metrics, the trust matrix, the Town, the economy, the export."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
+
+from app.insight.analytics_service import get_analytics_manager
+from app.insight.inspect_service import get_inspect_manager
+
+__all__ = ["router"]
+
+router = APIRouter(prefix="/api")
+
+
+@router.get("/metrics")
+async def metrics() -> dict:
+    return get_analytics_manager().metrics()
+
+
+@router.get("/relationships/matrix")
+async def matrix() -> dict:
+    return get_inspect_manager().matrix()
+
+
+@router.get("/town")
+async def town() -> dict:
+    return get_inspect_manager().town()
+
+
+@router.get("/economy")
+async def economy() -> dict:
+    return get_inspect_manager().economy()
+
+
+@router.get("/events/export")
+async def export() -> StreamingResponse:
+    return StreamingResponse(
+        get_inspect_manager().export(), media_type="application/x-ndjson",
+        headers={"Content-Disposition": "attachment; filename=matrix-events.jsonl"},
+    )  # fmt: skip

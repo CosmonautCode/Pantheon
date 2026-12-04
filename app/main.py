@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import agents, overseer, pages, world
+from app.api.routes import agents, insight, overseer, pages, world
 from app.config import get_settings
 from app.fleet.runtime_service import get_runtime_manager
 
@@ -31,7 +31,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="The Matrix", lifespan=_lifespan)
-    for module in (world, agents, overseer, pages):
+    for module in (world, agents, insight, overseer, pages):
         app.include_router(module.router)
     app.mount("/static", StaticFiles(directory=pages.WEB_DIR), name="static")
     return app

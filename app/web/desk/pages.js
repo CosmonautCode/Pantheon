@@ -68,4 +68,4 @@ Desk.register("Overseer", async (el) => {
   el.querySelector("#ev").onclick = () => Desk.post("/api/overseer/world_event", { kind: el.querySelector("#ek").value, text: el.querySelector("#et").value });
 });
 
-Desk.start(["Overview", "Agents", "Turn", "Events", "Overseer"]);
+window.addEventListener("load", () => Desk.start(["Overview", "Agents", "Turn", "Relationships", "Town", "Economy", "Metrics", "Events", "Overseer"]));
