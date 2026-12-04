@@ -71,13 +71,13 @@ def _list(needs: dict[str, int]) -> str:
 
 
 def todo(slug: str, round_no: int) -> list[str]:
-    """Evening: stock the pantry before the Market closes at 20:00."""
+    """Evening: stock the pantry before the Market closes at 22:00."""
     hour = village_time.hour_of(round_no)
-    if not 16 <= hour < 20 or sum(pantry(slug).values()) >= 2:
+    if not 17 <= hour < 22 or sum(pantry(slug).values()) >= 2:
         return []
     return [
         "Your pantry is nearly empty and the shops shut tonight: buy food or ingredients "
-        "(flour, vegetables, fish) at the Market before 20:00 and store it at home."
+        "(flour, vegetables, fish) at the Market before 22:00 and store it at home."
     ]
 
 

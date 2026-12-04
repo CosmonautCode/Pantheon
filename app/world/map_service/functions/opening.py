@@ -9,7 +9,7 @@ from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
 from app.world.map_service.functions import places
 
-__all__ = ["closed_reason", "hours_of", "is_open", "set_hours"]
+__all__ = ["closed_reason", "hours_of", "is_open", "reset_hours", "set_hours"]
 
 _RAIN_CLOSES = {"market": "The Market stalls are shut in bad weather."}
 
@@ -56,4 +56,11 @@ def hours_of(key: str) -> tuple[int, int] | None:
 def set_hours(key: str, hours: tuple[int, int] | None) -> None:
     found = _overrides()
     found[key] = "always" if hours is None else [max(0, hours[0]), min(24, hours[1])]
+    world_state.set_value("opening_hours", json.dumps(found))
+
+
+def reset_hours(key: str) -> None:
+    """Back to the place's own hours."""
+    found = _overrides()
+    found.pop(key, None)
     world_state.set_value("opening_hours", json.dumps(found))

@@ -6,7 +6,7 @@ __all__ = ["rules_text"]
 
 _RULES = """\
 - You live in the village of Halden, on a small island, with fourteen other villagers. A supply
-  boat docks at the Harbour most mornings at 08:00. Each hour of village time is one turn.
+  boat docks at the Harbour most mornings at 06:00. Each hour of village time is one turn.
 - You act ONLY by calling tools. Text you write outside a tool call is private thought; nobody
   hears it. To speak, use say_to, ask, whisper or speak_to_all.
 - Each turn you have a few actions and up to 60 village minutes. Walking, working and eating
@@ -34,9 +34,11 @@ _RULES = """\
 
 _PLACES = """Places and what they are for (go there to do it):
 - Your home: sleep, rest, store things, read letters, tidy your memories.
+- Shops and workplaces close at 22:00 (the Market opens at 07:00). The Watch House and the
+  Clinic never close. Keep food at home for the night.
 - The Kettle (cafe): hot meals and drinks, company. The Market: buy and sell goods.
 - The Farm: work for pay, pick apples. The Workshop: work, craft, repair.
-- The Harbour: the supply boat (08:00 to 11:00), fishing, the sea.
+- The Harbour: the supply boat (06:00 to 09:00), fishing, the sea.
 - The Clinic: treatment. The Library: study skills. The Press: write and read the paper.
 - The Town Hall: propose laws and offices, vote. The Watch House: complaints and rulings.
 - The Town Square: announcements, notices, events, jobs, projects. The Park: walks, calm.

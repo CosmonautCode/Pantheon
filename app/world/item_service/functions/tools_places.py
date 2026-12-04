@@ -168,14 +168,14 @@ _BOAT_STOCK = ("medicine", "parts", "book", "lantern", "toolkit", "tea")
 
 
 async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
-    """Buy from the supply boat while it is docked (08:00 to 11:00): goods from the mainland.
+    """Buy from the supply boat while it is docked (06:00 to 09:00): goods from the mainland.
 
     Args:
         item: medicine, parts, book, lantern, toolkit, tea, or anything new the trader brings.
     """
     run, me = ctx.deps, _me(ctx.deps)
     if not get_village_manager().boat_docked():
-        raise Refused("The boat is not in. It docks at 08:00 most mornings.")
+        raise Refused("The boat is not in. It docks at 06:00 most mornings.")
     found = catalogue.get(item)
     stock = _BOAT_STOCK + tuple(i["kind"] for i in custom_items.all_items() if i["boat"])
     if found is None or found.kind not in stock:

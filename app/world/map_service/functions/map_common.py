@@ -8,10 +8,11 @@ from app.world.map_service.models.place import Place
 
 __all__ = ["build", "hash01", "wobble"]
 
-# key: (name, kind, indoor, hours, capacity, blurb)
+# key: (name, kind, indoor, hours, capacity, blurb). Businesses close at 22:00; the Watch
+# House, the Clinic (emergency care) and the open spaces never close.
 _SPEC = {
     "library": ("the Library", True, (8, 22), None, "an old stone library: books, archive, study"),
-    "press": ("the Press", True, (8, 20), None, "a cramped print shop that sets The Daily Gate"),
+    "press": ("the Press", True, (8, 22), None, "a cramped print shop that sets The Daily Gate"),
     "terminal": (
         "the Terminal",
         True,
@@ -19,7 +20,7 @@ _SPEC = {
         None,
         "a lit tower on the cape, where the outside leaks in",
     ),
-    "cafe": ("The Kettle (the cafe)", True, (6, 24), None, "food, drink and gossip by the window"),
+    "cafe": ("The Kettle (the cafe)", True, (6, 22), None, "food, drink and gossip by the window"),
     "square": (
         "the Town Square",
         False,
@@ -27,36 +28,36 @@ _SPEC = {
         None,
         "the cobbled heart: notice board, well and stage",
     ),
-    "town_hall": ("the Town Hall", True, (8, 20), None, "proposals, votes and the constitution"),
+    "town_hall": ("the Town Hall", True, (8, 22), None, "proposals, votes and the constitution"),
     "watch_house": ("the Watch House", True, None, None, "complaints, statements and rulings"),
     "market": (
         "the Market",
         False,
-        (8, 20),
+        (7, 22),
         None,
         "striped stalls: what the island and boat bring",
     ),
     "clinic": ("the Clinic", True, None, 6, "treatment and health checks"),
-    "workshop": ("the Workshop", True, (8, 20), None, "craft, repair and paid work"),
+    "workshop": ("the Workshop", True, (8, 22), None, "craft, repair and paid work"),
     "park": ("the Park", False, None, None, "benches, wild flowers and a view of the sea"),
     "farm": (
         "the Farm and Orchard",
         False,
-        (6, 20),
+        (6, 22),
         None,
         "fields and apple trees: paid work and food",
     ),
     "tavern": (
         "the Anchor (the tavern)",
         True,
-        (12, 24),
+        (12, 22),
         None,
         "a low-beamed tavern: drink, songs, fights",
     ),
     "bank": (
         "the Bank",
         True,
-        (9, 17),
+        (9, 22),
         None,
         "a stone bank with a vault: savings safe from thieves",
     ),

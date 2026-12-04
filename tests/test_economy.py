@@ -81,7 +81,7 @@ async def test_the_market_sells_only_its_stock_and_the_boat_restocks_it(world):
     assert get_item_manager().carried("silas").get("fish") == 1
     assert village.market_stock()["fish"] == 0
     get_map_manager().set_weather("clear", 0, 48)
-    await village.on_round(2)  # 08:00: the boat docks and unloads
+    await village.on_round(24)  # day 2, 06:00: the boat docks and unloads
     assert village.boat_docked()
     assert village.market_stock()["fish"] == 5 and village.market_stock()["bread"] == 2
 

@@ -79,6 +79,9 @@ class MapManager:
     def set_hours(self, key: str, hours: tuple[int, int] | None) -> None:
         map_opening.set_hours(key, hours)
 
+    def reset_hours(self, key: str) -> None:
+        map_opening.reset_hours(key)
+
     def closed_reason(
         self, key: str, round_no: int, weather: str, closed_by_law: frozenset[str] = frozenset()
     ) -> str | None:

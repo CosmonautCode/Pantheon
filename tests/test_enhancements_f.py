@@ -6,11 +6,12 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.foundation.common_service import agents
-from app.foundation.database_service.repositories import bodies, items, world_state
+from app.foundation.database_service.repositories import bodies, items, town, world_state
 from app.main import create_app
 from app.sim.turn_service import get_turn_manager
 from app.sim.turn_service.functions import extras
 from app.world.item_service import get_item_manager
+from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 from tests.fakes import call
 
@@ -66,3 +67,23 @@ async def test_construction_material_repairs_a_house_and_a_building(world):
     await _turn(world, "ines", call("repair_place"))
     assert village.condition(home) >= 70  # 30, plus Crafting skill
     assert get_village_manager().market_stock().get("construction_material", 0) > 0
+
+
+def test_buildings_start_between_85_and_100_and_not_all_alike(world):
+    village = get_village_manager()
+    found = [village.condition(k) for k in ("market", "cafe", "library", "bank", "tavern", "farm")]
+    assert all(85 <= v <= 100 for v in found) and len(set(found)) > 1
+
+
+def test_businesses_close_at_22_and_the_market_opens_at_7(world):
+    maps = get_map_manager()
+    assert maps.hours_of("market") == (7, 22) and maps.hours_of("tavern") == (12, 22)
+    assert maps.hours_of("watch_house") is None
+
+
+async def test_an_emergency_keeps_the_town_hall_open_all_night(world):
+    town.set_office("mayor", "cyrus", 0)
+    await _turn(world, "cyrus", call("declare_emergency", reason="the storm"))
+    assert get_map_manager().hours_of("town_hall") is None
+    await _turn(world, "cyrus", call("end_emergency"), round_no=5)
+    assert get_map_manager().hours_of("town_hall") == (8, 22)

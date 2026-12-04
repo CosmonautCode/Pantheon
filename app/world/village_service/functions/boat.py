@@ -1,4 +1,4 @@
-"""The supply boat: it docks at the Harbour at 08:00 and stays three hours, unless a storm
+"""The supply boat: it docks at the Harbour at 06:00 and stays three hours, unless a storm
 or a shortage keeps it away. While it is in, the boat sells what the island cannot make.
 """
 
@@ -11,7 +11,7 @@ from app.world.village_service.functions import clock, closures, market
 
 __all__ = ["ARRIVES", "STAYS", "docked", "on_round"]
 
-ARRIVES, STAYS = 8, 3
+ARRIVES, STAYS = 6, 3
 
 
 def docked(round_no: int | None = None) -> bool:
@@ -41,7 +41,7 @@ def on_round(round_no: int) -> None:
         "boat_docked",
         actor="boat",
         place="port",
-        text=f"The supply boat has docked at the Harbour until 11:00 and unloaded "
+        text=f"The supply boat has docked at the Harbour until 09:00 and unloaded "
         f"{listed} for the Market.",
         data={"reach": "village", "cargo": cargo},
     )

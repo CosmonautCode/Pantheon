@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import json
 
+from app.foundation.common_service import seeded
 from app.foundation.database_service.repositories import world_state
 
 __all__ = ["START", "change", "closed", "describe", "get", "level", "on_hour", "set_value"]
 
-START = 90
+START = 90  # the old fixed start; new places start between 85 and 100
 _LEVELS = ((75, "in good condition"), (50, "worn"), (25, "damaged"), (0, "broken"))
 _EXPOSED = {"port", "market", "farm", "park", "square"}
 
@@ -22,8 +23,18 @@ def _load() -> dict[str, int]:
     return json.loads(world_state.get("conditions") or "{}")
 
 
+def _start(place: str) -> int:
+    """A place's first condition: 85 to 100, different for each place and world, so they do
+    not all wear out at once."""
+    seed = world_state.get_int("seed", 0)
+    return 85 + int(seeded.rng(seed, 0, "condition", place).random() * 16)
+
+
 def get(place: str) -> int:
-    return _load().get(place, START)
+    found = _load()
+    if place not in found:
+        return set_value(place, _start(place))  # fixed from now on, so it wears from here
+    return found[place]
 
 
 def set_value(place: str, value: int) -> int:
