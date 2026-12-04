@@ -5,8 +5,8 @@ after each other, turn by turn. It recreates the **Emergence World** experience 
 2026) on top of the memory and trust systems built for the **Long Horizon Telegram Agent**
 (`C:\Users\crims\Desktop\HyenaBot`).
 
-Status: **phases 0 to 6 built**. Phase 7 (long runs and
-tuning) is next.
+Status: **phases 0 to 6 and the phase 8 options are built**.
+Phase 7, the 3-day and 15-day runs with tuning, is what remains.
 
 ## Run it
 

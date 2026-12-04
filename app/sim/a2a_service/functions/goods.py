@@ -40,7 +40,11 @@ def parse(text: str | None) -> dict[str, int]:
 def describe(goods: dict[str, int]) -> str:
     if not goods:
         return "nothing"
-    return ", ".join(f"{n} {k}" if n > 1 or k == "credits" else f"a {k}" for k, n in goods.items())
+
+    def one(kind: str) -> str:
+        return f"an {kind}" if kind[0] in "aeiou" else f"a {kind}"
+
+    return ", ".join(f"{n} {k}" if n > 1 or k == "credits" else one(k) for k, n in goods.items())
 
 
 def _check(slug: str, goods: dict[str, int], held_in: str = "hand") -> None:
