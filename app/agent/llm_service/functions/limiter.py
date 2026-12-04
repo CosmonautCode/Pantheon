@@ -14,6 +14,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+from app.agent.llm_service.functions import stats
+from app.foundation.events_service import get_event_hub
+
 __all__ = ["backoff", "configure", "cooldown_left", "recovered", "reset", "slot", "usage"]
 
 _capacity = 4
@@ -64,6 +67,11 @@ def _sem() -> asyncio.Semaphore:
     return _semaphore
 
 
+def _status(state: str, text: str, seconds: float) -> None:
+    get_event_hub().publish("system.status", state=state, text=text,
+                            until_ms=int((time.time() + seconds) * 1000))  # fmt: skip
+
+
 async def _take_token() -> None:
     global _tokens, _refilled_at
     while True:
@@ -73,7 +81,12 @@ async def _take_token() -> None:
         if _tokens >= 1.0:
             _tokens -= 1.0
             return
-        await asyncio.sleep((1.0 - _tokens) * 60.0 / _rpm)
+        pause = (1.0 - _tokens) * 60.0 / _rpm
+        if pause > 1.0:
+            _status("rate_limit", f"Waiting for the model: {_rpm} requests a minute are allowed "
+                    "and this minute's are used up.", pause)  # fmt: skip
+        stats.waited("rate", pause)
+        await asyncio.sleep(pause)
 
 
 @asynccontextmanager
@@ -86,6 +99,9 @@ async def slot(*, priority: bool = True) -> AsyncIterator[None]:
         while not priority and _waiting_turns > 0:
             await asyncio.sleep(0.5)
         while (left := cooldown_left()) > 0:
+            _status("backoff", "The model provider asked us to slow down (HTTP 429). "
+                    "Every call pauses until the back-off ends.", left)  # fmt: skip
+            stats.waited("backoff", left)
             await asyncio.sleep(left)
         await _take_token()
     finally:

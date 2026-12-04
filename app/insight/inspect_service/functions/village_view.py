@@ -6,7 +6,7 @@ import json
 from collections.abc import Iterator
 from typing import Any
 
-from app.foundation.common_service import agents
+from app.foundation.common_service import agents, village_time
 from app.foundation.database_service.repositories import (
     bodies,
     commitments,
@@ -15,12 +15,13 @@ from app.foundation.database_service.repositories import (
     offers,
     public,
     relationships,
+    stats,
     town,
     world_state,
 )
 from app.world.village_service import get_village_manager
 
-__all__ = ["economy", "export_lines", "matrix", "town_view"]
+__all__ = ["days", "economy", "export_lines", "matrix", "town_view"]
 
 
 def matrix() -> dict[str, Any]:
@@ -71,3 +72,19 @@ def export_lines() -> Iterator[str]:
         for event in batch:
             yield json.dumps(event, ensure_ascii=False) + "\n"
         last = batch[-1]["id"]
+
+
+def days() -> list[dict[str, Any]]:
+    """One entry per village day, newest first: the summary, and how each villager ended it."""
+    by_day: dict[int, dict] = {}
+    for snap in stats.snapshots(2000):
+        day = village_time.day_of(snap["round"])
+        by_day[day] = snap  # the last snapshot of the day wins
+    found = []
+    for day, snap in sorted(by_day.items(), reverse=True):
+        found.append({
+            "day": day, "round": snap["round"], "time": village_time.label(snap["round"]),
+            "summary": world_state.get(f"summary:{day}"), "bodies": snap.get("bodies", {}),
+            "talk": snap.get("talk"), "sick": snap.get("sick"),
+        })  # fmt: skip
+    return found

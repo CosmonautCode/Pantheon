@@ -21,6 +21,7 @@ from app.agent.llm_service.functions import errors as llm_errors
 from app.agent.llm_service.functions import history as llm_history
 from app.agent.llm_service.functions import limiter as llm_limiter
 from app.agent.llm_service.functions import settings as llm_settings
+from app.agent.llm_service.functions import stats as llm_stats
 from app.agent.llm_service.functions import stream as llm_stream
 from app.agent.llm_service.models.generation import (
     DeltaCallback,
@@ -36,8 +37,9 @@ RATE_LIMIT_ATTEMPTS = 3
 
 async def _run(agent, request, history, trace, on_event, priority):
     async with llm_limiter.slot(priority=priority):
+        started = llm_stats.call_started()
         try:
-            return await agent.run(
+            result = await agent.run(
                 request.user_text,
                 message_history=history,
                 instructions=request.instructions,
@@ -50,9 +52,16 @@ async def _run(agent, request, history, trace, on_event, priority):
             mapped, state = llm_errors.map_provider_error(err)
             if state is not None:
                 llm_client.set_state(state, str(err))
+            llm_stats.call_finished(started, type(mapped).__name__)
             raise mapped from err
         except (AgentRunError, UserError) as err:
+            llm_stats.call_finished(started, "LlmGenerationError")
             raise LlmGenerationError(f"{type(err).__name__}: {err}") from err
+        usage = result.usage
+        llm_stats.call_finished(
+            started, tokens=(usage.input_tokens or 0) + (usage.output_tokens or 0)
+        )
+        return result
 
 
 async def generate(

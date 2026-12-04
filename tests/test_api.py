@@ -13,7 +13,7 @@ def test_the_api_serves_the_world_and_the_overseer_controls(settings, fake, monk
     with TestClient(create_app()) as client:
         world = client.get("/api/world").json()
         assert len(world["agents"]) == 10 and len(world["map"]["grid"]) == 32
-        assert len(world["places"]) == 24 and world["paused"] is True
+        assert len(world["places"]) == 23 and world["paused"] is True
         assert client.get("/api/agents/mira").json()["name"] == "Mira Vance"
         assert client.get("/api/agents/nobody").status_code == 404
         assert client.post("/api/overseer/message", json={"agent": "mira", "text": "Hi"}).is_success

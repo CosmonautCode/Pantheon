@@ -101,6 +101,9 @@ async def run_round() -> list[TurnOutcome]:
     hub = get_event_hub()
     hub.publish("round.started", round=round_no, time=village_time.label(round_no))
     reactions.new_round()
+    hub.publish("system.status", state="hour_start",
+                text="Start of the hour: needs change, then the Clerk, the Warden, the boat, "
+                "the Printer and the night work run before the first turn.")  # fmt: skip
     get_needs_manager().tick_all(round_no)
     perceive.deliver_new()
     for hook in list(_hooks):

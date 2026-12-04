@@ -1,6 +1,6 @@
-"""Goods in offers: "2 apples, 3 credits" as ``{"apple": 2, "credits": 3}``, and escrow.
+"""Goods in offers: "2 apples, £3" as ``{"apple": 2, "credits": 3}``, and escrow.
 
-Escrowed items stay owned by the giver with ``held_in='escrow'``; escrowed credits are taken
+Escrowed items stay owned by the giver with ``held_in='escrow'``; escrowed cash is taken
 from the giver at once. Settling moves them to the receiver; cancelling gives them back.
 """
 
@@ -23,12 +23,17 @@ def parse(text: str | None) -> dict[str, int]:
     for chunk in re.split(r",| and ", (text or "").lower()):
         if not chunk.strip() or chunk.strip() in ("nothing", "none"):
             continue
+        pounds = re.fullmatch(r"\s*£\s*(\d+)\s*", chunk)
+        if pounds:
+            found["credits"] = found.get("credits", 0) + int(pounds.group(1))
+            continue
         match = _PART.match(chunk)
         if not match:
-            hint = "Write e.g. '2 apples, 3 credits'."
+            hint = "Write e.g. '2 apples, £3'."
             raise Refused(f"I do not understand '{chunk.strip()}'. {hint}")
         count, word = int(match.group(1) or 1), match.group(2).strip()
-        kind = "credits" if word in ("credit", "credits") else get_item_manager().known(word)
+        cash_words = ("credit", "credits", "cash", "pound", "pounds", "money")
+        kind = "credits" if word in cash_words else get_item_manager().known(word)
         if kind is None:
             raise Refused(f"There is no such thing as '{word}'.")
         if count <= 0:
@@ -44,7 +49,12 @@ def describe(goods: dict[str, int]) -> str:
     def one(kind: str) -> str:
         return f"an {kind}" if kind[0] in "aeiou" else f"a {kind}"
 
-    return ", ".join(f"{n} {k}" if n > 1 or k == "credits" else one(k) for k, n in goods.items())
+    def part(kind: str, n: int) -> str:
+        if kind == "credits":
+            return f"£{n}"
+        return f"{n} {kind}" if n > 1 else one(kind)
+
+    return ", ".join(part(k, n) for k, n in goods.items())
 
 
 def _check(slug: str, goods: dict[str, int], held_in: str = "hand") -> None:

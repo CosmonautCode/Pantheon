@@ -10,7 +10,7 @@ __all__ = ["SHORT_KINDS", "SHORT_TURN_TOOLS", "allowed", "for_turn"]
 # Reactions, conversation lines and event turns are a few actions long: only these tools.
 SHORT_KINDS = frozenset({"reaction", "conversation", "event_attendee", "event_leader"})
 SHORT_TURN_TOOLS = frozenset(
-    "say_to ask whisper emote tell give_item give_credits accept decline offer promise thank "
+    "say_to ask whisper emote tell give_item give_cash accept decline offer promise thank "
     "apologise forgive hug insult shove punch defend flee accept_conversation "
     "decline_conversation end_conversation accept_loan save_memory check_self end_turn go_to "
     "look_around join_group speak_to_all".split()

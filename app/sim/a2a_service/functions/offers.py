@@ -23,7 +23,7 @@ async def offer(ctx: RunContext[TurnRun], villager: str, give: str, want: str = 
 
     Args:
         villager: Who you offer it to, or "market" for a public offer at the Market board.
-        give: What you give, e.g. "2 apples, 3 credits".
+        give: What you give, e.g. "2 apples, £3".
         want: What you want back, e.g. "1 fish", or "nothing" for a gift.
     """
     run = ctx.deps

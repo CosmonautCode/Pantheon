@@ -34,3 +34,6 @@ class InspectManager:
 
     def export(self) -> Iterator[str]:
         return inspect_village.export_lines()
+
+    def days(self) -> list[dict[str, Any]]:
+        return inspect_village.days()

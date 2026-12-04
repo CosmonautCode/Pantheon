@@ -32,6 +32,10 @@ def configure(db_path: Path) -> None:
         have = {row["name"] for row in conn.execute("PRAGMA table_info(agents)")}
         if "model" not in have:
             conn.execute("ALTER TABLE agents ADD COLUMN model TEXT")
+        # Mira was near-white, unreadable on light pages; registries made before keep her black.
+        conn.execute(
+            "UPDATE agents SET colour = '#222222' WHERE slug = 'mira' AND colour = '#f2f2ee'"
+        )
         if conn.execute("SELECT COUNT(*) FROM agents").fetchone()[0] == 0:
             for v in VILLAGERS:
                 conn.execute(

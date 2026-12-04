@@ -45,6 +45,7 @@ class VillageManager:
         village_clock.set_speed(seconds)
 
     def populate(self, profiles: list[AgentProfile]) -> list[str]:
+        village_populate.rehome()
         return village_populate.populate(profiles, village_clock.current_round())
 
     def snapshot(self, *, include_map: bool = True) -> dict[str, Any]:

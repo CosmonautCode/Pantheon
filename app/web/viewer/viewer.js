@@ -86,8 +86,39 @@ function setOverseer(place) {
   state.overseer = { ...(state.overseer || {}), place, gx: p ? p.door[0] - 0.4 : 24, gy: p ? p.door[1] + 0.9 : 16 };
 }
 
+const status = { text: "", until: 0, wait: false };
+function setStatus(text, untilMs = 0, wait = false) {
+  Object.assign(status, { text, until: untilMs, wait });
+  drawStatus();
+}
+function drawStatus() {
+  const el = $("status");
+  let text = status.text;
+  if (status.until) {
+    const left = Math.max(0, Math.round((status.until - Date.now()) / 1000));
+    text += left ? ` (${left >= 60 ? `${Math.floor(left / 60)} min ${left % 60} s` : `${left} s`})` : "";
+  }
+  el.textContent = text;
+  el.title = text;
+  el.classList.toggle("wait", status.wait);
+}
+setInterval(drawStatus, 1000);
+
+let lastPaused = null;
+function showPaused(paused) {
+  $("paused").classList.toggle("hidden", !paused);
+  $("clock").classList.toggle("paused", paused);
+  if (lastPaused !== null && lastPaused !== paused) {
+    const f = $("flash");
+    f.className = `flash${paused ? " pause" : ""}`;
+    void f.offsetWidth;
+  }
+  lastPaused = paused;
+}
+
 function renderClock() {
   const w = state.replay !== null ? { ...state.world, ...state.replayWorld } : state.world;
+  showPaused(!!state.world.paused && state.replay === null);
   $("clock").textContent = (state.replay !== null ? "REPLAY | " : "") +
     `${w.time} | ${w.weather}${w.night ? " | night" : ""}${w.boat ? " | boat in" : ""} | round ${w.round}`;
   $("play").innerHTML = w.paused ? "&#9654;" : "&#10074;&#10074;";
@@ -109,6 +140,15 @@ function onWorldEvent(e) {
 function onMessage(msg) {
   window.Desk?.live(msg);
   if (msg.type === "world.event") return onWorldEvent(msg.event);
+  if (msg.type === "system.status") {
+    const waiting = ["rate_limit", "backoff", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
+    return setStatus(msg.text, msg.until_ms || 0, waiting);
+  }
+  if (msg.type === "turn.started") {
+    const who = state.agents[msg.agent]?.body?.name || msg.agent;
+    setStatus(`${who} is thinking (${msg.kind} turn at ${state.places[msg.place]?.name || msg.place}).`, 0, false);
+    if (Cam.follow === "auto" || (Cam.follow && !state.selected)) Cam.followSlug = msg.agent;
+  }
   if (msg.type.startsWith("turn.")) {
     Panels.onTurn(state, msg);
     const a = state.agents[msg.agent];
@@ -158,7 +198,8 @@ function objects(now) {
 }
 
 function follow() {
-  const a = Cam.follow && state.agents[Cam.follow];
+  const slug = Cam.follow === "auto" ? Cam.followSlug : Cam.follow;
+  const a = slug && state.agents[slug];
   if (!a) return;
   const [lx, ly] = Iso.local(a.gx, a.gy);
   Cam.x += (state.view.w / 2 - lx * Cam.zoom - Cam.x) * 0.08;
@@ -262,7 +303,10 @@ function bindCamera() {
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; canvas.classList.add("dragging"); }
-      if (drag.moved) { Iso.pan(dx, dy); drag.x = e.clientX; drag.y = e.clientY; }
+      if (drag.moved) {
+        Iso.pan(dx, dy); drag.x = e.clientX; drag.y = e.clientY;
+        $("follow").classList.remove("on"); $("follow").textContent = "follow";
+      }
       return;
     }
     const slug = pick(sx, sy);
@@ -280,7 +324,12 @@ function bindCamera() {
     q: () => Iso.rotate(-1, state.view.w, state.view.h), e: () => Iso.rotate(1, state.view.w, state.view.h),
     "+": () => Iso.zoomAt(1.2, state.view.w / 2, state.view.h / 2), "=": () => Iso.zoomAt(1.2, state.view.w / 2, state.view.h / 2),
     "-": () => Iso.zoomAt(1 / 1.2, state.view.w / 2, state.view.h / 2), r: () => { Cam.follow = null; Iso.fit(state.view.w, state.view.h); },
-    f: () => { Cam.follow = Cam.follow ? null : state.selected; $("follow").classList.toggle("on", !!Cam.follow); },
+    f: () => {
+      Cam.follow = Cam.follow ? null : state.selected || "auto";
+      if (Cam.follow === "auto") Cam.followSlug = Object.keys(state.agents).find((s) => state.agents[s].acting) || Cam.followSlug;
+      $("follow").classList.toggle("on", !!Cam.follow);
+      $("follow").textContent = Cam.follow === "auto" ? "following the action" : Cam.follow ? `following ${state.agents[Cam.follow]?.body?.name.split(" ")[0]}` : "follow";
+    },
     w: () => Iso.pan(0, 60), s: () => Iso.pan(0, -60), a: () => Iso.pan(60, 0), d: () => Iso.pan(-60, 0),
     arrowup: () => Iso.pan(0, 60), arrowdown: () => Iso.pan(0, -60), arrowleft: () => Iso.pan(60, 0), arrowright: () => Iso.pan(-60, 0),
   };

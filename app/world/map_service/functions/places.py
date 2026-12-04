@@ -1,6 +1,6 @@
 """The places of Halden, the island village (doc 02), as data: where, when open, what for.
 
-Ten homes (one per villager) count as one kind of place, so there are 24 place keys and 15
+Ten homes (one per villager) count as one kind of place, so there are 23 place keys and 14
 kinds. Coordinates are tiles on the 48 x 32 map; the island fills most of it, the sea the
 rest. ``door`` is where paths reach the place.
 """
@@ -41,9 +41,7 @@ PLACES: dict[str, Place] = {
               blurb="proposals, votes and the constitution"),
         Place("watch_house", "the Watch House", "watch_house", 38, 13, 6, 4,
               blurb="complaints, statements and rulings"),
-        Place("pond", "the Pond", "pond", 5, 19, 5, 4, indoor=False,
-              blurb="a quiet freshwater pond: fish, skip stones, talk without being overheard"),
-        Place("market", "the Market", "market", 12, 20, 9, 3, indoor=False, hours=(8, 18),
+        Place("market", "the Market", "market", 12, 20, 9, 3, indoor=False, hours=(8, 20),
               blurb="striped stalls selling what the island and the boat bring"),
         Place("clinic", "the Clinic", "clinic", 33, 19, 6, 3, capacity=6,
               blurb="treatment and health checks"),
@@ -75,8 +73,8 @@ def home_key(home: int) -> str:
 _ALIASES = {
     "kettle": "cafe", "the kettle": "cafe", "café": "cafe", "town square": "square",
     "hall": "town_hall", "town hall": "town_hall", "watch house": "watch_house",
-    "watch": "watch_house", "orchard": "farm", "garden": "park", "river": "pond",
-    "riverside": "pond", "gate": "terminal", "the gate": "terminal", "newspaper": "press",
+    "watch": "watch_house", "orchard": "farm", "garden": "park", "gate": "terminal",
+    "the gate": "terminal", "newspaper": "press",
     "harbour": "port", "harbor": "port", "pier": "port", "quay": "port", "docks": "port",
     "dock": "port", "boat": "port", "tower": "terminal",
 }  # fmt: skip

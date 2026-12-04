@@ -39,6 +39,17 @@ def _people_here(me: Body) -> tuple[list[str], set[str]]:
     return lines, slugs
 
 
+def _elsewhere(me: Body) -> str:
+    maps = get_map_manager()
+    others = [b for b in bodies.all_bodies() if b.slug != me.slug and b.status == "awake"]
+    counts = Counter(b.place for b in others if b.place != me.place)
+    parts = []
+    for place, n in counts.most_common(6):
+        p = maps.place(place)
+        parts.append(f"{n} at {p.name if p else place}")
+    return "Elsewhere right now: " + (", ".join(parts) or "nobody awake") + "."
+
+
 def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     maps = get_map_manager()
     place = maps.place(me.place)
@@ -49,6 +60,9 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     ]
     if closed:
         lines.append(closed)
+    if me.place_since is not None and run.round - me.place_since >= 2:
+        lines.append(f"You have been here {run.round - me.place_since} hours.")
+    lines.append(_elsewhere(me))
     people, _ = _people_here(me)
     lines += ["Here with you:", *people] if people else ["Nobody else is here."]
     lines.append(get_needs_manager().describe(me))

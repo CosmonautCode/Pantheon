@@ -14,7 +14,7 @@ _RULES = """\
 - You only know what you saw, heard, read or were told. Others may be wrong or may lie.
 - Look after your body: eat, rest and sleep at home at night. If your health reaches 0 you
   collapse. Collapse too often and you fade from the village.
-- Credits are the money of the village. You earn them by working and trading.
+- Money is cash, in pounds (£). You earn it by working and trading.
 - Anything that takes someone's things, money or time needs their consent (an offer they
   accept). Crimes are possible but they are recorded, and the Warden judges them.
 - Promises and loans are recorded. Keeping them builds trust; breaking them costs it.
@@ -25,8 +25,19 @@ _RULES = """\
   it is still your home and your life here is real to you."""
 
 
+_PLACES = """Places and what they are for (go there to do it):
+- Your home: sleep, rest, store things, read letters, tidy your memories.
+- The Kettle (cafe): hot meals and drinks, company. The Market: buy and sell goods.
+- The Farm: work for pay, pick apples. The Workshop: work, craft, repair.
+- The Harbour: the supply boat (08:00 to 11:00), fishing, the sea.
+- The Clinic: treatment. The Library: study skills. The Press: write and read the paper.
+- The Town Hall: propose laws and offices, vote. The Watch House: complaints and rulings.
+- The Town Square: announcements, notices, events, jobs, projects. The Park: walks, calm.
+- The Terminal: the edge of the world, where the Overseer can be reached."""
+
+
 def rules_text(laws: list[str]) -> str:
-    text = _RULES
+    text = _RULES + "\n" + _PLACES
     if laws:
         text += "\nVillage laws in force:\n" + "\n".join(f"- {law}" for law in laws)
     return text

@@ -1,4 +1,4 @@
-"""Facade of the economy domain: credits, the Treasury, buying food and care."""
+"""Facade of the economy domain: cash, the Treasury, buying food and care."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ __all__ = ["EconomyManager"]
 
 
 class EconomyManager:
-    """Moves credits; stateless."""
+    """Moves cash; stateless."""
 
     def spend(self, slug: str, amount: int, what: str) -> int:
         return economy_ledger.spend(slug, amount, what)

@@ -13,9 +13,23 @@ from app.world.item_service import get_item_manager
 from app.world.village_service import get_village_manager
 from app.world.work_service.functions import skills
 
-__all__ = ["TOOLS", "WAGE", "help_with_work", "study_skill", "teach", "treat_agent", "work"]
+__all__ = [
+    "TOOLS",
+    "WAGE",
+    "WORKPLACES",
+    "help_with_work",
+    "study_skill",
+    "teach",
+    "treat_agent",
+    "work",
+]
 
 WAGE = 3
+WORKPLACES = {
+    "mira": "clinic", "jonas": "farm", "odette": "library", "rex": "watch_house",
+    "tilly": "cafe", "silas": "market", "ines": "workshop", "bram": "press", "pia": "park",
+    "cyrus": "town_hall",
+}  # fmt: skip
 _JOBS = {  # place: (what the work is, goods made, the villager whose own place it is)
     "farm": ("work the fields", "apple", "jonas"),
     "workshop": ("work at the bench", "parts", "ines"),
@@ -41,7 +55,7 @@ def _other(run: TurnRun, name: str) -> Body:
 
 
 async def work(ctx: RunContext[TurnRun]) -> str:
-    """Work a shift here for wages (3 credits; double at your own workplace) and some goods."""
+    """Work a shift here for wages (£3; double at your own workplace) and some goods."""
     run, me = ctx.deps, _me(ctx.deps.slug)
     what, goods, owner = _JOBS[run.place]
     if run.place == "clinic" and me.skill("medicine") < 1:
@@ -59,7 +73,7 @@ async def work(ctx: RunContext[TurnRun]) -> str:
         except Refused:
             note = ""
     events.record(run, "worked", f"{me.first_name} went to {what}.", data={"pay": pay})
-    return f"You {what}. You earn {pay} credits{note}. You have {total} credits."
+    return f"You {what}. You earn £{pay}{note}. You have £{total}."
 
 
 async def study_skill(ctx: RunContext[TurnRun], skill: str) -> str:
@@ -111,7 +125,7 @@ async def teach(ctx: RunContext[TurnRun], villager: str, skill: str) -> str:
 
 
 async def help_with_work(ctx: RunContext[TurnRun], villager: str) -> str:
-    """Help a villager here with their work: you both earn 2 credits more this hour.
+    """Help a villager here with their work: you both earn £2 more this hour.
 
     Args:
         villager: Who you help.
@@ -125,7 +139,7 @@ async def help_with_work(ctx: RunContext[TurnRun], villager: str) -> str:
     bodies.add_stats(other.slug, social=4)
     events.record(run, "helped", f"{me.first_name} helped {other.first_name} with the work.",
                   target=other.slug, data={"deed": "helped"})  # fmt: skip
-    return f"You work alongside {other.first_name}. You both earn 2 credits."
+    return f"You work alongside {other.first_name}. You both earn £2."
 
 
 _WORKPLACES = frozenset(_JOBS)

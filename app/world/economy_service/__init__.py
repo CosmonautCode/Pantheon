@@ -1,4 +1,4 @@
-"""Credits, the Treasury, purchases (doc 04)."""
+"""Cash (£), the Treasury, purchases (doc 04)."""
 
 from app.world.economy_service.service import EconomyManager
 

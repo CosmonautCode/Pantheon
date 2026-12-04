@@ -22,6 +22,7 @@ from app.agent.llm_service.errors import (
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import generate as llm_generate
 from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.functions import stats as llm_stats
 from app.agent.llm_service.models import (
     DeltaCallback,
     GenerationRequest,
@@ -87,6 +88,9 @@ class LlmManager:
 
     def usage(self) -> dict[str, Any]:
         return llm_limiter.usage()
+
+    def stats(self) -> dict[str, Any]:
+        return llm_stats.snapshot()
 
     async def close(self) -> None:
         await llm_client.close()

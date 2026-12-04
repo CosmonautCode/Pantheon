@@ -10,6 +10,7 @@ import asyncio
 import logging
 import time
 
+from app.foundation.events_service import get_event_hub
 from app.sim.turn_service.functions import scheduler
 from app.world.village_service import get_village_manager
 
@@ -54,6 +55,8 @@ async def _loop() -> None:
     village = get_village_manager()
     while True:
         if village.is_paused() and _steps <= 0:
+            get_event_hub().publish("system.status", state="paused",
+                                    text="Paused. Press play, or step one hour.")  # fmt: skip
             await _sleep(3600)
             continue
         started = time.monotonic()
@@ -64,7 +67,14 @@ async def _loop() -> None:
         if _steps > 0:
             _steps -= 1
             continue
-        await _sleep(village.speed(_default_speed) - (time.monotonic() - started))
+        gap = village.speed(_default_speed) - (time.monotonic() - started)
+        if gap > 1:
+            get_event_hub().publish(
+                "system.status", state="between_hours",
+                text="The hour is played. The next one starts at the chosen speed.",
+                until_ms=int((time.time() + gap) * 1000),
+            )  # fmt: skip
+        await _sleep(gap)
 
 
 def start(default_speed: float) -> None:

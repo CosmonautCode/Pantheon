@@ -37,6 +37,8 @@ const Desk = {
   // Called for every live message: refresh the open page a moment after the village changes.
   live(msg) {
     if (!LIVE_PAGES.has(Desk.current) || !/^(world\.event|turn\.ended|round\.)/.test(msg.type)) return;
+    const page = document.getElementById("page");
+    if (page.querySelector("details[open]")) return; // do not fold what you opened
     const active = document.activeElement;
     if (active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && document.getElementById("page").contains(active)) return;
     clearTimeout(Desk.timer);

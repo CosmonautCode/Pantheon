@@ -38,13 +38,13 @@ Desk.register("Overseer", async (el) => {
   const factors = Object.entries(eco.price_factors || {}).map(([k, v]) => `${k} x${v}`).join(", ") || "all normal";
   el.innerHTML = `<h2>Overseer</h2>
     <p><button id="pause">pause world</button> <button id="resume">resume world</button> <button id="step">step one hour</button>
-    <span class="muted">Treasury ${eco.treasury} credits. Prices: ${esc(factors)}.</span></p>
+    <span class="muted">Treasury $£{eco.treasury}. Prices: ${esc(factors)}.</span></p>
     <div class="grid3">
     ${card("announce", "Announce to the island", "Everyone hears it: as the Overseer, a notice on the board, or a late edition of the paper.",
       `<div class="form-row"><select name="style">${opts(["overseer", "notice", "newspaper"], ["as the Overseer", "a notice on the board", "a late newspaper edition"])}</select></div>${msg("what everyone reads")}`)}
     ${card("tell", "Speak to one villager", "Through the Terminal, to one villager (or everyone).", `<div class="form-row">${who(agents)}</div>${msg("what you say")}`)}
-    ${card("money", "Money in or out", "Pump credits into the economy or take them out, for everyone or one villager. Through the Treasury, or from nothing.",
-      `<div class="form-row"><select name="dir">${opts(["give", "take"])}</select><input name="amount" type="number" min="1" max="1000" value="5"></div>
+    ${card("money", "Money in or out", "Pump cash into the economy or take them out, for everyone or one villager. Through the Treasury, or from nothing.",
+      `<div class="form-row"><select name="dir">${opts(["give", "take"])}</select><input name="amount" type="number" min="1" max="1000" value="5" title="Amount in pounds"></div>
        <div class="form-row">${who(agents)}<label><input type="checkbox" name="treasury" style="width:auto"> via the Treasury</label></div>${msg()}`)}
     ${card("influence", "Influence people", "Raise or lower a need or the mood of everyone or one villager.",
       `<div class="form-row">${who(agents)}<select name="stat">${opts(STATS)}</select><input name="amount" type="number" min="-100" max="100" value="10"></div>${msg()}`)}

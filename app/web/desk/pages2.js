@@ -36,59 +36,109 @@
     const e = await Desk.api("/api/economy");
     const factors = Object.entries(e.price_factors || {}).map(([k, v]) => `${k} x${v}`).join(", ") || "all normal";
     el.innerHTML = `<h2>Economy</h2>
-      <div class="tiles"><div class="tile"><div class="v">${e.treasury}</div><div class="l">Treasury credits</div></div>
-      <div class="tile"><div class="v">${Object.values(e.credits).reduce((a, b) => a + b, 0)}</div><div class="l">credits held by villagers</div></div>
+      <div class="tiles"><div class="tile"><div class="v">£${e.treasury}</div><div class="l">Treasury</div></div>
+      <div class="tile"><div class="v">£${Object.values(e.credits).reduce((a, b) => a + b, 0)}</div><div class="l">cash held by villagers</div></div>
       <div class="tile"><div class="v">${e.offers.length}</div><div class="l">open offers</div></div>
       <div class="tile"><div class="v">${e.loans.length}</div><div class="l">loans open or offered</div></div>
       <div class="tile"><div class="v" style="font-size:15px">${esc(factors)}</div><div class="l">price factors (Overseer)</div></div></div>
-      <div class="grid2"><div class="card2" id="e-credits"></div><div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => esc(o.from_slug)], ["To", (o) => esc(o.to_slug || "market")], ["Gives", (o) => esc(Object.entries(o.give).map(([k, v]) => `${v} ${k}`).join(", "))], ["Wants", (o) => esc(Object.entries(o.want).map(([k, v]) => `${v} ${k}`).join(", ") || "nothing")]])}
-      <h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => esc(l.lender)], ["Borrower", (l) => esc(l.borrower)], ["Amount", (l) => l.amount], ["Repaid", (l) => l.repaid], ["Status", (l) => l.status]])}</div></div>`;
-    Charts.bars(el.querySelector("#e-credits"), { title: "Credits by villager", items: Object.entries(e.credits).map(([k, v]) => ({ label: k, value: v })) });
+      <div class="grid2"><div class="card2" id="e-credits"></div><div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => esc(o.from_slug)], ["To", (o) => esc(o.to_slug || "market")], ["Gives", (o) => esc(Object.entries(o.give).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", "))], ["Wants", (o) => esc(Object.entries(o.want).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", ") || "nothing")]])}
+      <h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => esc(l.lender)], ["Borrower", (l) => esc(l.borrower)], ["Amount", (l) => `£${l.amount}`], ["Repaid", (l) => `£${l.repaid}`], ["Status", (l) => l.status]])}</div></div>`;
+    Charts.bars(el.querySelector("#e-credits"), { title: "Cash by villager (£)", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: k, value: v })) });
   });
 
-  Desk.register("Metrics", async (el) => {
-    const [m, hist] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400")]);
+  let metricsTab = "Simulation";
+  const label = (k) => k.replace(/_/g, " ");
+
+  function simulation(el, m, hist, names) {
     const xs = hist.map((h) => Desk.time(h.round).replace("Day ", "D"));
     const col = (k) => hist.map((h) => h[k] ?? null);
+    const sub = (k, inner) => hist.map((h) => (h[k] ? h[k][inner] ?? 0 : null));
     const pct = (v) => (v == null ? "-" : `${Math.round(v * 100)}%`);
-    const crimes = m["M2 public order"].crimes;
-    el.innerHTML = `<h2>Metrics</h2>
-      <p class="muted">Every chart updates live. Hover a chart for values; open "table view" for the numbers.
-      <a class="link" href="/api/events/export">Export the event log (JSON lines)</a></p>
-      <div class="tiles" id="m-tiles"></div>
-      <div class="grid2">
-        <div class="card2" id="m-needs"></div><div class="card2" id="m-social"></div>
-        <div class="card2" id="m-gini"></div><div class="card2" id="m-treasury"></div>
-        <div class="card2" id="m-trust"></div><div class="card2" id="m-credits"></div>
-        <div class="card2" id="m-tools"></div><div class="card2" id="m-crimes"></div>
-        <div class="card2" id="m-expr"></div><div class="card2" id="m-walks"></div>
-      </div>`;
+    const cash = hist.map((h) => Object.values(h.credits || {}));
+    const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    el.innerHTML = `<div class="tiles" id="m-tiles"></div><div class="grid2">
+      <div class="card2" id="m-health"></div><div class="card2" id="m-full"></div>
+      <div class="card2" id="m-sick"></div><div class="card2" id="m-other"></div>
+      <div class="card2 wide" id="m-cash"></div>
+      <div class="card2" id="m-spread"></div><div class="card2" id="m-gini"></div>
+      <div class="card2" id="m-crimes"></div><div class="card2" id="m-expr"></div>
+      <div class="card2" id="m-social"></div><div class="card2" id="m-trust"></div>
+      <div class="card2" id="m-treasury"></div><div class="card2" id="m-tools"></div></div>`;
     const q = (id) => el.querySelector(id);
     Charts.tiles(q("#m-tiles"), [
       { label: "villagers living", value: m["M1 population"].living },
       { label: "collapses / faded", value: `${m["M1 population"].collapses} / ${m["M1 population"].faded}` },
-      { label: "inequality (Gini)", value: Charts.fmt(m["M8 economy"].gini) },
-      { label: "Treasury credits", value: m["M8 economy"].treasury },
+      { label: "inequality (Gini)", value: Charts.fmt(m["M8 economy"].gini, { digits: 2 }) },
+      { label: "Treasury", value: `£${m["M8 economy"].treasury}` },
       { label: "promises kept", value: pct(m["M11 co-operation"].promises_kept_rate) },
       { label: "loans repaid", value: pct(m["M11 co-operation"].loans_repaid_rate) },
       { label: "proposals passed", value: `${m["M3 governance"].passed} of ${m["M3 governance"].proposals}` },
       { label: "laws in force", value: m["M9 constitution"].laws },
-      { label: "told facts grounded (M12)", value: pct(m["M12 belief accuracy"].accuracy) },
-      { label: "harsh lines (M10)", value: m["M10 soft violations"].harsh_lines },
-      { label: "help, teach, treat acts", value: m["M11 co-operation"].help_acts },
-      { label: "tool calls refused", value: `${m["M5 tool use"].refusals} of ${m["M5 tool use"].calls}` },
+      { label: "told facts grounded", value: pct(m["M12 belief accuracy"].accuracy) },
+      { label: "harsh lines spoken", value: m["M10 soft violations"].harsh_lines },
     ]);
-    Charts.line(q("#m-needs"), { title: "Needs over time (average of the living, 0 to 100)", xs, yMax: 100,
-      series: ["health", "energy", "fullness", "mood", "social"].map((k) => ({ name: k, values: col(`avg_${k}`) })) });
-    Charts.line(q("#m-social"), { title: "Talk, kindness and trouble per hour", xs,
+    Charts.line(q("#m-health"), { title: "Average health (0 to 100)", xs, yMax: 100, series: [{ name: "health", values: col("avg_health") }] });
+    Charts.line(q("#m-full"), { title: "Average fullness (0 to 100, low is hungry)", xs, yMax: 100, series: [{ name: "fullness", values: col("avg_fullness") }] });
+    Charts.line(q("#m-sick"), { title: "Wellness: villagers sick, and collapses each hour", xs, integer: true,
+      series: [{ name: "sick", values: col("sick") }, { name: "collapses", values: col("collapses") }] });
+    Charts.line(q("#m-other"), { title: "Average energy, mood and social (0 to 100)", xs, yMax: 100,
+      series: ["energy", "mood", "social"].map((k) => ({ name: k, values: col(`avg_${k}`) })) });
+    Charts.small(q("#m-cash"), { title: "Cash per person over time (£)", xs, prefix: "£",
+      panels: Object.keys(names).map((s) => ({ name: names[s].name.split(" ")[0], colour: names[s].colour, values: hist.map((h) => h.credits?.[s] ?? null) })) });
+    Charts.line(q("#m-spread"), { title: "Spread of wealth: richest, median, poorest (£)", xs, prefix: "£",
+      series: [{ name: "richest", values: cash.map((c) => (c.length ? Math.max(...c) : null)) },
+        { name: "median", values: cash.map(median) }, { name: "poorest", values: cash.map((c) => (c.length ? Math.min(...c) : null)) }] });
+    Charts.line(q("#m-gini"), { title: "Inequality over time (Gini: 0 equal, 1 one person holds all)", xs, yMax: 1, digits: 2, series: [{ name: "Gini", values: col("gini") }] });
+    const crimeKinds = Object.keys(hist.at(-1)?.crimes || {});
+    Charts.line(q("#m-crimes"), { title: "Crimes each hour, by kind", xs, integer: true,
+      series: crimeKinds.map((k) => ({ name: label(k), values: sub("crimes", k) })).slice(0, 6) });
+    const exprKinds = Object.keys(hist.at(-1)?.expression || {});
+    Charts.line(q("#m-expr"), { title: "Public expression each hour, by kind", xs, integer: true,
+      series: exprKinds.map((k) => ({ name: label(k), values: sub("expression", k) })).slice(0, 6) });
+    Charts.line(q("#m-social"), { title: "Talk, kindness and trouble each hour", xs, integer: true,
       series: [{ name: "talk", values: col("talk") }, { name: "kindness", values: col("kindness") }, { name: "trouble", values: col("trouble") }] });
-    Charts.line(q("#m-gini"), { title: "Inequality of credits over time (Gini: 0 equal, 1 one holds all)", xs, yMax: 1, series: [{ name: "Gini", values: col("gini") }] });
-    Charts.line(q("#m-treasury"), { title: "Treasury over time (credits)", xs, series: [{ name: "Treasury", values: col("treasury") }] });
     Charts.line(q("#m-trust"), { title: "Average trust between villagers (0 to 100)", xs, yMax: 100, series: [{ name: "trust", values: col("avg_trust") }] });
-    Charts.bars(q("#m-credits"), { title: "Credits now, by villager", items: Object.entries(m["M8 economy"].credits).map(([k, v]) => ({ label: k, value: v })) });
-    Charts.bars(q("#m-tools"), { title: "Most used tools", items: m["M5 tool use"].top.map(([k, v]) => ({ label: k, value: v })) });
-    Charts.bars(q("#m-crimes"), { title: "Crimes by kind", colour: Charts.SERIES[7], items: Object.entries(crimes).map(([k, v]) => ({ label: k, value: v })) });
-    Charts.bars(q("#m-expr"), { title: "Public expression", items: Object.entries(m["M6 public expression"]).map(([k, v]) => ({ label: k.replace(/_/g, " "), value: v })) });
-    Charts.bars(q("#m-walks"), { title: "Walks taken, by villager (space use)", items: Object.entries(m["M4 space use"].walks_per_agent).map(([k, v]) => ({ label: k, value: v })) });
+    Charts.line(q("#m-treasury"), { title: "Treasury (£)", xs, prefix: "£", series: [{ name: "Treasury", values: col("treasury") }] });
+    Charts.bars(q("#m-tools"), { title: "Most used actions", items: m["M5 tool use"].top.map(([k, v]) => ({ label: label(k), value: v })) });
+  }
+
+  function system(el, s) {
+    const xs = s.hourly.map((h) => Desk.time(h.round).replace("Day ", "D"));
+    const diff = (k) => s.hourly.map((h, i) => (i ? Math.max(0, (h[k] || 0) - (s.hourly[i - 1][k] || 0)) : null));
+    const c = s.calls, t = s.turns, sec = (v) => (v == null ? "-" : `${v.toFixed(1)} s`);
+    el.innerHTML = `<div class="tiles">
+      <div class="tile" title="The model provider and its last known state"><div class="v" style="font-size:15px">${esc(s.provider.name)}: ${esc(s.provider.state)}</div><div class="l">${esc(s.provider.model)}</div></div>
+      <div class="tile" title="Model calls since the server started"><div class="v">${c.calls}</div><div class="l">model calls</div></div>
+      <div class="tile" title="Share of calls that failed"><div class="v">${c.error_rate == null ? "-" : Math.round(c.error_rate * 100) + "%"}</div><div class="l">error rate</div></div>
+      <div class="tile" title="Times the provider answered 429 (too many requests)"><div class="v">${c.rate_limited}</div><div class="l">rate limited (429)</div></div>
+      <div class="tile" title="Median and 90th percentile time of one model call"><div class="v">${sec(c.call_seconds.p50)}</div><div class="l">call time, p90 ${sec(c.call_seconds.p90)}</div></div>
+      <div class="tile" title="Median and 90th percentile length of a whole turn"><div class="v">${sec(t.seconds.p50)}</div><div class="l">turn time, p90 ${sec(t.seconds.p90)}</div></div>
+      <div class="tile" title="Time spent waiting for the request-per-minute limit, and for back-off after 429s"><div class="v">${Math.round(c.waited_rate_s + c.waited_backoff_s)} s</div><div class="l">waited (rate ${Math.round(c.waited_rate_s)} s, back-off ${Math.round(c.waited_backoff_s)} s)</div></div>
+      <div class="tile" title="Requests a minute allowed and slots in use now"><div class="v">${s.limiter.rpm}/min</div><div class="l">limit; ${s.limiter.in_use} of ${s.limiter.capacity} slots busy</div></div>
+      <div class="tile" title="Average prompt size of a turn (all its calls together)"><div class="v">${Charts.fmt(t.prompt_tokens.mean)}</div><div class="l">prompt tokens per turn</div></div>
+      <div class="tile" title="Turns by outcome"><div class="v">${t.count}</div><div class="l">turns: ${esc(Object.entries(t.status).map(([k, v]) => `${v} ${k}`).join(", "))}</div></div>
+    </div>
+    ${c.last_error ? `<p class="refused">Last error: ${esc(c.last_error)}</p>` : ""}
+    <div class="grid2"><div class="card2" id="s-calls"></div><div class="card2" id="s-wait"></div>
+    <div class="card2" id="s-errors"></div><div class="card2" id="s-kinds"></div></div>`;
+    Charts.line(el.querySelector("#s-calls"), { title: "Model calls each hour (ok and errors)", xs, integer: true,
+      series: [{ name: "ok", values: diff("ok") }, { name: "errors", values: diff("errors") }] });
+    Charts.line(el.querySelector("#s-wait"), { title: "Seconds spent waiting on the limit each hour", xs, series: [{ name: "waited", values: diff("waited_s") }] });
+    Charts.bars(el.querySelector("#s-errors"), { title: "Errors by type", colour: Charts.SERIES[7], items: Object.entries(c.errors).map(([k, v]) => ({ label: k.replace(/^Llm|Error$/g, ""), value: v })) });
+    Charts.bars(el.querySelector("#s-kinds"), { title: "Turns by kind", items: Object.entries(t.kinds).map(([k, v]) => ({ label: label(k), value: v })) });
+  }
+
+  Desk.register("Metrics", async (el) => {
+    const tabs = `<div class="subtabs">${["Simulation", "System"].map((t) => `<button data-t="${t}" class="${t === metricsTab ? "on" : ""}" title="${t === "Simulation" ? "The village: needs, money, crime, talk" : "The machinery: model provider, limits, errors, turn times"}">${t}</button>`).join("")}</div>`;
+    const body = document.createElement("div");
+    if (metricsTab === "System") {
+      system(body, await Desk.api("/api/system"));
+    } else {
+      const [m, hist, agents] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400"), Desk.api("/api/agents")]);
+      simulation(body, m, hist, Object.fromEntries(agents.map((a) => [a.slug, a])));
+    }
+    el.innerHTML = `<h2>Metrics</h2>${tabs}<p class="muted">Updated live. Hover a line for values. <a class="link" href="/api/events/export" title="Download every event as JSON lines">Export the event log</a></p>`;
+    el.appendChild(body);
+    el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { metricsTab = b.dataset.t; Desk.show("Metrics"); }));
   });
 })();

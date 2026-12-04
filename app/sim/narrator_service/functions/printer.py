@@ -8,6 +8,7 @@ from app.agent.llm_service import get_llm_manager
 from app.agent.llm_service.service import GenerationRequest, LlmError, Sampling
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import events, public
+from app.foundation.events_service import get_event_hub
 
 __all__ = ["PRINT_HOUR", "print_due"]
 
@@ -37,6 +38,9 @@ async def print_due(round_no: int) -> bool:
     day = village_time.day_of(round_no)
     if village_time.hour_of(round_no) != PRINT_HOUR or public.newspaper(day):
         return False
+    get_event_hub().publish(
+        "system.status", state="printer", text="The Printer is setting the morning paper."
+    )
     notes = _notes(round_no)
     text = "A quiet day in the village. Nothing to report." if not notes else "\n".join(notes)
     if notes:

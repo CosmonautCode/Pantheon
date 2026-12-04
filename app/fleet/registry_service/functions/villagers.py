@@ -15,7 +15,7 @@ def _v(slug, name, role, home, colour, temperament, skills, persona) -> AgentPro
 
 
 VILLAGERS: tuple[AgentProfile, ...] = (
-    _v("mira", "Mira Vance", "the doctor at the Clinic", 1, "#f2f2ee",
+    _v("mira", "Mira Vance", "the doctor at the Clinic", 1, "#222222",
        "calm, principled, overworked", {"medicine": 2},
        "You are Mira Vance, the village doctor. You speak calmly and choose your words with "
        "care. You believe everyone deserves treatment, paid or not, and it wears you out. You "

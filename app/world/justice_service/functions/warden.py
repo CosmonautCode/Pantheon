@@ -41,7 +41,7 @@ def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> 
     if owed:
         economy.transfer(accused, filer, owed, "The fine")
         paid["owed"] = owed
-        parts.append(f"pays {owed} credits to {agents.name_of(filer)}")
+        parts.append(f"pays £{owed} to {agents.name_of(filer)}")
     if detention:
         bodies.update(accused, status="detained", status_until=round_no + detention,
                       place="watch_house")  # fmt: skip

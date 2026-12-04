@@ -1,5 +1,5 @@
 """The Press: articles by villagers and the daily paper (doc 08). Each new reader pays the
-author 1 credit, from the Press fund.
+author £1, from the Press fund.
 """
 
 from __future__ import annotations

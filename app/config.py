@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     LLM_TIMEOUT_SECONDS: float = 180.0
     LLM_MAX_RETRIES: int = 2
     LLM_MAX_CONCURRENCY: int = 4
-    LLM_RATE_LIMIT_RPM: int = 20
+    LLM_RATE_LIMIT_RPM: int = 40  # NVIDIA allows 40 requests a minute
     LLM_BACKOFF_SECONDS: float = 5.0
     TEMPERATURE: float = 0.9
     TOP_P: float = 0.95

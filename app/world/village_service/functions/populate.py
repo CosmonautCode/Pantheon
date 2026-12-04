@@ -5,8 +5,9 @@ from __future__ import annotations
 from app.foundation.common_service.agents import AgentProfile
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, items
+from app.world.map_service import get_map_manager
 
-__all__ = ["STARTING_FOOD", "populate"]
+__all__ = ["STARTING_FOOD", "populate", "rehome"]
 
 STARTING_FOOD = ("bread", "apple")
 
@@ -36,3 +37,13 @@ def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
         )  # fmt: skip
         added.append(profile.slug)
     return added
+
+
+def rehome() -> list[str]:
+    """Send anyone standing at a place that no longer exists (the old Pond) home."""
+    moved = []
+    for body in bodies.all_bodies():
+        if get_map_manager().place(body.place) is None:
+            bodies.update(body.slug, place=body.home_place)
+            moved.append(body.slug)
+    return moved

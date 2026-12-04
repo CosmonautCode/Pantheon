@@ -46,7 +46,11 @@ def wire() -> None:
     turns.add_view_provider(
         flags=gov.flags, laws=gov.laws_text, closed=gov.closed_places, banned=gov.banned
     )
-    turns.add_view_provider(closed=get_village_manager().closed_now)
+    turns.add_view_provider(closed=get_village_manager().closed_now, todo=gov.todo)
+    village = get_village_manager()
+    turns.add_view_provider(
+        todo=lambda slug: get_work_manager().routine(slug, village.current_round())
+    )
     for hook in (
         get_village_manager().on_round,
         a2a.on_round,

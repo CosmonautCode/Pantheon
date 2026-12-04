@@ -6,6 +6,7 @@ import logging
 
 from app.foundation.common_service import agents, village_time
 from app.foundation.database_service.repositories import bodies
+from app.foundation.events_service import get_event_hub
 from app.mind.relationship_service import get_relationship_manager
 from app.mind.social_service import get_social_manager
 
@@ -24,6 +25,11 @@ async def night_due(round_no: int) -> int:
     for body in bodies.all_bodies():
         if body.status == "faded":
             continue
+        get_event_hub().publish(
+            "system.status", state="night_work",
+            text=f"Night work (02:00): {body.name}'s diary and relationship reviews "
+            f"({done + 1} of 10). Up to 40 model calls; turns resume after.",
+        )  # fmt: skip
         with agents.use(body.slug):
             await get_social_manager().nightly_diary(round_no)
             rel = get_relationship_manager()

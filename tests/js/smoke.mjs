@@ -15,6 +15,7 @@ function element(id) {
     classList: { add() {}, remove() {}, toggle() {} },
     insertAdjacentHTML(_, html) { el.innerHTML += html; },
     prepend(child) { el.children.unshift(child); },
+    appendChild(child) { el.children.push(child); return child; },
     get lastChild() { return el.children[el.children.length - 1]; },
     querySelector: (sel) => element(sel), querySelectorAll: () => [],
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 768, height: 512 }),
@@ -43,7 +44,7 @@ let source = null;
 const frames = [];
 const listeners = {};
 const context = {
-  console, document, setTimeout, clearTimeout, Math, JSON, String, Number, Object, Promise,
+  console, document, setTimeout, clearTimeout, setInterval: () => 0, Date, Math, JSON, String, Number, Object, Promise,
   performance, devicePixelRatio: 1, Set, Map, Array, RegExp, Event: class { constructor(t) { this.type = t; } },
   dispatchEvent: () => true, location: { pathname: which === "desk" ? "/desk" : "/" },
   requestAnimationFrame: (cb) => frames.push(cb),

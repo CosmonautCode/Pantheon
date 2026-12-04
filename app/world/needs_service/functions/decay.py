@@ -37,6 +37,9 @@ def hour_deltas(body: Body, round_no: int) -> dict[str, int]:
         harm -= 2
     if body.social < 20:
         deltas["mood"] -= 2
+    lingering = body.place_since is not None and round_no - body.place_since >= 3
+    if lingering and not asleep and not at_home:
+        deltas["mood"] -= 1  # restless: three hours in one place
     deltas["health"] = deltas.get("health", 0) + harm
     return deltas
 

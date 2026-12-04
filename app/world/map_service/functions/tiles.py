@@ -17,7 +17,7 @@ __all__ = ["WALKABLE", "grid", "is_land", "walkable"]
 WALKABLE = frozenset('s".P,FWD')
 _ROADS_Y = (10, 18)
 _ROADS_X = (13, 27, 37)
-_OPEN_FILL = {"square": "P", "park": ",", "farm": "F", "market": "P", "pond": "w", "port": "W"}
+_OPEN_FILL = {"square": "P", "park": ",", "farm": "F", "market": "P", "port": "W"}
 _CX, _CY, _RX, _RY = 23.5, 15.5, 23.0, 15.0
 
 

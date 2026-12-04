@@ -103,14 +103,14 @@ async def test_a_broken_promise_and_a_repaid_loan_move_trust(world):
     _together("mira", "jonas")
     world.script["mira"] = [
         [call("promise", villager="Jonas", what="bring medicine", within_hours=2)],
-        [call("lend", villager="Jonas", credits=5, due_in_hours=4)],
+        [call("lend", villager="Jonas", amount=5, due_in_hours=4)],
         END,
     ]
     await get_turn_manager().run_turn("mira", "regular", 2)
     loan = commitments.involving("loans", "jonas", ("offered",))[0]
     world.script["jonas"] = [[call("accept_loan", loan_id=loan["id"])], END]
     await get_turn_manager().run_turn("jonas", "regular", 3)
-    world.script["jonas"] = [[call("repay", loan_id=loan["id"], credits=5)], END]
+    world.script["jonas"] = [[call("repay", loan_id=loan["id"], amount=5)], END]
     await get_turn_manager().run_turn("jonas", "regular", 4)
     await get_a2a_manager().on_round(6)
     with agents.use("jonas"):

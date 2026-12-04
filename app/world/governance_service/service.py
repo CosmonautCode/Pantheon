@@ -18,6 +18,10 @@ class GovernanceManager:
 
     async def on_round(self, round_no: int) -> None:
         gov_clerk.settle(round_no)
+        gov_clerk.announce(round_no)
+
+    def todo(self, slug: str) -> list[str]:
+        return gov_clerk.open_votes(slug)
 
     def laws_text(self) -> list[str]:
         return gov_laws.laws_text()

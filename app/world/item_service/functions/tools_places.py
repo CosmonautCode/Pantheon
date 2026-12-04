@@ -1,4 +1,4 @@
-"""Item tools tied to places: the Market, the Workshop, the Farm, the Park, the Pond and the
+"""Item tools tied to places: the Market, the Workshop, the Farm, the Park and the
 Harbour (the pier and the supply boat)."""
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ async def buy_item(ctx: RunContext[TurnRun], item: str) -> str:
     left = get_economy_manager().spend(run.slug, _price(found, me, False), f"A {found.kind}")
     inventory.grant(run.slug, found.kind)
     events.record(run, "bought", f"{me.first_name} bought a {found.kind} at the Market.")
-    return f"You bought a {found.kind}. You have {left} credits."
+    return f"You bought a {found.kind}. You have £{left}."
 
 
 async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
@@ -79,7 +79,7 @@ async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
     items.move(inventory.take(run.slug, found.kind), None, "gone")
     total = get_economy_manager().earn(run.slug, _price(found, me, True))
     events.record(run, "sold", f"{me.first_name} sold a {found.kind} at the Market.")
-    return f"Sold. You have {total} credits."
+    return f"Sold. You have £{total}."
 
 
 async def list_recipes(ctx: RunContext[TurnRun]) -> str:
@@ -131,7 +131,7 @@ async def pick_flowers(ctx: RunContext[TurnRun]) -> str:
 
 
 async def fish(ctx: RunContext[TurnRun]) -> str:
-    """Try your luck fishing at the Pond or off the pier (about half the time you catch one)."""
+    """Try your luck fishing off the pier (about half the time you catch one)."""
     run, me = ctx.deps, _me(ctx.deps)
     seed = world_state.get_int("seed", 7)
     if not seeded.chance(seed, run.round, 0.5, "fish", run.slug, run.calls_left):
@@ -161,7 +161,7 @@ async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
     left = get_economy_manager().spend(run.slug, price, f"A {found.kind}")
     inventory.grant(run.slug, found.kind)
     events.record(run, "bought", f"{me.first_name} bought a {found.kind} off the boat.")
-    return f"You bought a {found.kind} for {price}. You have {left} credits."
+    return f"You bought a {found.kind} for {price}. You have £{left}."
 
 
 async def watch_the_sea(ctx: RunContext[TurnRun]) -> str:
@@ -179,7 +179,7 @@ TOOLS = (
     ToolDef(craft, tier="place", places=_place("workshop"), minutes=30, kinds=REGULAR_ONLY),
     ToolDef(harvest, tier="place", places=_place("farm"), minutes=30, kinds=REGULAR_ONLY),
     ToolDef(pick_flowers, tier="place", places=_place("park"), minutes=10),
-    ToolDef(fish, tier="place", places=_place("pond", "port"), minutes=30, kinds=REGULAR_ONLY),
+    ToolDef(fish, tier="place", places=_place("port"), minutes=30, kinds=REGULAR_ONLY),
     ToolDef(buy_from_boat, tier="place", places=_place("port"), minutes=5),
     ToolDef(watch_the_sea, tier="place", places=_place("port"), minutes=20),
 )

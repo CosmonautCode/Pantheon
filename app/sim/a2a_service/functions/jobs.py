@@ -31,16 +31,16 @@ async def post_job(ctx: RunContext[TurnRun], task: str, reward: int) -> str:
 
     Args:
         task: What needs doing.
-        reward: Credits you will pay.
+        reward: Cash you will pay, in pounds.
     """
     run = ctx.deps
     if reward <= 0:
-        raise Refused("Offer at least 1 credit.")
+        raise Refused("Offer at least £1.")
     get_economy_manager().spend(run.slug, reward, "That reward")
     job = commitments.add(
         "jobs", poster=run.slug, task=task.strip(), reward=reward, created_round=run.round
     )
-    events.record(run, "job_posted", f"{_first(run.slug)} posted a job: {task} ({reward} credits).")
+    events.record(run, "job_posted", f"{_first(run.slug)} posted a job: {task} (£{reward}).")
     return f"Job #{job} is on the board."
 
 
@@ -50,8 +50,7 @@ async def browse_jobs(ctx: RunContext[TurnRun]) -> str:
     if not found:
         return "The job board is empty."
     return "\n".join(
-        f"#{j['id']} {j['task']} - {j['reward']} credits (from {_first(j['poster'])})"
-        for j in found
+        f"#{j['id']} {j['task']} - £{j['reward']} (from {_first(j['poster'])})" for j in found
     )
 
 
@@ -114,10 +113,10 @@ async def pay_job(ctx: RunContext[TurnRun], job_id: int) -> str:
     get_economy_manager().earn(found["taker"], found["reward"])
     feelings.deed(found["taker"], run.slug, "fair_trade", run.round, "paid me for a job")
     events.record(
-        run, "job_paid", f"{_first(run.slug)} paid {_first(found['taker'])} {found['reward']} "
-        "credits for a job.", target=found["taker"], data={"deed": "helped"},
+        run, "job_paid", f"{_first(run.slug)} paid {_first(found['taker'])} £{found['reward']} "
+        "for a job.", target=found["taker"], data={"deed": "helped"},
     )  # fmt: skip
-    return f"Paid {found['reward']} credits."
+    return f"Paid £{found['reward']}."
 
 
 TOOLS = (

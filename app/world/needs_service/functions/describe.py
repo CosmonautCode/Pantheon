@@ -26,7 +26,7 @@ def describe(body: Body) -> str:
         f"mood {body.mood} ({_word(body.mood, ('miserable', 'low', 'steady', 'happy'))})",
         f"social {body.social} "
         f"({_word(body.social, ('lonely', 'a bit alone', 'fine', 'close to people'))})",
-        f"credits {body.credits}",
+        f"cash £{body.credits}",
     ]
     text = "You: " + ", ".join(parts) + "."
     if body.sick:

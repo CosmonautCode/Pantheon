@@ -33,6 +33,7 @@ class Body(BaseModel):
     needs_round: int = 0
     mood_word: str | None = None
     intention: str | None = None
+    place_since: int | None = None  # the round they arrived where they are
 
     @field_validator("skills", "collapses", mode="before")
     @classmethod

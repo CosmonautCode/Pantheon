@@ -41,7 +41,7 @@ def _tell(round_no: int, kind: str, text: str, slugs: list[str], data: dict | No
 
 
 def money(round_no: int, amount: int, agent: str | None, message: str, treasury: bool) -> int:
-    """Give (or with a negative amount, take) credits. ``treasury``: through the Treasury."""
+    """Give (or with a negative amount, take) cash. ``treasury``: through the Treasury."""
     slugs, economy = _who(agent), get_economy_manager()
     if amount == 0:
         raise ValueError("amount must not be 0")
@@ -55,8 +55,8 @@ def money(round_no: int, amount: int, agent: str | None, message: str, treasury:
             bodies.add_stats(slug, credits=-taken)
             if treasury and taken:
                 economy.treasury_add(taken)
-    verb = f"gains {amount}" if amount > 0 else f"loses {-amount}"
-    default = f"By the Overseer's will, {'everyone' if len(slugs) > 1 else 'you'} {verb} credits."
+    verb = f"gains £{amount}" if amount > 0 else f"loses £{-amount}"
+    default = f"By the Overseer's will, {'everyone' if len(slugs) > 1 else 'you'} {verb}."
     return _tell(round_no, "overseer_money", message or default, slugs, {"amount": amount})
 
 

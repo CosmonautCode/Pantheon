@@ -40,7 +40,7 @@ async def go_to(ctx: RunContext[TurnRun], place: str) -> str:
     minutes = paths.walk_minutes(run.place, key, storm=sky == "storm")
     run.spend(minutes)
     origin = run.place
-    bodies.update(run.slug, place=key)
+    bodies.update(run.slug, place=key, place_since=run.round)
     bodies.add_stats(run.slug, energy=-paths.walk_energy(origin, key))
     run.place = key
     events.record(run, "moved", f"{me.first_name} arrived at {target.name}.",

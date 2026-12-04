@@ -12,16 +12,16 @@ from app.world.needs_service import get_needs_manager
 def test_every_place_is_reachable_from_every_other():
     maps = get_map_manager()
     keys = [p.key for p in maps.places()]
-    assert len(keys) == 24 and len({p.kind for p in maps.places()}) == 15
+    assert len(keys) == 23 and len({p.kind for p in maps.places()}) == 14
     for a, b in itertools.combinations(keys, 2):
         assert maps.distance(a, b) > 0
 
 
 def test_walking_takes_longer_across_the_village_and_twice_as_long_in_a_storm():
     maps = get_map_manager()
-    near, far = maps.walk_minutes("square", "town_hall"), maps.walk_minutes("pond", "terminal")
+    near, far = maps.walk_minutes("square", "town_hall"), maps.walk_minutes("farm", "terminal")
     assert 5 < near < far <= 60
-    assert maps.walk_minutes("pond", "terminal", storm=True) == far * 2
+    assert maps.walk_minutes("farm", "terminal", storm=True) == far * 2
 
 
 def test_speech_indoors_stays_inside_and_a_shout_carries():

@@ -21,7 +21,7 @@ def enact(proposal: dict, round_no: int) -> str:
         except Refused:
             return "The Treasury cannot pay it, so nothing is paid."
         get_economy_manager().earn(who, amount)
-        return f"The Treasury pays {agents.name_of(who)} {amount} credits."
+        return f"The Treasury pays {agents.name_of(who)} £{amount}."
     if kind == "office":
         town.set_office(details["office"], details["villager"], round_no)
         return f"{agents.name_of(details['villager'])} is now {details['office']}."

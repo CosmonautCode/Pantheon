@@ -35,3 +35,16 @@ textarea, input, .page select { background: #fff; color: var(--ink); border: 1px
 .form-row > * { flex: 1; }
 .form-row > button { flex: 0 0 auto; }
 .done { color: var(--accent); font-size: 12px; }
+.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.mini { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; }
+.mini-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink); }
+.mini svg { display: block; width: 100%; height: auto; margin-top: 4px; }
+.card2 h3 { margin-top: 0; }
+.wide { grid-column: 1 / -1; }
+.day { margin: 10px 0; }
+.day summary { font-size: 14px; }
+.turnrow { border: 1px solid var(--line); border-radius: 6px; margin: 4px 0; background: var(--panel); }
+.turnrow summary { padding: 5px 8px; color: var(--ink); }
+.turnrow .body { padding: 6px 10px; }
+.subtabs { display: flex; gap: 6px; margin: 0 0 12px; }
+.subtabs button.on { background: var(--accent); color: var(--accent-ink); }

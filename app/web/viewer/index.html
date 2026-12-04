@@ -12,18 +12,19 @@
   <header class="bar">
     <div class="title">PANTHEON</div>
     <nav id="nav" class="nav"></nav>
-    <div id="clock" class="clock">...</div>
+    <div class="when"><div id="clock" class="clock" title="Village time, weather and the hour (round) number">...</div>
+      <div id="status" class="status" title="What the simulation is doing right now">starting...</div></div>
     <div class="controls">
-      <button id="play" title="Play or pause">&#9654;</button>
-      <button id="step" title="Play one village hour">step</button>
-      <select id="speed" title="Real time per village hour">
+      <button id="play" title="Play or pause the simulation">&#9654;</button>
+      <button id="step" title="Play exactly one village hour (every villager gets one turn, plus reactions), then stop">step</button>
+      <select id="speed" title="How much real time one village hour takes. The model may make it slower than this.">
         <option value="3600">real time</option>
         <option value="240" selected>4 min / hour</option>
         <option value="60">1 min / hour</option>
         <option value="15">15 s / hour</option>
         <option value="0">as fast as the model</option>
       </select>
-      <button id="replay" title="Look back through the log">replay</button>
+      <button id="replay" title="Look back at any past hour, rebuilt from the event log">replay</button>
       <input id="replay-round" type="range" min="0" max="0" value="0" class="hidden" title="Village hour">
     </div>
   </header>
@@ -31,13 +32,15 @@
   <main class="layout">
     <section class="stage" id="stage">
       <canvas id="map"></canvas>
+      <div id="paused" class="paused hidden" title="The simulation is paused"><span></span><span></span><b>Paused</b></div>
+      <div id="flash" class="flash hidden"></div>
       <div class="cam">
         <button id="rot-l" title="Rotate left (Q)">&#10226;</button>
         <button id="rot-r" title="Rotate right (E)">&#10227;</button>
         <button id="zoom-in" title="Zoom in (+ or wheel)">+</button>
         <button id="zoom-out" title="Zoom out (- or wheel)">&minus;</button>
         <button id="home" title="Whole island (R)">&#8962;</button>
-        <button id="follow" title="Follow the selected villager (F)">follow</button>
+        <button id="follow" title="Follow: the villager you selected, or whoever is acting now (F). Dragging stops it.">follow</button>
       </div>
       <div class="hint">drag to pan, wheel to zoom, Q / E to rotate, click a villager</div>
       <div id="tip" class="tip hidden"></div>
@@ -45,8 +48,8 @@
     </section>
     <aside class="side">
       <div class="tabs">
-        <button id="tab-live" class="on">Live</button>
-        <button id="tab-feed">Feed</button>
+        <button id="tab-live" class="on" title="Turns as they happen: thinking and every action">Live</button>
+        <button id="tab-feed" title="Everything that happened in the village, newest first">Feed</button>
         <select id="feed-filter"><option value="">everyone</option></select>
       </div>
       <div id="live" class="panel"></div>
