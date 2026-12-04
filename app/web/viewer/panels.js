@@ -39,34 +39,54 @@ function refilter(state) {
   keep.forEach((e) => addFeed(state, e));
 }
 
+// A turn box is built once; later messages only touch the part that changed (the thinking
+// text, one new call line, the status), so streaming never rebuilds or flickers the panel.
 function turnBox(state, msg) {
-  let box = state.turns.get(msg.turn_id + ":" + msg.agent);
+  const id = msg.turn_id + ":" + msg.agent;
+  let box = state.turns.get(id);
   if (box) return box;
-  box = { el: document.createElement("div"), think: "", calls: [] };
-  box.el.className = "turn running";
-  state.turns.set(msg.turn_id + ":" + msg.agent, box);
-  $("live").prepend(box.el);
-  while ($("live").children.length > KEEP_TURNS) $("live").lastChild.remove();
-  box.head = `<h4><span><i class="sw" style="background:${state.agents[msg.agent]?.colour || "#ccc"}"></i>${esc(first(state, msg.agent))}</span><span class="k">${esc(msg.kind || "")} ${msg.place ? "at " + esc(state.places[msg.place]?.name || msg.place) : ""}</span></h4>`;
+  const el = document.createElement("div");
+  el.className = "turn running";
+  el.innerHTML = `<h4><span><i class="sw" style="background:${state.agents[msg.agent]?.colour || "#ccc"}"></i>${esc(first(state, msg.agent))}</span><span class="k">${esc(msg.kind || "")} ${msg.place ? "at " + esc(state.places[msg.place]?.name || msg.place) : ""}</span></h4>
+    <div class="think hidden"></div><div class="calls"></div><div class="t"></div>`;
+  box = { el, think: "", parts: { think: el.querySelector(".think"), calls: el.querySelector(".calls"), status: el.querySelector(".t") } };
+  state.turns.set(id, box);
+  const live = $("live"), keepAt = live.scrollTop > 4 ? live.scrollTop : null;
+  live.prepend(el);
+  if (keepAt !== null) live.scrollTop = keepAt + el.offsetHeight; // reading further down: stay put
+  while (live.children.length > KEEP_TURNS) live.lastChild.remove();
   return box;
 }
 
-function drawTurn(box, status) {
-  const calls = box.calls.map((c) => `<div class="call${c.refused ? " refused" : ""}"><b>${esc(c.tool)}</b> ${esc(Object.values(c.args || {}).join(", ").slice(0, 90))}<span class="res">${esc(c.result)}</span></div>`).join("");
-  const think = box.think ? `<div class="think">${esc(box.think.slice(-600))}</div>` : "";
-  box.el.innerHTML = box.head + think + calls + (status ? `<div class="t">${esc(status)}</div>` : "");
+function addCall(box, c) {
+  const line = document.createElement("div");
+  line.className = `call${c.refused ? " refused" : ""}`;
+  line.innerHTML = `<b>${esc(c.tool)}</b> ${esc(Object.values(c.args || {}).join(", ").slice(0, 90))}<span class="res">${esc(c.result)}</span>`;
+  box.parts.calls.append(line);
 }
 
 function onTurn(state, msg) {
   const box = turnBox(state, msg);
-  if (msg.type === "turn.delta") box.think += msg.text;
-  if (msg.type === "turn.tool") box.calls.push(msg);
+  if (msg.type === "turn.delta") {
+    box.think += msg.text;
+    if (!box.pending) {
+      box.pending = true;
+      requestAnimationFrame(() => { // at most one text update per frame
+        box.pending = false;
+        const t = box.parts.think;
+        t.classList.remove("hidden");
+        t.textContent = box.think.slice(-600);
+        t.scrollTop = t.scrollHeight;
+      });
+    }
+  }
+  if (msg.type === "turn.tool") addCall(box, msg);
   let status = "thinking...";
   if (msg.type === "turn.ended") {
     box.el.classList.remove("running");
     status = msg.status === "done" ? `feels ${msg.mood || "-"}; next: ${msg.intention || "-"}` : `turn ${msg.status}`;
   }
-  drawTurn(box, status);
+  if (box.parts.status.textContent !== status) box.parts.status.textContent = status;
 }
 
 function renderBadges(state) {

@@ -103,3 +103,6 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 .play { min-width: 84px; font-weight: 600; background: #fde8d8; border-color: #e8b089; color: #8a3d0a; }
 .play.running { background: #dff3e4; border-color: #8cc79c; color: #1d6b34; }
 .stat { display: inline-block; margin-right: 10px; cursor: help; border-bottom: 1px dotted var(--dim); }
+
+#live { overflow-anchor: none; }
+#live .turn { contain: layout paint; }
