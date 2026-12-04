@@ -6,7 +6,9 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-size: 13px; overflow: hidden;
   display: flex; flex-direction: column; height: 100vh; }
-body > .bar, body > .badges { flex: none; }
+body > .bar { flex: none; }
+#world-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#world-view.hidden { display: none !important; }
 .hidden { display: none !important; }
 .bar { display: flex; align-items: center; gap: 16px; padding: 8px 14px; height: 46px;
   border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -27,6 +29,7 @@ button.on { border-color: var(--accent); color: var(--accent); }
   border: 1px solid var(--line); border-bottom: none; border-radius: 6px 6px 0 0;
   background: var(--panel); cursor: pointer; font-size: 12px; }
 .foot.folded .badges { display: none; }
+.foot.folded { border-top: none; }
 .stage { position: relative; overflow: hidden; background: #2b6896; }
 body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 #map { display: block; width: 100%; height: 100%; cursor: grab; }
