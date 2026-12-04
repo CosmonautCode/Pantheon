@@ -33,6 +33,7 @@ function setGrid(rows) {
     return 9;
   }));
   cache = null;
+  pending = null;
 }
 
 function poly(ctx, pts, fill) {
@@ -86,17 +87,29 @@ function detail(ctx, P, x, y, ch, z) {
   }
 }
 
-function render(dpr) {
+// Detail levels the terrain is drawn at. Zooming scales the nearest finished level, so a
+// wheel tick never redraws thousands of tiles; a sharper level is drawn in the background.
+const LEVELS = [0.25, 0.5, 1, 2];
+const MAX_SIDE = 8192;
+let pending = null;
+
+function levelFor(zoom, dpr) {
+  const b = Iso.bbox();
+  const fits = LEVELS.filter((l) => (b.x1 - b.x0) * l * dpr < MAX_SIDE && (b.y1 - b.y0) * l * dpr < MAX_SIDE);
+  return fits.find((l) => l >= zoom) || fits[fits.length - 1];
+}
+
+function render(dpr, zoom) {
   const { Cam } = Iso;
   const b = Iso.bbox(), pad = 30;
-  const w = Math.ceil((b.x1 - b.x0) * Cam.zoom + pad * 2), h = Math.ceil((b.y1 - b.y0) * Cam.zoom + pad * 2);
+  const w = Math.ceil((b.x1 - b.x0) * zoom + pad * 2), h = Math.ceil((b.y1 - b.y0) * zoom + pad * 2);
   const canvas = document.createElement("canvas");
   canvas.width = w * dpr; canvas.height = h * dpr;
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const P = (x, y, z = 0) => {
     const [lx, ly] = Iso.local(x, y, z);
-    return [(lx - b.x0) * Cam.zoom + pad, (ly - b.y0) * Cam.zoom + pad];
+    return [(lx - b.x0) * zoom + pad, (ly - b.y0) * zoom + pad];
   };
   const tiles = [];
   for (let y = 0; y < Iso.H; y++) for (let x = 0; x < Iso.W; x++) tiles.push([Iso.depth(x + 0.5, y + 0.5), x, y]);
@@ -115,14 +128,22 @@ function render(dpr) {
     prism(ctx, P, x, y, top, ch === "W" && at(x, y + 1) === "~" ? -6 : 0, colour);
     detail(ctx, P, x, y, ch, top);
   }
-  return { canvas, w, h, x0: b.x0, y0: b.y0, pad, key: `${Cam.rot}|${Cam.zoom}` };
+  return { canvas, w, h, x0: b.x0, y0: b.y0, pad, zoom, rot: Cam.rot, key: `${Cam.rot}|${zoom}|${grid.length}` };
 }
 
 function draw(ctx, dpr) {
   const { Cam } = Iso;
   if (!grid) return;
-  if (!cache || cache.key !== `${Cam.rot}|${Cam.zoom}`) cache = render(dpr);
-  ctx.drawImage(cache.canvas, Cam.x + cache.x0 * Cam.zoom - cache.pad, Cam.y + cache.y0 * Cam.zoom - cache.pad, cache.w, cache.h);
+  const level = levelFor(Cam.zoom, dpr);
+  const key = `${Cam.rot}|${level}|${grid.length}`;
+  if (!cache || cache.rot !== Cam.rot || cache.key.split("|")[2] !== String(grid.length)) {
+    cache = render(dpr, level); // first draw, a rotation or a new map: draw now
+  } else if (cache.key !== key && pending !== key) {
+    pending = key;
+    setTimeout(() => { cache = render(dpr, level); pending = null; }, 120);
+  }
+  const k = Cam.zoom / cache.zoom;
+  ctx.drawImage(cache.canvas, Cam.x + (cache.x0 * cache.zoom - cache.pad) * k, Cam.y + (cache.y0 * cache.zoom - cache.pad) * k, cache.w * k, cache.h * k);
 }
 
 // Moving glints on the open water, drawn every frame over the cached ground.

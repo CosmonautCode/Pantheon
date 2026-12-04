@@ -163,10 +163,17 @@ function onMessage(msg) {
   if (msg.type.startsWith("round.")) refresh(true);
 }
 
+// Only what is on screen is drawn: a big island has thousands of trees.
+function onScreen(x, y, margin = 140) {
+  const [sx, sy] = Iso.screen(x, y);
+  return sx > -margin && sy > -margin && sx < state.view.w + margin && sy < state.view.h + margin * 2;
+}
+
 function objects(now) {
   const night = !!(state.replay !== null ? state.replayWorld?.night : state.world.night);
   const list = [];
   for (const p of Object.values(state.places)) {
+    if (!onScreen(p.x + p.w / 2, p.y + p.h / 2, 260)) continue;
     if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
     if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
     if (p.kind === "square") {
@@ -177,8 +184,9 @@ function objects(now) {
     if (p.kind === "park") for (let x = p.x + 1; x < p.x + p.w - 1; x += 3) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
     if (p.kind === "port") for (let x = p.x + 0.3; x < p.x + 3; x += 0.9) list.push([Iso.depth(x + 0.3, p.y + 0.4), () => Life.box(ctx, x, p.y + 0.1, x + 0.6, p.y + 0.7, 9, 15, "#a87a46")]);
   }
-  for (const [x, y] of state.trees) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, x, y, now)]);
-  for (const [x, y] of state.lamps) list.push([Iso.depth(x + 0.2, y + 0.2), () => Life.lamp(ctx, x, y, night)]);
+  const zoom = Iso.Cam.zoom;
+  for (const [x, y] of state.trees) if (zoom > 0.3 && onScreen(x, y)) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, x, y, now)]);
+  for (const [x, y] of state.lamps) if (zoom > 0.4 && onScreen(x, y)) list.push([Iso.depth(x + 0.2, y + 0.2), () => Life.lamp(ctx, x, y, night)]);
   const port = state.places.port;
   if (port && state.world.boat && state.replay === null) {
     const bx = port.door[0] + 2.3, by = port.y + port.h + 1.2;
@@ -220,7 +228,7 @@ function frame(now) {
     Life.sky(ctx, state.replay !== null ? state.replayWorld : state.world, w, h, now);
     if (night) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
-      state.lamps.forEach(([x, y]) => Life.glow(ctx, x + 0.2, y + 0.2, 25, 28));
+      state.lamps.forEach(([x, y]) => onScreen(x, y) && Life.glow(ctx, x + 0.2, y + 0.2, 25, 28));
       ctx.restore();
     }
     Object.values(state.places).forEach((p) => Buildings.label(ctx, p));
