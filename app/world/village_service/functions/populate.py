@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from app.foundation.common_service.agents import AgentProfile
 from app.foundation.database_service.models import Body
-from app.foundation.database_service.repositories import bodies, events, items
+from app.foundation.database_service.repositories import (
+    bodies,
+    custom_items,
+    events,
+    items,
+    world_state,
+)
 from app.world.map_service import get_map_manager
 
-__all__ = ["STARTING_FOOD", "populate", "populated", "rehome"]
+__all__ = ["STARTING_FOOD", "arm_watchman", "populate", "populated", "rehome"]
 
 STARTING_FOOD = ("bread", "apple")
 
@@ -51,3 +57,19 @@ def rehome() -> list[str]:
 
 def populated() -> bool:
     return bool(bodies.all_bodies())
+
+
+PISTOL = "m-9_pistol"
+
+
+def arm_watchman() -> bool:
+    """Once per world: the watchman carries an M-9 pistol. A shot kills (see use_on)."""
+    rex = bodies.get("rex")
+    if rex is None or world_state.get("watchman_armed"):
+        return False
+    if custom_items.get(PISTOL) is None:
+        custom_items.save(PISTOL, "M-9 pistol", 400, "a loaded M-9 pistol; a shot kills",
+                          {}, {"health": -100}, False, False)  # fmt: skip
+    items.add(PISTOL, rex.slug)
+    world_state.set_value("watchman_armed", "1")
+    return True

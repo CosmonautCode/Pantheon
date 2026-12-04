@@ -65,3 +65,14 @@ async def change_building(body: BuildingChange) -> dict:
         village.close_for(place.key, village.current_round() + body.closed_hours)
     return {"place": place.key, "condition": village.condition(place.key),
             "hours": maps.hours_of(place.key)}  # fmt: skip
+
+
+@router.delete("/item/{kind}")
+async def delete_item(kind: str) -> dict:
+    village = get_village_manager()
+    if not get_item_manager().delete_custom(kind):
+        raise HTTPException(404, f"{kind} is not an item you created (built-in items stay)")
+    for read, write in ((village.market_stock, village.set_market_stock),
+                        (village.boat_manifest, village.set_boat_manifest)):  # fmt: skip
+        write({k: v for k, v in read().items() if k != kind})
+    return {"deleted": kind}

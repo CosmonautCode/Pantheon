@@ -6,7 +6,17 @@ from dataclasses import dataclass, field
 
 from app.foundation.database_service.repositories import custom_items, town
 
-__all__ = ["CARRY_LIMIT", "ITEMS", "RECIPES", "Item", "all_kinds", "get", "normalise", "recipes"]
+__all__ = [
+    "CARRY_LIMIT",
+    "ITEMS",
+    "RECIPES",
+    "Item",
+    "all_kinds",
+    "delete_custom",
+    "get",
+    "normalise",
+    "recipes",
+]
 
 CARRY_LIMIT = 10
 
@@ -91,3 +101,8 @@ def all_kinds() -> list[dict]:
     found += [{"kind": c["kind"], "price": c["price"], "about": c["about"], "custom": True}
               for c in custom_items.all_items()]  # fmt: skip
     return found
+
+
+def delete_custom(kind: str) -> bool:
+    """Built-in kinds stay; an Overseer kind goes, with every one of it in the world."""
+    return kind not in ITEMS and custom_items.delete(kind)

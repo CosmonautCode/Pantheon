@@ -29,6 +29,9 @@ class ItemManager:
     def give(self, giver: str, receiver: str, kind: str) -> None:
         item_inventory.give(giver, receiver, kind)
 
+    def delete_custom(self, kind: str) -> bool:
+        return item_catalogue.delete_custom(kind)
+
     def catalogue(self) -> list[dict]:
         return item_catalogue.all_kinds()
 

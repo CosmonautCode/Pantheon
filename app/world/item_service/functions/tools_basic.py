@@ -128,9 +128,11 @@ async def use_on(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
     item_id = inventory.take(run.slug, found.kind)
     if found.consumed:
         items.move(item_id, None, "gone")
+    me = agents.name_of(run.slug).split()[0]
+    if found.target.get("health", 0) <= -100:
+        return _kill(run, other, found.kind, me)
     bodies.add_stats(other.slug, **found.target)
     harm = sum(v for v in found.target.values() if v < 0)
-    me = agents.name_of(run.slug).split()[0]
     data = {"item": found.kind, "effects": found.target}
     if harm < 0:
         data.update(deed="punched", crime=True)
@@ -138,6 +140,17 @@ async def use_on(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
                   f"{me} used a {found.kind} on {other.first_name}.", target=other.slug,
                   data=data)  # fmt: skip
     return f"You used the {found.kind} on {other.first_name}."
+
+
+def _kill(run: TurnRun, other, kind: str, me: str) -> str:
+    """A lethal item: the target dies at once and fades from the village."""
+    bodies.update(other.slug, health=0, status="faded", status_until=None)
+    crime = {"item": kind, "deed": "punched", "crime": True}
+    text = f"{me} killed {other.first_name} with a {kind}."
+    events.record(run, "killed", text, target=other.slug, data=crime)
+    events.append(run.round, "faded", actor=other.slug, place=run.place, data={"why": "killed"},
+                  text=f"{other.name} is dead, killed by {me}.")  # fmt: skip
+    return f"You used the {kind} on {other.first_name}. {other.first_name} is dead."
 
 
 TOOLS = (

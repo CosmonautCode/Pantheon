@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.foundation.database_service.functions import world_db
 from app.foundation.database_service.repositories.rows import as_dicts, dumps, loads
 
-__all__ = ["all_items", "get", "save"]
+__all__ = ["all_items", "delete", "get", "save"]
 
 
 def _decode(row: dict) -> dict:
@@ -36,3 +36,11 @@ def all_items() -> list[dict]:
     with world_db.connect() as conn:
         rows = conn.execute("SELECT * FROM custom_items ORDER BY kind").fetchall()
     return [_decode(r) for r in as_dicts(rows)]
+
+
+def delete(kind: str) -> bool:
+    """Remove the kind and every one of it in the world."""
+    with world_db.write() as conn:
+        gone = conn.execute("DELETE FROM custom_items WHERE kind = ?", (kind,)).rowcount
+        conn.execute("DELETE FROM items WHERE kind = ?", (kind,))
+    return bool(gone)

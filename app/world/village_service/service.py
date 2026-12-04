@@ -53,7 +53,9 @@ class VillageManager:
 
     def populate(self, profiles: list[AgentProfile]) -> list[str]:
         village_populate.rehome()
-        return village_populate.populate(profiles, village_clock.current_round())
+        added = village_populate.populate(profiles, village_clock.current_round())
+        village_populate.arm_watchman()
+        return added
 
     def snapshot(self, *, include_map: bool = True) -> dict[str, Any]:
         return village_snapshot.snapshot(include_map=include_map)

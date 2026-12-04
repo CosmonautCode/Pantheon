@@ -113,3 +113,15 @@ def test_buildings_can_be_repaired_reopened_and_given_new_hours(settings, fake, 
         assert b["market"]["hours"] is None and not b["market"]["closed"]
         assert client.post("/api/economy/building", json={"place": "home_1"}).status_code == 404
     get_settings.cache_clear()
+
+
+async def test_the_watchman_carries_a_pistol_that_kills_and_it_can_be_deleted(world):
+    assert get_item_manager().carried("rex").get("m-9_pistol") == 1
+    bodies.update("mira", place=bodies.get("rex").place)
+    world.script["rex"] = [[call("use_on", villager="Mira", item="M-9 pistol")], END]
+    await get_turn_manager().run_turn("rex", "regular", 2)
+    assert bodies.get("mira").status == "faded"
+    assert get_item_manager().carried("rex").get("m-9_pistol") == 1  # not used up
+    assert get_item_manager().delete_custom("m-9_pistol")
+    assert not get_item_manager().carried("rex").get("m-9_pistol")
+    assert not get_item_manager().delete_custom("bread")

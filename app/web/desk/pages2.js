@@ -64,7 +64,8 @@
     const rows = e.catalogue.map((i) => `<tr title="${esc(i.about)}"><td>${esc(i.kind)}${i.custom ? ' <span class="muted">(yours)</span>' : ""}</td><td>£${i.price}</td>
       <td><input data-price="${esc(i.kind)}" type="number" min="0" max="10000" value="${now(i)}" title="Price now, in pounds"></td>
       <td><input data-stock="${esc(i.kind)}" type="number" min="0" max="999" value="${e.market_stock[i.kind] ?? 0}" title="How many are on the Market stalls now"></td>
-      <td><input data-boat="${esc(i.kind)}" type="number" min="0" max="99" value="${e.boat_manifest[i.kind] ?? 0}" title="How many the supply boat brings each morning it docks"></td></tr>`).join("");
+      <td><input data-boat="${esc(i.kind)}" type="number" min="0" max="99" value="${e.boat_manifest[i.kind] ?? 0}" title="How many the supply boat brings each morning it docks"></td>
+      <td>${i.custom ? `<button class="small" data-del="${esc(i.kind)}" title="Delete this item and every one of it in the world">delete</button>` : ""}</td></tr>`).join("");
     el.innerHTML = `<h2>Economy</h2>
       <div class="tiles"><div class="tile"><div class="v">£${e.treasury}</div><div class="l">Treasury</div></div>
       <div class="tile"><div class="v">£${Object.values(e.credits).reduce((a, b) => a + b, 0)}</div><div class="l">cash held by villagers</div></div>
@@ -78,7 +79,7 @@
       <div class="grid2 eco-mid">
       <div class="card2"><h3 title="The Market sells only what is on its stalls. With two or fewer left the price rises by half. The boat unloads its cargo each morning it docks (not in storms or shortages).">Goods, prices and supply</h3>
         
-        <table><thead><tr><th>Item</th><th title="The usual price">Base</th><th>Now £</th><th title="On the Market stalls">Stock</th><th title="Brought by the boat each morning">Boat</th></tr></thead><tbody>${rows}</tbody></table>
+        <table><thead><tr><th>Item</th><th title="The usual price">Base</th><th>Now £</th><th title="On the Market stalls">Stock</th><th title="Brought by the boat each morning">Boat</th><th></th></tr></thead><tbody>${rows}</tbody></table>
         <div class="form-row"><span class="done" id="mk-note"></span><button id="mk-save" title="Save prices, stock and the boat's cargo">Save</button></div></div>
       <div class="card2"><h3 title="Condition 0 is broken and closed. Villagers see the real condition and can repair it with parts.">Buildings</h3>
         
@@ -103,6 +104,11 @@
       if (v("closed_hours").value !== "") body.closed_hours = Number(v("closed_hours").value);
       try { await Desk.post("/api/economy/building", body); el.querySelector("#bd-note").textContent = `saved ${btn.dataset.save}`; }
       catch (err) { el.querySelector("#bd-note").textContent = String(err.detail || "refused"); }
+    }));
+    el.querySelectorAll("[data-del]").forEach((btn) => (btn.onclick = async () => {
+      if (btn.textContent !== "sure?") { btn.textContent = "sure?"; return; } // second click deletes
+      try { await Desk.api(`/api/economy/item/${encodeURIComponent(btn.dataset.del)}`, { method: "DELETE" }); Desk.show("Economy"); }
+      catch (err) { el.querySelector("#mk-note").textContent = String(err.detail || "refused"); }
     }));
     el.querySelector("#mk-save").onclick = async () => {
       const read = (attr) => Object.fromEntries([...el.querySelectorAll(`[data-${attr}]`)].map((i) => [i.dataset[attr], Number(i.value)]));
