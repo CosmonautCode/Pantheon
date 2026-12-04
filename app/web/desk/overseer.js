@@ -76,12 +76,6 @@ Desk.register("Overseer", async (el) => {
       `<div class="form-row"><select name="kind">${opts(["clear", "cloudy", "fog", "rain", "storm", "heatwave"])}</select><input name="hours" type="number" min="1" max="72" value="6" title="Hours"></div>${msg()}`)}
     ${card("condition", "Set a building's condition", "0 is broken (it closes), 100 is perfect. Villagers see the real state and can repair with parts.",
       `<div class="form-row"><select name="place">${opts(PLACES)}</select><input name="value" type="number" min="0" max="100" value="40" title="Condition 0 to 100"></div>${msg()}`)}
-    ${card("item", "Create an item", "Invent a new item. Set what it does to the one who uses it, and (for gifts or weapons) to someone it is used on. Tick 'sold at the harbour' and the trader brings it on the morning boat.",
-      `<div class="form-row"><input name="name" placeholder="name, e.g. lucky charm" maxlength="40" required><input name="price" type="number" min="0" max="10000" value="10" title="Price in pounds"></div>
-       <div class="form-row"><input name="about" placeholder="what it is (villagers read this)" maxlength="200"></div>
-       <p class="muted">Effect on the user:</p><div class="form-row">${STATS.map((s) => `<input name="e_${s}" type="number" min="-100" max="100" placeholder="${s}" title="Change to the user's ${s}">`).join("")}</div>
-       <p class="muted">Effect on someone it is used on (negative harms, and is judged as an attack):</p><div class="form-row">${STATS.map((s) => `<input name="t_${s}" type="number" min="-100" max="100" placeholder="${s}" title="Change to the target's ${s}">`).join("")}</div>
-       <div class="form-row"><label title="Gone after one use"><input type="checkbox" name="consumed" checked style="width:auto"> used up</label><label title="The harbour trader sells it"><input type="checkbox" name="boat" checked style="width:auto"> sold at the harbour</label></div>${msg("announcement (optional)")}`)}
     ${card("event", "World event", "Something happens to the island, with real effects.",
       `<div class="form-row"><select name="kind">${opts(kinds)}</select></div>${msg("what everyone hears (optional)")}`)}
     ${card("appear", "Appear in the village", "You appear at a place and stay until you leave. Walk, speak and give from the World tab's 'You' panel.",

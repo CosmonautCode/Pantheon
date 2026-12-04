@@ -41,18 +41,68 @@
       <h3>Newspaper</h3><pre>${esc(t.newspaper?.text || "No paper yet.")}</pre></div></div>`;
   });
 
+  const STATS = ["health", "energy", "fullness", "mood", "social"];
+
+  function itemForm() {
+    const inputs = (prefix, what) => STATS.map((st) => `<input name="${prefix}${st}" type="number" min="-100" max="100" placeholder="${st}" title="Change to ${what} ${st}">`).join("");
+    return `<form class="card2" id="new-item"><h3>Create an item</h3>
+      <p class="muted">Invent an item with a name, price and effects. Effects on the user apply when it is eaten or used; effects on a target apply when it is used on someone (negative effects count as an attack and are judged by the Warden). Tick "brought by the boat" and set how many arrive each morning.</p>
+      <div class="form-row"><input name="name" placeholder="name, e.g. lucky charm" maxlength="40" required><input name="price" type="number" min="0" max="10000" value="10" title="Price in pounds"><input name="boat_count" type="number" min="0" max="50" value="3" title="How many the boat brings each morning"></div>
+      <div class="form-row"><input name="about" placeholder="what it is (villagers read this)" maxlength="200"></div>
+      <p class="muted">Effect on the user:</p><div class="form-row">${inputs("e_", "the user's")}</div>
+      <p class="muted">Effect on a target:</p><div class="form-row">${inputs("t_", "the target's")}</div>
+      <div class="form-row"><label title="Gone after one use"><input type="checkbox" name="consumed" checked style="width:auto"> used up</label>
+        <label title="The supply boat brings it and its trader sells it"><input type="checkbox" name="boat" checked style="width:auto"> brought by the boat</label></div>
+      <textarea name="message" rows="2" maxlength="600" placeholder="announcement (optional)"></textarea>
+      <div class="form-row"><span class="done" id="ni-note"></span><button type="submit">Create</button></div></form>`;
+  }
+
   Desk.register("Economy", async (el) => {
     const e = await Desk.api("/api/economy");
-    const factors = Object.entries(e.price_factors || {}).map(([k, v]) => `${k} x${v}`).join(", ") || "all normal";
+    const f = e.price_factors || {};
+    const now = (i) => Math.max(1, Math.round(i.price * (f[i.kind] ?? 1) * (i.kind === "wage" ? 1 : f.all ?? 1)));
+    const rows = e.catalogue.map((i) => `<tr title="${esc(i.about)}"><td>${esc(i.kind)}${i.custom ? ' <span class="muted">(yours)</span>' : ""}</td><td>£${i.price}</td>
+      <td><input data-price="${esc(i.kind)}" type="number" min="0" max="10000" value="${now(i)}" title="Price now, in pounds"></td>
+      <td><input data-stock="${esc(i.kind)}" type="number" min="0" max="999" value="${e.market_stock[i.kind] ?? 0}" title="How many are on the Market stalls now"></td>
+      <td><input data-boat="${esc(i.kind)}" type="number" min="0" max="99" value="${e.boat_manifest[i.kind] ?? 0}" title="How many the supply boat brings each morning it docks"></td></tr>`).join("");
     el.innerHTML = `<h2>Economy</h2>
       <div class="tiles"><div class="tile"><div class="v">£${e.treasury}</div><div class="l">Treasury</div></div>
       <div class="tile"><div class="v">£${Object.values(e.credits).reduce((a, b) => a + b, 0)}</div><div class="l">cash held by villagers</div></div>
-      <div class="tile"><div class="v">${e.offers.length}</div><div class="l">open offers</div></div>
-      <div class="tile"><div class="v">${e.loans.length}</div><div class="l">loans open or offered</div></div>
-      <div class="tile"><div class="v" style="font-size:15px">${esc(factors)}</div><div class="l">price factors (Overseer)</div></div></div>
-      <div class="grid2"><div class="card2" id="e-credits"></div><div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => esc(o.from_slug)], ["To", (o) => esc(o.to_slug || "market")], ["Gives", (o) => esc(Object.entries(o.give).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", "))], ["Wants", (o) => esc(Object.entries(o.want).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", ") || "nothing")]])}
-      <h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => esc(l.lender)], ["Borrower", (l) => esc(l.borrower)], ["Amount", (l) => `£${l.amount}`], ["Repaid", (l) => `£${l.repaid}`], ["Status", (l) => l.status]])}</div></div>`;
+      <div class="tile"><div class="v">${Object.values(e.market_stock).reduce((a, b) => a + b, 0)}</div><div class="l">goods on the Market stalls</div></div>
+      <div class="tile"><div class="v">${Object.values(e.boat_manifest).reduce((a, b) => a + b, 0)}</div><div class="l">goods the boat brings each morning</div></div>
+      <div class="tile"><div class="v">${e.offers.length}</div><div class="l">open offers</div></div></div>
+      <div class="card2"><h3>Goods, prices and supply</h3>
+        <p class="muted">The Market sells only what is on its stalls; when two or fewer are left the price rises by half. The supply boat unloads its cargo into the Market each morning it docks (not in storms or shortages). Edit and save.</p>
+        <table><thead><tr><th>Item</th><th title="The usual price">Base</th><th>Price now (£)</th><th>On the stalls</th><th>Boat brings</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="form-row"><span class="done" id="mk-note"></span><button id="mk-save" title="Save prices, stock and the boat's cargo">Save</button></div></div>
+      <div class="grid2">${itemForm()}<div class="card2" id="e-credits"></div></div>
+      <div class="grid2"><div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => esc(o.from_slug)], ["To", (o) => esc(o.to_slug || "market")], ["Gives", (o) => esc(Object.entries(o.give).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", "))], ["Wants", (o) => esc(Object.entries(o.want).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", ") || "nothing")]])}</div>
+      <div class="card2"><h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => esc(l.lender)], ["Borrower", (l) => esc(l.borrower)], ["Amount", (l) => `£${l.amount}`], ["Repaid", (l) => `£${l.repaid}`], ["Status", (l) => l.status]])}</div></div>`;
     Charts.bars(el.querySelector("#e-credits"), { title: "Cash by villager (£)", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: k, value: v })) });
+    el.querySelector("#mk-save").onclick = async () => {
+      const read = (attr) => Object.fromEntries([...el.querySelectorAll(`[data-${attr}]`)].map((i) => [i.dataset[attr], Number(i.value)]));
+      const prices = Object.fromEntries(Object.entries(read("price")).filter(([k, v]) => v !== now(e.catalogue.find((i) => i.kind === k))));
+      try {
+        await Desk.post("/api/economy/market", { stock: read("stock"), manifest: read("boat"), prices });
+        el.querySelector("#mk-note").textContent = "saved";
+      } catch (err) { el.querySelector("#mk-note").textContent = String(err.detail || "refused"); }
+    };
+    el.querySelector("#new-item").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const fd = Object.fromEntries(new FormData(ev.target).entries());
+      const pick = (prefix) => Object.fromEntries(STATS.map((st) => [st, Number(fd[prefix + st] || 0)]).filter(([, v]) => v));
+      const note = el.querySelector("#ni-note");
+      try {
+        await Desk.post("/api/overseer/god", { action: "create_item", name: fd.name, price: Number(fd.price), about: fd.about,
+          effects: pick("e_"), target_effects: pick("t_"), consumed: fd.consumed === "on", boat: fd.boat === "on", message: fd.message });
+        const kind = fd.name.trim().toLowerCase().split(/\s+/).join("_");
+        if (fd.boat === "on" && Number(fd.boat_count) > 0) {
+          await Desk.post("/api/economy/market", { manifest: { ...e.boat_manifest, [kind]: Number(fd.boat_count) } });
+        }
+        note.textContent = "created";
+        Desk.show("Economy");
+      } catch (err) { note.textContent = String(err.detail || "refused"); }
+    };
   });
 
   let metricsTab = "Simulation";

@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from fastapi.testclient import TestClient
+
+from app.config import get_settings
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, items, relationships
+from app.main import create_app
 from app.sim.turn_service import get_turn_manager
 from app.world.item_service import get_item_manager
+from app.world.map_service import get_map_manager
+from app.world.village_service import get_village_manager
 from tests.fakes import call
 
 END = [call("end_turn", mood="fine", intention="carry on")]
@@ -63,3 +69,31 @@ async def test_treating_a_patient_heals_them_and_raises_their_trust(world):
     with agents.use("rex"):
         row = relationships.get("mira")
     assert row["trust"] == 55 and row["feeling"] == 6
+
+
+async def test_the_market_sells_only_its_stock_and_the_boat_restocks_it(world):
+    village = get_village_manager()
+    village.set_market_stock({"fish": 1})
+    village.set_boat_manifest({"fish": 5, "bread": 2})
+    bodies.update("silas", place="market", credits=20)
+    world.script["silas"] = [[call("buy_item", item="fish")], [call("buy_item", item="fish")], END]
+    await get_turn_manager().run_turn("silas", "regular", 2)
+    assert get_item_manager().carried("silas").get("fish") == 1
+    assert village.market_stock()["fish"] == 0
+    get_map_manager().set_weather("clear", 0, 48)
+    await village.on_round(2)  # 08:00: the boat docks and unloads
+    assert village.boat_docked()
+    assert village.market_stock()["fish"] == 5 and village.market_stock()["bread"] == 2
+
+
+def test_the_economy_page_sets_stock_cargo_and_prices(settings, fake, monkeypatch):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with TestClient(create_app()) as client:
+        ok = client.post("/api/economy/market", json={"stock": {"bread": 3},
+                         "manifest": {"apple": 9}, "prices": {"bread": 4}})  # fmt: skip
+        assert ok.is_success
+        eco = client.get("/api/economy").json()
+        assert eco["market_stock"] == {"bread": 3} and eco["boat_manifest"] == {"apple": 9}
+        assert eco["price_factors"]["bread"] == 2.0
+        assert client.post("/api/economy/market", json={"stock": {"gold": 1}}).status_code == 422
+    get_settings.cache_clear()

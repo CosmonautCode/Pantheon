@@ -29,6 +29,9 @@ class ItemManager:
     def give(self, giver: str, receiver: str, kind: str) -> None:
         item_inventory.give(giver, receiver, kind)
 
+    def catalogue(self) -> list[dict]:
+        return item_catalogue.all_kinds()
+
     def known(self, kind: str) -> str | None:
         found = item_catalogue.get(kind)
         return found.kind if found else None

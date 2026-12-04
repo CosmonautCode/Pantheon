@@ -21,6 +21,7 @@ from app.foundation.database_service.repositories import (
     world_state,
 )
 from app.world.governance_service import get_governance_manager
+from app.world.item_service import get_item_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["days", "economy", "export_lines", "matrix", "timeline", "town_view"]
@@ -63,6 +64,9 @@ def economy() -> dict[str, Any]:
         "credits": {b.slug: b.credits for b in bodies.all_bodies()},
         "treasury": world_state.get_int("treasury", 100),
         "price_factors": get_village_manager().price_factors(),
+        "market_stock": get_village_manager().market_stock(),
+        "boat_manifest": get_village_manager().boat_manifest(),
+        "catalogue": get_item_manager().catalogue(),
         "offers": [o for slug in agents.slugs() for o in offers.open_from(slug)],
         "loans": loans,
     }

@@ -7,7 +7,7 @@ from __future__ import annotations
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import events, world_state
 from app.world.map_service import get_map_manager
-from app.world.village_service.functions import clock, closures
+from app.world.village_service.functions import clock, closures, market
 
 __all__ = ["ARRIVES", "STAYS", "docked", "on_round"]
 
@@ -24,11 +24,24 @@ def on_round(round_no: int) -> None:
         return
     weather = get_map_manager().weather(clock.seed(), round_no)
     if weather == "storm" or "market" in closures.closed_now(round_no):
-        events.append(round_no, "boat_missed", actor="boat", place="port",
-                      text="The supply boat did not come today.",
-                      data={"reach": "village"})  # fmt: skip
+        events.append(
+            round_no,
+            "boat_missed",
+            actor="boat",
+            place="port",
+            text="The supply boat did not come today: no new goods for the Market.",
+            data={"reach": "village"},
+        )
         return
     world_state.set_value("boat_until", round_no + STAYS)
-    events.append(round_no, "boat_docked", actor="boat", place="port",
-                  text="The supply boat has docked at the Harbour until 11:00.",
-                  data={"reach": "village"})  # fmt: skip
+    cargo = market.unload()
+    listed = ", ".join(f"{n} {k}" for k, n in cargo.items()) or "nothing"
+    events.append(
+        round_no,
+        "boat_docked",
+        actor="boat",
+        place="port",
+        text=f"The supply boat has docked at the Harbour until 11:00 and unloaded "
+        f"{listed} for the Market.",
+        data={"reach": "village", "cargo": cargo},
+    )

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from app.foundation.database_service.repositories import custom_items, town
 
-__all__ = ["CARRY_LIMIT", "ITEMS", "RECIPES", "Item", "get", "normalise", "recipes"]
+__all__ = ["CARRY_LIMIT", "ITEMS", "RECIPES", "Item", "all_kinds", "get", "normalise", "recipes"]
 
 CARRY_LIMIT = 10
 
@@ -82,3 +82,12 @@ def get(text: str) -> Item | None:
             target=found["target_effects"], consumed=found["consumed"], custom=True,
         )  # fmt: skip
     return None
+
+
+def all_kinds() -> list[dict]:
+    """Every item kind: the built-in ones and the Overseer's own."""
+    found = [{"kind": i.kind, "price": i.price, "about": i.about, "custom": False}
+             for i in ITEMS.values()]  # fmt: skip
+    found += [{"kind": c["kind"], "price": c["price"], "about": c["about"], "custom": True}
+              for c in custom_items.all_items()]  # fmt: skip
+    return found

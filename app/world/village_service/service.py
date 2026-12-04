@@ -12,6 +12,7 @@ from app.world.village_service.functions import clock as village_clock
 from app.world.village_service.functions import closures as village_closures
 from app.world.village_service.functions import conditions as village_conditions
 from app.world.village_service.functions import log as village_log
+from app.world.village_service.functions import market as village_market
 from app.world.village_service.functions import populate as village_populate
 from app.world.village_service.functions import prices as village_prices
 from app.world.village_service.functions import replay as village_replay
@@ -115,3 +116,24 @@ class VillageManager:
 
     def set_map_key(self, key: str) -> None:
         village_clock.set_map_key(key)
+
+    def market_stock(self) -> dict[str, int]:
+        return village_market.stock()
+
+    def set_market_stock(self, values: dict[str, int]) -> dict[str, int]:
+        return village_market.set_stock(values)
+
+    def take_from_market(self, kind: str) -> bool:
+        return village_market.take(kind)
+
+    def add_to_market(self, kind: str, count: int = 1) -> None:
+        village_market.add(kind, count)
+
+    def boat_manifest(self) -> dict[str, int]:
+        return village_market.manifest()
+
+    def set_boat_manifest(self, values: dict[str, int]) -> dict[str, int]:
+        return village_market.set_manifest(values)
+
+    def scarce(self, kind: str) -> bool:
+        return village_market.stock().get(kind, 0) <= village_market.SCARCE

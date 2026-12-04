@@ -60,7 +60,9 @@ function applyWorld(world, animate) {
     Ground.setGrid(world.map.grid);
     Iso.fit(state.view.w, state.view.h);
     state.trees = []; state.lamps = [];
+    state.pier = [];
     world.map.grid.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === "W") state.pier.push([x, y]);
       if (ch === "T") state.trees.push([x, y]);
       if (ch === "." && Ground.hash(x, y) < 0.07) state.lamps.push([x, y]);
     }));
@@ -183,8 +185,12 @@ function objects(now) {
   for (const [x, y] of state.trees) if (zoom > 0.3 && onScreen(x, y)) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, x, y, now)]);
   for (const [x, y] of state.lamps) if (zoom > 0.4 && onScreen(x, y)) list.push([Iso.depth(x + 0.2, y + 0.2), () => Life.lamp(ctx, x, y, night)]);
   const port = state.places.port;
-  if (port && state.world.boat && state.replay === null) {
-    const bx = port.door[0] + 2.3, by = port.y + port.h + 1.2;
+  if (port && state.world.boat && state.replay === null && state.pier?.length) {
+    // Moor at the far end of the pier, whichever way it runs.
+    const [dx, dy] = port.door;
+    const [px, py] = state.pier.reduce((a, b) => (Math.hypot(b[0] - dx, b[1] - dy) > Math.hypot(a[0] - dx, a[1] - dy) ? b : a));
+    const west = px < dx - 1;
+    const bx = west ? px - 0.6 : px + 2.1, by = west ? py + 2.1 : py - 1.8;
     list.push([Iso.depth(bx + 0.8, by + 1.8), () => Life.boat(ctx, bx, by, now)]);
   }
   for (const a of Object.values(state.agents)) {
