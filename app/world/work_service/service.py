@@ -1,0 +1,19 @@
+"""Facade of the work domain: shifts, skills, care and teaching."""
+
+from __future__ import annotations
+
+from app.foundation.common_service.models.tools import ToolDef
+from app.world.work_service.functions import skills as work_skills
+from app.world.work_service.functions import tools as work_tools
+
+__all__ = ["WorkManager"]
+
+
+class WorkManager:
+    """Work and skills; stateless."""
+
+    def practise(self, slug: str, skill: str, points: int) -> tuple[int, bool]:
+        return work_skills.practise(slug, skill, points)
+
+    def tools(self) -> tuple[ToolDef, ...]:
+        return work_tools.TOOLS

@@ -1,0 +1,65 @@
+"""Phase 3: needs restore, wages, prices, inventory limits, crafting, care and trust."""
+
+from __future__ import annotations
+
+from app.foundation.common_service import agents
+from app.foundation.database_service.repositories import bodies, items, relationships
+from app.sim.turn_service import get_turn_manager
+from app.world.item_service import get_item_manager
+from tests.fakes import call
+
+END = [call("end_turn", mood="fine", intention="carry on")]
+
+
+async def test_eating_restores_fullness_and_food_is_used_up(world):
+    bodies.update("mira", fullness=20)
+    world.script["mira"] = [[call("eat", item="bread")], END]
+    await get_turn_manager().run_turn("mira", "regular", 0)
+    assert bodies.get("mira").fullness == 38
+    assert get_item_manager().carried("mira") == {"apple": 1}
+
+
+async def test_a_shift_pays_double_at_your_own_workplace_and_makes_goods(world):
+    bodies.update("jonas", place="farm")
+    bodies.update("odette", place="farm")
+    world.script["jonas"] = [[call("work")], END]
+    world.script["odette"] = [[call("work")], END]
+    await get_turn_manager().run_turn("jonas", "regular", 2)
+    await get_turn_manager().run_turn("odette", "regular", 2)
+    assert bodies.get("jonas").credits == 26 and bodies.get("odette").credits == 23
+    assert get_item_manager().carried("jonas")["apple"] == 2
+
+
+async def test_buying_needs_credits_and_trading_skill_lowers_prices(world):
+    bodies.update("silas", place="market", credits=2)
+    bodies.update("pia", place="market", credits=2)
+    world.script["silas"] = [[call("buy_item", item="fish")], END]
+    world.script["pia"] = [[call("buy_item", item="fish")], END]
+    await get_turn_manager().run_turn("silas", "regular", 2)
+    await get_turn_manager().run_turn("pia", "regular", 2)
+    assert get_item_manager().carried("silas").get("fish") == 1  # Trading 2: 2 credits
+    assert "fish" not in get_item_manager().carried("pia")
+
+
+async def test_hands_hold_ten_items_and_crafting_uses_parts(world):
+    bodies.update("ines", place="workshop")
+    for _ in range(4):
+        items.add("parts", "ines")
+    for _ in range(4):
+        items.add("apple", "ines")
+    world.script["ines"] = [[call("craft", recipe="chair")], [call("work")], END]
+    await get_turn_manager().run_turn("ines", "regular", 2)
+    carried = get_item_manager().carried("ines")
+    assert carried["chair"] == 1 and carried["parts"] == 2
+    assert sum(carried.values()) <= 10
+
+
+async def test_treating_a_patient_heals_them_and_raises_their_trust(world):
+    bodies.update("mira", place="clinic")
+    bodies.update("rex", place="clinic", health=40)
+    world.script["mira"] = [[call("treat_agent", villager="Rex")], END]
+    await get_turn_manager().run_turn("mira", "regular", 2)
+    assert bodies.get("rex").health == 60
+    with agents.use("rex"):
+        row = relationships.get("mira")
+    assert row["trust"] == 55 and row["feeling"] == 6

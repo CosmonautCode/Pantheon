@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from app.foundation.common_service.models.tools import ToolDef
 from app.sim.narrator_service.functions import overseer as narrator_overseer
+from app.sim.narrator_service.functions import terminal as narrator_terminal
 
 __all__ = ["NarratorManager"]
 
@@ -15,3 +17,6 @@ class NarratorManager:
 
     def world_event(self, kind: str, text: str) -> int:
         return narrator_overseer.world_event(kind, text)
+
+    def tools(self) -> tuple[ToolDef, ...]:
+        return narrator_terminal.TOOLS

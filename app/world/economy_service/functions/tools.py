@@ -1,0 +1,89 @@
+"""Money tools: give_credits, and paying for food, drink and care at the Cafe and Clinic."""
+
+from __future__ import annotations
+
+from pydantic_ai import RunContext
+
+from app.foundation.common_service import agents
+from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
+from app.foundation.database_service.repositories import bodies, events
+from app.world.economy_service.functions import ledger
+
+__all__ = ["PRICES", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_credits"]
+
+PRICES = {"meal": 3, "drink": 1, "treatment": 4}
+_CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
+
+
+def _name(slug: str) -> str:
+    return agents.name_of(slug).split()[0]
+
+
+async def give_credits(ctx: RunContext[TurnRun], villager: str, amount: int, why: str = "") -> str:
+    """Hand credits to a villager here, as a gift or a payment.
+
+    Args:
+        villager: Who gets them.
+        amount: How many credits.
+        why: What it is for (optional).
+    """
+    run = ctx.deps
+    slug = agents.slug_for(villager)
+    other = bodies.get(slug) if slug else None
+    if other is None or other.place != run.place or slug == run.slug:
+        raise Refused(f"{villager} is not here.")
+    left = ledger.transfer(run.slug, other.slug, amount, "That")
+    note = f" for {why.strip()}" if why.strip() else ""
+    text = f"{_name(run.slug)} gave {amount} credits to {other.first_name}{note}."
+    events.record(run, "gave", text, target=other.slug, data={"credits": amount})
+    return f"You gave {amount} credits. You have {left} left."
+
+
+async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) -> str:
+    """Buy a hot meal at the Cafe (3 credits), for yourself or as a treat for someone here.
+
+    Args:
+        for_villager: Optional: who you treat to the meal.
+    """
+    run = ctx.deps
+    eater = run.slug
+    if for_villager:
+        eater = agents.slug_for(for_villager) or ""
+        body = bodies.get(eater)
+        if body is None or body.place != run.place or eater == run.slug:
+            raise Refused(f"{for_villager} is not here.")
+    left = ledger.spend(run.slug, PRICES["meal"], "A meal")
+    after = bodies.add_stats(eater, fullness=40, energy=8, health=2, mood=2)
+    if eater == run.slug:
+        events.record(run, "ate", f"{_name(run.slug)} had a meal at the Cafe.")
+        return f"A warm meal. Fullness {after.fullness}. You have {left} credits."
+    events.record(run, "treated", f"{_name(run.slug)} bought {_name(eater)} a meal.",
+                  target=eater, data={"deed": "treated_to_food"})  # fmt: skip
+    return f"You treat {_name(eater)} to a meal. You have {left} credits."
+
+
+async def buy_drink(ctx: RunContext[TurnRun]) -> str:
+    """Buy a drink at the Cafe (1 credit): a little energy and cheer."""
+    run = ctx.deps
+    left = ledger.spend(run.slug, PRICES["drink"], "A drink")
+    after = bodies.add_stats(run.slug, energy=5, mood=2)
+    events.record(run, "drank", f"{_name(run.slug)} had a drink.")
+    return f"Refreshing. Energy {after.energy}. You have {left} credits."
+
+
+async def get_treatment(ctx: RunContext[TurnRun]) -> str:
+    """Get treated at the Clinic (4 credits): health +25, and sickness cured."""
+    run = ctx.deps
+    left = ledger.spend(run.slug, PRICES["treatment"], "Treatment")
+    after = bodies.add_stats(run.slug, health=25)
+    bodies.update(run.slug, sick=False)
+    events.record(run, "treated_at_clinic", f"{_name(run.slug)} was treated at the Clinic.")
+    return f"You feel better. Health {after.health}. You have {left} credits."
+
+
+TOOLS = (
+    ToolDef(give_credits, minutes=2),
+    ToolDef(buy_meal, tier="place", places=_CAFE, minutes=20, kinds=REGULAR_ONLY),
+    ToolDef(buy_drink, tier="place", places=_CAFE, minutes=5),
+    ToolDef(get_treatment, tier="place", places=_CLINIC, minutes=20, kinds=REGULAR_ONLY),
+)

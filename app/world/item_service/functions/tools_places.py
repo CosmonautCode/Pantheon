@@ -1,0 +1,151 @@
+"""Item tools tied to places: the Market, the Workshop, the Farm, the Park and the Pond."""
+
+from __future__ import annotations
+
+from pydantic_ai import RunContext
+
+from app.foundation.common_service import seeded
+from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
+from app.foundation.database_service.models import Body
+from app.foundation.database_service.repositories import bodies, events, items, world_state
+from app.world.economy_service import get_economy_manager
+from app.world.item_service.functions import catalogue, inventory
+
+__all__ = [
+    "TOOLS", "buy_item", "check_prices", "craft", "fish", "harvest", "list_recipes",
+    "pick_flowers", "sell_item",
+]  # fmt: skip
+
+_MARKET_STOCK = ("bread", "apple", "fish", "tea", "medicine", "book", "parts", "flowers")
+
+
+def _place(*keys: str) -> frozenset[str]:
+    return frozenset(keys)
+
+
+def _me(run: TurnRun) -> Body:
+    body = bodies.get(run.slug)
+    if body is None:
+        raise Refused("You are not in the world.")
+    return body
+
+
+def _price(item: catalogue.Item, body: Body, selling: bool) -> int:
+    trade = body.skill("trading")
+    if selling:
+        return max(1, item.price - 1 + (1 if trade >= 2 else 0))
+    return max(1, item.price - (1 if trade >= 2 else 0))
+
+
+async def check_prices(ctx: RunContext[TurnRun]) -> str:
+    """What the Market stalls sell, and for how much."""
+    me = _me(ctx.deps)
+    lines = []
+    for kind in _MARKET_STOCK:
+        item = catalogue.ITEMS[kind]
+        lines.append(f"- {kind}: buy {_price(item, me, False)}, sell {_price(item, me, True)}")
+    return "\n".join(lines)
+
+
+async def buy_item(ctx: RunContext[TurnRun], item: str) -> str:
+    """Buy something from the Market stalls.
+
+    Args:
+        item: What to buy (check_prices lists them).
+    """
+    run, me = ctx.deps, _me(ctx.deps)
+    found = catalogue.get(item)
+    if found is None or found.kind not in _MARKET_STOCK:
+        raise Refused(f"The stalls do not sell {item}.")
+    left = get_economy_manager().spend(run.slug, _price(found, me, False), f"A {found.kind}")
+    inventory.grant(run.slug, found.kind)
+    events.record(run, "bought", f"{me.first_name} bought a {found.kind} at the Market.")
+    return f"You bought a {found.kind}. You have {left} credits."
+
+
+async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
+    """Sell something you carry to the Market stalls.
+
+    Args:
+        item: What to sell.
+    """
+    run, me = ctx.deps, _me(ctx.deps)
+    found = catalogue.get(item)
+    if found is None:
+        raise Refused(f"Nobody buys {item}.")
+    items.move(inventory.take(run.slug, found.kind), None, "gone")
+    total = get_economy_manager().earn(run.slug, _price(found, me, True))
+    events.record(run, "sold", f"{me.first_name} sold a {found.kind} at the Market.")
+    return f"Sold. You have {total} credits."
+
+
+async def list_recipes(ctx: RunContext[TurnRun]) -> str:
+    """What can be made at the Workshop."""
+    return "\n".join(
+        f"- {k}: " + ", ".join(f"{n} {part}" for part, n in parts.items())
+        for k, parts in catalogue.RECIPES.items()
+    )
+
+
+async def craft(ctx: RunContext[TurnRun], recipe: str) -> str:
+    """Make something at the Workshop from the parts you carry.
+
+    Args:
+        recipe: What to make (list_recipes shows them).
+    """
+    run, me = ctx.deps, _me(ctx.deps)
+    kind = catalogue.normalise(recipe)
+    needs = catalogue.RECIPES.get(kind)
+    if needs is None:
+        raise Refused(f"There is no recipe for {recipe}.")
+    have = inventory.carried(run.slug)
+    missing = [f"{n - have[p]} {p}" for p, n in needs.items() if have[p] < n]
+    if missing:
+        raise Refused("You still need " + ", ".join(missing) + ".")
+    for part, n in needs.items():
+        for _ in range(n):
+            items.move(inventory.take(run.slug, part), None, "gone")
+    inventory.grant(run.slug, kind)
+    events.record(run, "crafted", f"{me.first_name} made a {kind} at the Workshop.")
+    return f"You made a {kind}."
+
+
+async def harvest(ctx: RunContext[TurnRun]) -> str:
+    """Pick fruit at the Orchard: two apples (more with Farming skill)."""
+    run, me = ctx.deps, _me(ctx.deps)
+    made = inventory.grant(run.slug, "apple", 2 + me.skill("farming"))
+    bodies.add_stats(run.slug, energy=-3)
+    events.record(run, "harvested", f"{me.first_name} picked apples at the Orchard.")
+    return f"You pick {made} apples."
+
+
+async def pick_flowers(ctx: RunContext[TurnRun]) -> str:
+    """Pick a bunch of wild flowers in the Park (a gift for someone)."""
+    run, me = ctx.deps, _me(ctx.deps)
+    inventory.grant(run.slug, "flowers")
+    events.record(run, "picked_flowers", f"{me.first_name} picked some flowers.")
+    return "You pick a bunch of flowers."
+
+
+async def fish(ctx: RunContext[TurnRun]) -> str:
+    """Try your luck fishing at the Pond (about half the time you catch one)."""
+    run, me = ctx.deps, _me(ctx.deps)
+    seed = world_state.get_int("seed", 7)
+    if not seeded.chance(seed, run.round, 0.5, "fish", run.slug, run.calls_left):
+        events.record(run, "fished", f"{me.first_name} fished and caught nothing.")
+        return "Nothing bites."
+    inventory.grant(run.slug, "fish")
+    events.record(run, "fished", f"{me.first_name} caught a fish.")
+    return "You catch a fish!"
+
+
+TOOLS = (
+    ToolDef(check_prices, tier="place", places=_place("market"), minutes=1),
+    ToolDef(buy_item, tier="place", places=_place("market"), minutes=5),
+    ToolDef(sell_item, tier="place", places=_place("market"), minutes=5),
+    ToolDef(list_recipes, tier="place", places=_place("workshop"), minutes=0),
+    ToolDef(craft, tier="place", places=_place("workshop"), minutes=30, kinds=REGULAR_ONLY),
+    ToolDef(harvest, tier="place", places=_place("farm"), minutes=30, kinds=REGULAR_ONLY),
+    ToolDef(pick_flowers, tier="place", places=_place("park"), minutes=10),
+    ToolDef(fish, tier="place", places=_place("pond"), minutes=30, kinds=REGULAR_ONLY),
+)

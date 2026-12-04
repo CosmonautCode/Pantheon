@@ -1,0 +1,55 @@
+"""Every item kind (doc 04): what eating or using it does, its market price, the recipes."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+__all__ = ["CARRY_LIMIT", "ITEMS", "RECIPES", "Item", "get", "normalise"]
+
+CARRY_LIMIT = 10
+
+
+@dataclass(frozen=True)
+class Item:
+    kind: str
+    price: int
+    about: str
+    eat: dict[str, int] = field(default_factory=dict)  # stat changes when eaten
+    cures: bool = False
+
+
+ITEMS: dict[str, Item] = {
+    i.kind: i
+    for i in (
+        Item("bread", 2, "a loaf", {"fullness": 18}),
+        Item("apple", 1, "a crisp apple", {"fullness": 10, "mood": 1}),
+        Item("fish", 3, "a fresh fish", {"fullness": 25}),
+        Item("stew", 4, "a bowl of stew", {"fullness": 40, "health": 2, "energy": 4}),
+        Item("tea", 1, "a cup of tea", {"energy": 5, "mood": 3}),
+        Item("flowers", 1, "a bunch of wild flowers (a nice gift)"),
+        Item("medicine", 5, "medicine", {"health": 10}, cures=True),
+        Item("book", 3, "a book"),
+        Item("parts", 3, "useful parts for building"),
+        Item("lantern", 6, "a lantern"),
+        Item("chair", 8, "a sturdy chair"),
+        Item("toolkit", 6, "a toolkit"),
+        Item("gift_box", 5, "a pretty gift box"),
+        Item("painting", 8, "a painting of the village"),
+    )
+}
+RECIPES: dict[str, dict[str, int]] = {
+    "chair": {"parts": 2},
+    "lantern": {"parts": 1},
+    "toolkit": {"parts": 3},
+    "gift_box": {"flowers": 1, "parts": 1},
+    "painting": {"flowers": 2},
+}
+
+
+def normalise(text: str) -> str:
+    word = text.strip().lower().replace(" ", "_").removeprefix("a_").removeprefix("an_")
+    return word[:-1] if word.endswith("s") and word[:-1] in ITEMS else word
+
+
+def get(text: str) -> Item | None:
+    return ITEMS.get(normalise(text))

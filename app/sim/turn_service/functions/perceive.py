@@ -68,6 +68,10 @@ def deliver_new() -> int:
                                  place=event["place"], source=event["actor"])  # fmt: skip
                 if event["actor"] and event["actor"] in agents.slugs():
                     rel.saw(event["actor"], event["place"] or "", event["round"])
+        deed = event["data"].get("deed")
+        if deed and event["target"] in agents.slugs() and event["actor"] in agents.slugs():
+            rel.apply_deed(event["target"], event["actor"], deed, round_no=event["round"],
+                           reason=event["text"] or deed)  # fmt: skip
         hub.publish("world.event", event=event)
     world_state.set_value("delivered", new[-1]["id"])
     return len(new)
