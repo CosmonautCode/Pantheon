@@ -73,7 +73,19 @@ async def test_a_passed_appeal_overturns_a_ruling(world):
     _at("town_hall", "silas")
     await _turn(world, "silas", call("appeal", complaint_id=cid, why="it was an accident"))
     pid = town.proposals("open")[0]["id"]
-    for slug in ("mira", "jonas", "odette", "rex", "tilly", "ines"):
+    for slug in (
+        "mira",
+        "jonas",
+        "odette",
+        "rex",
+        "tilly",
+        "ines",
+        "bram",
+        "pia",
+        "nell",
+        "hugo",
+        "agnes",
+    ):
         town.cast_vote(pid, slug, "yes")
     get_governance_manager().settle(5)
     assert justice.get(cid)["status"] == "overturned"
@@ -85,7 +97,19 @@ async def test_a_recipe_voted_in_can_be_crafted(world):
     await _turn(world, "ines", call("submit_proposal", kind="recipe", text="Benches for all",
                                     tool="bench: 3 parts"))  # fmt: skip
     pid = town.proposals("open")[0]["id"]
-    for slug in ("mira", "jonas", "odette", "rex", "tilly", "silas"):
+    for slug in (
+        "mira",
+        "jonas",
+        "odette",
+        "rex",
+        "tilly",
+        "silas",
+        "bram",
+        "pia",
+        "nell",
+        "hugo",
+        "agnes",
+    ):
         town.cast_vote(pid, slug, "yes")
     get_governance_manager().settle(5)
     _at("workshop", "ines")

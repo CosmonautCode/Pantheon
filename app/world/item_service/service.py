@@ -7,6 +7,7 @@ from app.world.item_service.functions import catalogue as item_catalogue
 from app.world.item_service.functions import inventory as item_inventory
 from app.world.item_service.functions import tools_basic as item_tools_basic
 from app.world.item_service.functions import tools_places as item_tools_places
+from app.world.item_service.functions import tools_quarter as item_tools_quarter
 
 __all__ = ["ItemManager"]
 
@@ -40,4 +41,4 @@ class ItemManager:
         return found.kind if found else None
 
     def tools(self) -> tuple[ToolDef, ...]:
-        return item_tools_basic.TOOLS + item_tools_places.TOOLS
+        return item_tools_basic.TOOLS + item_tools_places.TOOLS + item_tools_quarter.TOOLS

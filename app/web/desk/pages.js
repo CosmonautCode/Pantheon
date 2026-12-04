@@ -37,6 +37,16 @@ async function turnDetail(slug, id) {
     <h4>What it was shown (prompt layers)</h4>${t.layers.map((l) => `<details><summary>${esc(l.title)} (${l.tokens} tokens${l.dropped ? `, ${l.dropped} lines left out` : ""})</summary><pre>${esc(l.text)}</pre></details>`).join("")}</div>`;
 }
 
+function inventoryCard(d) {
+  const count = (list) => Object.entries(list.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {}))
+    .map(([k, n]) => `<span class="chip" title="${esc(k)}">${esc(k.replace(/_/g, " "))}${n > 1 ? ` x${n}` : ""}</span>`).join(" ") || '<span class="muted">nothing</span>';
+  const b = d.body || {};
+  return `<div class="card2 inv"><h3>Inventory</h3>
+    <p><b title="Carried in hand (at most 10)">Carrying (${d.items.length}/10):</b> ${count(d.items)}</p>
+    <p><b title="Stored at home">At home:</b> ${count(d.stored || [])}</p>
+    <p class="muted">Cash £${b.credits ?? 0} | ${esc(b.status || "")} | at ${esc(b.place || "")}</p></div>`;
+}
+
 Desk.register("Agents", async (el, slug) => {
   const agents = await Desk.api("/api/agents");
   agents.forEach((a) => (NAMES[a.slug] = a.name));
@@ -48,6 +58,7 @@ Desk.register("Agents", async (el, slug) => {
       <p><textarea id="persona" rows="5" maxlength="2000">${esc(d.persona)}</textarea></p>
       <p>Model (empty: the village default): <input id="model" value="${esc(d.model || "")}" maxlength="120"></p>
       <p><button id="save">save</button> <span id="saved" class="muted"></span></p></details>
+    ${inventoryCard(d)}
     <div class="grid2"><div><h3>Turns <span class="muted">(click a turn to open it)</span></h3><div id="turns"></div>
     <h3>To-do</h3><ul>${d.todo.map((t) => `<li>${esc(t.kind)}: ${esc(t.text)}</li>`).join("")}</ul>
     <h3>Soul</h3><ul>${d.soul.map((s) => `<li>${esc(s.text)}</li>`).join("")}</ul></div>

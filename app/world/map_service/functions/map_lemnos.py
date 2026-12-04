@@ -37,12 +37,14 @@ def is_lake(x: int, y: int) -> bool:
 LEMNOS = MapSpec(
     key="lemnos", label="Lemnos (traced from OpenStreetMap)", width=_W, height=_H,
     places=build(
-        [(22 + 5 * c, 63) for c in range(5)] + [(22 + 5 * c, 68) for c in range(5)],
+        [(22 + 5 * c, 63) for c in range(5)] + [(22 + 5 * c, 68) for c in range(5)]
+        + [(61, 48), (65, 48), (90, 58), (94, 58), (90, 62)],
         {"cafe": (20, 73, 6, 3), "square": (27, 73, 10, 5), "market": (38, 74, 9, 3),
          "town_hall": (24, 80, 7, 3), "press": (32, 81, 5, 3), "watch_house": (38, 80, 5, 3),
          "clinic": (48, 68, 6, 3), "port": (14, 77, 5, 2), "library": (54, 51, 6, 3),
          "park": (18, 86, 7, 2), "farm": (48, 42, 10, 4), "workshop": (88, 72, 7, 3),
-         "terminal": (138, 9, 3, 2)},
+         "terminal": (138, 9, 3, 2), "bank": (89, 49, 5, 3), "tavern": (89, 54, 6, 3),
+         "black_market": (77, 55, 3, 2), "graveyard": (60, 56, 6, 3)},
     ),
     is_land=_land, roads_y=(), roads_x=(), pier_length=6, tiles_per_minute=4,
     is_lake=is_lake, mask=MASK, pier_dir="left",

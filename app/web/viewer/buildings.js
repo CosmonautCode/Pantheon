@@ -11,6 +11,10 @@ const STYLE = {
   watch_house: { wall: "#c9c3b8", roof: "#34507a", h: 20, r: 10 },
   clinic: { wall: "#fbfbf7", roof: "#8fb0c4", h: 20, r: 9, cross: true },
   workshop: { wall: "#b8a48a", roof: "#4f6f6f", h: 18, r: 9, chimney: true },
+  tavern: { wall: "#c8a27a", roof: "#5b3a24", h: 18, r: 10, chimney: true },
+  bank: { wall: "#e2ddd2", roof: "#3c4a5a", h: 24, r: 10, flag: true },
+  graveyard: { wall: "#9a9a92", roof: "#5f6b5f", h: 4, r: 2 },
+  black_market: { wall: "#4a4038", roof: "#2a2320", h: 14, r: 6 },
   terminal: { wall: "#2c3e55", roof: "#1d2b3d", h: 46, r: 8, tower: true },
 };
 

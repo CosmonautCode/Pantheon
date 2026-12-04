@@ -43,6 +43,7 @@ def detail(slug: str) -> dict[str, Any] | None:
             "persona": profile.persona, "temperament": profile.temperament, "model": profile.model,
             "body": body.model_dump() if body else None,
             "items": [i["kind"] for i in items.held(slug)],
+            "stored": [i["kind"] for i in items.held(slug, "home")],
             "relationships": relationships.all_rows(),
             "todo": journal.open_todos(), "soul": journal.soul(), "diary": journal.diary(5),
             "turns": turns.recent(15), "observations": observations.recent(25),

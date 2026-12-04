@@ -46,6 +46,28 @@ _SPEC = {
         None,
         "fields and apple trees: paid work and food",
     ),
+    "tavern": (
+        "the Anchor (the tavern)",
+        True,
+        (12, 24),
+        None,
+        "a low-beamed tavern: drink, songs, fights",
+    ),
+    "bank": (
+        "the Bank",
+        True,
+        (9, 17),
+        None,
+        "a stone bank with a vault: savings safe from thieves",
+    ),
+    "graveyard": ("the Graveyard", False, None, None, "old headstones under cypress trees"),
+    "black_market": (
+        "the Black Market",
+        True,
+        None,
+        None,
+        "a back-alley door: contraband, no questions",
+    ),
     "port": ("the Harbour", False, None, None, "the quay and pier, where the supply boat docks"),
 }
 

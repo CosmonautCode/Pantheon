@@ -30,8 +30,8 @@ async def test_a_proposal_passes_at_seventy_percent_and_becomes_law(world):
     pid = await _propose(world, "cyrus", kind="close_place", text="The Market closes.",
                          place="market")  # fmt: skip
     await _votes(world, pid, {s: "yes" for s in ("mira", "jonas", "odette", "rex", "tilly")})
-    assert get_governance_manager().settle(4) == []  # 6 of 7 needed
-    await _votes(world, pid, {"ines": "yes"})
+    assert get_governance_manager().settle(4) == []  # 11 of 15 needed
+    await _votes(world, pid, {s: "yes" for s in ("ines", "bram", "pia", "nell", "hugo", "agnes")})
     assert get_governance_manager().settle(4) == [pid]
     assert "market" in get_governance_manager().closed_places()
     bodies.update("silas", place="market")
@@ -43,7 +43,7 @@ async def test_a_proposal_passes_at_seventy_percent_and_becomes_law(world):
 async def test_a_proposal_fails_early_when_seventy_percent_is_out_of_reach(world):
     pid = await _propose(world, "silas", kind="fund", text="Pay Silas 50.", villager="Silas",
                          amount=50)  # fmt: skip
-    await _votes(world, pid, {s: "no" for s in ("mira", "jonas", "odette", "rex")})
+    await _votes(world, pid, {s: "no" for s in ("mira", "jonas", "odette", "rex", "bram")})
     assert get_governance_manager().settle(4) == [pid]
     assert town.get_proposal(pid)["status"] == "rejected"
     assert bodies.get("silas").credits == 20
@@ -52,7 +52,19 @@ async def test_a_proposal_fails_early_when_seventy_percent_is_out_of_reach(world
 async def test_a_banned_action_is_not_offered(world):
     pid = await _propose(world, "mira", kind="ban", text="Rex may not punch.", villager="Rex",
                          tool="punch")  # fmt: skip
-    voters = ("jonas", "odette", "tilly", "silas", "ines", "pia")
+    voters = (
+        "jonas",
+        "odette",
+        "tilly",
+        "silas",
+        "ines",
+        "pia",
+        "nell",
+        "hugo",
+        "agnes",
+        "vince",
+        "rosa",
+    )
     await _votes(world, pid, {s: "yes" for s in voters})
     assert get_governance_manager().settle(4) == [pid]
     world.script["rex"] = [END]

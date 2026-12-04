@@ -125,3 +125,14 @@ async def test_the_watchman_carries_a_pistol_that_kills_and_it_can_be_deleted(wo
     assert get_item_manager().delete_custom("m-9_pistol")
     assert not get_item_manager().carried("rex").get("m-9_pistol")
     assert not get_item_manager().delete_custom("bread")
+
+
+async def test_the_bank_keeps_savings_and_the_tavern_sells_drinks(world):
+    bodies.update("hugo", place="bank", credits=20)
+    world.script["hugo"] = [[call("deposit", amount=15)], [call("withdraw", amount=5)], END]
+    await get_turn_manager().run_turn("hugo", "regular", 4)
+    assert bodies.get("hugo").credits == 10
+    bodies.update("nell", place="tavern", credits=5, mood=50)
+    world.script["nell"] = [[call("order_a_round")], END]
+    await get_turn_manager().run_turn("nell", "regular", 14)
+    assert bodies.get("nell").credits == 2 and bodies.get("nell").mood > 50

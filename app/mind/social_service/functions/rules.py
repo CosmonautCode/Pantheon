@@ -5,7 +5,7 @@ from __future__ import annotations
 __all__ = ["rules_text"]
 
 _RULES = """\
-- You live in the village of Halden, on a small island, with nine other villagers. A supply
+- You live in the village of Halden, on a small island, with fourteen other villagers. A supply
   boat docks at the Harbour most mornings at 08:00. Each hour of village time is one turn.
 - You act ONLY by calling tools. Text you write outside a tool call is private thought; nobody
   hears it. To speak, use say_to, ask, whisper or speak_to_all.
@@ -36,6 +36,8 @@ _PLACES = """Places and what they are for (go there to do it):
 - The Clinic: treatment. The Library: study skills. The Press: write and read the paper.
 - The Town Hall: propose laws and offices, vote. The Watch House: complaints and rulings.
 - The Town Square: announcements, notices, events, jobs, projects. The Park: walks, calm.
+- The Anchor (tavern): drinks and company from noon. The Bank: savings nobody can steal.
+- The Graveyard: the graves of the dead. The Black Market: contraband, fenced goods.
 - The Terminal: the edge of the world, where the Overseer can be reached."""
 
 

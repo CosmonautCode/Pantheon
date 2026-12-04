@@ -68,7 +68,9 @@ _ALIASES = {
     "watch": "watch_house", "orchard": "farm", "garden": "park", "gate": "terminal",
     "the gate": "terminal", "newspaper": "press",
     "harbour": "port", "harbor": "port", "pier": "port", "quay": "port", "docks": "port",
-    "dock": "port", "boat": "port", "tower": "terminal",
+    "dock": "port", "boat": "port", "tower": "terminal", "anchor": "tavern", "pub": "tavern",
+    "inn": "tavern", "cemetery": "graveyard", "graves": "graveyard", "alley": "black_market",
+    "back alley": "black_market", "vault": "bank",
 }  # fmt: skip
 
 

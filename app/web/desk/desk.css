@@ -67,3 +67,7 @@ textarea, input, .page select { background: #fff; color: var(--ink); border: 1px
 details.card2 summary { cursor: pointer; }
 .eco-form p.muted { margin: 4px 0; }
 @media (max-width: 1100px) { .eco-mid { grid-template-columns: 1fr; } }
+
+.chip { display: inline-block; background: #eef4fa; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; margin: 2px 2px; font-size: 13px; }
+.card2.inv { margin: 10px 0 14px; }
+.card2.inv p { margin: 4px 0; }
