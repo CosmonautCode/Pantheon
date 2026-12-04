@@ -29,8 +29,16 @@
     const t = await Desk.api("/api/town");
     const offices = Object.entries(t.offices).map(([o, h]) => `${o}: ${esc(h || "vacant")}`).join(" | ") || "none yet";
     const n = t.nation || {};
+    const vr = t.vote_rules || { open_hours: 24, pass_share: 0.5, vote_anywhere: true, reminders: true };
     el.innerHTML = `<h2>${esc(n.name || "Town")} <span class="muted">${esc(n.kind || "")}</span></h2>
       <p title="The mayor leads the nation: may set tax up to 10%, spend up to £20 and appoint officers alone; bigger changes need a vote">Leader (mayor): <b>${esc(n.leader || "nobody yet")}</b> | wage tax ${n.tax_rate ?? 0}% | offices: ${offices}</p>
+      <form class="card2 vote-rules" id="vote-rules" title="How the village decides. Changes apply to new proposals (the yes count needed applies at once).">
+        <b>Voting rules</b>
+        <label title="How long each proposal stays open">open for <input name="open_hours" type="number" min="1" max="168" value="${vr.open_hours}"> hours</label>
+        <label title="More than this percentage of living villagers must vote yes. 50 means a simple majority.">pass above <input name="pass_share" type="number" min="0" max="99" value="${Math.round(vr.pass_share * 100)}"> % yes</label>
+        <label title="Villagers with an open vote may cast it wherever they are, not only at the Town Hall"><input name="vote_anywhere" type="checkbox" ${vr.vote_anywhere ? "checked" : ""}> vote from anywhere</label>
+        <label title="The Clerk calls for votes again at 13:00 and 18:00"><input name="reminders" type="checkbox" ${vr.reminders ? "checked" : ""}> extra reminders</label>
+        <button type="submit">Save</button><span class="done" id="vr-note"></span></form>
       <div class="grid2"><div><h3>Proposals</h3>${Desk.table(t.proposals, [
         ["#", (p) => p.id], ["Status", (p) => p.status], ["Kind", (p) => p.kind], ["Text", (p) => esc(p.text)],
         ["Votes", (p) => Object.entries(p.votes).map(([v, c]) => `${esc(v)}:${c}`).join(" ")],
@@ -39,6 +47,15 @@
       <div><h3>Watch House</h3>${Desk.table(t.complaints, [["#", (c) => c.id], ["Filer", (c) => esc(c.filer)], ["Accused", (c) => esc(c.accused)], ["What", (c) => esc(c.what)], ["Ruling", (c) => esc(c.ruling || c.status)]])}
       <h3>Notice board</h3><ul>${t.notices.map((n) => `<li>${esc(n.author)}: ${esc(n.text)}</li>`).join("") || "<li class='muted'>bare</li>"}</ul>
       <h3>Newspaper</h3><pre>${esc(t.newspaper?.text || "No paper yet.")}</pre></div></div>`;
+    el.querySelector("#vote-rules").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const f = ev.target;
+      try {
+        await Desk.post("/api/economy/vote_rules", { open_hours: Number(f.open_hours.value), pass_share: Number(f.pass_share.value) / 100,
+          vote_anywhere: f.vote_anywhere.checked, reminders: f.reminders.checked });
+        el.querySelector("#vr-note").textContent = "saved";
+      } catch (err) { el.querySelector("#vr-note").textContent = String(err.detail || "refused"); }
+    };
   });
 
   const STATS = ["health", "energy", "fullness", "mood", "social"];

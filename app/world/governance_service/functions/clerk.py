@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import events, town, world_state
-from app.world.governance_service.functions import laws, votes
+from app.world.governance_service.functions import laws, vote_rules, votes
 
 __all__ = ["announce", "open_votes", "settle"]
 
@@ -32,22 +32,32 @@ def settle(round_no: int) -> list[int]:
     return closed
 
 
-def open_votes(slug: str) -> list[str]:
-    """To-do lines for open proposals this villager has not voted on."""
-    lines = []
+def open_votes(slug: str, round_no: int | None = None) -> list[str]:
+    """To-do lines for open proposals this villager has not voted on: the tally so far and
+    the hours left, so the vote feels close and worth casting."""
+    rules, lines = vote_rules.get(), []
+    where = "with the vote tool, wherever you are" if rules["vote_anywhere"] else "at the Town Hall"
     for p in town.proposals("open"):
-        if slug not in town.votes_on(p["id"]):
-            when = village_time.label(p["closes_round"])
-            lines.append(
-                f'Vote open: #{p["id"]} "{p["text"]}" (closes {when}). '
-                "Vote yes or no at the Town Hall."
-            )
+        tally = town.votes_on(p["id"])
+        if slug in tally:
+            continue
+        yes = sum(1 for c in tally.values() if c == "yes")
+        no = sum(1 for c in tally.values() if c == "no")
+        left = f", {p['closes_round'] - round_no} hours left" if round_no is not None else ""
+        lines.append(
+            f'VOTE NEEDED: #{p["id"]} "{p["text"]}" ({yes} yes, {no} no, {votes.needed()} yes '
+            f"needed{left}). Your vote can decide it: think it over and vote yes or no {where}."
+        )
     return lines
 
 
 def announce(round_no: int) -> None:
-    """08:00: the Clerk reminds everyone of open votes; on day 1, opens the mayor election."""
-    if village_time.hour_of(round_no) != 8:
+    """The Clerk reminds everyone of open votes at 08:00, 13:00 and 18:00 (when reminders are
+    on); at 08:00 on day 1, opens the mayor election."""
+    hour = village_time.hour_of(round_no)
+    if hour in (13, 18) and vote_rules.get()["reminders"]:
+        _remind(round_no)
+    if hour != 8:
         return
     open_now = town.proposals("open")
     if open_now:
@@ -57,7 +67,7 @@ def announce(round_no: int) -> None:
             "clerk_notice",
             actor="clerk",
             place="town_hall",
-            text=f"The Clerk reminds everyone: votes are open at the Town Hall: {names}.",
+            text=f"The Clerk reminds everyone: votes are open, every vote counts: {names}.",
             data={"reach": "village"},
         )
     if not town.holder("mayor") and not world_state.get("mayor_called"):
@@ -68,7 +78,18 @@ def announce(round_no: int) -> None:
             actor="clerk",
             place="town_hall",
             text="The Clerk announces: Halden has no mayor. Anyone may stand: go to the Town "
-            "Hall and submit an office proposal naming yourself as mayor. 70% of the village "
-            "must vote yes.",
+            "Hall and submit an office proposal naming yourself as mayor. More than half of "
+            "the village must vote yes.",
             data={"reach": "village"},
         )
+
+
+def _remind(round_no: int) -> None:
+    open_now = town.proposals("open")
+    if not open_now:
+        return
+    names = "; ".join(f'#{p["id"]} "{p["text"]}" ({len(town.votes_on(p["id"]))} voted)'
+                      for p in open_now[:4])  # fmt: skip
+    events.append(round_no, "clerk_notice", actor="clerk", place="town_hall",
+                  text=f"The Clerk calls again: these votes still need you: {names}.",
+                  data={"reach": "village"})  # fmt: skip

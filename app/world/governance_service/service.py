@@ -8,6 +8,7 @@ from app.world.governance_service.functions import laws as gov_laws
 from app.world.governance_service.functions import mayor as gov_mayor
 from app.world.governance_service.functions import nation as gov_nation
 from app.world.governance_service.functions import tools as gov_tools
+from app.world.governance_service.functions import vote_rules as gov_vote_rules
 
 __all__ = ["GovernanceManager"]
 
@@ -23,7 +24,7 @@ class GovernanceManager:
         gov_clerk.announce(round_no)
 
     def todo(self, slug: str) -> list[str]:
-        return gov_clerk.open_votes(slug)
+        return gov_clerk.open_votes(slug, gov_vote_rules.current_round())
 
     def laws_text(self) -> list[str]:
         return gov_nation.laws_lines() + gov_laws.laws_text()
@@ -41,7 +42,17 @@ class GovernanceManager:
         return gov_laws.banned(slug)
 
     def flags(self, run: TurnRun) -> set[str]:
-        return {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
+        found = {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
+        if run.place == "town_hall" or (gov_vote_rules.get()["vote_anywhere"]
+                                        and gov_clerk.open_votes(run.slug)):  # fmt: skip
+            found.add("ballot")
+        return found
+
+    def vote_rules(self) -> dict:
+        return gov_vote_rules.get()
+
+    def set_vote_rules(self, **rules) -> dict:
+        return gov_vote_rules.set_rules(**rules)
 
     def tools(self) -> tuple[ToolDef, ...]:
         return gov_tools.TOOLS + gov_mayor.TOOLS

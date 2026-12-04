@@ -54,6 +54,7 @@ def town_view() -> dict[str, Any]:
         "newspaper": public.newspaper(), "projects": public.projects(None),
         "events": public.events_planned(),
         "nation": get_governance_manager().nation(),
+        "vote_rules": get_governance_manager().vote_rules(),
     }  # fmt: skip
 
 

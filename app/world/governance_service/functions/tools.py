@@ -189,7 +189,7 @@ async def read_notice_board(ctx: RunContext[TurnRun]) -> str:
 
 TOOLS = (
     ToolDef(submit_proposal, tier="place", places=_HALL, minutes=15),
-    ToolDef(vote, tier="place", places=_HALL, minutes=2),
+    ToolDef(vote, tier="situational", needs=frozenset({"ballot"}), minutes=2),
     ToolDef(comment_on_proposal, tier="place", places=_HALL, minutes=5),
     ToolDef(list_proposals, tier="place", places=_HALL, minutes=2),
     ToolDef(read_constitution, tier="place", places=_HALL, minutes=2),

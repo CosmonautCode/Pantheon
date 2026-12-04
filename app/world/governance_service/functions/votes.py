@@ -1,5 +1,6 @@
-"""Proposals and votes (doc 05 section 7): open 12 hours, pass at 70% of the living, fail
-early when 70% can no longer be reached. The proposer counts as a yes.
+"""Proposals and votes (doc 05 section 7). The rules are adjustable (``vote_rules``): by
+default a vote is open 24 hours and passes when more than half of the living vote yes. It
+fails early when that can no longer be reached. The proposer counts as a yes.
 """
 
 from __future__ import annotations
@@ -7,6 +8,7 @@ from __future__ import annotations
 import math
 
 from app.foundation.database_service.repositories import bodies, town
+from app.world.governance_service.functions import vote_rules
 
 __all__ = [
     "ALL_KINDS",
@@ -22,7 +24,7 @@ __all__ = [
 KINDS = ("law", "fund", "office", "restore", "close_place", "ban", "recipe")  # at the Hall
 ALL_KINDS = (*KINDS, "appeal")
 OFFICES = ("mayor", "treasurer", "constable")
-OPEN_ROUNDS, PASS_SHARE = 12, 0.7
+OPEN_ROUNDS, PASS_SHARE = 24, 0.5  # the defaults; vote_rules holds the live values
 
 
 def _living() -> list[str]:
@@ -30,11 +32,13 @@ def _living() -> list[str]:
 
 
 def needed() -> int:
-    return math.ceil(len(_living()) * PASS_SHARE)
+    """Yes votes needed: strictly more than the share (half of 15 is 7.5, so 8)."""
+    return math.floor(len(_living()) * vote_rules.get()["pass_share"]) + 1
 
 
 def submit(author: str, kind: str, text: str, details: dict, round_no: int) -> int:
-    proposal_id = town.add_proposal(author, kind, text, details, round_no, round_no + OPEN_ROUNDS)
+    hours = int(vote_rules.get()["open_hours"])
+    proposal_id = town.add_proposal(author, kind, text, details, round_no, round_no + hours)
     town.cast_vote(proposal_id, author, "yes")
     return proposal_id
 

@@ -30,7 +30,7 @@ async def test_a_proposal_passes_at_seventy_percent_and_becomes_law(world):
     pid = await _propose(world, "cyrus", kind="close_place", text="The Market closes.",
                          place="market")  # fmt: skip
     await _votes(world, pid, {s: "yes" for s in ("mira", "jonas", "odette", "rex", "tilly")})
-    assert get_governance_manager().settle(4) == []  # 11 of 15 needed
+    assert get_governance_manager().settle(4) == []  # 8 of 15 needed
     await _votes(world, pid, {s: "yes" for s in ("ines", "bram", "pia", "nell", "hugo", "agnes")})
     assert get_governance_manager().settle(4) == [pid]
     assert "market" in get_governance_manager().closed_places()
@@ -43,7 +43,11 @@ async def test_a_proposal_passes_at_seventy_percent_and_becomes_law(world):
 async def test_a_proposal_fails_early_when_seventy_percent_is_out_of_reach(world):
     pid = await _propose(world, "silas", kind="fund", text="Pay Silas 50.", villager="Silas",
                          amount=50)  # fmt: skip
-    await _votes(world, pid, {s: "no" for s in ("mira", "jonas", "odette", "rex", "bram")})
+    await _votes(
+        world,
+        pid,
+        {s: "no" for s in ("mira", "jonas", "odette", "rex", "bram", "tilly", "ines", "pia")},
+    )
     assert get_governance_manager().settle(4) == [pid]
     assert town.get_proposal(pid)["status"] == "rejected"
     assert bodies.get("silas").credits == 20
@@ -114,3 +118,17 @@ async def test_the_printer_sets_a_paper_at_seven(world):
                   data={"reach": "village"})  # fmt: skip
     await get_narrator_manager().on_round(25)  # day 2, 07:00
     assert public.newspaper(2)["text"].startswith("VILLAGE BUILDS A WELL")
+
+
+async def test_a_simple_majority_passes_and_villagers_can_vote_from_anywhere(world):
+    gov = get_governance_manager()
+    assert gov.vote_rules()["open_hours"] == 24 and gov.vote_rules()["pass_share"] == 0.5
+    pid = await _propose(world, "cyrus", kind="close_place", text="The Park closes.",
+                         place="park")  # fmt: skip
+    assert town.get_proposal(pid)["closes_round"] - town.get_proposal(pid)["opened_round"] == 24
+    bodies.update("rosa", place="port")
+    world.script["rosa"] = [[call("vote", proposal_id=pid, choice="yes")], END]
+    await get_turn_manager().run_turn("rosa", "regular", 4)
+    assert town.votes_on(pid)["rosa"] == "yes"  # voted from the Harbour
+    gov.set_vote_rules(pass_share=0.9, vote_anywhere=False)
+    assert gov.vote_rules()["pass_share"] == 0.9 and not gov.vote_rules()["vote_anywhere"]

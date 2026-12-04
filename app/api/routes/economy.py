@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
@@ -76,3 +77,15 @@ async def delete_item(kind: str) -> dict:
                         (village.boat_manifest, village.set_boat_manifest)):  # fmt: skip
         write({k: v for k, v in read().items() if k != kind})
     return {"deleted": kind}
+
+
+class VoteRules(BaseModel):
+    open_hours: int | None = Field(None, ge=1, le=168)
+    pass_share: float | None = Field(None, ge=0, le=0.99)  # more than this share must vote yes
+    vote_anywhere: bool | None = None
+    reminders: bool | None = None
+
+
+@router.post("/vote_rules")
+async def change_vote_rules(body: VoteRules) -> dict:
+    return get_governance_manager().set_vote_rules(**body.model_dump(exclude_none=True))
