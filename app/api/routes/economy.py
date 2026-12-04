@@ -81,8 +81,7 @@ async def delete_item(kind: str) -> dict:
 
 class VoteRules(BaseModel):
     open_hours: int | None = Field(None, ge=1, le=168)
-    pass_share: float | None = Field(None, ge=0, le=0.99)  # more than this share must vote yes
-    vote_anywhere: bool | None = None
+    pass_share: float | None = Field(None, ge=0, le=0.99)  # more than this share of votes cast
     reminders: bool | None = None
 
 

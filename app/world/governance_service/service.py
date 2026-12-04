@@ -42,11 +42,7 @@ class GovernanceManager:
         return gov_laws.banned(slug)
 
     def flags(self, run: TurnRun) -> set[str]:
-        found = {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
-        if run.place == "town_hall" or (gov_vote_rules.get()["vote_anywhere"]
-                                        and gov_clerk.open_votes(run.slug)):  # fmt: skip
-            found.add("ballot")
-        return found
+        return {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
 
     def vote_rules(self) -> dict:
         return gov_vote_rules.get()

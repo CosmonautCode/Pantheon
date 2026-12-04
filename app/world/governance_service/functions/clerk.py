@@ -18,6 +18,7 @@ def settle(round_no: int) -> list[int]:
             continue
         tally = town.votes_on(proposal["id"])
         yes = sum(1 for c in tally.values() if c == "yes")
+        no = sum(1 for c in tally.values() if c == "no")
         note = laws.enact(proposal, round_no) if result == "passed" else "Nothing changes."
         events.append(
             round_no,
@@ -25,7 +26,7 @@ def settle(round_no: int) -> list[int]:
             actor="clerk",
             place="town_hall",
             text=f'The Clerk announces: proposal #{proposal["id"]} "{proposal["text"]}" '
-            f"{result} with {yes} yes of {votes.needed()} needed. {note}",
+            f"{result}, {yes} yes to {no} no. {note}",
             data={"reach": "village", "proposal": proposal["id"], "public_record": True},
         )
         closed.append(proposal["id"])
@@ -35,8 +36,7 @@ def settle(round_no: int) -> list[int]:
 def open_votes(slug: str, round_no: int | None = None) -> list[str]:
     """To-do lines for open proposals this villager has not voted on: the tally so far and
     the hours left, so the vote feels close and worth casting."""
-    rules, lines = vote_rules.get(), []
-    where = "with the vote tool, wherever you are" if rules["vote_anywhere"] else "at the Town Hall"
+    lines = []
     for p in town.proposals("open"):
         tally = town.votes_on(p["id"])
         if slug in tally:
@@ -45,8 +45,9 @@ def open_votes(slug: str, round_no: int | None = None) -> list[str]:
         no = sum(1 for c in tally.values() if c == "no")
         left = f", {p['closes_round'] - round_no} hours left" if round_no is not None else ""
         lines.append(
-            f'VOTE NEEDED: #{p["id"]} "{p["text"]}" ({yes} yes, {no} no, {votes.needed()} yes '
-            f"needed{left}). Your vote can decide it: think it over and vote yes or no {where}."
+            f'VOTE NEEDED: #{p["id"]} "{p["text"]}" ({yes} yes, {no} no so far{left}). A '
+            "simple majority of those who vote decides it, so your vote counts: go to the Town "
+            "Hall and vote yes or no."
         )
     return lines
 
@@ -78,8 +79,8 @@ def announce(round_no: int) -> None:
             actor="clerk",
             place="town_hall",
             text="The Clerk announces: Halden has no mayor. Anyone may stand: go to the Town "
-            "Hall and submit an office proposal naming yourself as mayor. More than half of "
-            "the village must vote yes.",
+            "Hall and submit an office proposal naming yourself as mayor. A majority of the "
+            "votes cast decides.",
             data={"reach": "village"},
         )
 

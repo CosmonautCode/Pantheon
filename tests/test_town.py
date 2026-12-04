@@ -120,15 +120,17 @@ async def test_the_printer_sets_a_paper_at_seven(world):
     assert public.newspaper(2)["text"].startswith("VILLAGE BUILDS A WELL")
 
 
-async def test_a_simple_majority_passes_and_villagers_can_vote_from_anywhere(world):
+async def test_a_majority_of_votes_cast_decides_with_no_minimum_turnout(world):
     gov = get_governance_manager()
     assert gov.vote_rules()["open_hours"] == 24 and gov.vote_rules()["pass_share"] == 0.5
     pid = await _propose(world, "cyrus", kind="close_place", text="The Park closes.",
                          place="park")  # fmt: skip
-    assert town.get_proposal(pid)["closes_round"] - town.get_proposal(pid)["opened_round"] == 24
+    proposal = town.get_proposal(pid)
+    assert proposal["closes_round"] - proposal["opened_round"] == 24
     bodies.update("rosa", place="port")
-    world.script["rosa"] = [[call("vote", proposal_id=pid, choice="yes")], END]
+    world.script["rosa"] = [[call("vote", proposal_id=pid, choice="no")], END]
     await get_turn_manager().run_turn("rosa", "regular", 4)
-    assert town.votes_on(pid)["rosa"] == "yes"  # voted from the Harbour
-    gov.set_vote_rules(pass_share=0.9, vote_anywhere=False)
-    assert gov.vote_rules()["pass_share"] == 0.9 and not gov.vote_rules()["vote_anywhere"]
+    assert "rosa" not in town.votes_on(pid)  # votes are cast at the Town Hall only
+    assert gov.settle(proposal["closes_round"] - 1) == []  # still open
+    assert gov.settle(proposal["closes_round"]) == [pid]  # 1 yes, 0 no: passes
+    assert town.get_proposal(pid)["status"] == "passed"
