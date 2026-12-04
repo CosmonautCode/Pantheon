@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, items
+from app.world.needs_service.functions import sick_leave
 
 __all__ = [
     "COLLAPSE_ROUNDS",
     "FADE_COLLAPSES",
     "FADE_WINDOW",
-    "FAINT_ROUNDS",
     "ZERO_ENERGY_FADE",
     "collapse",
     "faint",
@@ -17,7 +17,6 @@ __all__ = [
 ]
 
 COLLAPSE_ROUNDS = 12
-FAINT_ROUNDS = 4
 FADE_COLLAPSES, FADE_WINDOW = 3, 7 * 24
 ZERO_ENERGY_FADE = 48
 
@@ -30,6 +29,7 @@ def fade(body: Body, round_no: int, why: str) -> None:
 
 def collapse(body: Body, round_no: int) -> None:
     """Health 0: carried to the Clinic, unconscious 12 hours, wakes with health 30."""
+    sick_leave.start(body.slug, round_no)
     recent = [r for r in body.collapses if round_no - r < FADE_WINDOW] + [round_no]
     for item in items.held(body.slug):
         items.move(item["id"], None, "ground", body.place)
@@ -45,8 +45,10 @@ def collapse(body: Body, round_no: int) -> None:
 
 
 def faint(body: Body, round_no: int) -> None:
-    """Energy 0 while awake: unconscious 4 hours, health -10."""
-    bodies.update(body.slug, status="unconscious", status_until=round_no + FAINT_ROUNDS)
+    """Energy 0 while awake: unconscious (no end round) until energy reaches the wake level
+    in ``needs_rules``, health -10. A collapse keeps its fixed ``status_until``."""
+    bodies.update(body.slug, status="unconscious", status_until=None)
     bodies.add_stats(body.slug, health=-10)
+    sick_leave.start(body.slug, round_no)
     events.append(round_no, "fainted", actor=body.slug, place=body.place,
                   text=f"{body.name} fainted from exhaustion.")  # fmt: skip

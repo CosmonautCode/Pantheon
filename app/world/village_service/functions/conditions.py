@@ -47,7 +47,9 @@ def describe(place: str, name: str) -> str:
 
 
 def closed() -> set[str]:
-    return {place for place, value in _load().items() if value <= 0}
+    return {
+        place for place, value in _load().items() if value <= 0 and not place.startswith("home_")
+    }  # a broken house is still home
 
 
 def on_hour(places: list[str], weather: str, midnight: bool) -> None:

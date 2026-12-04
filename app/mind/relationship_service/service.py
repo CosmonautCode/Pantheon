@@ -8,6 +8,7 @@ from app.mind.relationship_service.functions import deeds as rel_deeds
 from app.mind.relationship_service.functions import review as rel_review
 from app.mind.relationship_service.functions import score as rel_score
 from app.mind.relationship_service.functions import sentiment as rel_sentiment
+from app.mind.relationship_service.functions import standing as rel_standing
 from app.mind.relationship_service.functions import tools as rel_tools
 from app.mind.relationship_service.functions import views as rel_views
 
@@ -49,6 +50,12 @@ class RelationshipManager:
 
     async def review(self, other: str, round_no: int) -> bool:
         return await rel_review.review(other, round_no)
+
+    def standing(self, slug: str) -> int:
+        return rel_standing.standing(slug)
+
+    def all_standing(self) -> dict[str, int]:
+        return rel_standing.all_standing()
 
     def tools(self) -> tuple[ToolDef, ...]:
         return rel_tools.TOOLS

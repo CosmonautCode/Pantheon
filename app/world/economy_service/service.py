@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
-from app.foundation.common_service.models.tools import ToolDef
+from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.world.economy_service.functions import bank as economy_bank
+from app.world.economy_service.functions import bank_requests as economy_bank_requests
+from app.world.economy_service.functions import bank_tools as economy_bank_tools
+from app.world.economy_service.functions import econ_rules as economy_rules
 from app.world.economy_service.functions import ledger as economy_ledger
+from app.world.economy_service.functions import payroll as economy_payroll
+from app.world.economy_service.functions import shop_prices as economy_shop_prices
 from app.world.economy_service.functions import tools as economy_tools
 
 __all__ = ["EconomyManager"]
@@ -27,5 +33,57 @@ class EconomyManager:
     def treasury_add(self, amount: int) -> int:
         return economy_ledger.treasury_add(amount)
 
+    def rules(self) -> dict:
+        return economy_rules.get()
+
+    def set_rules(self, **changes: object) -> dict:
+        return economy_rules.set_rules(**changes)
+
+    def garnish(self, slug: str, pay: int, round_no: int) -> int:
+        return economy_bank.garnish(slug, pay, round_no)
+
+    def bank_loans(self, slug: str, statuses: tuple[str, ...] = ("open",)) -> list[dict]:
+        return economy_bank.loans_of(slug, statuses)
+
+    def repay_bank(self, loan: dict, pay: int) -> bool:
+        return economy_bank.receive(loan, pay)
+
+    def bank_view(self) -> dict:
+        return {"reserve": economy_bank.reserve(), "outstanding": economy_bank.outstanding(),
+                "lendable": economy_bank.lendable(), "savings": economy_bank.savings(),
+                "requests": economy_bank_requests.requests()}  # fmt: skip
+
+    def add_debt(self, slug: str, amount: int) -> None:
+        economy_payroll.add_debt(slug, amount)
+
+    def upkeep_debts(self) -> dict:
+        return economy_payroll.debts()
+
+    def shop_price(self, place: str, item: str, base: int) -> int:
+        return economy_shop_prices.get(place, item, base)
+
+    def set_shop_price(self, place: str, item: str, price: int, base: int) -> tuple[int, int]:
+        return economy_shop_prices.set_price(place, item, price, base)
+
+    def shop_owner(self, place: str) -> str | None:
+        return economy_shop_prices.owner_of(place)
+
+    def set_shop_owners(self, workplaces: dict[str, str]) -> None:
+        economy_shop_prices.set_owners(workplaces)
+
+    def set_banker(self, slug: str | None) -> None:
+        economy_bank_tools.set_banker(slug)
+
+    def on_round(
+        self, round_no: int, workplaces: dict[str, str], on_leave: set[str] | None = None
+    ) -> None:
+        economy_payroll.on_round(round_no, workplaces, on_leave)
+
+    def todo(self, slug: str, round_no: int, banker: str | None) -> list[str]:
+        return economy_payroll.todo(slug, round_no, banker)
+
+    def flags(self, run: TurnRun, banker: str | None) -> set[str]:
+        return {"banker"} if banker and run.slug == banker else set()
+
     def tools(self) -> tuple[ToolDef, ...]:
-        return economy_tools.TOOLS
+        return economy_tools.TOOLS + economy_bank_tools.TOOLS

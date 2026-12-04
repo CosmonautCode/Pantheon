@@ -1,8 +1,7 @@
-"""Tools of the east quarter: the Tavern, the Bank, the Graveyard and the Black Market."""
+"""Tools of the east quarter: the Tavern, the Graveyard and the Black Market (the Bank's tools
+live in the economy domain)."""
 
 from __future__ import annotations
-
-import json
 
 from pydantic_ai import RunContext
 
@@ -13,14 +12,14 @@ from app.foundation.database_service.repositories import (
     custom_items,
     events,
     items,
-    world_state,
 )
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue, inventory
+from app.world.village_service import get_village_manager
 
 __all__ = [
-    "TOOLS", "buy_contraband", "order_a_round", "check_savings", "deposit", "fence_item",
-    "list_contraband", "savings", "visit_grave", "withdraw",
+    "TOOLS", "buy_contraband", "contraband_price", "fence_item", "list_contraband",
+    "order_a_round", "visit_grave",
 ]  # fmt: skip
 
 DRINK_PRICE = 3
@@ -36,56 +35,13 @@ async def order_a_round(ctx: RunContext[TurnRun]) -> str:
     """Buy a drink at the Tavern bar: it lifts your mood and loosens your tongue, at a small
     cost to your health."""
     run = ctx.deps
-    left = get_economy_manager().spend(run.slug, DRINK_PRICE, "A drink at the Tavern")
+    price = get_economy_manager().shop_price("tavern", "drink", DRINK_PRICE)
+    if get_village_manager().calendar_active("Tavern night", run.round):
+        price = max(1, price // 2)
+    left = get_economy_manager().spend(run.slug, price, "A drink at the Tavern")
     bodies.add_stats(run.slug, mood=10, health=-2, energy=-2)
     events.record(run, "drank", f"{_name(run)} had a drink at the Tavern.")
     return f"You drink. It warms you. You have £{left}."
-
-
-def savings() -> dict[str, int]:
-    return json.loads(world_state.get("bank_savings") or "{}")
-
-
-def _save(found: dict[str, int]) -> None:
-    world_state.set_value("bank_savings", json.dumps(found))
-
-
-async def check_savings(ctx: RunContext[TurnRun]) -> str:
-    """See how much you have saved at the Bank. Savings cannot be stolen."""
-    return f"You have £{savings().get(ctx.deps.slug, 0)} saved at the Bank."
-
-
-async def deposit(ctx: RunContext[TurnRun], amount: int) -> str:
-    """Put cash into the Bank, where nobody can steal it.
-
-    Args:
-        amount: How many pounds to save.
-    """
-    run = ctx.deps
-    if amount <= 0:
-        raise Refused("Deposit at least £1.")
-    get_economy_manager().spend(run.slug, amount, "A deposit at the Bank")
-    found = savings()
-    found[run.slug] = found.get(run.slug, 0) + amount
-    _save(found)
-    events.record(run, "deposited", f"{_name(run)} made a deposit at the Bank.")
-    return f"Saved. You have £{found[run.slug]} at the Bank."
-
-
-async def withdraw(ctx: RunContext[TurnRun], amount: int) -> str:
-    """Take cash out of your Bank savings.
-
-    Args:
-        amount: How many pounds to take out.
-    """
-    run = ctx.deps
-    found = savings()
-    if amount <= 0 or amount > found.get(run.slug, 0):
-        raise Refused(f"You have £{found.get(run.slug, 0)} saved.")
-    found[run.slug] -= amount
-    _save(found)
-    total = get_economy_manager().earn(run.slug, amount)
-    return f"You take out £{amount}. You carry £{total}."
 
 
 async def visit_grave(ctx: RunContext[TurnRun], villager: str) -> str:
@@ -107,6 +63,11 @@ async def visit_grave(ctx: RunContext[TurnRun], villager: str) -> str:
 
 def _graves() -> str:
     return ", ".join(b.name for b in bodies.all_bodies() if b.status == "faded") or "none yet"
+
+
+def contraband_price(item: dict) -> int:
+    base = round(item["price"] * _CONTRABAND_MARKUP)
+    return get_economy_manager().shop_price("black_market", item["kind"], base)
 
 
 def _contraband() -> list[dict]:
@@ -133,7 +94,7 @@ async def buy_contraband(ctx: RunContext[TurnRun], item: str) -> str:
     found = next((c for c in _contraband() if c["kind"] == kind), None)
     if found is None:
         raise Refused(f"Nobody here has {item}.")
-    price = round(found["price"] * _CONTRABAND_MARKUP)
+    price = contraband_price(found)
     left = get_economy_manager().spend(run.slug, price, "Something from the back alley")
     inventory.grant(run.slug, kind)
     events.record(run, "contraband", f"{_name(run)} bought something in the back alley.",
@@ -159,9 +120,6 @@ async def fence_item(ctx: RunContext[TurnRun], item: str) -> str:
 _P = frozenset
 TOOLS = (
     ToolDef(order_a_round, tier="place", places=_P({"tavern"}), minutes=20),
-    ToolDef(check_savings, tier="place", places=_P({"bank"}), minutes=1),
-    ToolDef(deposit, tier="place", places=_P({"bank"}), minutes=5),
-    ToolDef(withdraw, tier="place", places=_P({"bank"}), minutes=5),
     ToolDef(visit_grave, tier="place", places=_P({"graveyard"}), minutes=20),
     ToolDef(list_contraband, tier="place", places=_P({"black_market"}), minutes=1),
     ToolDef(buy_contraband, tier="place", places=_P({"black_market"}), minutes=5),

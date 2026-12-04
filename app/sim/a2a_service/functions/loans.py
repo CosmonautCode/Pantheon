@@ -84,6 +84,12 @@ async def repay(ctx: RunContext[TurnRun], loan_id: int, amount: int) -> str:
         raise Refused(f"You have no open loan #{loan_id}.")
     owed = found["amount"] - found["repaid"]
     pay = max(1, min(amount, owed))
+    if found["lender"] == "bank":
+        get_economy_manager().spend(run.slug, pay, "That payment")
+        done = get_economy_manager().repay_bank(found, pay)
+        events.record(run, "repaid", f"{_first(run.slug)} repaid £{pay} to the Bank.",
+                      data={"loan": loan_id, "public_record": done})  # fmt: skip
+        return f"Paid {pay}. " + ("The loan is settled." if done else f"{owed - pay} still owed.")
     get_economy_manager().transfer(run.slug, found["lender"], pay, "That payment")
     done = pay == owed
     commitments.update(
@@ -104,6 +110,8 @@ async def repay(ctx: RunContext[TurnRun], loan_id: int, amount: int) -> str:
 def check_due(round_no: int) -> None:
     """Loans past their time are defaulted; loans never accepted go back to the lender."""
     for found in commitments.overdue("loans", round_no, ("open",)):
+        if found["lender"] == "bank":
+            continue  # the Bank has its own grace period and wage deduction
         if commitments.update("loans", found["id"], status="defaulted", only_if="open"):
             feelings.deed(
                 found["lender"], found["borrower"], "loan_defaulted", round_no, "did not repay"
@@ -125,6 +133,8 @@ def check_due(round_no: int) -> None:
 def todo_lines(slug: str) -> list[str]:
     lines = []
     for loan in commitments.involving("loans", slug, ("open", "offered")):
+        if loan["lender"] == "bank":
+            continue  # the economy's to-do shows Bank loans
         owed = loan["amount"] - loan["repaid"]
         if loan["borrower"] == slug:
             state = "offered to you" if loan["status"] == "offered" else "you owe"

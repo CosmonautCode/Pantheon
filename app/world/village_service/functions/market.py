@@ -14,9 +14,11 @@ __all__ = [
     "stock", "take", "unload",
 ]  # fmt: skip
 
-START_STOCK = {"bread": 8, "apple": 8, "fish": 4, "tea": 6, "medicine": 2, "book": 2,
+START_STOCK = {"flour": 8, "vegetables": 8, "construction_material": 4,
+               "bread": 8, "apple": 8, "fish": 4, "tea": 6, "medicine": 2, "book": 2,
                "parts": 4, "flowers": 3}  # fmt: skip
-MANIFEST = {"bread": 10, "apple": 6, "fish": 6, "tea": 6, "medicine": 3, "book": 1,
+MANIFEST = {"flour": 6, "vegetables": 6, "construction_material": 4,
+            "bread": 10, "apple": 6, "fish": 6, "tea": 6, "medicine": 3, "book": 1,
             "parts": 6, "flowers": 2}  # fmt: skip
 SCARCE = 2  # at or below this many on the stall, prices rise by half
 

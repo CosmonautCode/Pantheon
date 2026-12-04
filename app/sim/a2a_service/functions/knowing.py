@@ -13,9 +13,11 @@ from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDe
 from app.foundation.database_service.repositories import events
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
-from app.sim.a2a_service.functions import common
+from app.sim.a2a_service.functions import chatter, common, grounding
 
-__all__ = ["TOOLS", "ask_about", "store_told", "tell"]
+__all__ = ["TOOLS", "UNVERIFIED", "ask_about", "store_told", "tell"]
+
+UNVERIFIED = 0.3  # most confidence a heard Treasury or Bank figure gets
 
 
 async def store_told(
@@ -25,6 +27,9 @@ async def store_told(
     with agents.use(listener):
         trust = get_relationship_manager().row(teller)["trust"]
         confidence = round(trust / 100, 2)
+        if grounding.money_claim(fact):  # money figures heard second-hand are not facts
+            confidence = min(confidence, UNVERIFIED)
+            fact = f"(unverified, check the Treasury notice) {fact}"
         about = next(
             (p.slug for p in agents.profiles() if p.name.split()[0].lower() in fact.lower()),
             None,
@@ -69,8 +74,9 @@ async def tell(
         target=body.slug,
         data={"line": text, "fact": text, "chain": chain},
     )
+    chatter.talked(run.slug, body.slug, run.round)
     await store_told(body.slug, run.slug, text, run.round, chain)
-    return f"{body.first_name} heard you."
+    return f"{body.first_name} heard you." + grounding.check(text)
 
 
 async def ask_about(ctx: RunContext[TurnRun], villager: str, topic: str) -> str:

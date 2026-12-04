@@ -8,6 +8,8 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, social_links
 from app.sim.a2a_service.functions import common
+from app.world.needs_service import get_needs_manager
+from app.world.village_service import get_village_manager
 
 __all__ = [
     "MAX_EXCHANGES", "TOOLS", "accept_conversation", "advance", "decline_conversation",
@@ -34,6 +36,8 @@ async def start_conversation(ctx: RunContext[TurnRun], villager: str, topic: str
     """
     run = ctx.deps
     body = common.here(run, villager)
+    if get_needs_manager().too_tired_to_talk(body, run.round):
+        raise Refused(f"{body.first_name} is too tired to talk tonight. Let them sleep.")
     if _busy(run.slug) or _busy(body.slug):
         raise Refused("One of you is already in a conversation.")
     conv = social_links.start_conversation(run.slug, body.slug, run.place, topic, run.round)
@@ -86,9 +90,11 @@ async def end_conversation(ctx: RunContext[TurnRun]) -> str:
 def next_up() -> list[tuple[int, str, str]]:
     """``(conversation, speaker, the text that frames the turn)`` for conversations to play.
 
-    Conversations whose people left, fell asleep or ran out of lines are ended here.
+    Conversations whose people left, fell asleep, are too tired at night or ran out of lines
+    are ended here.
     """
-    found = []
+    found, needs = [], get_needs_manager()
+    round_no = get_village_manager().current_round()
     for slug in agents.slugs():
         for conv in social_links.conversations_of(slug, ("active",)):
             if conv["starter"] != slug:
@@ -97,7 +103,8 @@ def next_up() -> list[tuple[int, str, str]]:
             apart = not a or not b or a.place != b.place or "awake" != a.status or (
                 b.status != "awake"
             )  # fmt: skip
-            if apart or conv["exchanges"] >= MAX_EXCHANGES:
+            tired = not apart and any(needs.too_tired_to_talk(x, round_no) for x in (a, b))
+            if apart or tired or conv["exchanges"] >= MAX_EXCHANGES:
                 social_links.update_conversation(conv["id"], status="ended")
                 continue
             speaker = conv["next_speaker"]

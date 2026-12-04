@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.foundation.database_service.models import Body
+from app.world.needs_service.functions import needs_rules
 
 __all__ = ["describe", "urgent"]
 
@@ -31,6 +32,8 @@ def describe(body: Body) -> str:
     text = "You: " + ", ".join(parts) + "."
     if body.sick:
         text += " You are sick: the Clinic can treat you."
+    if body.status == "awake" and body.energy < needs_rules.LOW_ENERGY:
+        text += " You are exhausted. Go home and sleep now, or you will faint."
     return text
 
 

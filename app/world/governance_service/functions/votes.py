@@ -20,7 +20,18 @@ __all__ = [
     "submit",
 ]
 
-KINDS = ("law", "fund", "office", "restore", "close_place", "ban", "recipe")  # at the Hall
+KINDS = (
+    "law",
+    "fund",
+    "office",
+    "restore",
+    "close_place",
+    "ban",
+    "recipe",
+    "recall",
+    "suspend_elections",
+    "restore_elections",
+)  # at the Hall
 ALL_KINDS = (*KINDS, "appeal")
 OFFICES = ("mayor", "treasurer", "constable")
 OPEN_ROUNDS, PASS_SHARE = 24, 0.5  # the defaults; vote_rules holds the live values

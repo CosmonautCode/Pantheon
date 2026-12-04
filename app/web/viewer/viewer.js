@@ -308,7 +308,9 @@ function bindCamera() {
     if (!drag.moved) {
       const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
       const slug = pick(sx, sy);
+      const place = slug ? null : placeAt(sx, sy);
       if (slug) Panels.openCard(state, slug);
+      else if (place) Panels.openPlaceCard(state, place.key);
     }
     drag = null;
   };

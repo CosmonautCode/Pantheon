@@ -11,6 +11,7 @@ from app.foundation.database_service.repositories import bodies, events
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
+from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
 from app.world.work_service.functions import skills
 
@@ -25,11 +26,12 @@ __all__ = [
     "work",
 ]
 
-WAGE = 3
+WAGE = 5  # the default; the live wage is in the economy rules (Economy tab)
 WORKPLACES = {
     "mira": "clinic", "jonas": "farm", "odette": "library", "rex": "watch_house",
     "tilly": "cafe", "silas": "market", "ines": "workshop", "bram": "press", "pia": "park",
-    "cyrus": "town_hall",
+    "cyrus": "town_hall", "nell": "tavern", "hugo": "bank", "agnes": "graveyard",
+    "vince": "black_market", "rosa": "port",
 }  # fmt: skip
 _JOBS = {  # place: (what the work is, goods made, the villager whose own place it is)
     "farm": ("work the fields", "apple", "jonas"),
@@ -37,6 +39,16 @@ _JOBS = {  # place: (what the work is, goods made, the villager whose own place 
     "cafe": ("help in the kitchen", "bread", "tilly"),
     "clinic": ("help the doctor", None, "mira"),
     "press": ("set type for the paper", None, "bram"),
+    "watch_house": ("patrol the village", None, "rex"),
+    "library": ("catalogue the archive", None, "odette"),
+    "market": ("run a stall", None, "silas"),
+    "park": ("busk and perform", None, "pia"),
+    "town_hall": ("do clerk work", None, "cyrus"),
+    "tavern": ("pull pints", None, "nell"),
+    "bank": ("count the vault", None, "hugo"),
+    "graveyard": ("dig and tend graves", "flowers", "agnes"),
+    "black_market": ("run odd jobs", None, "vince"),
+    "port": ("haul the nets", "fish", "rosa"),
 }
 
 
@@ -56,19 +68,31 @@ def _other(run: TurnRun, name: str) -> Body:
 
 
 async def work(ctx: RunContext[TurnRun]) -> str:
-    """Work a shift here for wages (£3; double at your own workplace) and some goods."""
+    """Work a shift here for wages (double at your own workplace) and sometimes goods. Public
+    servants (doctor, watchman, gravedigger, librarian) are paid a daily salary instead."""
     run, me = ctx.deps, _me(ctx.deps.slug)
     what, goods, owner = _JOBS[run.place]
     if run.place == "clinic" and me.skill("medicine") < 1:
         raise Refused("Only someone with Medicine skill can work at the Clinic.")
     if me.energy < 10:
         raise Refused("You are too tired to work. Rest or eat first.")
-    pay = get_village_manager().price("wage", WAGE) * (2 if owner == run.slug else 1)
+    unwell = run.slug in get_needs_manager().on_sick_leave(run.round)
+    if unwell:
+        bodies.add_stats(run.slug, mood=-5, health=-5)
+    economy = get_economy_manager()
+    rules = economy.rules()
+    public = owner == run.slug and run.place in rules["public_jobs"]
+    pay = 0 if public else get_village_manager().price("wage", int(rules["wage"]))
+    pay *= 2 if owner == run.slug else 1
+    if run.place == "park":
+        pay += len([b for b in bodies.at_place("park") if b.slug != run.slug])  # tips
     tax = round(pay * get_governance_manager().tax_rate() / 100)
     if tax:
-        get_economy_manager().treasury_add(tax)
+        economy.treasury_add(tax)
     pay -= tax
-    total = get_economy_manager().earn(run.slug, pay)
+    to_bank = economy.garnish(run.slug, pay, run.round)
+    pay -= to_bank
+    total = economy.earn(run.slug, pay)
     bodies.add_stats(run.slug, energy=-6)
     note = ""
     if goods:
@@ -78,7 +102,12 @@ async def work(ctx: RunContext[TurnRun]) -> str:
         except Refused:
             note = ""
     events.record(run, "worked", f"{me.first_name} went to {what}.", data={"pay": pay})
-    return f"You {what}. You earn £{pay}{note}. You have £{total}."
+    if unwell:
+        note += ". You should be resting: it costs you mood and health"
+    if public:
+        return f"You {what}. Your salary is paid from the Treasury at 18:00{note}."
+    bank_note = f" £{to_bank} went to the Bank for your overdue loan." if to_bank else ""
+    return f"You {what}. You earn £{pay}{note}.{bank_note} You have £{total}."
 
 
 async def study_skill(ctx: RunContext[TurnRun], skill: str) -> str:
@@ -106,6 +135,7 @@ async def treat_agent(ctx: RunContext[TurnRun], villager: str) -> str:
     heal = 10 + 5 * me.skill("medicine")
     after = bodies.add_stats(patient.slug, health=heal)
     bodies.update(patient.slug, sick=False)
+    get_needs_manager().start_sick_leave(patient.slug, run.round)
     events.record(run, "treated", f"{me.first_name} treated {patient.first_name}.",
                   target=patient.slug, data={"deed": "treated", "heal": heal})  # fmt: skip
     return f"You treat {patient.first_name}. Their health is {after.health}."

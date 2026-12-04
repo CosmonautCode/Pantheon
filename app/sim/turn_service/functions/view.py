@@ -10,7 +10,7 @@ from app.foundation.common_service.models.tools import TurnRun, TurnView
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, items, observations, turns
 from app.mind.relationship_service import get_relationship_manager
-from app.sim.turn_service.functions import extras, recall
+from app.sim.turn_service.functions import extras, facts, recall
 from app.sim.turn_service.functions.perceive import TO_ME
 from app.sim.turn_service.models.turn import Prepared
 from app.world.map_service import get_map_manager
@@ -29,13 +29,15 @@ def _flags(body: Body, run: TurnRun) -> set[str]:
 
 def _people_here(me: Body) -> tuple[list[str], set[str]]:
     lines, slugs = [], set()
+    standing = get_relationship_manager().all_standing()
     for body in bodies.at_place(me.place):
         if body.slug == me.slug:
             continue
         slugs.add(body.slug)
         state = "" if body.status == "awake" else f" ({body.status})"
         doing = f", {body.intention}" if body.intention and body.status == "awake" else ""
-        lines.append(f"- {body.name}, {body.role}{state}{doing}")
+        rep = f" [standing {standing.get(body.slug, 50)}]"
+        lines.append(f"- {body.name}, {body.role}{rep}{state}{doing}")
     return lines, slugs
 
 
@@ -62,6 +64,7 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     lines.append("Forecast: " + ", ".join(
         f"{'tomorrow' if d == 1 else 'the day after'} {maps.describe_weather(k).split(' (')[0]}"
         for d, k in days) + ".")  # fmt: skip
+    lines.append(facts.facts(me))
     for extra in (recall.today(run.round), recall.already_said(me.slug, run.round)):
         if extra:
             lines.append(extra)

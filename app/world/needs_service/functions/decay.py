@@ -10,11 +10,14 @@ from app.foundation.common_service import seeded, village_time
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, world_state
 from app.world.map_service import get_map_manager
-from app.world.needs_service.functions import collapse
+from app.world.needs_service.functions import collapse, needs_rules
+from app.world.village_service import get_village_manager
 
-__all__ = ["SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
+__all__ = ["BED_REST", "FAINT_REST", "SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
 
 SPREAD = 0.1
+FAINT_REST, BED_REST = 6, 8  # energy an unconscious body regains an hour (Clinic: bed rest)
+DAMP_HOUSE = 25  # below this condition a house no longer gives a full night's rest
 
 
 _OUTDOOR = {"square", "market", "farm", "park", "port"}
@@ -25,6 +28,10 @@ WEATHER_EFFECTS = {  # per awake hour outdoors (a heatwave is felt everywhere)
 }  # fmt: skip
 
 
+def conditions_of(place: str) -> int:
+    return get_village_manager().condition(place)
+
+
 def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, int]:
     """What one hour does to a body (before collapse checks)."""
     night = village_time.is_night(round_no)
@@ -32,10 +39,11 @@ def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, 
     at_home = body.place == body.home_place
     deltas = {"fullness": -4, "social": 0 if asleep else -2}
     if asleep:
-        deltas["energy"] = 12 if at_home else 6
+        snug = at_home and conditions_of(body.home_place) >= DAMP_HOUSE
+        deltas["energy"] = 12 if snug else 6  # a damaged house sleeps like anywhere else
         deltas["health"] = 3 if at_home else 1
     elif body.status == "unconscious":
-        deltas["energy"] = 4
+        deltas["energy"] = BED_REST if body.place == "clinic" else FAINT_REST
     else:
         deltas["energy"] = -5 if night else -3
     deltas["mood"] = 2 if body.mood < 50 else (-2 if body.mood > 50 else 0)
@@ -62,6 +70,11 @@ def _wake(body: Body, round_no: int) -> None:
         bodies.update(body.slug, status="awake", status_until=None)
         events.append(round_no, "woke", actor=body.slug, place=body.place,
                       text=f"{body.name} woke up.")  # fmt: skip
+    elif body.status == "unconscious" and body.status_until is None:
+        if body.energy >= needs_rules.get()["faint_wake"]:  # a faint ends on energy, not time
+            bodies.update(body.slug, status="awake")
+            events.append(round_no, "woke", actor=body.slug, place=body.place,
+                          text=f"{body.name} came round.")  # fmt: skip
     elif body.status in ("unconscious", "detained") and (body.status_until or 0) <= round_no:
         bodies.update(body.slug, status="awake", status_until=None)
         events.append(round_no, "woke" if body.status == "unconscious" else "released",

@@ -15,18 +15,19 @@ from app.foundation.database_service.repositories import (
     turns,
 )
 from app.mind.memory_service import get_memory_manager
+from app.mind.relationship_service import get_relationship_manager
 
 __all__ = ["detail", "summary", "turn"]
 
 
 def summary() -> list[dict[str, Any]]:
-    found = []
+    found, standing = [], get_relationship_manager().all_standing()
     for profile in agents.profiles():
         body = bodies.get(profile.slug)
         found.append({
             "slug": profile.slug, "name": profile.name, "role": profile.role,
             "colour": profile.colour, "home": profile.home,
-            "body": body.model_dump() if body else None,
+            "body": body.model_dump() if body else None, "standing": standing.get(profile.slug, 50),
         })  # fmt: skip
     return found
 
@@ -43,6 +44,7 @@ def detail(slug: str) -> dict[str, Any] | None:
             "persona": profile.persona, "temperament": profile.temperament, "model": profile.model,
             "body": body.model_dump() if body else None,
             "items": [i["kind"] for i in items.held(slug)],
+            "standing": get_relationship_manager().standing(slug),
             "stored": [i["kind"] for i in items.held(slug, "home")],
             "relationships": relationships.all_rows(),
             "todo": journal.open_todos(), "soul": journal.soul(), "diary": journal.diary(5),

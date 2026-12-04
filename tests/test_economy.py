@@ -32,7 +32,7 @@ async def test_a_shift_pays_double_at_your_own_workplace_and_makes_goods(world):
     world.script["odette"] = [[call("work")], END]
     await get_turn_manager().run_turn("jonas", "regular", 2)
     await get_turn_manager().run_turn("odette", "regular", 2)
-    assert bodies.get("jonas").credits == 26 and bodies.get("odette").credits == 23
+    assert bodies.get("jonas").credits == 30 and bodies.get("odette").credits == 25  # £5 wage
     assert get_item_manager().carried("jonas")["apple"] == 2
 
 

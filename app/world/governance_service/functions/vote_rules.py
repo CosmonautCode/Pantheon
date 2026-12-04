@@ -11,7 +11,12 @@ from app.foundation.database_service.repositories import world_state
 __all__ = ["DEFAULTS", "current_round", "get", "set_rules"]
 
 # A day to vote; more than half of the votes cast must be yes; no minimum turnout.
-DEFAULTS = {"open_hours": 24, "pass_share": 0.5, "reminders": True}
+DEFAULTS = {
+    "open_hours": 24, "pass_share": 0.5, "reminders": True,
+    "term_days": 7,  # the mayor's term; an election opens when it ends (democracy only)
+    "decrees_allowed": True,  # the mayor may declare a dictatorship alone
+    "petition_share": 0.5,  # more than this share of the living signing restores democracy
+}  # fmt: skip
 
 
 def get() -> dict:
@@ -26,6 +31,9 @@ def set_rules(
     open_hours: int | None = None,
     pass_share: float | None = None,
     reminders: bool | None = None,
+    term_days: int | None = None,
+    decrees_allowed: bool | None = None,
+    petition_share: float | None = None,
 ) -> dict:
     found = get()
     if open_hours is not None:
@@ -34,6 +42,12 @@ def set_rules(
         found["pass_share"] = max(0.0, min(0.99, float(pass_share)))
     if reminders is not None:
         found["reminders"] = bool(reminders)
+    if term_days is not None:
+        found["term_days"] = max(1, min(60, int(term_days)))
+    if decrees_allowed is not None:
+        found["decrees_allowed"] = bool(decrees_allowed)
+    if petition_share is not None:
+        found["petition_share"] = max(0.1, min(0.95, float(petition_share)))
     world_state.set_value("vote_rules", json.dumps(found))
     return found
 

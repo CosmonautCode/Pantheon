@@ -14,8 +14,8 @@ __all__ = ["TOOLS", "inspect_place", "repair_place"]
 
 def _here(run: TurnRun):
     place = get_map_manager().place(run.place)
-    if place is None or place.kind == "home":
-        raise Refused("Look at a public place, not a home.")
+    if place is None:
+        raise Refused("There is nothing here to look at.")
     return place
 
 
@@ -26,18 +26,23 @@ async def inspect_place(ctx: RunContext[TurnRun]) -> str:
 
 
 async def repair_place(ctx: RunContext[TurnRun]) -> str:
-    """Repair the place you are at with 1 part you carry (more with Crafting skill)."""
+    """Repair the building or house you are at with 1 construction material (best) or 1 part
+    you carry. Crafting skill repairs more. The Market and the boat sell construction
+    material."""
     run = ctx.deps
     place = _here(run)
     village = get_village_manager()
     if village.condition(place.key) >= 100:
         raise Refused(f"{place.name.capitalize()} needs no repair.")
-    item_id = items.take_one(run.slug, "parts")
+    used, item_id = "construction_material", items.take_one(run.slug, "construction_material")
     if item_id is None:
-        raise Refused("You need parts to repair anything (the Workshop, Market or boat has them).")
+        used, item_id = "parts", items.take_one(run.slug, "parts")
+    if item_id is None:
+        raise Refused("You need construction material (or parts) to repair anything. The "
+                      "Market and the supply boat sell construction material.")  # fmt: skip
     items.move(item_id, None, "gone")
     me = bodies.get(run.slug)
-    gain = 20 + 5 * (me.skill("crafting") if me else 0)
+    gain = (30 if used == "construction_material" else 20) + 5 * (me.skill("crafting") if me else 0)
     value = village.change_condition(place.key, gain)
     events.record(run, "repaired", f"{me.first_name if me else run.slug} repaired {place.name}.",
                   data={"condition": value, "public_record": True})  # fmt: skip

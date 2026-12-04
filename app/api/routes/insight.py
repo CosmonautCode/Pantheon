@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from app.insight.analytics_service import get_analytics_manager
@@ -33,6 +33,11 @@ async def timeline() -> dict:
     return get_inspect_manager().timeline()
 
 
+@router.get("/society")
+async def society() -> list[dict]:
+    return get_analytics_manager().society()
+
+
 @router.get("/system")
 async def system() -> dict:
     return get_analytics_manager().system()
@@ -59,3 +64,11 @@ async def export() -> StreamingResponse:
         get_inspect_manager().export(), media_type="application/x-ndjson",
         headers={"Content-Disposition": "attachment; filename=pantheon-events.jsonl"},
     )  # fmt: skip
+
+
+@router.get("/places/{key}")
+async def place(key: str) -> dict:
+    found = get_inspect_manager().place(key)
+    if found is None:
+        raise HTTPException(404, f"no place called {key}")
+    return found

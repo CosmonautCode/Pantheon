@@ -6,6 +6,7 @@ from typing import Any
 
 from app.insight.analytics_service.functions import history as analytics_history
 from app.insight.analytics_service.functions import metrics as analytics_metrics
+from app.insight.analytics_service.functions import society as analytics_society
 from app.insight.analytics_service.functions import system as analytics_system
 
 __all__ = ["AnalyticsManager"]
@@ -26,6 +27,9 @@ class AnalyticsManager:
     async def on_round(self, round_no: int) -> None:
         """Keep one snapshot per village hour."""
         analytics_history.snapshot(round_no)
+
+    def society(self) -> list[dict]:
+        return analytics_society.health()
 
     def system(self) -> dict[str, Any]:
         return analytics_system.system()

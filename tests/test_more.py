@@ -69,7 +69,7 @@ async def test_a_passed_appeal_overturns_a_ruling(world):
     await _turn(world, "silas", call("shove", villager="Bram"), round_no=2)
     cid = justice.add_complaint("bram", "silas", "he shoved me", 2)
     await get_justice_manager().on_round(3)
-    assert bodies.get("silas").credits == 16
+    assert bodies.get("silas").credits == 15  # a £5 fine to the Treasury
     _at("town_hall", "silas")
     await _turn(world, "silas", call("appeal", complaint_id=cid, why="it was an accident"))
     pid = town.proposals("open")[0]["id"]

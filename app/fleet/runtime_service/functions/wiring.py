@@ -41,16 +41,33 @@ def wire() -> None:
     ):  # fmt: skip
         tools.register(owner.tools())
     turns, a2a = get_turn_manager(), get_a2a_manager()
-    gov = get_governance_manager()
+    gov, village = get_governance_manager(), get_village_manager()
+    # The bedtime line comes first in the to-do, before offers and routines.
+    turns.add_view_provider(
+        todo=lambda slug: get_needs_manager().todo(slug, village.current_round())
+    )
     turns.add_view_provider(flags=a2a.flags, todo=a2a.todo)
     turns.add_view_provider(
         flags=gov.flags, laws=gov.laws_text, closed=gov.closed_places, banned=gov.banned
     )
     turns.add_view_provider(closed=get_village_manager().closed_now, todo=gov.todo)
-    village = get_village_manager()
     turns.add_view_provider(
         todo=lambda slug: get_work_manager().routine(slug, village.current_round())
     )
+    economy, work = get_economy_manager(), get_work_manager()
+    banker = next((s for s, place in work.workplaces().items() if place == "bank"), None)
+    economy.set_banker(banker)
+    economy.set_shop_owners(work.workplaces())
+    turns.add_view_provider(todo=get_justice_manager().todo)
+    turns.add_view_provider(todo=lambda slug: village.calendar_todo(village.current_round()))
+    turns.add_view_provider(
+        todo=lambda slug: get_item_manager().pantry_todo(slug, village.current_round())
+    )
+    turns.add_view_provider(
+        flags=lambda run: economy.flags(run, banker),
+        todo=lambda slug: economy.todo(slug, village.current_round(), banker),
+    )
+    turns.add_round_hook(_economy_round)
     for hook in (
         get_village_manager().on_round,
         a2a.on_round,
@@ -61,3 +78,9 @@ def wire() -> None:
     ):
         turns.add_round_hook(hook)
     _wired = True
+
+
+async def _economy_round(round_no: int) -> None:
+    get_economy_manager().on_round(
+        round_no, get_work_manager().workplaces(), get_needs_manager().on_sick_leave(round_no)
+    )

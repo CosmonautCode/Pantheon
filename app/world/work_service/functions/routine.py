@@ -1,10 +1,12 @@
-"""A villager's usual day, as a to-do line: work at their own place in working hours."""
+"""A villager's usual day, as a to-do line: work at their own place in working hours.
+The doctor's line sends her home at night unless a patient lies at the Clinic."""
 
 from __future__ import annotations
 
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import bodies
 from app.world.map_service import get_map_manager
+from app.world.needs_service import get_needs_manager
 from app.world.work_service.functions.tools import WORKPLACES
 
 __all__ = ["routine"]
@@ -21,4 +23,15 @@ def routine(slug: str, round_no: int) -> list[str]:
     line += " (paid shifts pay you double there). Eat, see people, sleep at home by midnight."
     if 9 <= hour < 17 and body.place != place:
         line += f" It is working hours now and you are not at {name}."
+    if place == "clinic" and get_needs_manager().is_bedtime(round_no):
+        line += _night_at_clinic()
     return [line]
+
+
+def _night_at_clinic() -> str:
+    """The doctor sleeps at night: no night shift unless a patient lies at the Clinic."""
+    patients = [b for b in bodies.at_place("clinic") if b.status == "unconscious"]
+    if patients:
+        names = ", ".join(b.first_name for b in patients)
+        return f" It is night, but {names} lies unconscious at the Clinic: see to them first."
+    return " It is night and nobody needs the Clinic: go home and sleep."

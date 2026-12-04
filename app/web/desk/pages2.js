@@ -37,7 +37,10 @@
         <label title="How long each proposal stays open">open for <input name="open_hours" type="number" min="1" max="168" value="${vr.open_hours}"> hours</label>
         <label title="More than this percentage of the votes cast must be yes (abstentions do not count, no minimum turnout). 50 is a simple majority.">pass above <input name="pass_share" type="number" min="0" max="99" value="${Math.round(vr.pass_share * 100)}"> % yes</label>
         <label title="The Clerk calls for votes again at 13:00 and 18:00"><input name="reminders" type="checkbox" ${vr.reminders ? "checked" : ""}> extra reminders</label>
-        <button type="submit">Save</button><span class="done" id="vr-note"></span></form>
+        <label title="Days a mayor serves before an election opens (democracy only)">term <input name="term_days" type="number" min="1" max="60" value="${vr.term_days ?? 7}"> days</label>
+        <label title="The mayor may declare a dictatorship alone"><input name="decrees_allowed" type="checkbox" ${vr.decrees_allowed !== false ? "checked" : ""}> decrees allowed</label>
+        <label title="More than this percentage of the living signing the petition restores democracy">petition <input name="petition_share" type="number" min="10" max="95" value="${Math.round((vr.petition_share ?? 0.5) * 100)}"> %</label>
+        <button type="submit">Save</button><span class="done" id="vr-note"></span></form>${Desk.sleepCard(t.sleep_rules)}${Desk.politicsCard(t.politics)}
       <div class="grid2"><div><h3>Proposals</h3>${Desk.table(t.proposals, [
         ["#", (p) => p.id], ["Status", (p) => p.status], ["Kind", (p) => p.kind], ["Text", (p) => esc(p.text)],
         ["Votes", (p) => Object.entries(p.votes).map(([v, c]) => `${esc(v)}:${c}`).join(" ")],
@@ -51,27 +54,14 @@
       const f = ev.target;
       try {
         await Desk.post("/api/economy/vote_rules", { open_hours: Number(f.open_hours.value), pass_share: Number(f.pass_share.value) / 100,
-          reminders: f.reminders.checked });
+          reminders: f.reminders.checked, term_days: Number(f.term_days.value), decrees_allowed: f.decrees_allowed.checked,
+          petition_share: Number(f.petition_share.value) / 100 });
         el.querySelector("#vr-note").textContent = "saved";
       } catch (err) { el.querySelector("#vr-note").textContent = String(err.detail || "refused"); }
     };
   });
 
   const STATS = ["health", "energy", "fullness", "mood", "social"];
-
-  function itemForm() {
-    const inputs = (prefix, what) => STATS.map((st) => `<input name="${prefix}${st}" type="number" min="-100" max="100" placeholder="${st}" title="Change to ${what} ${st}">`).join("");
-    return `<form id="new-item" class="eco-form">
-      <p class="muted">Invent an item with a name, price and effects. Effects on the user apply when it is eaten or used; effects on a target apply when it is used on someone (negative effects count as an attack and are judged by the Warden). Tick "brought by the boat" and set how many arrive each morning.</p>
-      <div class="form-row"><input name="name" placeholder="name, e.g. lucky charm" maxlength="40" required><input name="price" type="number" min="0" max="10000" value="10" title="Price in pounds"><input name="boat_count" type="number" min="0" max="50" value="3" title="How many the boat brings each morning"></div>
-      <div class="form-row"><input name="about" placeholder="what it is (villagers read this)" maxlength="200"></div>
-      <p class="muted">Effect on the user:</p><div class="form-row">${inputs("e_", "the user's")}</div>
-      <p class="muted">Effect on a target:</p><div class="form-row">${inputs("t_", "the target's")}</div>
-      <div class="form-row"><label title="Gone after one use"><input type="checkbox" name="consumed" checked style="width:auto"> used up</label>
-        <label title="The supply boat brings it and its trader sells it"><input type="checkbox" name="boat" checked style="width:auto"> brought by the boat</label></div>
-      <textarea name="message" rows="2" maxlength="600" placeholder="announcement (optional)"></textarea>
-      <div class="form-row"><span class="done" id="ni-note"></span><button type="submit">Create</button></div></form>`;
-  }
 
   Desk.register("Economy", async (el) => {
     const e = await Desk.api("/api/economy");
@@ -88,6 +78,7 @@
       <div class="tile"><div class="v">${Object.values(e.market_stock).reduce((a, b) => a + b, 0)}</div><div class="l">goods on the Market stalls</div></div>
       <div class="tile"><div class="v">${Object.values(e.boat_manifest).reduce((a, b) => a + b, 0)}</div><div class="l">goods the boat brings each morning</div></div>
       <div class="tile"><div class="v">${e.offers.length}</div><div class="l">open offers</div></div></div>
+      ${Desk.econCard(e)}
       <div class="grid2 eco-top"><div class="card2" id="e-credits"></div>
       <div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => esc(o.from_slug)], ["To", (o) => esc(o.to_slug || "market")], ["Gives", (o) => esc(Object.entries(o.give).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", "))], ["Wants", (o) => esc(Object.entries(o.want).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${k}`)).join(", ") || "nothing")]])}
       <h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => esc(l.lender)], ["Borrower", (l) => esc(l.borrower)], ["Amount", (l) => `£${l.amount}`], ["Repaid", (l) => `£${l.repaid}`], ["Status", (l) => l.status]])}</div>
@@ -110,7 +101,7 @@
           <td><button data-save="${b.key}" title="Save this building">save</button></td></tr>`).join("")}</tbody></table>
         <span class="done" id="bd-note"></span></div>
       </div>
-      <details class="card2"><summary><b>Create an item</b> <span class="muted">name, price, effects, boat supply</span></summary>${itemForm()}</details>`;
+      <details class="card2"><summary><b>Create an item</b> <span class="muted">name, price, effects, boat supply</span></summary>${Desk.itemForm()}</details>`;
     Charts.bars(el.querySelector("#e-credits"), { title: "Cash by villager (£)", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: k, value: v })) });
     el.querySelectorAll("[data-save]").forEach((btn) => (btn.onclick = async () => {
       const row = el.querySelector(`tr[data-b="${btn.dataset.save}"]`);
@@ -242,6 +233,7 @@
     } else {
       const [m, hist, agents] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400"), Desk.api("/api/agents")]);
       simulation(body, m, hist, Object.fromEntries(agents.map((a) => [a.slug, a])));
+      await Desk.societyCard?.(body);
     }
     el.innerHTML = `<h2>Metrics</h2>${tabs}<p class="muted">Updated live. Hover a line for values. <a class="link" href="/api/events/export" title="Download every event as JSON lines">Export the event log</a></p>`;
     el.appendChild(body);

@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.foundation.database_service.repositories import bodies, events, items, public, town
 from app.sim.narrator_service import get_narrator_manager
 from app.sim.turn_service import get_turn_manager
+from app.world.economy_service import get_economy_manager
 from app.world.governance_service import get_governance_manager
 from app.world.justice_service import get_justice_manager
 from tests.fakes import call
@@ -93,7 +94,8 @@ async def test_the_warden_upholds_from_the_log_and_detention_removes_turns(world
     rulings = [e["text"] for e in events.latest(20) if e["kind"] == "ruling"]
     assert any("Upheld" in r and "detained for 6 hours" in r for r in rulings)
     assert any("Dismissed" in r for r in rulings)
-    assert bodies.get("silas").status == "detained" and bodies.get("silas").credits == 15
+    assert bodies.get("silas").status == "detained" and bodies.get("silas").credits == 0
+    assert get_economy_manager().upkeep_debts()["silas"]["owed"] == 5  # £20 fine + £5 damages
     outcomes = await get_turn_manager().run_round()
     assert all(o.slug != "silas" for o in outcomes)
 

@@ -41,7 +41,7 @@ async def check_inventory(ctx: RunContext[TurnRun]) -> str:
 
 
 async def eat(ctx: RunContext[TurnRun], item: str) -> str:
-    """Eat, drink or use something you carry.
+    """Eat, drink or use something you carry (at home, also from your pantry).
 
     Args:
         item: What to eat, e.g. "bread", "apple", "medicine".
@@ -50,13 +50,18 @@ async def eat(ctx: RunContext[TurnRun], item: str) -> str:
     found = _item(item)
     if not found.eat:
         raise Refused(f"You cannot eat or use {found.kind} on yourself.")
-    item_id = inventory.take(run.slug, found.kind)
+    me = bodies.get(run.slug)
+    at_home = me is not None and run.place == me.home_place
+    item_id = items.take_one(run.slug, found.kind, "hand")
+    if item_id is None and at_home:
+        item_id = items.take_one(run.slug, found.kind, "home")  # from the pantry
+    if item_id is None:
+        raise Refused(f"You have no {found.kind}" + (" in hand or pantry." if at_home else "."))
     if found.consumed:
         items.move(item_id, None, "gone")
     after = bodies.add_stats(run.slug, **found.eat)
     if found.cures:
         bodies.update(run.slug, sick=False)
-    me = bodies.get(run.slug)
     events.record(run, "ate", f"{me.first_name if me else run.slug} ate some {found.kind}.")
     return f"You eat the {found.kind}. Fullness {after.fullness}, energy {after.energy}."
 

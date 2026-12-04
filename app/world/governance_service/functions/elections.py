@@ -1,0 +1,133 @@
+"""Mayoral elections (plan 14 E16). Under democracy the mayor serves a term; when it ends, or
+when a recall passes or a petition forces it, an election opens at the Town Hall for a day.
+Anyone may stand; the candidate with the most votes wins; a tie keeps the sitting mayor."""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+
+from pydantic_ai import RunContext
+
+from app.foundation.common_service import agents, village_time
+from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
+from app.foundation.database_service.repositories import events, town, world_state
+from app.world.governance_service.functions import vote_rules
+
+__all__ = [
+    "TOOLS", "current", "on_round", "open_election", "stand_for_mayor", "term_end",
+    "todo", "vote_for_mayor",
+]  # fmt: skip
+
+_HALL = frozenset({"town_hall"})
+
+
+def current() -> dict | None:
+    found = json.loads(world_state.get("election") or "null")
+    return found if found and found.get("status") == "open" else None
+
+
+def _save(found: dict | None) -> None:
+    world_state.set_value("election", json.dumps(found))
+
+
+def term_end() -> int | None:
+    start = world_state.get("term_start")
+    if start is None or not town.holder("mayor"):
+        return None
+    return int(start) + 24 * int(vote_rules.get()["term_days"])
+
+
+def open_election(round_no: int, why: str) -> None:
+    if current():
+        return
+    hours = int(vote_rules.get()["open_hours"])
+    _save({"status": "open", "opened": round_no, "closes": round_no + hours,
+           "candidates": [], "votes": {}, "why": why})  # fmt: skip
+    events.append(round_no, "election_opened", actor="clerk", place="town_hall",
+                  text=f"The Clerk opens an election for mayor ({why}). Anyone may stand at the "
+                  f"Town Hall; voting closes {village_time.label(round_no + hours)}.",
+                  data={"reach": "village", "public_record": True})  # fmt: skip
+
+
+async def stand_for_mayor(ctx: RunContext[TurnRun], pitch: str) -> str:
+    """Stand as a candidate in the open election for mayor.
+
+    Args:
+        pitch: One sentence: why you, and what you will do.
+    """
+    run, found = ctx.deps, current()
+    if not found:
+        raise Refused("No election is open.")
+    if run.slug not in found["candidates"]:
+        found["candidates"].append(run.slug)
+        found["votes"][run.slug] = run.slug
+        _save(found)
+    events.record(run, "candidate", f"{agents.name_of(run.slug)} stands for mayor: {pitch}",
+                  data={"reach": "village"})  # fmt: skip
+    return "You are a candidate. Your own vote is counted for you."
+
+
+async def vote_for_mayor(ctx: RunContext[TurnRun], candidate: str) -> str:
+    """Vote in the open election for mayor.
+
+    Args:
+        candidate: Who you vote for.
+    """
+    run, found = ctx.deps, current()
+    slug = agents.slug_for(candidate)
+    if not found or slug not in (found or {}).get("candidates", []):
+        names = ", ".join(agents.name_of(c) for c in (found or {}).get("candidates", []))
+        raise Refused(f"Candidates: {names or 'none yet'}.")
+    found["votes"][run.slug] = slug
+    _save(found)
+    events.record(run, "voted", f"{agents.name_of(run.slug).split()[0]} voted in the election.")
+    return "Your vote is counted."
+
+
+def _close(found: dict, round_no: int) -> None:
+    found["status"] = "closed"
+    _save(found)
+    tally = Counter(found["votes"].values()).most_common()
+    sitting = town.holder("mayor")
+    if not tally:
+        text = "Nobody stood, so the office stays as it is."
+    elif len(tally) > 1 and tally[0][1] == tally[1][1] and sitting:
+        text = f"A tie: {agents.name_of(sitting)} stays mayor."
+        world_state.set_value("term_start", round_no)
+    else:
+        winner = tally[0][0]
+        town.set_office("mayor", winner, round_no)
+        world_state.set_value("term_start", round_no)
+        counts = ", ".join(f"{agents.name_of(s)} {n}" for s, n in tally)
+        text = f"{agents.name_of(winner)} is elected mayor ({counts})."
+    events.append(round_no, "election_result", actor="clerk", place="town_hall",
+                  text=f"The Clerk announces: {text}",
+                  data={"reach": "village", "public_record": True})  # fmt: skip
+
+
+def on_round(round_no: int, regime: str) -> None:
+    found = current()
+    if found and round_no >= found["closes"]:
+        _close(found, round_no)
+        return
+    if world_state.get("term_start") is None and town.holder("mayor"):
+        world_state.set_value("term_start", round_no)  # a mayor from before terms existed
+    end = term_end()
+    if regime == "democracy" and end is not None and round_no >= end and not found:
+        open_election(round_no, "the mayor's term is over")
+
+
+def todo(slug: str, round_no: int) -> list[str]:
+    found = current()
+    if not found or slug in found["votes"]:
+        return []
+    names = ", ".join(agents.name_of(c) for c in found["candidates"]) or "nobody yet"
+    return [f"ELECTION for mayor, closes {village_time.label(found['closes'])}. Candidates: "
+            f"{names}. Stand or vote at the Town Hall."]  # fmt: skip
+
+
+TOOLS = (
+    ToolDef(stand_for_mayor, tier="place", places=_HALL, minutes=10),
+    ToolDef(vote_for_mayor, tier="place", places=_HALL, minutes=2),
+)

@@ -10,13 +10,25 @@ from app.foundation.database_service.repositories import commitments, events
 from app.sim.a2a_service.functions import feelings
 from app.world.economy_service import get_economy_manager
 
-__all__ = ["TOOLS", "browse_jobs", "finish_job", "pay_job", "post_job", "take_job"]
+__all__ = [
+    "TOOLS",
+    "TREASURY",
+    "browse_jobs",
+    "finish_job",
+    "open_public",
+    "pay_job",
+    "post_job",
+    "take_job",
+]
 
 _SQUARE = frozenset({"square"})
 
 
+TREASURY = "treasury"  # public jobs, posted by the mayor and paid from the Treasury
+
+
 def _first(slug: str | None) -> str:
-    return agents.name_of(slug).split()[0]
+    return "the Treasury" if slug == TREASURY else agents.name_of(slug).split()[0]
 
 
 def _job(job_id: int, status: str) -> dict:
@@ -57,10 +69,14 @@ async def browse_jobs(ctx: RunContext[TurnRun]) -> str:
 def _all_open() -> list[dict]:
     return [
         j
-        for slug in agents.slugs()
+        for slug in (*agents.slugs(), TREASURY)
         for j in commitments.involving("jobs", slug, ("open",))
         if j["poster"] == slug
     ]
+
+
+def open_public() -> list[dict]:
+    return commitments.involving("jobs", TREASURY, ("open",))
 
 
 async def take_job(ctx: RunContext[TurnRun], job_id: int) -> str:
@@ -75,9 +91,11 @@ async def take_job(ctx: RunContext[TurnRun], job_id: int) -> str:
         raise Refused("That is your own job.")
     commitments.update("jobs", job_id, taker=run.slug, status="taken", only_if="open")
     events.record(
-        run, "job_taken", f"{_first(run.slug)} took {_first(found['poster'])}'s job: "
-        f"{found['task']}.", target=found["poster"],
-    )  # fmt: skip
+        run,
+        "job_taken",
+        f"{_first(run.slug)} took {_first(found['poster'])}'s job: {found['task']}.",
+        target=found["poster"],
+    )
     return f"Job #{job_id} is yours. Tell {_first(found['poster'])} when it is done."
 
 
@@ -91,11 +109,23 @@ async def finish_job(ctx: RunContext[TurnRun], job_id: int) -> str:
     found = _job(job_id, "taken")
     if found["taker"] != run.slug:
         raise Refused("You did not take that job.")
+    if found["poster"] == TREASURY:  # the pay is already held: it is paid out now
+        commitments.update("jobs", job_id, status="paid", only_if="taken")
+        total = get_economy_manager().earn(run.slug, found["reward"])
+        events.record(
+            run,
+            "job_paid",
+            f"{_first(run.slug)} finished a public job: {found['task']} (£{found['reward']}).",
+            data={"public_record": True},
+        )
+        return f"Done. The Treasury pays you £{found['reward']}. You have £{total}."
     commitments.update("jobs", job_id, status="done", only_if="taken")
     events.record(
-        run, "job_done", f"{_first(run.slug)} says the job is done: {found['task']}.",
+        run,
+        "job_done",
+        f"{_first(run.slug)} says the job is done: {found['task']}.",
         target=found["poster"],
-    )  # fmt: skip
+    )
     return "You told them. They pay when they are satisfied."
 
 
@@ -113,9 +143,12 @@ async def pay_job(ctx: RunContext[TurnRun], job_id: int) -> str:
     get_economy_manager().earn(found["taker"], found["reward"])
     feelings.deed(found["taker"], run.slug, "fair_trade", run.round, "paid me for a job")
     events.record(
-        run, "job_paid", f"{_first(run.slug)} paid {_first(found['taker'])} £{found['reward']} "
-        "for a job.", target=found["taker"], data={"deed": "helped"},
-    )  # fmt: skip
+        run,
+        "job_paid",
+        f"{_first(run.slug)} paid {_first(found['taker'])} £{found['reward']} for a job.",
+        target=found["taker"],
+        data={"deed": "helped"},
+    )
     return f"Paid £{found['reward']}."
 
 

@@ -6,7 +6,7 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, social_links
-from app.sim.a2a_service.functions import common, feelings
+from app.sim.a2a_service.functions import chatter, common, feelings, grounding
 
 __all__ = ["TOOLS", "ask", "emote", "say_to", "speak_to_all", "whisper"]
 
@@ -50,8 +50,9 @@ async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
         data={"line": line},
     )
     social_links.answer_questions(run.slug, body.slug)
+    chatter.talked(run.slug, body.slug, run.round)
     await feelings.heard(body.slug, run.slug, line, run.round, event_id)
-    return f"You said it to {body.first_name}."
+    return f"You said it to {body.first_name}." + grounding.check(line)
 
 
 async def ask(ctx: RunContext[TurnRun], villager: str, question: str) -> str:
@@ -73,8 +74,9 @@ async def ask(ctx: RunContext[TurnRun], villager: str, question: str) -> str:
         data={"line": line},
     )
     social_links.add_question(run.slug, body.slug, line, run.round)
+    chatter.talked(run.slug, body.slug, run.round)
     await feelings.heard(body.slug, run.slug, line, run.round, event_id)
-    return f"You asked {body.first_name}."
+    return f"You asked {body.first_name}." + grounding.check(line)
 
 
 async def whisper(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
@@ -98,8 +100,9 @@ async def whisper(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
         public=False,
         data={"line": line, "seen_as": f"{_me(run)} whispered something to {body.first_name}."},
     )
+    chatter.talked(run.slug, body.slug, run.round)
     await feelings.heard(body.slug, run.slug, line, run.round, event_id)
-    return f"You whispered to {body.first_name}."
+    return f"You whispered to {body.first_name}." + grounding.check(line)
 
 
 async def speak_to_all(ctx: RunContext[TurnRun], text: str) -> str:
@@ -113,7 +116,7 @@ async def speak_to_all(ctx: RunContext[TurnRun], text: str) -> str:
     events.record(
         run, "announced", f'{_me(run)} announced: "{line}"', data={"line": line, "reach": "shout"}
     )
-    return "Your voice carries across the square."
+    return "Your voice carries across the square." + grounding.check(line)
 
 
 async def emote(ctx: RunContext[TurnRun], kind: str, villager: str | None = None) -> str:

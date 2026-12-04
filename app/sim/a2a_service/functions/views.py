@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import TurnRun
 from app.foundation.database_service.repositories import commitments, groups, offers, social_links
-from app.sim.a2a_service.functions import goods, loans, promises
+from app.sim.a2a_service.functions import goods, jobs, loans, promises
 
 __all__ = ["flags", "todo"]
 
@@ -46,6 +46,10 @@ def todo(slug: str) -> list[str]:
                 f"Offer #{o['id']} from {who}: gives {goods.describe(o['give'])}, wants "
                 f"{goods.describe(o['want'])} (accept or decline)"
             )
+    public = jobs.open_public()[:3]
+    if public:
+        listed = "; ".join(f"#{j['id']} {j['task']} (£{j['reward']})" for j in public)
+        lines.append(f"Public jobs on the Square board, paid by the Treasury: {listed}.")
     for q in social_links.open_questions(slug)[-3:]:
         lines.append(f"{agents.name_of(q['from_slug']).split()[0]} asked you: {q['text']}")
     return lines

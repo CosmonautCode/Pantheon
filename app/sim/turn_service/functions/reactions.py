@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import Counter
 
 from app.foundation.database_service.repositories import bodies, events, social_links
+from app.world.needs_service import get_needs_manager
 
 __all__ = ["PER_ROUND", "PER_TURN", "REACTIVE", "new_round", "queue"]
 
@@ -37,6 +38,8 @@ def queue(event_ids: list[int], *, from_reaction: bool) -> list[tuple[str, list[
         target = event["target"]
         body = bodies.get(target)
         if body is None or body.status != "awake" or _used[target] >= PER_ROUND:
+            continue
+        if get_needs_manager().too_tired_to_talk(body, event["round"]):
             continue
         if event["actor"] and social_links.avoids(target, event["actor"]):
             continue

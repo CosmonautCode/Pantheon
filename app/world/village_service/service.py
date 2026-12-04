@@ -8,6 +8,7 @@ from app.foundation.common_service import village_time
 from app.foundation.common_service.agents import AgentProfile
 from app.world.map_service import get_map_manager
 from app.world.village_service.functions import boat as village_boat
+from app.world.village_service.functions import calendar as village_calendar
 from app.world.village_service.functions import clock as village_clock
 from app.world.village_service.functions import closures as village_closures
 from app.world.village_service.functions import conditions as village_conditions
@@ -99,10 +100,17 @@ class VillageManager:
 
     async def on_round(self, round_no: int) -> None:
         village_boat.on_round(round_no)
+        village_calendar.on_round(round_no)
         maps = get_map_manager()
-        places = [p.key for p in maps.places() if p.kind != "home"]
+        places = [p.key for p in maps.places()]  # houses wear too
         weather = maps.weather(village_clock.seed(), round_no)
         village_conditions.on_hour(places, weather, village_time.hour_of(round_no) == 0)
+
+    def calendar_active(self, name: str, round_no: int) -> bool:
+        return village_calendar.active(name, round_no)
+
+    def calendar_todo(self, round_no: int) -> list[str]:
+        return village_calendar.todo(round_no)
 
     def price(self, key: str, base: int) -> int:
         return village_prices.price(key, base)

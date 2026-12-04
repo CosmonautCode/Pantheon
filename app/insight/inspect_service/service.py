@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from app.insight.inspect_service.functions import agent_view as inspect_agent
+from app.insight.inspect_service.functions import place_view as inspect_place
 from app.insight.inspect_service.functions import village_view as inspect_village
 
 __all__ = ["InspectManager"]
@@ -22,6 +23,9 @@ class InspectManager:
 
     def turn(self, slug: str, turn_id: int) -> dict[str, Any] | None:
         return inspect_agent.turn(slug, turn_id)
+
+    def place(self, key: str) -> dict[str, Any] | None:
+        return inspect_place.place(key)
 
     def matrix(self) -> dict[str, Any]:
         return inspect_village.matrix()

@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.world.governance_service.functions import ads as gov_ads
+from app.world.governance_service.functions import budget as gov_budget
 from app.world.governance_service.functions import clerk as gov_clerk
+from app.world.governance_service.functions import council as gov_council
+from app.world.governance_service.functions import elections as gov_elections
 from app.world.governance_service.functions import laws as gov_laws
 from app.world.governance_service.functions import mayor as gov_mayor
+from app.world.governance_service.functions import mayor_desk as gov_mayor_desk
 from app.world.governance_service.functions import nation as gov_nation
+from app.world.governance_service.functions import public_jobs as gov_public_jobs
+from app.world.governance_service.functions import public_notice as gov_public_notice
+from app.world.governance_service.functions import regime as gov_regime
 from app.world.governance_service.functions import tools as gov_tools
 from app.world.governance_service.functions import vote_rules as gov_vote_rules
 
@@ -22,9 +30,28 @@ class GovernanceManager:
     async def on_round(self, round_no: int) -> None:
         gov_clerk.settle(round_no)
         gov_clerk.announce(round_no)
+        gov_public_notice.post(round_no)
+        gov_elections.on_round(round_no, gov_regime.get())
+        gov_mayor_desk.on_round(round_no, gov_regime.get())
+
+    def politics(self, round_no: int) -> dict:
+        return {
+            "regime": gov_regime.get(),
+            "council": gov_council.members(),
+            "council_items": gov_council.pending(),
+            "election": gov_elections.current(),
+            "term_end": gov_elections.term_end(),
+            "budget": gov_budget.current(round_no),
+        }
+
+    def treasury_notice(self, round_no: int) -> str:
+        return gov_public_notice.treasury_notice(round_no)
 
     def todo(self, slug: str) -> list[str]:
-        return gov_clerk.open_votes(slug, gov_vote_rules.current_round())
+        round_no = gov_vote_rules.current_round()
+        return (gov_mayor_desk.todo(slug, round_no) + gov_elections.todo(slug, round_no)
+                + gov_council.todo(slug) + gov_clerk.open_votes(slug, round_no)
+                + gov_ads.todo(slug, round_no))  # fmt: skip
 
     def laws_text(self) -> list[str]:
         return gov_nation.laws_lines() + gov_laws.laws_text()
@@ -42,7 +69,10 @@ class GovernanceManager:
         return gov_laws.banned(slug)
 
     def flags(self, run: TurnRun) -> set[str]:
-        return {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
+        found = {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
+        if run.slug in gov_council.members():
+            found.add("councillor")
+        return found | gov_regime.flags(run)
 
     def vote_rules(self) -> dict:
         return gov_vote_rules.get()
@@ -51,4 +81,7 @@ class GovernanceManager:
         return gov_vote_rules.set_rules(**rules)
 
     def tools(self) -> tuple[ToolDef, ...]:
-        return gov_tools.TOOLS + gov_mayor.TOOLS
+        return (
+            gov_tools.TOOLS + gov_mayor.TOOLS + gov_public_jobs.TOOLS + gov_ads.TOOLS
+            + gov_council.TOOLS + gov_elections.TOOLS + gov_regime.TOOLS
+        )  # fmt: skip

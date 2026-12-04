@@ -41,9 +41,13 @@ def _price(item: catalogue.Item, body: Body, selling: bool) -> int:
     (selling to the stall pays less than buying), a little better with Trading skill."""
     trade = body.skill("trading")
     village = get_village_manager()
-    base = village.price(item.kind, item.price)
+    base = get_economy_manager().shop_price(
+        "market", item.kind, village.price(item.kind, item.price)
+    )
     if not selling and village.scarce(item.kind):
         base = round(base * 1.5)
+    if not selling and village.calendar_active("Market day", village.current_round()):
+        base = max(1, round(base * 0.8))
     if selling:
         return max(1, base - 1 + (1 if trade >= 2 else 0))
     return max(1, base - (1 if trade >= 2 else 0))

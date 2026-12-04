@@ -71,12 +71,13 @@ async def submit_proposal(
     amount: int | None = None, place: str | None = None, tool: str | None = None,
     office: str | None = None,
 ) -> str:  # fmt: skip
-    """Put a proposal to the village vote (open 12 hours, passes at 70% of the living).
+    """Put a proposal to the village vote (see the voting rules: a majority of votes cast).
 
     Args:
         kind: law, fund (Treasury pays someone), office (mayor, treasurer, constable),
             restore (bring back a faded villager), close_place, ban (an action for someone),
-            or recipe (a new crafting recipe).
+            recipe (a new crafting recipe), recall (remove the mayor), suspend_elections
+            or restore_elections.
         text: The proposal in one or two sentences, as it would read in the constitution.
         villager: For fund, office, restore and ban: who it is about.
         amount: For fund: how much, in pounds.
@@ -95,7 +96,7 @@ async def submit_proposal(
         run, "proposal_submitted", f'{_me(run)} proposed #{pid}: "{text.strip()}"',
         data={"reach": "village", "proposal": pid},
     )  # fmt: skip
-    return f"Proposal #{pid} is open for 12 hours. Your vote counts as yes."
+    return f"Proposal #{pid} is open. Your vote counts as yes."
 
 
 async def vote(ctx: RunContext[TurnRun], proposal_id: int, choice: str) -> str:

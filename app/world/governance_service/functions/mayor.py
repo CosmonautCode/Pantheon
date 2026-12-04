@@ -8,7 +8,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, town
 from app.world.economy_service import get_economy_manager
-from app.world.governance_service.functions import nation
+from app.world.governance_service.functions import budget, council, nation
 
 __all__ = ["TOOLS", "appoint", "set_tax", "spend_treasury"]
 
@@ -54,6 +54,7 @@ async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, r
     if not 1 <= amount <= nation.MAX_SOLO_SPEND:
         raise Refused("Alone you may spend £1 to £20. For more, propose a fund at the Town Hall.")
     economy = get_economy_manager()
+    budget.charge("aid", amount, run.round, bool(council.members()))
     economy.treasury_add(-amount)
     economy.earn(slug, amount)
     events.record(

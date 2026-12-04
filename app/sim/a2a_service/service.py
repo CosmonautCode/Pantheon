@@ -6,6 +6,7 @@ from app.foundation.common_service.models.tools import ToolDef, TurnRun
 from app.sim.a2a_service.functions import conflict as a2a_conflict
 from app.sim.a2a_service.functions import conflict_more as a2a_conflict_more
 from app.sim.a2a_service.functions import conversations as a2a_conversations
+from app.sim.a2a_service.functions import family as a2a_family
 from app.sim.a2a_service.functions import groups as a2a_groups
 from app.sim.a2a_service.functions import jobs as a2a_jobs
 from app.sim.a2a_service.functions import knowing as a2a_knowing
@@ -28,19 +29,24 @@ class A2AManager:
             a2a_speech.TOOLS + a2a_knowing.TOOLS + a2a_offers.TOOLS + a2a_promises.TOOLS
             + a2a_loans.TOOLS + a2a_letters.TOOLS + a2a_repair.TOOLS + a2a_conversations.TOOLS
             + a2a_jobs.TOOLS + a2a_conflict.TOOLS + a2a_conflict_more.TOOLS + a2a_groups.TOOLS
+            + a2a_family.TOOLS
         )  # fmt: skip
 
     def flags(self, run: TurnRun) -> set[str]:
-        return a2a_views.flags(run)
+        return a2a_views.flags(run) | a2a_family.flags(run)
 
     def todo(self, slug: str) -> list[str]:
-        return a2a_views.todo(slug)
+        return a2a_family.todo(slug) + a2a_views.todo(slug)
+
+    def spouse(self, slug: str) -> str | None:
+        return a2a_family.spouse(slug)
 
     async def on_round(self, round_no: int) -> None:
         """Expire offers and settle overdue promises and loans."""
         a2a_offers.expire(round_no)
         a2a_promises.check_due(round_no)
         a2a_loans.check_due(round_no)
+        a2a_family.inherit(round_no)
 
     def conversations_to_play(self) -> list[tuple[int, str, str]]:
         return a2a_conversations.next_up()

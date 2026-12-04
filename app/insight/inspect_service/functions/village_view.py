@@ -20,9 +20,11 @@ from app.foundation.database_service.repositories import (
     town,
     world_state,
 )
+from app.world.economy_service import get_economy_manager
 from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
 from app.world.map_service import get_map_manager
+from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["days", "economy", "export_lines", "matrix", "timeline", "town_view"]
@@ -55,6 +57,8 @@ def town_view() -> dict[str, Any]:
         "events": public.events_planned(),
         "nation": get_governance_manager().nation(),
         "vote_rules": get_governance_manager().vote_rules(),
+        "politics": get_governance_manager().politics(world_state.get_int("round", 0)),
+        "sleep_rules": get_needs_manager().sleep_rules(),
     }  # fmt: skip
 
 
@@ -84,6 +88,9 @@ def economy() -> dict[str, Any]:
         "boat_manifest": get_village_manager().boat_manifest(),
         "catalogue": get_item_manager().catalogue(),
         "buildings": _buildings(),
+        "rules": get_economy_manager().rules(),
+        "bank": get_economy_manager().bank_view(),
+        "upkeep_debts": get_economy_manager().upkeep_debts(),
         "offers": [o for slug in agents.slugs() for o in offers.open_from(slug)],
         "loans": loans,
     }

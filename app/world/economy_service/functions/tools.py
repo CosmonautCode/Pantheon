@@ -7,7 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events
-from app.world.economy_service.functions import ledger
+from app.world.economy_service.functions import econ_rules, ledger, shop_prices
 from app.world.village_service import get_village_manager
 
 __all__ = ["PRICES", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash"]
@@ -17,7 +17,9 @@ _CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
 
 
 def _cost(key: str) -> int:
-    return get_village_manager().price(key, PRICES[key])
+    base = econ_rules.get()["meal"] if key == "meal" else PRICES[key]
+    price = get_village_manager().price(key, base)
+    return shop_prices.get("cafe", key, price) if key in ("meal", "drink") else price
 
 
 def _name(slug: str) -> str:

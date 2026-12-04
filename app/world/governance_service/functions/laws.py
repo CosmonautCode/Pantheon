@@ -6,6 +6,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, town
 from app.world.economy_service import get_economy_manager
+from app.world.governance_service.functions import elections, regime
 from app.world.justice_service import get_justice_manager
 
 __all__ = ["banned", "closed_places", "enact", "laws_text", "offices_of"]
@@ -27,6 +28,16 @@ def enact(proposal: dict, round_no: int) -> str:
         return f"{agents.name_of(details['villager'])} is now {details['office']}."
     if kind == "appeal":
         return get_justice_manager().overturn(int(details["complaint"]), round_no)
+    if kind == "recall":
+        town.set_office("mayor", None, round_no)
+        elections.open_election(round_no, "the mayor was recalled")
+        return "The mayor is removed from office and an election is open."
+    if kind == "suspend_elections":
+        regime.set_regime("emergency rule")
+        return "Elections are suspended: emergency rule."
+    if kind == "restore_elections":
+        regime.set_regime("democracy")
+        return "Democracy is restored."
     if kind == "restore":
         bodies.update(details["villager"], status="awake", place="clinic", health=50,
                       energy=60, fullness=50, collapses=[], zero_energy_since=None)  # fmt: skip
