@@ -106,7 +106,7 @@ def test_maps_save_load_and_new_simulation(settings, fake, monkeypatch):
         assert bodies.get("mira").credits == 20
         assert client.post("/api/overseer/sims/new", json={"map": "lemnos", "seed": 3}).is_success
         world = client.get("/api/world").json()
-        assert len(world["map"]["grid"]) == 44 and world["map"]["key"] == "lemnos"
+        assert len(world["map"]["grid"]) == 66 and world["map"]["key"] == "lemnos"
         saves = client.get("/api/overseer/sims").json()["saves"]
         assert any(s["name"].startswith("autosave") for s in saves)
     get_map_manager().select_map("halden")

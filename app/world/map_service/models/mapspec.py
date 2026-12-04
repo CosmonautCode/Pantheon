@@ -21,4 +21,5 @@ class MapSpec:
     roads_y: tuple[int, ...]
     roads_x: tuple[int, ...]
     pier_length: int = 6
+    tiles_per_minute: int = 2  # walking speed; bigger islands walk faster
     is_lake: Callable[[int, int], bool] | None = None  # fresh water inland (not walkable)

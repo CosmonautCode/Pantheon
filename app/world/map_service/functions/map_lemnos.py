@@ -1,4 +1,4 @@
-"""Lemnos (64 x 44), traced from an old map of the island: the round western half around
+"""Lemnos (96 x 66), traced from an old map of the island: the round western half around
 Myrina, the long north-eastern arm to Cape Plaka, the deep Moudros bay in the south with
 the southern peninsula, and the lakes Alyki and Chortarolimni (by Romano).
 
@@ -21,13 +21,13 @@ _COAST = (
     (740, 110), (800, 80), (852, 88), (846, 142), (830, 200), (818, 252), (780, 300),
     (748, 346), (722, 400), (692, 436), (708, 472), (692, 512), (702, 560), (722, 602),
     (706, 640), (680, 668), (640, 692), (580, 692), (540, 662), (520, 612), (508, 560),
-    (504, 500), (496, 432), (470, 398), (440, 396), (400, 418), (360, 452), (372, 520),
-    (418, 560), (452, 602), (456, 652), (436, 672), (396, 644), (332, 604), (300, 562),
-    (288, 524), (250, 540), (200, 556), (140, 592), (96, 582), (86, 540), (110, 480),
-    (90, 420), (74, 380), (86, 330), (64, 270),
+    (504, 500), (496, 432), (470, 400), (440, 398), (410, 420), (398, 446), (410, 482),
+    (426, 522), (450, 562), (470, 610), (470, 655), (458, 672), (420, 656), (380, 632),
+    (332, 602), (300, 566), (284, 530), (250, 540), (200, 556), (140, 592), (96, 582),
+    (86, 540), (110, 480), (90, 420), (74, 380), (86, 330), (64, 270),
 )  # fmt: skip
 _LAKES = ((712, 300, 26), (632, 414, 20))  # centre x, centre y, radius, in source pixels
-_X0, _Y0, _SX, _SY = 40, 60, 830 / 64, 650 / 44  # source pixels per tile
+_X0, _Y0, _SX, _SY = 40, 60, 830 / 96, 650 / 66  # source pixels per tile
 
 
 def _src(x: int, y: int) -> tuple[float, float]:
@@ -53,15 +53,15 @@ def _land(x: int, y: int) -> bool:
 
 
 LEMNOS = MapSpec(
-    key="lemnos", label="Lemnos (traced from the island's map)", width=64, height=44,
+    key="lemnos", label="Lemnos (traced from the island's map)", width=96, height=66,
     places=build(
-        [(5, 15), (9, 15), (13, 15), (5, 19), (9, 19), (13, 19), (17, 15), (17, 19),
-         (6, 23), (10, 23)],
-        {"cafe": (8, 27, 6, 3), "square": (15, 23, 8, 4), "town_hall": (19, 9, 7, 3),
-         "market": (15, 29, 8, 2), "press": (4, 9, 5, 3), "watch_house": (10, 9, 5, 3),
-         "clinic": (25, 16, 6, 3), "farm": (19, 17, 8, 3), "park": (21, 33, 6, 2),
-         "library": (40, 14, 6, 3), "port": (31, 21, 6, 2), "workshop": (40, 26, 7, 3),
-         "terminal": (55, 5, 4, 3)},
+        [(7 + 5 * c, 22 + 5 * r) for r in range(2) for c in range(5)],
+        {"press": (8, 14, 5, 3), "watch_house": (16, 14, 5, 3), "town_hall": (28, 13, 7, 3),
+         "cafe": (8, 38, 6, 3), "square": (18, 35, 9, 5), "market": (18, 43, 9, 3),
+         "farm": (34, 22, 10, 4), "clinic": (37, 29, 6, 3), "port": (43, 31, 7, 2),
+         "library": (58, 22, 6, 3), "workshop": (60, 40, 7, 3), "park": (34, 52, 6, 2),
+         "terminal": (84, 5, 4, 3)},
     ),
-    is_land=_land, roads_y=(13, 22), roads_x=(14, 29, 40), pier_length=4, is_lake=is_lake,
+    is_land=_land, roads_y=(20, 33, 47), roads_x=(16, 32, 56, 70), pier_length=6,
+    tiles_per_minute=3, is_lake=is_lake,
 )  # fmt: skip

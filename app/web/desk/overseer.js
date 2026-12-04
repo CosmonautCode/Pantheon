@@ -99,9 +99,8 @@ Desk.register("Overseer", async (el) => {
     if (!name) return;
     note("loading..."); await Desk.post("/api/overseer/sims/load", { name }); location.reload();
   };
-  let armed = false;
   el.querySelector("#sv-new").onclick = async (e) => {
-    if (!armed) { armed = true; e.target.textContent = "click again to start new"; return; }
+    e.target.disabled = true;
     note("starting a new world (the current one is autosaved)...");
     await Desk.post("/api/overseer/sims/new", { map: el.querySelector("#sv-map").value, seed: Number(el.querySelector("#sv-seed").value) });
     location.reload();

@@ -35,10 +35,10 @@ def distance(a: str, b: str) -> int:
 
 
 def walk_minutes(a: str, b: str, *, storm: bool = False) -> int:
-    """Village minutes to walk: 5 to step out, then one minute per two tiles. A storm doubles."""
+    """Village minutes to walk: 5 to step out, then one minute per few tiles. A storm doubles."""
     if a == b:
         return 0
-    minutes = 5 + distance(a, b) // 2
+    minutes = 5 + distance(a, b) // places.current().tiles_per_minute
     return minutes * 2 if storm else minutes
 
 
