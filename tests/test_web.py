@@ -1,0 +1,49 @@
+"""The Viewer and Desk scripts run without errors on real API answers (Node with a stub page)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import get_settings
+from app.main import create_app
+
+ROOT = Path(__file__).resolve().parent.parent
+PATHS = (
+    "/api/world", "/api/world?include_map=false", "/api/agents", "/api/agents/mira",
+    "/api/world/events?limit=120", "/api/world/events?limit=400", "/api/relationships/matrix",
+    "/api/town", "/api/economy", "/api/metrics",
+)  # fmt: skip
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+
+
+def _run(which: str, fixtures: Path) -> dict:
+    out = subprocess.run(
+        ["node", str(ROOT / "tests" / "js" / "smoke.mjs"), which, str(fixtures),
+         str(ROOT / "app" / "web")],
+        capture_output=True, text=True, timeout=60, check=False,
+    )  # fmt: skip
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypatch, tmp_path):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with TestClient(create_app()) as client:
+        fixtures = {p: client.get(p).json() for p in PATHS}
+    get_settings.cache_clear()
+    path = tmp_path / "fixtures.json"
+    path.write_text(json.dumps(fixtures), encoding="utf-8")
+    viewer = _run("viewer", path)
+    assert viewer["errors"] == []
+    assert viewer["calls"]["fillRect"] > 48 * 32  # every tile, then sprites
+    assert viewer["badges"] == 10 and viewer["clock"].startswith("Day 1")
+    desk = _run("desk", path)
+    assert desk["errors"] == []
+    assert all(size > 50 for size in desk["pages"].values())

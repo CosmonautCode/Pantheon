@@ -1,4 +1,5 @@
 // Pixel drawing for the Viewer: tiles, buildings, sprites, bubbles, weather and night.
+(() => {
 "use strict";
 
 const T = 16;
@@ -126,3 +127,4 @@ function sky(ctx, world, now) {
 }
 
 window.Draw = { T, tile, building, label, sprite, bubble, sky };
+})();

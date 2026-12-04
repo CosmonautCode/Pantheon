@@ -1,4 +1,5 @@
 // The Viewer: live village from /api/world and the /api/stream event feed.
+(() => {
 "use strict";
 
 const canvas = document.getElementById("map");
@@ -193,3 +194,4 @@ canvas.onclick = (e) => {
   if (slug) openCard(slug); else window.closeCard();
 };
 start();
+})();

@@ -1,4 +1,5 @@
 // Desk pages: Overview, Agents, Turn, Events, Overseer (doc 08).
+(() => {
 "use strict";
 const { esc } = Desk;
 
@@ -69,3 +70,4 @@ Desk.register("Overseer", async (el) => {
 });
 
 window.addEventListener("load", () => Desk.start(["Overview", "Agents", "Turn", "Relationships", "Town", "Economy", "Metrics", "Events", "Overseer"]));
+})();
