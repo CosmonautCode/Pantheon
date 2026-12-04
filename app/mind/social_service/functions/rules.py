@@ -5,7 +5,8 @@ from __future__ import annotations
 __all__ = ["rules_text"]
 
 _RULES = """\
-- You live in a small village with nine other villagers. Each hour of village time is one turn.
+- You live in the village of Halden, on a small island, with nine other villagers. A supply
+  boat docks at the Harbour most mornings at 08:00. Each hour of village time is one turn.
 - You act ONLY by calling tools. Text you write outside a tool call is private thought; nobody
   hears it. To speak, use say_to, ask, whisper or speak_to_all.
 - Each turn you have a few actions and up to 60 village minutes. Walking, working and eating

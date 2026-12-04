@@ -17,7 +17,7 @@ from typing import Any
 from pydantic_ai import RunContext, Tool
 
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnOver, TurnRun
-from app.foundation.database_service.repositories import turns
+from app.foundation.database_service.repositories import events, turns
 from app.foundation.events_service import get_event_hub
 
 __all__ = ["build"]
@@ -34,6 +34,16 @@ def _record(run: TurnRun, name: str, kwargs: dict[str, Any], result: str, refuse
         "turn.tool", agent=run.slug, turn_id=run.turn_id, tool=name, args=kwargs,
         result=result[:400], refused=refused,
     )  # fmt: skip
+
+
+def _publish_new_events(run: TurnRun) -> None:
+    """Send the world events this call made to the Viewer now, not when the turn ends."""
+    hub = get_event_hub()
+    for event_id in run.events[run.published :]:
+        found = events.get(event_id)
+        if found is not None:
+            hub.publish("world.event", event=found)
+    run.published = len(run.events)
 
 
 def build(defn: ToolDef) -> Tool:
@@ -58,6 +68,7 @@ def build(defn: ToolDef) -> Tool:
             logger.exception("Tool %s failed", defn.name)
             result = f"That did not work ({type(err).__name__})."
         _record(run, defn.name, kwargs, result, refused)
+        _publish_new_events(run)
         return result
 
     call.__signature__ = inspect.signature(func, eval_str=True)  # type: ignore[attr-defined]

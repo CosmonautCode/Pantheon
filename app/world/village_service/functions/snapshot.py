@@ -7,7 +7,7 @@ from typing import Any
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import bodies
 from app.world.map_service import get_map_manager
-from app.world.village_service.functions import clock, closures
+from app.world.village_service.functions import boat, clock, closures
 
 __all__ = ["snapshot"]
 
@@ -24,6 +24,7 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
         "night": village_time.is_night(round_no),
         "weather": weather,
         "paused": clock.is_paused(),
+        "boat": boat.docked(round_no),
         "paused_agents": sorted(clock.paused_agents()),
         "agents": [b.model_dump() for b in bodies.all_bodies()],
     }

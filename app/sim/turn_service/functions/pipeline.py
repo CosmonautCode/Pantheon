@@ -13,7 +13,7 @@ from app.foundation.common_service.models.tools import TurnRun
 from app.foundation.database_service.repositories import bodies, journal, observations, turns
 from app.foundation.events_service import get_event_hub
 from app.mind.social_service import get_social_manager
-from app.sim.turn_service.functions import budgets, perceive, prompts, view
+from app.sim.turn_service.functions import budgets, live, perceive, prompts, view
 from app.sim.turn_service.models.turn import TurnOutcome
 
 __all__ = ["configure", "run_turn"]
@@ -78,12 +78,15 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
             request_limit=calls + 3,
             model=agents.profile(slug).model,
         )  # fmt: skip
-        hub.publish("turn.started", agent=slug, kind=kind, turn_id=run.turn_id, round=round_no)
+        hub.publish("turn.started", agent=slug, kind=kind, turn_id=run.turn_id, round=round_no,
+                    place=run.place)  # fmt: skip
+        streamer = live.Streamer(slug, run.turn_id)
         try:
             result = await get_llm_manager().generate(
-                request, get_tool_manager().tools_for(prepared.view)
+                request, get_tool_manager().tools_for(prepared.view), on_event=streamer
             )
         except LlmError as err:
+            streamer.flush()
             if run.ended or run.calls_left <= 0:  # the model kept going after its budget
                 _finish_cut(run, prepared, composed, err)
                 outcome = TurnOutcome(slug, kind, run.turn_id, "done", tuple(run.events))
@@ -93,6 +96,7 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
                          instructions=composed.text)  # fmt: skip
             outcome = TurnOutcome(slug, kind, run.turn_id, "error", tuple(run.events), str(err))
         else:
+            streamer.flush()
             _finish_ok(run, prepared, result, composed)
             outcome = TurnOutcome(slug, kind, run.turn_id, "done", tuple(run.events))
     return _ended(hub, run, outcome)

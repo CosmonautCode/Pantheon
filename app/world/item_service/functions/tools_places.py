@@ -1,4 +1,5 @@
-"""Item tools tied to places: the Market, the Workshop, the Farm, the Park and the Pond."""
+"""Item tools tied to places: the Market, the Workshop, the Farm, the Park, the Pond and the
+Harbour (the pier and the supply boat)."""
 
 from __future__ import annotations
 
@@ -10,10 +11,11 @@ from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, items, world_state
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue, inventory
+from app.world.village_service import get_village_manager
 
 __all__ = [
-    "TOOLS", "buy_item", "check_prices", "craft", "fish", "harvest", "list_recipes",
-    "pick_flowers", "sell_item",
+    "TOOLS", "buy_from_boat", "buy_item", "check_prices", "craft", "fish", "harvest",
+    "list_recipes", "pick_flowers", "sell_item", "watch_the_sea",
 ]  # fmt: skip
 
 _MARKET_STOCK = ("bread", "apple", "fish", "tea", "medicine", "book", "parts", "flowers")
@@ -128,7 +130,7 @@ async def pick_flowers(ctx: RunContext[TurnRun]) -> str:
 
 
 async def fish(ctx: RunContext[TurnRun]) -> str:
-    """Try your luck fishing at the Pond (about half the time you catch one)."""
+    """Try your luck fishing at the Pond or off the pier (about half the time you catch one)."""
     run, me = ctx.deps, _me(ctx.deps)
     seed = world_state.get_int("seed", 7)
     if not seeded.chance(seed, run.round, 0.5, "fish", run.slug, run.calls_left):
@@ -139,6 +141,35 @@ async def fish(ctx: RunContext[TurnRun]) -> str:
     return "You catch a fish!"
 
 
+_BOAT_STOCK = ("medicine", "parts", "book", "lantern", "toolkit", "tea")
+
+
+async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
+    """Buy from the supply boat while it is docked (08:00 to 11:00): goods from the mainland.
+
+    Args:
+        item: medicine, parts, book, lantern, toolkit or tea.
+    """
+    run, me = ctx.deps, _me(ctx.deps)
+    if not get_village_manager().boat_docked():
+        raise Refused("The boat is not in. It docks at 08:00 most mornings.")
+    found = catalogue.get(item)
+    if found is None or found.kind not in _BOAT_STOCK:
+        raise Refused(f"The boat sells: {', '.join(_BOAT_STOCK)}.")
+    price = max(1, _price(found, me, False) - 1)
+    left = get_economy_manager().spend(run.slug, price, f"A {found.kind}")
+    inventory.grant(run.slug, found.kind)
+    events.record(run, "bought", f"{me.first_name} bought a {found.kind} off the boat.")
+    return f"You bought a {found.kind} for {price}. You have {left} credits."
+
+
+async def watch_the_sea(ctx: RunContext[TurnRun]) -> str:
+    """Sit at the end of the pier and watch the sea for a while."""
+    body = bodies.add_stats(ctx.deps.slug, mood=5, energy=1)
+    events.record(ctx.deps, "watched_sea", f"{body.first_name} sat watching the sea.")
+    return f"The waves come and go. Mood {body.mood}."
+
+
 TOOLS = (
     ToolDef(check_prices, tier="place", places=_place("market"), minutes=1),
     ToolDef(buy_item, tier="place", places=_place("market"), minutes=5),
@@ -147,5 +178,7 @@ TOOLS = (
     ToolDef(craft, tier="place", places=_place("workshop"), minutes=30, kinds=REGULAR_ONLY),
     ToolDef(harvest, tier="place", places=_place("farm"), minutes=30, kinds=REGULAR_ONLY),
     ToolDef(pick_flowers, tier="place", places=_place("park"), minutes=10),
-    ToolDef(fish, tier="place", places=_place("pond"), minutes=30, kinds=REGULAR_ONLY),
+    ToolDef(fish, tier="place", places=_place("pond", "port"), minutes=30, kinds=REGULAR_ONLY),
+    ToolDef(buy_from_boat, tier="place", places=_place("port"), minutes=5),
+    ToolDef(watch_the_sea, tier="place", places=_place("port"), minutes=20),
 )

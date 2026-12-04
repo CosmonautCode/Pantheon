@@ -83,6 +83,7 @@ class TurnRun:
     intention: str | None = None
     aimed: Counter[str] = field(default_factory=Counter)  # actions aimed at each agent
     events: list[int] = field(default_factory=list)  # world events this turn wrote
+    published: int = 0  # how many of ``events`` the Viewer has already been sent
 
     def spend(self, minutes: int) -> None:
         """Take village time. Raises ``Refused`` when the hour cannot hold it."""

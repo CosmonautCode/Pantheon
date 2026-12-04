@@ -47,6 +47,7 @@ def wire() -> None:
     )
     turns.add_view_provider(closed=get_village_manager().closed_now)
     for hook in (
+        get_village_manager().on_round,
         a2a.on_round,
         gov.on_round,
         get_justice_manager().on_round,

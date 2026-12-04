@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.foundation.common_service.agents import AgentProfile
+from app.world.village_service.functions import boat as village_boat
 from app.world.village_service.functions import clock as village_clock
 from app.world.village_service.functions import closures as village_closures
 from app.world.village_service.functions import log as village_log
@@ -68,3 +69,9 @@ class VillageManager:
 
     def replay(self, round_no: int) -> dict[str, Any]:
         return village_replay.at_round(round_no)
+
+    def boat_docked(self) -> bool:
+        return village_boat.docked()
+
+    async def on_round(self, round_no: int) -> None:
+        village_boat.on_round(round_no)

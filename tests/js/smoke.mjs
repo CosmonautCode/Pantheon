@@ -7,7 +7,7 @@ import vm from "node:vm";
 const [, , which, fixturesPath, webDir] = process.argv;
 const fixtures = JSON.parse(fs.readFileSync(fixturesPath, "utf8"));
 const errors = [];
-const calls = { fillRect: 0, fillText: 0 };
+const calls = { fillRect: 0, fillText: 0, fill: 0 };
 
 function element(id) {
   const el = {
@@ -19,6 +19,8 @@ function element(id) {
     querySelector: (sel) => element(sel), querySelectorAll: () => [],
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 768, height: 512 }),
     getContext: () => ctx, closest: () => null, remove() {},
+    addEventListener: (name, cb) => ((el.listeners ||= {})[name] = cb),
+    width: 0, height: 0,
   };
   return el;
 }
@@ -26,7 +28,7 @@ const ctx = new Proxy({}, {
   get(_, name) {
     if (name === "measureText") return (t) => ({ width: String(t).length * 5 });
     if (name in calls) return () => { calls[name] += 1; };
-    return typeof name === "string" && /^[a-z]/.test(name) ? () => {} : undefined;
+    return typeof name === "string" && /^[a-z]/.test(name) ? () => ctx : undefined;
   },
   set: () => true,
 });
@@ -42,6 +44,7 @@ const frames = [];
 const listeners = {};
 const context = {
   console, document, setTimeout, Math, JSON, String, Number, Object, Promise, performance,
+  devicePixelRatio: 1, Set, Map,
   requestAnimationFrame: (cb) => frames.push(cb),
   addEventListener: (name, cb) => ((listeners[name] ||= []).push(cb)),
   fetch: async (url) => {
@@ -56,7 +59,8 @@ vm.createContext(context);
 process.on("unhandledRejection", (err) => errors.push(String(err && err.stack || err)));
 
 const scripts = which === "viewer"
-  ? ["viewer/draw.js", "viewer/viewer.js"]
+  ? ["viewer/iso.js", "viewer/ground.js", "viewer/buildings.js", "viewer/life.js", "viewer/panels.js",
+    "viewer/viewer.js"]
   : ["desk/desk.js", "desk/pages.js", "desk/pages2.js"];
 for (const file of scripts) {
   try {
@@ -71,7 +75,17 @@ if (which === "viewer") {
     try { frames.shift()(1000 + i * 16); } catch (err) { errors.push(`frame: ${err.stack}`); }
   }
   if (!source) errors.push("no live stream opened");
-  const event = fixtures["/api/world/events?limit=120"]?.at(-1);
+  try {
+    for (const cb of listeners.keydown || []) cb({ key: "q", target: { tagName: "CANVAS" }, preventDefault() {} });
+    elements.map.listeners?.wheel?.({ deltaY: -1, clientX: 100, clientY: 100, preventDefault() {} });
+    frames.shift()?.(2000);
+    source?.onmessage({ data: JSON.stringify({ type: "turn.started", agent: "mira", turn_id: 1, kind: "regular", place: "home_1" }) });
+    source?.onmessage({ data: JSON.stringify({ type: "turn.delta", agent: "mira", turn_id: 1, kind: "text", text: "I should eat." }) });
+    source?.onmessage({ data: JSON.stringify({ type: "turn.tool", agent: "mira", turn_id: 1, tool: "eat", args: { item: "bread" }, result: "ok", refused: false }) });
+    source?.onmessage({ data: JSON.stringify({ type: "turn.ended", agent: "mira", turn_id: 1, status: "done", mood: "full" }) });
+  } catch (err) { errors.push(`camera or live: ${err.stack}`); }
+  result.live = elements.live?.children.length ?? 0;
+  const event = fixtures["/api/world/events?limit=150"]?.at(-1);
   try {
     source?.onmessage({ data: JSON.stringify({ type: "world.event", event }) });
     source?.onmessage({ data: JSON.stringify({ type: "turn.started", agent: "mira" }) });

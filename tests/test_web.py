@@ -16,7 +16,7 @@ from app.main import create_app
 ROOT = Path(__file__).resolve().parent.parent
 PATHS = (
     "/api/world", "/api/world?include_map=false", "/api/agents", "/api/agents/mira",
-    "/api/world/events?limit=120", "/api/world/events?limit=400", "/api/relationships/matrix",
+    "/api/world/events?limit=150", "/api/world/events?limit=400", "/api/relationships/matrix",
     "/api/town", "/api/economy", "/api/metrics", "/api/overseer/inbox", "/api/world/replay",
     "/api/overseer/where",
 )  # fmt: skip
@@ -38,12 +38,15 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with TestClient(create_app()) as client:
         fixtures = {p: client.get(p).json() for p in PATHS}
+    for key in ("/api/world", "/api/world?include_map=false"):
+        fixtures[key].update(night=True, boat=True, hour=23)  # draw the night and the boat
+    fixtures["/api/overseer/where"] = {"place": "square"}
     get_settings.cache_clear()
     path = tmp_path / "fixtures.json"
     path.write_text(json.dumps(fixtures), encoding="utf-8")
     viewer = _run("viewer", path)
     assert viewer["errors"] == []
-    assert viewer["calls"]["fillRect"] > 48 * 32  # every tile, then sprites
+    assert viewer["calls"]["fill"] > 48 * 32  # every tile, then buildings and villagers
     assert viewer["badges"] == 10 and viewer["replayClock"].startswith("REPLAY | Day 1")
     desk = _run("desk", path)
     assert desk["errors"] == []

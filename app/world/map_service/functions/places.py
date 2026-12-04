@@ -1,54 +1,60 @@
-"""The places of the village (doc 02) as data: where they are, when they open, what they are.
+"""The places of Halden, the island village (doc 02), as data: where, when open, what for.
 
-Ten homes (one per villager) count as one kind of place, so there are 23 place keys and 14
-kinds. Coordinates are tiles on the 48 x 32 map; ``door`` is where paths reach the place.
+Ten homes (one per villager) count as one kind of place, so there are 24 place keys and 15
+kinds. Coordinates are tiles on the 48 x 32 map; the island fills most of it, the sea the
+rest. ``door`` is where paths reach the place.
 """
 
 from __future__ import annotations
 
 from app.world.map_service.models.place import Place
 
-__all__ = ["HEIGHT", "KINDS", "PLACES", "WIDTH", "get", "home_key", "keys", "resolve"]
+__all__ = [
+    "HEIGHT", "ISLAND", "KINDS", "PLACES", "WIDTH", "get", "home_key", "keys", "resolve",
+]  # fmt: skip
 
 WIDTH, HEIGHT = 48, 32
+ISLAND = "Halden"
 
 
 def _home(n: int) -> Place:
     row, col = divmod(n - 1, 5)
-    return Place(f"home_{n}", f"House {n}", "home", 1 + col * 4, 1 + row * 4, 3, 2,
-                 capacity=4, blurb="a cottage: rest, sleep, privacy, storage")  # fmt: skip
+    return Place(f"home_{n}", f"House {n}", "home", 6 + col * 4, 4 + row * 4, 3, 2,
+                 capacity=4, blurb="a whitewashed cottage: rest, sleep, privacy")  # fmt: skip
 
 
 PLACES: dict[str, Place] = {
     p.key: p
     for p in (
         *(_home(n) for n in range(1, 11)),
-        Place("library", "the Library", "library", 23, 1, 6, 3, hours=(8, 22),
-              blurb="books, the archive, study"),
-        Place("press", "the Press", "press", 31, 1, 5, 3, hours=(8, 20),
-              blurb="articles and the daily newspaper"),
-        Place("terminal", "the Terminal", "terminal", 41, 1, 5, 3,
-              blurb="the gate at the edge of the village, where the outside leaks in"),
-        Place("cafe", "The Kettle (the cafe)", "cafe", 3, 11, 7, 3, hours=(6, 24),
-              blurb="food, drink and gossip"),
-        Place("square", "the Town Square", "square", 16, 11, 10, 6, indoor=False,
-              blurb="the public heart: notice board, well and stage"),
-        Place("town_hall", "the Town Hall", "town_hall", 29, 11, 7, 4, hours=(8, 20),
+        Place("library", "the Library", "library", 27, 4, 6, 3, hours=(8, 22),
+              blurb="an old stone library: books, the island archive, study"),
+        Place("press", "the Press", "press", 34, 4, 5, 3, hours=(8, 20),
+              blurb="a cramped print shop that sets The Daily Gate"),
+        Place("terminal", "the Terminal", "terminal", 40, 8, 4, 3,
+              blurb="a green-lit tower on the north-east cliff, where the outside leaks in"),
+        Place("cafe", "The Kettle (the cafe)", "cafe", 5, 13, 7, 3, hours=(6, 24),
+              blurb="food, drink and gossip by the window"),
+        Place("square", "the Town Square", "square", 16, 12, 10, 5, indoor=False,
+              blurb="the cobbled heart of the island: notice board, well and stage"),
+        Place("town_hall", "the Town Hall", "town_hall", 29, 12, 7, 4, hours=(8, 20),
               blurb="proposals, votes and the constitution"),
-        Place("watch_house", "the Watch House", "watch_house", 40, 13, 6, 4,
+        Place("watch_house", "the Watch House", "watch_house", 38, 13, 6, 4,
               blurb="complaints, statements and rulings"),
-        Place("pond", "the Pond", "pond", 0, 18, 6, 5, indoor=False,
-              blurb="quiet water: fish, skip stones, talk without being overheard"),
-        Place("market", "the Market", "market", 8, 19, 9, 3, indoor=False, hours=(8, 18),
-              blurb="stalls: buy and sell goods"),
-        Place("clinic", "the Clinic", "clinic", 32, 19, 6, 3, capacity=6,
+        Place("pond", "the Pond", "pond", 5, 19, 5, 4, indoor=False,
+              blurb="a quiet freshwater pond: fish, skip stones, talk without being overheard"),
+        Place("market", "the Market", "market", 12, 20, 9, 3, indoor=False, hours=(8, 18),
+              blurb="striped stalls selling what the island and the boat bring"),
+        Place("clinic", "the Clinic", "clinic", 33, 19, 6, 3, capacity=6,
               blurb="treatment and health checks"),
-        Place("workshop", "the Workshop", "workshop", 24, 20, 7, 3, hours=(8, 20),
+        Place("workshop", "the Workshop", "workshop", 24, 19, 7, 3, hours=(8, 20),
               blurb="craft, repair and paid work"),
-        Place("park", "the Park", "park", 17, 25, 9, 4, indoor=False,
-              blurb="benches, flowers and calm"),
-        Place("farm", "the Farm and Orchard", "farm", 2, 26, 13, 4, indoor=False, hours=(6, 20),
-              blurb="paid field work and food"),
+        Place("park", "the Park", "park", 14, 25, 8, 3, indoor=False,
+              blurb="benches, wild flowers and a view of the sea"),
+        Place("farm", "the Farm and Orchard", "farm", 4, 24, 9, 3, indoor=False, hours=(6, 20),
+              blurb="terraced fields and apple trees: paid work and food"),
+        Place("port", "the Harbour", "port", 25, 25, 8, 2, indoor=False,
+              blurb="the stone quay and the wooden pier, where the supply boat docks"),
     )
 }  # fmt: skip
 KINDS = tuple(dict.fromkeys(p.kind for p in PLACES.values()))
@@ -71,6 +77,8 @@ _ALIASES = {
     "hall": "town_hall", "town hall": "town_hall", "watch house": "watch_house",
     "watch": "watch_house", "orchard": "farm", "garden": "park", "river": "pond",
     "riverside": "pond", "gate": "terminal", "the gate": "terminal", "newspaper": "press",
+    "harbour": "port", "harbor": "port", "pier": "port", "quay": "port", "docks": "port",
+    "dock": "port", "boat": "port", "tower": "terminal",
 }  # fmt: skip
 
 

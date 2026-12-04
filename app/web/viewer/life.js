@@ -1,0 +1,167 @@
+// Things that stand on the island and things that move: trees, stalls, lamps, the boat,
+// villagers, speech bubbles, light and weather.
+(() => {
+"use strict";
+const { poly, shade, hash } = Ground;
+const S = (x, y, z) => Iso.screen(x, y, z);
+
+function tree(ctx, x, y, now) {
+  const z = Iso.Cam.zoom, r = hash(x, y), base = 6;
+  const [sx, sy] = S(x + 0.5, y + 0.5, base);
+  const sway = Math.sin(now / 900 + r * 9) * 0.8 * z;
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  ctx.beginPath(); ctx.ellipse(sx, sy, 8 * z, 3.5 * z, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#6b4a2b";
+  ctx.fillRect(sx - 1.5 * z, sy - 10 * z, 3 * z, 10 * z);
+  if (r > 0.55) {
+    for (let i = 0; i < 3; i++) {
+      const w = (9 - i * 2.5) * z, top = sy - (12 + i * 7) * z;
+      poly(ctx, [[sx - w + sway, top + 8 * z], [sx + w + sway, top + 8 * z], [sx + sway, top - 6 * z]], shade("#2f6b3a", 0.9 + i * 0.1));
+    }
+    return;
+  }
+  ctx.fillStyle = "#3f7d35";
+  ctx.beginPath(); ctx.arc(sx + sway, sy - 17 * z, 9 * z, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#5a9c44";
+  ctx.beginPath(); ctx.arc(sx - 2.5 * z + sway, sy - 20 * z, 5.5 * z, 0, Math.PI * 2); ctx.fill();
+}
+
+function box(ctx, x0, y0, x1, y1, z0, z1, colour) {
+  const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const up = c.map(([x, y]) => S(x, y, z1)), dn = c.map(([x, y]) => S(x, y, z0));
+  let low = 0;
+  for (let i = 1; i < 4; i++) if (up[i][1] > up[low][1]) low = i;
+  for (const o of [(low + 3) % 4, (low + 1) % 4]) {
+    poly(ctx, [up[low], up[o], dn[o], dn[low]], shade(colour, up[o][0] < up[low][0] ? 0.82 : 0.66));
+  }
+  poly(ctx, up, colour);
+}
+
+function stall(ctx, x, y, i) {
+  box(ctx, x + 0.15, y + 0.2, x + 0.85, y + 0.8, 6, 12, "#8a5a32");
+  const colours = ["#d9483b", "#3b7dd9", "#e0b12f", "#3fae6a"];
+  box(ctx, x, y + 0.05, x + 1, y + 0.95, 19, 20, colours[i % colours.length]);
+  for (const [u, v] of [[0.05, 0.1], [0.95, 0.1], [0.05, 0.9], [0.95, 0.9]]) {
+    const [a, b] = [S(x + u, y + v, 6), S(x + u, y + v, 19)];
+    ctx.strokeStyle = "#5a3b22"; ctx.lineWidth = Iso.Cam.zoom;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+}
+
+function lamp(ctx, x, y, night) {
+  const z = Iso.Cam.zoom, [sx, sy] = S(x + 0.2, y + 0.2, 6);
+  ctx.fillStyle = "#333";
+  ctx.fillRect(sx - 0.8 * z, sy - 16 * z, 1.6 * z, 16 * z);
+  ctx.fillStyle = night ? "#ffe08a" : "#777";
+  ctx.fillRect(sx - 2 * z, sy - 19 * z, 4 * z, 3.5 * z);
+}
+
+function glow(ctx, x, y, zTop, radius) {
+  const z = Iso.Cam.zoom, [sx, sy] = S(x, y, zTop);
+  const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius * z);
+  g.addColorStop(0, "rgba(255,214,120,0.45)");
+  g.addColorStop(1, "rgba(255,214,120,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(sx - radius * z, sy - radius * z, radius * 2 * z, radius * 2 * z);
+}
+
+function boat(ctx, x, y, now) {
+  const bob = Math.sin(now / 700) * 1.5;
+  box(ctx, x, y, x + 1.6, y + 3.6, -2 + bob, 5 + bob, "#7a3b2b");
+  box(ctx, x + 0.3, y + 1.2, x + 1.3, y + 2.4, 5 + bob, 13 + bob, "#efe9dc");
+  const [a, b] = [S(x + 0.8, y + 0.7, 5 + bob), S(x + 0.8, y + 0.7, 38 + bob)];
+  ctx.strokeStyle = "#4a3020"; ctx.lineWidth = 1.5 * Iso.Cam.zoom;
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+}
+
+function villager(ctx, a, now) {
+  const z = Iso.Cam.zoom, b = a.body;
+  if (b.status === "faded") return null;
+  const [sx, sy] = S(a.gx, a.gy, Ground.height(a.gx, a.gy));
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.beginPath(); ctx.ellipse(sx, sy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
+  if (a.acting || a.selected) {
+    ctx.strokeStyle = a.selected ? "#ffffff" : "#5cff9d"; ctx.lineWidth = 1.5 * z;
+    ctx.beginPath(); ctx.ellipse(sx, sy, 8 * z, 3.5 * z, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  if (b.status === "asleep" || b.status === "unconscious") {
+    ctx.fillStyle = a.colour; ctx.fillRect(sx - 6 * z, sy - 4 * z, 12 * z, 4 * z);
+    ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx - 9 * z, sy - 5 * z, 4 * z, 4 * z);
+    ctx.fillStyle = "#d8f0dc"; ctx.font = `${Math.round(9 * z)}px monospace`;
+    ctx.fillText(b.status === "asleep" ? "z" : "x", sx + 4 * z, sy - 8 * z - ((now / 400) % 4) * z);
+    return [sx, sy - 6 * z];
+  }
+  const step = a.moving ? Math.sin(now / 90) * 1.5 * z : 0;
+  ctx.fillStyle = "#3b3b4a";
+  ctx.fillRect(sx - 3 * z, sy - 6 * z + step, 2 * z, 6 * z);
+  ctx.fillRect(sx + 1 * z, sy - 6 * z - step, 2 * z, 6 * z);
+  ctx.fillStyle = a.colour; ctx.fillRect(sx - 4 * z, sy - 15 * z, 8 * z, 9 * z);
+  ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx - 3 * z, sy - 21 * z, 6 * z, 6 * z);
+  ctx.fillStyle = a.hair; ctx.fillRect(sx - 3 * z, sy - 22 * z, 6 * z, 2 * z);
+  if (b.status === "detained") {
+    ctx.fillStyle = "#888";
+    for (let i = -6; i <= 6; i += 3) ctx.fillRect(sx + i * z, sy - 24 * z, z, 24 * z);
+  }
+  return [sx, sy - 24 * z];
+}
+
+function overseer(ctx, o, now) {
+  const z = Iso.Cam.zoom, [sx, sy] = S(o.gx, o.gy, 6);
+  const pulse = 0.5 + Math.sin(now / 300) * 0.25;
+  ctx.fillStyle = `rgba(92,255,157,${pulse * 0.35})`;
+  ctx.beginPath(); ctx.ellipse(sx, sy - 12 * z, 11 * z, 18 * z, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#0b2a17"; ctx.fillRect(sx - 4 * z, sy - 16 * z, 8 * z, 16 * z);
+  ctx.fillStyle = "#5cff9d"; ctx.fillRect(sx - 3 * z, sy - 22 * z, 6 * z, 6 * z);
+  return [sx, sy - 26 * z];
+}
+
+function bubble(ctx, anchor, text) {
+  ctx.font = "12px Consolas, monospace";
+  const words = String(text).split(" "), lines = [];
+  let line = "";
+  for (const w of words) {
+    if ((line + " " + w).length > 30) { lines.push(line); line = w; } else line = line ? `${line} ${w}` : w;
+  }
+  lines.push(line);
+  const shown = lines.slice(0, 4), width = Math.max(...shown.map((l) => ctx.measureText(l).width)) + 12;
+  const h = shown.length * 14 + 8, x = anchor[0] - width / 2, y = anchor[1] - h - 8;
+  ctx.fillStyle = "rgba(252,250,240,0.96)";
+  ctx.beginPath(); ctx.roundRect(x, y, width, h, 6); ctx.fill();
+  poly(ctx, [[anchor[0] - 4, y + h], [anchor[0] + 4, y + h], [anchor[0], y + h + 7]], "rgba(252,250,240,0.96)");
+  ctx.fillStyle = "#1d2b22";
+  shown.forEach((l, i) => ctx.fillText(l, x + 6, y + 16 + i * 14));
+}
+
+function nameTag(ctx, anchor, text, colour) {
+  ctx.font = "11px Consolas, monospace";
+  const w = ctx.measureText(text).width + 8;
+  ctx.fillStyle = "rgba(10,20,15,0.8)";
+  ctx.fillRect(anchor[0] - w / 2, anchor[1] - 16, w, 14);
+  ctx.fillStyle = colour;
+  ctx.fillText(text, anchor[0] - w / 2 + 4, anchor[1] - 5);
+}
+
+function sky(ctx, world, vw, vh, now) {
+  const hour = world.hour ?? 12;
+  let tint = null;
+  if (world.night) tint = "rgba(8,18,40,0.55)";
+  else if (hour <= 7) tint = "rgba(255,170,90,0.14)";
+  else if (hour >= 19) tint = "rgba(255,120,70,0.16)";
+  if (world.weather === "storm") tint = world.night ? "rgba(5,10,25,0.65)" : "rgba(30,40,60,0.35)";
+  if (world.weather === "cloudy") ctx.fillStyle = "rgba(120,130,140,0.12)", ctx.fillRect(0, 0, vw, vh);
+  if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, vw, vh); }
+  if (world.weather === "rain" || world.weather === "storm") {
+    ctx.strokeStyle = "rgba(200,215,255,0.35)"; ctx.lineWidth = 1;
+    for (let i = 0; i < 220; i++) {
+      const x = (hash(i, 1) * vw + now / 6) % vw, y = (hash(i, 2) * vh + now / 2.5) % vh;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 9); ctx.stroke();
+    }
+    if (world.weather === "storm" && (now / 100) % 97 < 1.2) {
+      ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(0, 0, vw, vh);
+    }
+  }
+  if (world.weather === "heatwave") { ctx.fillStyle = "rgba(255,180,60,0.1)"; ctx.fillRect(0, 0, vw, vh); }
+}
+
+window.Life = { tree, stall, box, lamp, glow, boat, villager, overseer, bubble, nameTag, sky };
+})();

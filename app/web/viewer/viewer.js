@@ -1,208 +1,226 @@
-// The Viewer: live village from /api/world and the /api/stream event feed.
+// The Viewer: Halden island in 2.5D, live from /api/stream, with a free camera.
 (() => {
 "use strict";
+const { api, post, timeOf, esc } = Panels;
+const $ = (id) => document.getElementById(id);
+const canvas = $("map"), ctx = canvas.getContext("2d"), stage = $("stage");
+const { Cam } = Iso;
+const state = {
+  world: null, places: {}, agents: {}, feed: [], seen: new Set(), turns: new Map(), selected: null,
+  detail: null, replay: null, replayWorld: null, overseer: null, trees: [], lamps: [], view: { w: 0, h: 0, dpr: 1 },
+};
+const SPEECH = { said: "line", asked: "line", announced: "line", told: "line", whispered: null };
 
-const canvas = document.getElementById("map");
-const ctx = canvas.getContext("2d");
-const T = Draw.T;
-const state = { world: null, places: {}, agents: {}, feed: [], selected: null, live: [], replay: null };
-const SPEECH = { said: "line", asked: "line", announced: "line", whispered: null };
-
-const api = (path, opts) => fetch(path, opts).then((r) => r.json());
-const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const timeOf = (round) => { const h = (6 + round) % 24, d = Math.floor((6 + round) / 24) + 1; return `D${d} ${String(h).padStart(2, "0")}:00`; };
-
-function shade(hex, f) {
+function hair(hex) {
   const n = parseInt(hex.slice(1), 16);
-  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * f));
-  return `rgb(${c.join(",")})`;
+  return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * 0.45)).join(",")})`;
+}
+
+function resize() {
+  const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const first = !state.view.w;
+  state.view = { w: r.width, h: r.height, dpr };
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (first) Iso.fit(r.width, r.height);
 }
 
 function slot(place, i, n) {
   const p = state.places[place];
-  if (!p) return [24 * T, 16 * T];
+  if (!p) return [24, 16];
   if (!p.indoor && p.kind !== "pond") {
-    const cols = Math.max(1, Math.floor((p.w - 1) / 2));
-    return [(p.x + 1 + (i % cols) * 2) * T + 8, (p.y + 1 + Math.floor(i / cols) * 2) * T + 10];
+    const cols = Math.max(1, Math.floor((p.w - 0.6) / 1.4));
+    return [p.x + 0.7 + (i % cols) * 1.4, p.y + 0.6 + (Math.floor(i / cols) % Math.max(1, p.h)) * 1.1];
   }
   const [dx, dy] = p.door;
-  return [(dx + (i - (n - 1) / 2) * 0.9) * T + 8, dy * T + 10];
+  return [dx + 0.5 + (i - (n - 1) / 2) * 0.7, dy + 0.55];
 }
 
 function placeAgents(animate) {
   const groups = {};
-  for (const a of Object.values(state.agents)) (groups[a.body.place] ||= []).push(a);
+  for (const a of Object.values(state.agents)) if (a.body) (groups[a.body.place] ||= []).push(a);
   for (const [place, list] of Object.entries(groups)) {
     list.sort((a, b) => a.body.home - b.body.home);
     list.forEach((a, i) => {
       const [x, y] = slot(place, i, list.length);
-      if (a.x === undefined || !animate) { a.x = a.tx = x; a.y = a.ty = y; return; }
-      if (a.tx !== x || a.ty !== y) { a.fx = a.x; a.fy = a.y; a.tx = x; a.ty = y; a.t0 = performance.now(); a.moving = true; }
+      if (a.gx === undefined || !animate) { a.gx = a.tx = x; a.gy = a.ty = y; return; }
+      if (a.tx !== x || a.ty !== y) {
+        a.fx = a.gx; a.fy = a.gy; a.tx = x; a.ty = y; a.t0 = performance.now(); a.moving = true;
+        a.dur = Math.min(4000, 600 + Math.hypot(x - a.fx, y - a.fy) * 90);
+      }
     });
   }
-}
-
-function placeOverseer(place) {
-  if (!place) { state.overseer = null; return; }
-  const [x, y] = slot(place, -1.5, 1);
-  state.overseer = { ...(state.overseer || {}), place, x, y: y - 6 };
 }
 
 function applyWorld(world, animate) {
   state.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
+  if (world.map) {
+    Ground.setGrid(world.map.grid);
+    state.trees = []; state.lamps = [];
+    world.map.grid.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === "T") state.trees.push([x, y]);
+      if (ch === "." && Ground.hash(x, y) < 0.07) state.lamps.push([x, y]);
+    }));
+  }
   for (const body of world.agents) {
-    const a = (state.agents[body.slug] ||= { colour: "#8fbf8f" });
+    const a = (state.agents[body.slug] ||= { colour: "#8fbf8f", hair: "#333" });
     a.body = body;
   }
   placeAgents(animate);
   renderClock();
-  renderBadges();
+  Panels.renderBadges(state);
 }
 
 async function refresh(animate = true) {
   if (state.replay !== null) return;
-  const [world, overseer] = await Promise.all([api("/api/world?include_map=false"), api("/api/overseer/where")]);
+  const [world, where] = await Promise.all([api("/api/world?include_map=false"), api("/api/overseer/where")]);
   applyWorld(world, animate);
-  placeOverseer(overseer.place);
+  setOverseer(where.place);
+}
+
+function setOverseer(place) {
+  if (!place) { state.overseer = null; return; }
+  const p = state.places[place];
+  state.overseer = { ...(state.overseer || {}), place, gx: p ? p.door[0] - 0.4 : 24, gy: p ? p.door[1] + 0.9 : 16 };
 }
 
 function renderClock() {
   const w = state.replay !== null ? { ...state.world, ...state.replayWorld } : state.world;
-  document.getElementById("clock").textContent = (state.replay !== null ? "REPLAY | " : "") +
-    `${w.time} | ${w.weather}${w.night ? " | night" : ""} | round ${w.round}`;
-  document.getElementById("play").innerHTML = w.paused ? "&#9654;" : "&#10074;&#10074;";
-}
-
-function renderBadges() {
-  const el = document.getElementById("badges");
-  el.innerHTML = Object.entries(state.agents).map(([slug, a]) => {
-    const b = a.body;
-    return `<div class="badge${a.acting ? " acting" : ""}" data-slug="${slug}">
-      <span class="n" style="color:${a.colour}">${esc(b.name.split(" ")[0])}</span>
-      <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} ${b.status === "awake" ? "" : b.status}</span></div>`;
-  }).join("");
-}
-
-function addFeed(e) {
-  if (!e.text) return;
-  state.feed.push(e);
-  if (state.feed.length > 400) state.feed.shift();
-  const filter = document.getElementById("feed-filter").value;
-  if (filter && e.actor !== filter && e.target !== filter) return;
-  const li = document.createElement("li");
-  li.className = `k-${e.kind}`;
-  li.innerHTML = `<span class="t">${timeOf(e.round)}</span>${esc(e.text)}`;
-  const list = document.getElementById("feed");
-  list.prepend(li);
-  while (list.children.length > 200) list.lastChild.remove();
+  $("clock").textContent = (state.replay !== null ? "REPLAY | " : "") +
+    `${w.time} | ${w.weather}${w.night ? " | night" : ""}${w.boat ? " | boat in" : ""} | round ${w.round}`;
+  $("play").innerHTML = w.paused ? "&#9654;" : "&#10074;&#10074;";
 }
 
 function onWorldEvent(e) {
   if (state.replay !== null) return;
-  addFeed(e);
+  Panels.addFeed(state, e, true);
   const a = state.agents[e.actor];
-  if (a && e.kind in SPEECH) {
-    a.bubble = SPEECH[e.kind] ? e.data.line : "...";
-    a.bubbleUntil = performance.now() + 7000;
-  } else if (e.kind === "overseer_appeared") {
-    placeOverseer(e.data.to);
-    if (state.overseer && e.data.line) { state.overseer.bubble = e.data.line; state.overseer.bubbleUntil = performance.now() + 9000; }
-  } else if (a && e.kind === "emoted") {
-    a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000;
+  if (a && e.kind in SPEECH) { a.bubble = SPEECH[e.kind] ? e.data.line : "..."; a.bubbleUntil = performance.now() + 8000; }
+  else if (a && e.kind === "emoted") { a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000; }
+  if (e.kind === "overseer_appeared") {
+    setOverseer(e.data.to);
+    if (state.overseer && e.data.line) { state.overseer.bubble = e.data.line; state.overseer.bubbleUntil = performance.now() + 10000; }
   }
-  if (["moved", "collapsed", "slept", "woke", "faded", "fainted"].includes(e.kind)) refresh(true);
+  if (["moved", "fled", "broke_in", "collapsed", "slept", "woke", "faded", "fainted", "boat_docked", "detained", "ruling"].includes(e.kind)) refresh(true);
 }
 
 function onMessage(msg) {
-  if (msg.type === "world.event") onWorldEvent(msg.event);
-  else if (msg.type === "turn.started" || msg.type === "turn.ended") {
+  if (msg.type === "world.event") return onWorldEvent(msg.event);
+  if (msg.type.startsWith("turn.")) {
+    Panels.onTurn(state, msg);
     const a = state.agents[msg.agent];
-    if (a) a.acting = msg.type === "turn.started";
-    renderBadges();
-    if (msg.type === "turn.ended") refresh(true);
-  } else if (msg.type === "turn.tool" && msg.agent === state.selected) {
-    state.live.unshift(msg); state.live = state.live.slice(0, 12); renderCard();
-  } else if (msg.type === "round.ended" || msg.type === "round.started") refresh(true);
+    if (a && (msg.type === "turn.started" || msg.type === "turn.ended")) {
+      a.acting = msg.type === "turn.started";
+      Panels.renderBadges(state);
+      if (msg.type === "turn.ended") { refresh(true); if (state.selected === msg.agent) Panels.openCard(state, msg.agent); }
+    }
+    return;
+  }
+  if (msg.type.startsWith("round.")) refresh(true);
 }
 
-async function openCard(slug) {
-  state.selected = slug; state.live = [];
-  state.detail = await api(`/api/agents/${slug}`);
-  renderCard();
+function objects(now) {
+  const night = !!(state.replay !== null ? state.replayWorld?.night : state.world.night);
+  const list = [];
+  for (const p of Object.values(state.places)) {
+    if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
+    if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
+    if (p.kind === "square") {
+      const [cx, cy] = [p.x + p.w / 2 - 0.5, p.y + p.h / 2 - 0.5];
+      list.push([Iso.depth(cx + 0.5, cy + 0.5), () => Life.box(ctx, cx, cy, cx + 1, cy + 1, 6, 11, "#8d8d8d")]);
+      list.push([Iso.depth(p.x + p.w - 1.5, p.y + 1), () => Life.box(ctx, p.x + p.w - 3, p.y + 0.2, p.x + p.w - 0.2, p.y + 1.6, 6, 10, "#8a5a32")]);
+    }
+    if (p.kind === "park") for (let x = p.x + 1; x < p.x + p.w - 1; x += 3) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
+    if (p.kind === "port") for (let x = p.x + 0.3; x < p.x + 3; x += 0.9) list.push([Iso.depth(x + 0.3, p.y + 0.4), () => Life.box(ctx, x, p.y + 0.1, x + 0.6, p.y + 0.7, 9, 15, "#a87a46")]);
+  }
+  for (const [x, y] of state.trees) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, x, y, now)]);
+  for (const [x, y] of state.lamps) list.push([Iso.depth(x + 0.2, y + 0.2), () => Life.lamp(ctx, x, y, night)]);
+  const port = state.places.port;
+  if (port && state.world.boat && state.replay === null) {
+    const bx = port.door[0] + 2.3, by = port.y + port.h + 1.2;
+    list.push([Iso.depth(bx + 0.8, by + 1.8), () => Life.boat(ctx, bx, by, now)]);
+  }
+  for (const a of Object.values(state.agents)) {
+    if (!a.body) continue;
+    if (a.moving) {
+      const k = Math.min(1, (now - a.t0) / a.dur);
+      a.gx = a.fx + (a.tx - a.fx) * k; a.gy = a.fy + (a.ty - a.fy) * k;
+      if (k >= 1) a.moving = false;
+    }
+    list.push([Iso.depth(a.gx, a.gy) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
+  }
+  if (state.overseer && state.replay === null) list.push([Iso.depth(state.overseer.gx, state.overseer.gy), () => (state.overseer.anchor = Life.overseer(ctx, state.overseer, now))]);
+  list.sort((p, q) => p[0] - q[0]);
+  return { list, night };
 }
 
-function renderCard() {
-  const d = state.detail, el = document.getElementById("card");
-  if (!d || !state.selected) { el.classList.add("hidden"); return; }
-  const b = d.body;
-  const rels = [...d.relationships].sort((x, y) => Math.abs(y.trust - 50) + Math.abs(y.feeling) - Math.abs(x.trust - 50) - Math.abs(x.feeling)).slice(0, 5);
-  const name = (slug) => (state.agents[slug]?.body.name || slug).split(" ")[0];
-  el.innerHTML = `<span class="close" onclick="closeCard()">x</span>
-    <h3 style="color:${d.colour}">${esc(d.name)}</h3>
-    <div class="row">${esc(d.role)} | ${esc(d.temperament)}</div>
-    <div class="row">at ${esc(state.places[b.place]?.name || b.place)} | ${b.status}${b.mood_word ? " | feels " + esc(b.mood_word) : ""}</div>
-    <div class="stats"><span>&#9829; ${b.health}</span><span>&#9889; ${b.energy}</span><span>&#127838; ${b.fullness}</span><span>&#9786; ${b.mood}</span><span>&#9775; ${b.social}</span><span>&#162; ${b.credits}</span></div>
-    <div class="row">intends: ${esc(b.intention || "-")}</div>
-    <div class="row">carries: ${esc(d.items.join(", ") || "nothing")}</div>
-    ${state.live.length ? `<h4>This turn</h4><ul class="live">${state.live.map((c) => `<li class="${c.refused ? "refused" : ""}">${esc(c.tool)}: ${esc(c.result)}</li>`).join("")}</ul>` : ""}
-    <h4>People</h4><ul>${rels.map((r) => `<li>${esc(name(r.other))}: ${r.level}, trust ${r.trust}, feeling ${r.feeling}${r.opinion ? " - " + esc(r.opinion) : ""}</li>`).join("")}</ul>
-    <h4>Recently</h4><ul>${d.observations.slice(-8).reverse().map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
-    <h4>Diary</h4><ul>${d.diary.slice(-2).map((e) => `<li>Day ${e.day}: ${esc(e.text)}</li>`).join("") || "<li>-</li>"}</ul>`;
-  el.classList.remove("hidden");
+function follow() {
+  const a = Cam.follow && state.agents[Cam.follow];
+  if (!a) return;
+  const [lx, ly] = Iso.local(a.gx, a.gy);
+  Cam.x += (state.view.w / 2 - lx * Cam.zoom - Cam.x) * 0.08;
+  Cam.y += (state.view.h / 2 - ly * Cam.zoom - Cam.y) * 0.08;
 }
-window.closeCard = () => { state.selected = null; renderCard(); };
 
-function agentAt(px, py) {
-  let best = null, dist = 14;
+function frame(now) {
+  const { w, h, dpr } = state.view;
+  ctx.fillStyle = "#2b6896";
+  ctx.fillRect(0, 0, w, h);
+  if (state.world) {
+    follow();
+    Ground.draw(ctx, dpr);
+    Ground.waves(ctx, now);
+    const { list, night } = objects(now);
+    list.forEach(([, draw]) => draw());
+    Life.sky(ctx, state.replay !== null ? state.replayWorld : state.world, w, h, now);
+    if (night) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      state.lamps.forEach(([x, y]) => Life.glow(ctx, x + 0.2, y + 0.2, 25, 28));
+      ctx.restore();
+    }
+    Object.values(state.places).forEach((p) => Buildings.label(ctx, p));
+    for (const a of Object.values(state.agents)) {
+      if (!a.anchor) continue;
+      if (a.selected || a.hover) Life.nameTag(ctx, a.anchor, a.body.name.split(" ")[0], a.colour);
+      if (a.bubble && now < a.bubbleUntil) Life.bubble(ctx, a.anchor, a.bubble);
+    }
+    const o = state.overseer;
+    if (o?.anchor && o.bubble && now < o.bubbleUntil) Life.bubble(ctx, o.anchor, o.bubble);
+  }
+  requestAnimationFrame(frame);
+}
+
+function pick(sx, sy) {
+  let best = null, dist = 16 * Cam.zoom;
   for (const [slug, a] of Object.entries(state.agents)) {
-    const d = Math.hypot(a.x - px, a.y - 4 - py);
+    if (!a.anchor) continue;
+    const d = Math.hypot(a.anchor[0] - sx, a.anchor[1] + 12 * Cam.zoom - sy);
     if (d < dist) { best = slug; dist = d; }
   }
   return best;
 }
 
-function frame(now) {
-  if (state.world?.map) {
-    const grid = state.world.map.grid;
-    for (let y = 0; y < grid.length; y++) for (let x = 0; x < grid[y].length; x++) Draw.tile(ctx, grid[y][x], x, y, now);
-    Object.values(state.places).filter((p) => p.indoor).forEach((p) => Draw.building(ctx, p));
-    for (const a of Object.values(state.agents)) {
-      if (a.moving) {
-        const k = Math.min(1, (now - a.t0) / 1500);
-        a.x = a.fx + (a.tx - a.fx) * k; a.y = a.fy + (a.ty - a.fy) * k;
-        if (k >= 1) a.moving = false;
-      }
-    }
-    const list = Object.values(state.agents).sort((a, b) => a.y - b.y);
-    list.forEach((a) => Draw.sprite(ctx, a, now));
-    if (state.overseer && state.replay === null) Draw.overseer(ctx, state.overseer, now);
-    Draw.sky(ctx, state.world, now);
-    Object.values(state.places).forEach((p) => Draw.label(ctx, p));
-    list.forEach((a) => Draw.bubble(ctx, a, now));
-    if (state.overseer && state.replay === null) Draw.bubble(ctx, state.overseer, now);
-  }
-  requestAnimationFrame(frame);
+function placeAt(sx, sy) {
+  const [gx, gy] = Iso.unproject(sx, sy);
+  return Object.values(state.places).find((p) => gx >= p.x && gx < p.x + p.w && gy >= p.y && gy < p.y + p.h + 1);
 }
 
 async function showReplay(round) {
   const r = await api(`/api/world/replay?round=${round}`);
   state.replay = round;
-  state.replayWorld = { time: r.time, night: r.night, weather: r.weather, round: r.round };
-  for (const body of r.agents) {
-    const a = state.agents[body.slug];
-    if (a) a.body = { ...a.body, place: body.place, status: body.status };
-  }
+  state.replayWorld = { time: r.time, night: r.night, weather: r.weather, round: r.round, hour: (6 + r.round) % 24 };
+  for (const body of r.agents) { const a = state.agents[body.slug]; if (a) a.body = { ...a.body, place: body.place, status: body.status }; }
   placeAgents(true);
   renderClock();
-  const list = document.getElementById("feed");
-  list.innerHTML = "";
-  r.events.forEach((e) => { if (e.text) list.insertAdjacentHTML("beforeend", `<li class="k-${e.kind}"><span class="t">${timeOf(e.round)}</span>${esc(e.text)}</li>`); });
+  $("feed").innerHTML = "";
+  r.events.forEach((e) => e.text && $("feed").insertAdjacentHTML("beforeend", `<li class="k-${e.kind}"><span class="t">${timeOf(e.round)}</span>${esc(e.text)}</li>`));
+  showTab("feed");
 }
 
 async function toggleReplay() {
-  const slider = document.getElementById("replay-round");
+  const slider = $("replay-round");
   if (state.replay === null) {
     slider.max = String(state.world.round);
     slider.value = String(Math.max(0, state.world.round - 1));
@@ -213,35 +231,96 @@ async function toggleReplay() {
     state.replay = null;
     slider.classList.add("hidden");
     document.body.classList.remove("replaying");
-    document.getElementById("feed").innerHTML = "";
-    const keep = state.feed; state.feed = []; keep.forEach(addFeed);
+    Panels.refilter(state);
     await refresh(true);
   }
 }
 
+function showTab(name) {
+  $("live").classList.toggle("hidden", name !== "live");
+  $("feed").classList.toggle("hidden", name !== "feed");
+  $("tab-live").classList.toggle("on", name === "live");
+  $("tab-feed").classList.toggle("on", name === "feed");
+}
+
+function bindCamera() {
+  let drag = null;
+  canvas.onmousedown = (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; };
+  window.onmouseup = (e) => {
+    if (!drag) return;
+    canvas.classList.remove("dragging");
+    if (!drag.moved) {
+      const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+      const slug = pick(sx, sy);
+      if (slug) Panels.openCard(state, slug);
+    }
+    drag = null;
+  };
+  canvas.onmousemove = (e) => {
+    const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; canvas.classList.add("dragging"); }
+      if (drag.moved) { Iso.pan(dx, dy); drag.x = e.clientX; drag.y = e.clientY; }
+      return;
+    }
+    const slug = pick(sx, sy);
+    Object.entries(state.agents).forEach(([s, a]) => (a.hover = s === slug));
+    const p = slug ? null : placeAt(sx, sy), tip = $("tip");
+    if (p) { tip.textContent = `${p.name}${p.open ? "" : " (closed)"}`; tip.style.left = `${sx + 14}px`; tip.style.top = `${sy + 10}px`; tip.classList.remove("hidden"); }
+    else tip.classList.add("hidden");
+  };
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    Iso.zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  const act = {
+    q: () => Iso.rotate(-1, state.view.w, state.view.h), e: () => Iso.rotate(1, state.view.w, state.view.h),
+    "+": () => Iso.zoomAt(1.2, state.view.w / 2, state.view.h / 2), "=": () => Iso.zoomAt(1.2, state.view.w / 2, state.view.h / 2),
+    "-": () => Iso.zoomAt(1 / 1.2, state.view.w / 2, state.view.h / 2), r: () => { Cam.follow = null; Iso.fit(state.view.w, state.view.h); },
+    f: () => { Cam.follow = Cam.follow ? null : state.selected; $("follow").classList.toggle("on", !!Cam.follow); },
+    w: () => Iso.pan(0, 60), s: () => Iso.pan(0, -60), a: () => Iso.pan(60, 0), d: () => Iso.pan(-60, 0),
+    arrowup: () => Iso.pan(0, 60), arrowdown: () => Iso.pan(0, -60), arrowleft: () => Iso.pan(60, 0), arrowright: () => Iso.pan(-60, 0),
+  };
+  window.addEventListener("keydown", (e) => {
+    if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+    const fn = act[e.key.toLowerCase()];
+    if (fn) { e.preventDefault(); fn(); }
+  });
+  $("rot-l").onclick = act.q; $("rot-r").onclick = act.e; $("zoom-in").onclick = act["+"];
+  $("zoom-out").onclick = act["-"]; $("home").onclick = act.r; $("follow").onclick = act.f;
+}
+
 async function start() {
-  const [world, agents, events] = await Promise.all([api("/api/world"), api("/api/agents"), api("/api/world/events?limit=120")]);
-  for (const a of agents) state.agents[a.slug] = { colour: a.colour, hair: shade(a.colour, 0.45), body: a.body };
-  const filter = document.getElementById("feed-filter");
-  agents.forEach((a) => filter.insertAdjacentHTML("beforeend", `<option value="${a.slug}">${esc(a.name)}</option>`));
+  resize();
+  const [world, agents, events] = await Promise.all([api("/api/world"), api("/api/agents"), api("/api/world/events?limit=150")]);
+  for (const a of agents) state.agents[a.slug] = { colour: a.colour, hair: hair(a.colour), body: a.body };
+  agents.forEach((a) => $("feed-filter").insertAdjacentHTML("beforeend", `<option value="${a.slug}">${esc(a.name)}</option>`));
   applyWorld(world, false);
-  events.forEach(addFeed);
+  events.forEach((e) => Panels.addFeed(state, e));
+  setOverseer((await api("/api/overseer/where")).place);
   const source = new EventSource("/api/stream");
   source.onmessage = (m) => onMessage(JSON.parse(m.data));
   requestAnimationFrame(frame);
 }
 
-document.getElementById("replay").onclick = toggleReplay;
-document.getElementById("replay-round").oninput = (e) => showReplay(Number(e.target.value));
-document.getElementById("play").onclick = () => post(state.world.paused ? "/api/overseer/resume" : "/api/overseer/pause").then(() => refresh(false));
-document.getElementById("step").onclick = () => post("/api/overseer/step", { rounds: 1 });
-document.getElementById("speed").onchange = (e) => post("/api/overseer/speed", { seconds_per_round: Number(e.target.value) });
-document.getElementById("feed-filter").onchange = () => { document.getElementById("feed").innerHTML = ""; const keep = state.feed; state.feed = []; keep.forEach(addFeed); };
-document.getElementById("badges").onclick = (e) => { const b = e.target.closest(".badge"); if (b) openCard(b.dataset.slug); };
-canvas.onclick = (e) => {
-  const r = canvas.getBoundingClientRect();
-  const slug = agentAt((e.clientX - r.left) * (768 / r.width), (e.clientY - r.top) * (512 / r.height));
-  if (slug) openCard(slug); else window.closeCard();
+window.addEventListener("resize", resize);
+bindCamera();
+$("tab-live").onclick = () => showTab("live");
+$("tab-feed").onclick = () => showTab("feed");
+$("replay").onclick = toggleReplay;
+$("replay-round").oninput = (e) => showReplay(Number(e.target.value));
+$("play").onclick = () => post(state.world.paused ? "/api/overseer/resume" : "/api/overseer/pause").then(() => refresh(false));
+$("step").onclick = () => post("/api/overseer/step", { rounds: 1 });
+$("speed").onchange = (e) => post("/api/overseer/speed", { seconds_per_round: Number(e.target.value) });
+$("feed-filter").onchange = () => { Panels.refilter(state); showTab("feed"); };
+$("badges").onclick = (e) => {
+  const b = e.target.closest(".badge");
+  if (!b) return;
+  Panels.openCard(state, b.dataset.slug);
+  const a = state.agents[b.dataset.slug];
+  if (a) Iso.lookAt(a.gx, a.gy, state.view.w, state.view.h);
 };
 start();
 })();
