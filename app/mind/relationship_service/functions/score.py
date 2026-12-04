@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from app.foundation.database_service.repositories import relationships
 
-__all__ = ["LEVELS", "apply", "level_of", "saw"]
+__all__ = ["LEVELS", "apply", "level_of", "romance", "saw"]
 
 LEVELS = ((15, "dangerous"), (35, "wary"), (60, "acquaintance"), (80, "friend"), (101, "trusted"))
 
@@ -47,3 +47,16 @@ def apply(
 
 def saw(other: str, place: str, round_no: int) -> None:
     relationships.update(other, last_seen_place=place, last_seen_round=round_no)
+
+
+def romance(other: str, delta: int) -> int:
+    """Move romance; it only grows while the feeling is warm (30+)."""
+    if not delta:
+        return 0
+    relationships.ensure(other)
+    row = relationships.get(other) or {}
+    if delta > 0 and row.get("feeling", 0) < 30:
+        return row.get("romance", 0)
+    value = _clamp(row.get("romance", 0) + delta, 0, 100)
+    relationships.update(other, romance=value)
+    return value

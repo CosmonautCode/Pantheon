@@ -6,6 +6,7 @@ from app.foundation.common_service.models.tools import ToolDef
 from app.world.work_service.functions import routine as work_routine
 from app.world.work_service.functions import skills as work_skills
 from app.world.work_service.functions import tools as work_tools
+from app.world.work_service.functions import upkeep as work_upkeep
 
 __all__ = ["WorkManager"]
 
@@ -20,4 +21,4 @@ class WorkManager:
         return work_routine.routine(slug, round_no)
 
     def tools(self) -> tuple[ToolDef, ...]:
-        return work_tools.TOOLS
+        return work_tools.TOOLS + work_upkeep.TOOLS

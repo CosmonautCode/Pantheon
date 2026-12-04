@@ -9,7 +9,15 @@ from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDe
 from app.foundation.database_service.repositories import bodies, events, items
 from app.world.item_service.functions import catalogue, inventory
 
-__all__ = ["TOOLS", "check_inventory", "eat", "give_item", "store_item", "take_item"]
+__all__ = [
+    "TOOLS",
+    "check_inventory",
+    "eat",
+    "give_item",
+    "store_item",
+    "take_item",
+    "use_on",
+]
 
 _HOME = frozenset({"home"})
 _AT_HOME = frozenset({"at_own_home"})
@@ -33,7 +41,7 @@ async def check_inventory(ctx: RunContext[TurnRun]) -> str:
 
 
 async def eat(ctx: RunContext[TurnRun], item: str) -> str:
-    """Eat or drink something you carry.
+    """Eat, drink or use something you carry.
 
     Args:
         item: What to eat, e.g. "bread", "apple", "medicine".
@@ -41,8 +49,10 @@ async def eat(ctx: RunContext[TurnRun], item: str) -> str:
     run = ctx.deps
     found = _item(item)
     if not found.eat:
-        raise Refused(f"You cannot eat {found.kind}.")
-    items.move(inventory.take(run.slug, found.kind), None, "gone")
+        raise Refused(f"You cannot eat or use {found.kind} on yourself.")
+    item_id = inventory.take(run.slug, found.kind)
+    if found.consumed:
+        items.move(item_id, None, "gone")
     after = bodies.add_stats(run.slug, **found.eat)
     if found.cures:
         bodies.update(run.slug, sick=False)
@@ -67,7 +77,8 @@ async def give_item(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
     inventory.give(run.slug, other.slug, found.kind)
     me = agents.name_of(run.slug).split()[0]
     events.record(run, "gave", f"{me} gave {other.first_name} a {found.kind}.", target=other.slug,
-                  data={"item": found.kind, "deed": "gift"})  # fmt: skip
+                  data={"item": found.kind,
+                        "deed": "flowers" if found.kind == "flowers" else "gift"})  # fmt: skip
     if found.kind in ("flowers", "painting", "gift_box"):
         bodies.add_stats(other.slug, mood=5)
     return f"You gave {other.first_name} the {found.kind}."
@@ -99,10 +110,41 @@ async def take_item(ctx: RunContext[TurnRun], item: str) -> str:
     return f"You take the {found.kind}."
 
 
+async def use_on(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
+    """Use something you carry on a villager here (only some items can be used on others).
+
+    Args:
+        villager: Who you use it on.
+        item: What you use.
+    """
+    run = ctx.deps
+    found = _item(item)
+    if not found.target:
+        raise Refused(f"A {found.kind} cannot be used on someone else.")
+    slug = agents.slug_for(villager)
+    other = bodies.get(slug) if slug else None
+    if other is None or other.place != run.place or slug == run.slug or run.place == "clinic":
+        raise Refused(f"{villager} is not here (and nothing like this happens in the Clinic).")
+    item_id = inventory.take(run.slug, found.kind)
+    if found.consumed:
+        items.move(item_id, None, "gone")
+    bodies.add_stats(other.slug, **found.target)
+    harm = sum(v for v in found.target.values() if v < 0)
+    me = agents.name_of(run.slug).split()[0]
+    data = {"item": found.kind, "effects": found.target}
+    if harm < 0:
+        data.update(deed="punched", crime=True)
+    events.record(run, "attacked" if harm < 0 else "used_on",
+                  f"{me} used a {found.kind} on {other.first_name}.", target=other.slug,
+                  data=data)  # fmt: skip
+    return f"You used the {found.kind} on {other.first_name}."
+
+
 TOOLS = (
     ToolDef(check_inventory, minutes=0, kinds=ANY_TURN),
     ToolDef(eat, minutes=10, kinds=ANY_TURN),
     ToolDef(give_item, minutes=2, kinds=ANY_TURN),
+    ToolDef(use_on, minutes=2, kinds=ANY_TURN),
     ToolDef(store_item, tier="place", places=_HOME, needs=_AT_HOME, minutes=2),
     ToolDef(take_item, tier="place", places=_HOME, needs=_AT_HOME, minutes=2),
 )

@@ -8,7 +8,13 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import seeded
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.models import Body
-from app.foundation.database_service.repositories import bodies, events, items, world_state
+from app.foundation.database_service.repositories import (
+    bodies,
+    custom_items,
+    events,
+    items,
+    world_state,
+)
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue, inventory
 from app.world.village_service import get_village_manager
@@ -149,14 +155,15 @@ async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
     """Buy from the supply boat while it is docked (08:00 to 11:00): goods from the mainland.
 
     Args:
-        item: medicine, parts, book, lantern, toolkit or tea.
+        item: medicine, parts, book, lantern, toolkit, tea, or anything new the trader brings.
     """
     run, me = ctx.deps, _me(ctx.deps)
     if not get_village_manager().boat_docked():
         raise Refused("The boat is not in. It docks at 08:00 most mornings.")
     found = catalogue.get(item)
-    if found is None or found.kind not in _BOAT_STOCK:
-        raise Refused(f"The boat sells: {', '.join(_BOAT_STOCK)}.")
+    stock = _BOAT_STOCK + tuple(i["kind"] for i in custom_items.all_items() if i["boat"])
+    if found is None or found.kind not in stock:
+        raise Refused(f"The boat's trader sells: {', '.join(stock)}.")
     price = max(1, _price(found, me, False) - 1)
     left = get_economy_manager().spend(run.slug, price, f"A {found.kind}")
     inventory.grant(run.slug, found.kind)

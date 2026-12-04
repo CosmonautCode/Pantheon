@@ -42,6 +42,13 @@ class GodAct(BaseModel):
     hours: int | None = Field(None, ge=0, le=240)
     item: str | None = Field(None, max_length=30)
     count: int = Field(1, ge=1, le=10)
+    name: str | None = Field(None, max_length=40)
+    price: int | None = Field(None, ge=0, le=10000)
+    about: str = Field("", max_length=200)
+    effects: dict[str, int] = {}
+    target_effects: dict[str, int] = {}
+    consumed: bool = True
+    boat: bool = True
 
 
 _PARAMS = {
@@ -52,6 +59,18 @@ _PARAMS = {
     "set_price": ("key", "factor", "message"),
     "close_place": ("place", "hours", "message"),
     "gift": ("agent", "item", "count", "message"),
+    "set_weather": ("key", "hours", "message"),
+    "set_condition": ("place", "amount", "message"),
+    "create_item": (
+        "name",
+        "price",
+        "about",
+        "effects",
+        "target_effects",
+        "consumed",
+        "boat",
+        "message",
+    ),
 }
 
 
@@ -156,3 +175,8 @@ async def god(body: GodAct) -> dict:
 @router.get("/world_event_kinds")
 async def world_event_kinds() -> list[str]:
     return list(get_narrator_manager().world_event_kinds())
+
+
+@router.get("/items")
+async def custom_items() -> list[dict]:
+    return get_narrator_manager().custom_items()

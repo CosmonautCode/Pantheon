@@ -27,6 +27,11 @@ const SEND = {
   gift: (f) => ["/api/overseer/god", { action: "gift", agent: f.agent, item: f.item, count: Number(f.count), message: f.message }],
   event: (f) => ["/api/overseer/world_event", { kind: f.kind, text: f.message }],
   appear: (f) => ["/api/overseer/appear", { place: f.place, text: f.message }],
+  item: (f) => {
+    const pick = (prefix) => Object.fromEntries(STATS.map((s) => [s, Number(f[prefix + s] || 0)]).filter(([, v]) => v));
+    return ["/api/overseer/god", { action: "create_item", name: f.name, price: Number(f.price), about: f.about,
+      effects: pick("e_"), target_effects: pick("t_"), consumed: f.consumed === "on", boat: f.boat === "on", message: f.message }];
+  },
 };
 
 Desk.register("Overseer", async (el) => {
@@ -55,6 +60,12 @@ Desk.register("Overseer", async (el) => {
       `<div class="form-row"><select name="place">${opts(PLACES)}</select><input name="hours" type="number" min="0" max="240" value="6"></div>${msg()}`)}
     ${card("gift", "Send gifts", "Items appear with the villagers.",
       `<div class="form-row">${who(agents)}<select name="item">${opts(ITEMS)}</select><input name="count" type="number" min="1" max="10" value="1"></div>${msg()}`)}
+    ${card("item", "Create an item", "Invent a new item. Set what it does to the one who uses it, and (for gifts or weapons) to someone it is used on. Tick 'sold at the harbour' and the trader brings it on the morning boat.",
+      `<div class="form-row"><input name="name" placeholder="name, e.g. lucky charm" maxlength="40" required><input name="price" type="number" min="0" max="10000" value="10" title="Price in pounds"></div>
+       <div class="form-row"><input name="about" placeholder="what it is (villagers read this)" maxlength="200"></div>
+       <p class="muted">Effect on the user:</p><div class="form-row">${STATS.map((s) => `<input name="e_${s}" type="number" min="-100" max="100" placeholder="${s}" title="Change to the user's ${s}">`).join("")}</div>
+       <p class="muted">Effect on someone it is used on (negative harms, and is judged as an attack):</p><div class="form-row">${STATS.map((s) => `<input name="t_${s}" type="number" min="-100" max="100" placeholder="${s}" title="Change to the target's ${s}">`).join("")}</div>
+       <div class="form-row"><label title="Gone after one use"><input type="checkbox" name="consumed" checked style="width:auto"> used up</label><label title="The harbour trader sells it"><input type="checkbox" name="boat" checked style="width:auto"> sold at the harbour</label></div>${msg("announcement (optional)")}`)}
     ${card("event", "World event", "Something happens to the island, with real effects.",
       `<div class="form-row"><select name="kind">${opts(kinds)}</select></div>${msg("what everyone hears (optional)")}`)}
     ${card("appear", "Appear in the village", "You stand at a place for two hours. Those nearby see and hear you.",

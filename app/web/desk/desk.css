@@ -48,3 +48,4 @@ textarea, input, .page select { background: #fff; color: var(--ink); border: 1px
 .turnrow .body { padding: 6px 10px; }
 .subtabs { display: flex; gap: 6px; margin: 0 0 12px; }
 .subtabs button.on { background: var(--accent); color: var(--accent-ink); }
+.matrix td.rel { color: #16324a; min-width: 54px; }

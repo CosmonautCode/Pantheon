@@ -70,7 +70,7 @@ async def walk_with(ctx: RunContext[TurnRun], villager: str) -> str:
     me = bodies.add_stats(run.slug, social=8, mood=4)
     bodies.add_stats(other.slug, social=8, mood=4)
     events.record(run, "walked_with", f"{me.first_name} took a walk with {other.first_name}.",
-                  target=other.slug)  # fmt: skip
+                  target=other.slug, data={"deed": "walked"})  # fmt: skip
     return f"You walk and talk with {other.first_name} for a while."
 
 

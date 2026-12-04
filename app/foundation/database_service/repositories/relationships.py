@@ -9,7 +9,7 @@ __all__ = ["all_rows", "ensure", "events_with", "get", "log_event", "update"]
 
 _FIELDS = {
     "trust", "feeling", "level", "opinion", "interactions", "since_review", "last_seen_place",
-    "last_seen_round", "notes",
+    "last_seen_round", "notes", "romance",
 }  # fmt: skip
 
 

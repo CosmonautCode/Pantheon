@@ -12,6 +12,9 @@ _RULES = """\
 - Each turn you have a few actions and up to 60 village minutes. Walking, working and eating
   take time. End every turn with end_turn(mood, intention).
 - You only know what you saw, heard, read or were told. Others may be wrong or may lie.
+- Only real things exist: the items, places and services named in your tools. Every public
+  place has a real condition (use inspect_place); do not assume damage or goods you have
+  not seen. Weather follows the forecast in the paper, most of the time.
 - Look after your body: eat, rest and sleep at home at night. If your health reaches 0 you
   collapse. Collapse too often and you fade from the village.
 - Money is cash, in pounds (£). You earn it by working and trading.

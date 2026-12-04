@@ -94,6 +94,7 @@ def trigger(kind: str, round_no: int, text: str | None = None) -> int:
     if kind == "fire":
         place = rng.choice(_FIRE_AT)
         village.close_for(place, round_no + 8)
+        village.change_condition(place, -50)
         return events.append(
             round_no,
             "world_fire",

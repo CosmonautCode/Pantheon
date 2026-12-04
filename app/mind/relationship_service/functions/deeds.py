@@ -5,7 +5,12 @@ from __future__ import annotations
 from app.foundation.common_service import agents
 from app.mind.relationship_service.functions import score
 
-__all__ = ["DEEDS", "apply_deed"]
+__all__ = ["DEEDS", "ROMANCE", "apply_deed"]
+
+# Romance moves only when the observer already feels warmly (feeling 30+); harm cools it.
+ROMANCE = {"hugged": 4, "walked": 5, "flowers": 7, "gift": 2, "treated_to_food": 3,
+           "apology_accepted": 1, "insulted": -6, "shoved": -12, "punched": -25,
+           "stolen_from": -20, "promise_broken": -4}  # fmt: skip
 
 DEEDS: dict[str, tuple[int, int]] = {
     "promise_kept": (4, 2),
@@ -28,6 +33,8 @@ DEEDS: dict[str, tuple[int, int]] = {
     "thanked": (2, 3),
     "complaint_upheld": (-5, -8),
     "hugged": (1, 4),
+    "walked": (2, 3),
+    "flowers": (1, 5),
     "treated_to_food": (2, 4),
 }
 
@@ -40,6 +47,7 @@ def apply_deed(
         return
     trust, feeling = DEEDS[deed]
     with agents.use(observer):
+        score.romance(other, ROMANCE.get(deed, 0))
         score.apply(
             other, round(trust * strength), round(feeling * strength), kind=deed, reason=reason,
             round_no=round_no,

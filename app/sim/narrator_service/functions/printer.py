@@ -9,6 +9,8 @@ from app.agent.llm_service.service import GenerationRequest, LlmError, Sampling
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import events, public
 from app.foundation.events_service import get_event_hub
+from app.world.map_service import get_map_manager
+from app.world.village_service import get_village_manager
 
 __all__ = ["PRINT_HOUR", "print_due"]
 
@@ -52,6 +54,12 @@ async def print_due(round_no: int) -> bool:
             text = (await get_llm_manager().generate(request)).output_text or text
         except LlmError as err:
             logger.warning("The Printer could not write the paper: %s", err)
+    maps = get_map_manager()
+    days = maps.forecast(get_village_manager().seed(), round_no)
+    outlook = ", ".join(
+        f"day {day + d}: {maps.describe_weather(k).split(' (')[0]}" for d, k in days
+    )
+    text += f"\n\nWEATHER OUTLOOK (right four times in five): {outlook}."
     public.save_newspaper(day, text, round_no)
     events.append(round_no, "newspaper", actor="printer", place="press",
                   text="The morning paper is out at the Press, the Square and the Cafe.",

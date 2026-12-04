@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.foundation.common_service import village_time
 from app.foundation.common_service.agents import AgentProfile
+from app.world.map_service import get_map_manager
 from app.world.village_service.functions import boat as village_boat
 from app.world.village_service.functions import clock as village_clock
 from app.world.village_service.functions import closures as village_closures
+from app.world.village_service.functions import conditions as village_conditions
 from app.world.village_service.functions import log as village_log
 from app.world.village_service.functions import populate as village_populate
 from app.world.village_service.functions import prices as village_prices
@@ -61,7 +64,20 @@ class VillageManager:
         village_closures.close_for(place, until_round)
 
     def closed_now(self) -> set[str]:
-        return village_closures.closed_now(village_clock.current_round())
+        shut = village_closures.closed_now(village_clock.current_round())
+        return shut | village_conditions.closed()
+
+    def condition(self, place: str) -> int:
+        return village_conditions.get(place)
+
+    def change_condition(self, place: str, delta: int) -> int:
+        return village_conditions.change(place, delta)
+
+    def set_condition(self, place: str, value: int) -> int:
+        return village_conditions.set_value(place, value)
+
+    def describe_condition(self, place: str, name: str) -> str:
+        return village_conditions.describe(place, name)
 
     def paused_agents(self) -> set[str]:
         return village_clock.paused_agents()
@@ -77,6 +93,10 @@ class VillageManager:
 
     async def on_round(self, round_no: int) -> None:
         village_boat.on_round(round_no)
+        maps = get_map_manager()
+        places = [p.key for p in maps.places() if p.kind != "home"]
+        weather = maps.weather(village_clock.seed(), round_no)
+        village_conditions.on_hour(places, weather, village_time.hour_of(round_no) == 0)
 
     def price(self, key: str, base: int) -> int:
         return village_prices.price(key, base)

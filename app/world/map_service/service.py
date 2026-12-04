@@ -51,6 +51,15 @@ class MapManager:
     def weather(self, seed: int, round_no: int) -> str:
         return map_weather.weather_at(seed, round_no)
 
+    def forecast(self, seed: int, round_no: int, days: int = 3) -> list[tuple[int, str]]:
+        return map_weather.forecast(seed, round_no, days)
+
+    def set_weather(self, kind: str, start: int, hours: int) -> None:
+        map_weather.set_override(kind, start, hours)
+
+    def weather_kinds(self) -> tuple[str, ...]:
+        return map_weather.KINDS
+
     def describe_weather(self, kind: str) -> str:
         return map_weather.describe(kind)
 

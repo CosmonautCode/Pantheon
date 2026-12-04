@@ -2,8 +2,11 @@
 "use strict";
 (() => {
   const { esc } = Desk;
-  const tint = (t) => `hsl(207, 68%, ${Math.round(94 - t * 0.52)}%)`;
-  const ink = (t) => (t > 55 ? "#ffffff" : "#16324a");
+  // Red (enemies) through amber to green (close friends); pink when there is romance.
+  const warmth = (c) => (c.trust + (c.feeling + 100) / 2) / 2;
+  const tint = (c) => ((c.romance || 0) >= 40
+    ? `hsl(330, 75%, ${Math.round(86 - (c.romance - 40) * 0.45)}%)`
+    : `hsl(${Math.round((warmth(c) / 100) * 125)}, 65%, 78%)`);
 
   Desk.register("Relationships", async (el) => {
     const m = await Desk.api("/api/relationships/matrix");
@@ -12,10 +15,14 @@
     const rows = m.agents.map((a) => `<tr><th>${esc(first(a.slug))} sees</th>${m.agents.map((b) => {
       const c = m.cells[a.slug]?.[b.slug];
       if (!c) return `<td class="cell muted">-</td>`;
-      return `<td class="cell" style="background:${tint(c.trust)};color:${ink(c.trust)}" title="${esc(c.level)}: ${esc(c.opinion || "")}">${c.trust}<br><small>${c.feeling > 0 ? "+" : ""}${c.feeling}</small></td>`;
+      const tip = `${first(a.slug)} about ${first(b.slug)}: ${c.level}, trust ${c.trust}, feeling ${c.feeling}, romance ${c.romance || 0}${c.opinion ? ". " + c.opinion : ""}`;
+      return `<td class="cell rel" style="background:${tint(c)}" title="${esc(tip)}">${c.trust}<br><small>${c.feeling > 0 ? "+" : ""}${c.feeling}${(c.romance || 0) >= 40 ? "" : ""}</small></td>`;
     }).join("")}</tr>`).join("");
-    el.innerHTML = `<h2>Trust matrix</h2><p class="muted">Each row: how that villager sees the others. Top: trust (0 to 100, darker is more). Below: feeling (-100 to 100). Hover for the level and opinion. Updates live.</p>
-      <table><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+    el.innerHTML = `<h2>Relationships</h2>
+      <div class="legend"><span><i style="background:hsl(0,65%,78%)"></i>hostile</span><span><i style="background:hsl(45,65%,78%)"></i>neutral</span>
+      <span><i style="background:hsl(125,65%,78%)"></i>close friends</span><span><i style="background:hsl(330,75%,80%)"></i>romance</span>
+      <span class="muted">Each row: how that villager sees the others. Top number: trust; below: feeling. Hover a box for details.</span></div>
+      <table class="matrix"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   });
 
   Desk.register("Town", async (el) => {

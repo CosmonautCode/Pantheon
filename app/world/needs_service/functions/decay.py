@@ -9,6 +9,7 @@ from __future__ import annotations
 from app.foundation.common_service import seeded, village_time
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, world_state
+from app.world.map_service import get_map_manager
 from app.world.needs_service.functions import collapse
 
 __all__ = ["SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
@@ -16,7 +17,15 @@ __all__ = ["SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
 SPREAD = 0.1
 
 
-def hour_deltas(body: Body, round_no: int) -> dict[str, int]:
+_OUTDOOR = {"square", "market", "farm", "park", "port"}
+WEATHER_EFFECTS = {  # per awake hour outdoors (a heatwave is felt everywhere)
+    "rain": {"mood": -1}, "storm": {"mood": -2, "energy": -1},
+    "heatwave": {"energy": -1, "fullness": -1}, "fog": {"mood": -1},
+    "clear": {"mood": 1},
+}  # fmt: skip
+
+
+def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, int]:
     """What one hour does to a body (before collapse checks)."""
     night = village_time.is_night(round_no)
     asleep = body.status == "asleep"
@@ -37,6 +46,9 @@ def hour_deltas(body: Body, round_no: int) -> dict[str, int]:
         harm -= 2
     if body.social < 20:
         deltas["mood"] -= 2
+    if body.status == "awake" and (body.place in _OUTDOOR or weather == "heatwave"):
+        for stat, change in WEATHER_EFFECTS.get(weather, {}).items():
+            deltas[stat] = deltas.get(stat, 0) + change
     lingering = body.place_since is not None and round_no - body.place_since >= 3
     if lingering and not asleep and not at_home:
         deltas["mood"] -= 1  # restless: three hours in one place
@@ -61,7 +73,8 @@ def tick(body: Body, round_no: int) -> Body:
     for hour in range(body.needs_round, round_no):
         if body.status == "faded":
             break
-        body = bodies.add_stats(body.slug, **hour_deltas(body, hour))
+        weather = get_map_manager().weather(world_state.get_int("seed", 7), hour)
+        body = bodies.add_stats(body.slug, **hour_deltas(body, hour, weather))
         since = body.zero_energy_since
         if body.energy <= 0 and since is None:
             bodies.update(body.slug, zero_energy_since=hour)

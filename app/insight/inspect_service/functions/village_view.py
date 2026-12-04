@@ -32,7 +32,7 @@ def matrix() -> dict[str, Any]:
         with agents.use(slug):
             rows = {r["other"]: r for r in relationships.all_rows()}
         cells[slug] = {
-            o: {k: rows[o][k] for k in ("trust", "feeling", "level", "opinion")}
+            o: {k: rows[o].get(k) for k in ("trust", "feeling", "level", "opinion", "romance")}
             for o in slugs if o in rows
         }  # fmt: skip
     return {"agents": [{"slug": p.slug, "name": p.name} for p in agents.profiles()],

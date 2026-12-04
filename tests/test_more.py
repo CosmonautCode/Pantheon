@@ -156,4 +156,4 @@ async def test_reactions_offer_only_a_short_list_and_the_overseer_can_appear(wor
     with agents.use("mira"):
         assert any("Be kind" in o["text"] for o in observations.unseen())
     await _turn(world, "mira", call("look_around"), kind="reaction")
-    assert len(world.offered("mira")) < 25 and "submit_proposal" not in world.offered("mira")
+    assert len(world.offered("mira")) < 30 and "submit_proposal" not in world.offered("mira")

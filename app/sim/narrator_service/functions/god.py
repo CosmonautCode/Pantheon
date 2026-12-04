@@ -7,7 +7,14 @@ from __future__ import annotations
 
 from app.foundation.common_service import agents
 from app.foundation.database_service.models import STATS
-from app.foundation.database_service.repositories import bodies, events, items, public, town
+from app.foundation.database_service.repositories import (
+    bodies,
+    events,
+    items,
+    public,
+    town,
+)
+from app.sim.narrator_service.functions import god_world
 from app.world.economy_service import get_economy_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
@@ -169,11 +176,21 @@ def gift(round_no: int, agent: str | None, item: str, count: int, message: str) 
     return _tell(round_no, "overseer_gift", message or default, slugs, {"item": item})
 
 
-ACTIONS = ("money", "influence", "thought", "announce", "set_price", "close_place", "gift")
+ACTIONS = (
+    "money",
+    "influence",
+    "thought",
+    "announce",
+    "set_price",
+    "close_place",
+    "gift",
+    *god_world.ACTIONS,
+)
 
 
 def act(action: str, **params: object) -> int:
     if action not in ACTIONS:
         raise ValueError(f"action must be one of {', '.join(ACTIONS)}")
     round_no = get_village_manager().current_round()
-    return globals()[action](round_no, **params)
+    handler = getattr(god_world, action, None) or globals()[action]
+    return handler(round_no, **params)

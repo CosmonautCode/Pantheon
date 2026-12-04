@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.foundation.database_service.repositories import town
+from app.foundation.database_service.repositories import custom_items, town
 
 __all__ = ["CARRY_LIMIT", "ITEMS", "RECIPES", "Item", "get", "normalise", "recipes"]
 
@@ -16,8 +16,11 @@ class Item:
     kind: str
     price: int
     about: str
-    eat: dict[str, int] = field(default_factory=dict)  # stat changes when eaten
+    eat: dict[str, int] = field(default_factory=dict)  # stat changes when eaten or used
     cures: bool = False
+    target: dict[str, int] = field(default_factory=dict)  # used on someone else (custom)
+    consumed: bool = True
+    custom: bool = False
 
 
 ITEMS: dict[str, Item] = {
@@ -72,4 +75,10 @@ def get(text: str) -> Item | None:
         return ITEMS[kind]
     if kind in _voted():
         return Item(kind, 5, f"a {kind.replace('_', ' ')} (a village recipe)")
+    found = custom_items.get(kind)
+    if found:
+        return Item(
+            kind, found["price"], found["about"], found["effects"],
+            target=found["target_effects"], consumed=found["consumed"], custom=True,
+        )  # fmt: skip
     return None

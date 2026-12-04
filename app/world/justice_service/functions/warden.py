@@ -16,7 +16,7 @@ __all__ = ["CRIMES", "LOOKBACK", "evidence", "overturn", "rule_due"]
 
 CRIMES = {
     "insulted": (2, 0), "shoved": (4, 0), "punched": (5, 6), "stole": (0, 4),
-    "broke_in": (3, 4), "vandalised": (5, 0),
+    "broke_in": (3, 4), "vandalised": (5, 0), "attacked": (8, 10),
 }  # fmt: skip
 LOOKBACK = 48
 

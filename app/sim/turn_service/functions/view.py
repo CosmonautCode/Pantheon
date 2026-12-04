@@ -58,8 +58,14 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
         f"{village_time.label(run.round)} ({night}). Weather: {maps.describe_weather(weather)}.",
         f"You are at {place.name if place else me.place}: {place.blurb if place else ''}.",
     ]
+    days = maps.forecast(get_village_manager().seed(), run.round, 2)
+    lines.append("Forecast: " + ", ".join(
+        f"{'tomorrow' if d == 1 else 'the day after'} {maps.describe_weather(k).split(' (')[0]}"
+        for d, k in days) + ".")  # fmt: skip
     if closed:
         lines.append(closed)
+    if place and place.kind != "home":
+        lines.append(get_village_manager().describe_condition(place.key, place.name))
     if me.place_since is not None and run.round - me.place_since >= 2:
         lines.append(f"You have been here {run.round - me.place_since} hours.")
     lines.append(_elsewhere(me))

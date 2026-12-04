@@ -37,6 +37,10 @@ def describe(other: str, *, full: bool = False) -> str:
         f"{prof.name} ({prof.role}): {data['level']}, trust {data['trust']}, "
         f"you feel {_feeling_word(data['feeling'])} them"
     )
+    if data.get("romance", 0) >= 60:
+        text += ". You are in love with them"
+    elif data.get("romance", 0) >= 30:
+        text += ". You are drawn to them romantically"
     if data.get("opinion"):
         text += f". You think: {data['opinion']}"
     if data.get("last_seen_place") and data.get("last_seen_round") is not None:

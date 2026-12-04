@@ -39,12 +39,12 @@ def test_per_agent_state_fails_closed_without_an_agent():
 
 def test_world_and_agent_databases_migrate_once(settings):
     db = get_database_manager()
-    assert db.open_world(settings.WORLD_PATH) == ["0001", "0002", "0003", "0004", "0005", "0006"]
+    assert db.open_world(settings.WORLD_PATH) == ["0001", "0002", "0003", "0004", "0005", "0006", "0007"]
     assert db.open_world(settings.WORLD_PATH) == []
     bodies.insert(Body(slug="mira", name="Mira Vance", role="doctor", home=1, place="home_1"))
     assert bodies.add_stats("mira", health=50).health == 100
     with agents.use("mira"):
-        assert db.open_agent(settings.agent_dir("mira") / "agent.db") == ["0001"]
+        assert db.open_agent(settings.agent_dir("mira") / "agent.db") == ["0001", "0002"]
         observations.add(0, "heard", "Jonas said hello")
         assert [o["text"] for o in observations.unseen()] == ["Jonas said hello"]
 

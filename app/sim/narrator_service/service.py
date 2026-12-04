@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.foundation.common_service.models.tools import ToolDef
 from app.sim.narrator_service.functions import avatar as narrator_avatar
 from app.sim.narrator_service.functions import god as narrator_god
+from app.sim.narrator_service.functions import god_world as narrator_god_world
 from app.sim.narrator_service.functions import news as narrator_news
 from app.sim.narrator_service.functions import night as narrator_night
 from app.sim.narrator_service.functions import overseer as narrator_overseer
@@ -35,6 +36,9 @@ class NarratorManager:
     def god(self, action: str, **params: object) -> int:
         """One god tool (see ``functions/god.py``). Raises ``ValueError`` on bad input."""
         return narrator_god.act(action, **params)
+
+    def custom_items(self) -> list[dict]:
+        return narrator_god_world.list_items()
 
     def world_event_kinds(self) -> tuple[str, ...]:
         return narrator_world_events.KINDS
