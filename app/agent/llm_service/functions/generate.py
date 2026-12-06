@@ -36,7 +36,7 @@ RATE_LIMIT_ATTEMPTS = 3
 
 
 async def _run(agent, request, history, trace, on_event, priority):
-    async with llm_limiter.slot(priority=priority):
+    with llm_limiter.priority_context(priority):
         started = llm_stats.call_started()
         try:
             result = await agent.run(

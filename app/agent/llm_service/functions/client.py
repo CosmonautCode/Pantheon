@@ -6,6 +6,7 @@ built in), the model id, and the last known provider state.
 
 from __future__ import annotations
 
+import httpx
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -19,6 +20,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
 from app.agent.llm_service.errors import LlmNotReady
+from app.agent.llm_service.functions import limiter as llm_limiter
 from app.agent.llm_service.models.generation import ModelState
 from app.foundation.common_service.clock import now_ms
 
@@ -41,6 +43,18 @@ _model_id = "unconfigured"
 _state = ModelState(state="unconfigured", model="unconfigured")
 
 
+class _RateLimitedTransport(httpx.AsyncBaseTransport):
+    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self._transport = transport or httpx.AsyncHTTPTransport()
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        async with llm_limiter.slot(priority=llm_limiter.current_priority()):
+            return await self._transport.handle_async_request(request)
+
+    async def aclose(self) -> None:
+        await self._transport.aclose()
+
+
 def configure(
     *, api_key: str | None, base_url: str, model: str, timeout: float, max_retries: int
 ) -> None:
@@ -50,7 +64,11 @@ def configure(
         _client, _state = None, ModelState(state="unconfigured", model=model, detail="no API key")
         return
     _client = AsyncOpenAI(
-        api_key=api_key, base_url=base_url, timeout=timeout, max_retries=max_retries
+        api_key=api_key,
+        base_url=base_url,
+        timeout=timeout,
+        max_retries=max_retries,
+        http_client=httpx.AsyncClient(transport=_RateLimitedTransport()),
     )
     _state = ModelState(state="unknown", model=model)
 
