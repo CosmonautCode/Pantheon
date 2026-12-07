@@ -56,7 +56,7 @@ class LlmManager:
     def configure(
         self,
         *,
-        api_key: str | None,
+        api_keys: Sequence[str],
         base_url: str,
         model: str,
         timeout: float,
@@ -65,11 +65,17 @@ class LlmManager:
         rpm: int,
         first_pause: float,
     ) -> None:
+        normalized_keys = tuple(dict.fromkeys(
+            key.strip() for key in api_keys if key and key.strip()
+        ))
         llm_client.configure(
-            api_key=api_key, base_url=base_url, model=model, timeout=timeout,
+            api_keys=normalized_keys, base_url=base_url, model=model, timeout=timeout,
             max_retries=max_retries,
         )  # fmt: skip
-        llm_limiter.configure(max_concurrency=max_concurrency, rpm=rpm, first_pause=first_pause)
+        llm_limiter.configure(
+            max_concurrency=max_concurrency, rpm=rpm, first_pause=first_pause,
+            key_count=len(normalized_keys),
+        )  # fmt: skip
 
     async def generate(
         self,

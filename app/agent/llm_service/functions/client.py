@@ -6,6 +6,12 @@ built in), the model id, and the last known provider state.
 
 from __future__ import annotations
 
+import email.utils
+import logging
+import math
+import time
+from collections.abc import Sequence
+
 import httpx
 from openai import (
     APIConnectionError,
@@ -37,38 +43,98 @@ __all__ = [
 ]
 
 PROVIDER_NAME = "nvidia"
+logger = logging.getLogger(__name__)
+MAX_RETRY_WAIT_SECONDS = llm_limiter.MAX_RETRY_WAIT_SECONDS
 
 _client: AsyncOpenAI | None = None
 _model_id = "unconfigured"
 _state = ModelState(state="unconfigured", model="unconfigured")
 
 
+def _cap_retry_after(response: httpx.Response) -> None:
+    for header, divisor in (("retry-after-ms", 1000), ("retry-after", 1)):
+        value = response.headers.get(header)
+        if value is None:
+            continue
+        try:
+            delay = float(value) / divisor
+        except ValueError:
+            if header != "retry-after":
+                continue
+            try:
+                date = email.utils.parsedate_tz(value)
+                if date is None:
+                    continue
+                delay = email.utils.mktime_tz(date) - time.time()
+            except (TypeError, ValueError, OverflowError, OSError):
+                continue
+        if math.isfinite(delay):
+            delay = min(max(delay, 0.0), MAX_RETRY_WAIT_SECONDS)
+            response.headers[header] = str(delay * divisor)
+
+
 class _RateLimitedTransport(httpx.AsyncBaseTransport):
-    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
-        self._transport = transport or httpx.AsyncHTTPTransport()
+    def __init__(
+        self, api_keys: Sequence[str], transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
+        self._api_keys = tuple(api_keys)
+        self._transport = transport if transport is not None else httpx.AsyncHTTPTransport()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-        async with llm_limiter.slot(priority=llm_limiter.current_priority()):
-            return await self._transport.handle_async_request(request)
+        key_index = llm_limiter.current_key_index()
+        async with llm_limiter.slot(
+            priority=llm_limiter.current_priority(), key_index=key_index
+        ):
+            request.headers["Authorization"] = f"Bearer {self._api_keys[key_index]}"
+            response = await self._transport.handle_async_request(request)
+            if response.status_code == 429:
+                _cap_retry_after(response)
+                llm_limiter.backoff(key_index)
+                fallback_index = llm_limiter.failover_on_429()
+                rate_headers = {
+                    name: value for name, value in response.headers.items()
+                    if name.lower() == "retry-after" or "ratelimit" in name.lower()
+                }
+                route = (
+                    f"failing over to key slot {fallback_index + 1}"
+                    if fallback_index != key_index
+                    else "no unused key remains for this turn"
+                )
+                logger.warning(
+                    "NVIDIA returned HTTP 429 for key slot %s/%s; %s; rate headers: %s",
+                    key_index + 1,
+                    len(self._api_keys),
+                    route,
+                    rate_headers or "none",
+                )
+            elif response.is_success:
+                llm_limiter.recovered(key_index)
+                logger.info(
+                    "NVIDIA request succeeded with key slot %s/%s",
+                    key_index + 1,
+                    len(self._api_keys),
+                )
+            return response
 
     async def aclose(self) -> None:
         await self._transport.aclose()
 
 
 def configure(
-    *, api_key: str | None, base_url: str, model: str, timeout: float, max_retries: int
+    *, api_keys: Sequence[str], base_url: str, model: str, timeout: float, max_retries: int
 ) -> None:
     global _client, _model_id, _state
     _model_id = model
-    if not api_key:
+    api_keys = tuple(dict.fromkeys(key.strip() for key in api_keys if key and key.strip()))
+    if not api_keys:
         _client, _state = None, ModelState(state="unconfigured", model=model, detail="no API key")
         return
     _client = AsyncOpenAI(
-        api_key=api_key,
+        api_key=api_keys[0],
         base_url=base_url,
         timeout=timeout,
         max_retries=max_retries,
-        http_client=httpx.AsyncClient(transport=_RateLimitedTransport()),
+        http_client=httpx.AsyncClient(transport=_RateLimitedTransport(api_keys)),
     )
     _state = ModelState(state="unknown", model=model)
 
@@ -112,7 +178,8 @@ async def check() -> ModelState:
     if _client is None:
         return _state
     try:
-        page = await _client.models.list()
+        with llm_limiter.priority_context(False, llm_limiter.next_turn_key()):
+            page = await _client.models.list()
     except (AuthenticationError, PermissionDeniedError) as err:
         return set_state("auth_failed", err.message)
     except RateLimitError as err:

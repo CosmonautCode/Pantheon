@@ -2,6 +2,7 @@
 "use strict";
 (() => {
   const { esc } = Desk;
+  const READ_ONLY = document.documentElement.dataset.readOnly === "1";
   // Red (enemies) through amber to green (close friends); pink when there is romance.
   const warmth = (c) => (c.trust + (c.feeling + 100) / 2) / 2;
   const tint = (c) => ((c.romance || 0) >= 40
@@ -42,7 +43,7 @@
         <label title="More than this percentage of the living signing the petition restores democracy">petition <input name="petition_share" type="number" min="10" max="95" value="${Math.round((vr.petition_share ?? 0.5) * 100)}"> %</label>
         <label title="Everyone must vote yes, no or abstain; a vote stays open until all have voted or time runs out"><input name="mandatory" type="checkbox" ${vr.mandatory !== false ? "checked" : ""}> compulsory</label>
         <label title="Fine for not voting by the close, paid to the Treasury">fine £<input name="absence_fine" type="number" min="0" max="50" value="${vr.absence_fine ?? 2}"></label>
-        <button type="submit">Save</button><span class="done" id="vr-note"></span></form>${Desk.sleepCard(t.sleep_rules)}${Desk.politicsCard(t.politics)}
+        ${READ_ONLY ? "" : `<button type="submit">Save</button>`}<span class="done" id="vr-note"></span></form>${Desk.sleepCard(t.sleep_rules)}${Desk.politicsCard(t.politics)}
       <div class="grid2"><div><h3>Proposals</h3>${Desk.table(t.proposals, [
         ["#", (p) => p.id], ["Status", (p) => p.status], ["Kind", (p) => p.kind], ["Text", (p) => esc(p.text)],
         ["Votes", (p) => Object.entries(p.votes).map(([v, c]) => `${esc(v)}:${c}`).join(" ")],
@@ -51,16 +52,18 @@
       <div><h3>Watch House</h3>${Desk.table(t.complaints, [["#", (c) => c.id], ["Filer", (c) => esc(c.filer)], ["Accused", (c) => esc(c.accused)], ["What", (c) => esc(c.what)], ["Ruling", (c) => esc(c.ruling || c.status)]])}
       <h3>Notice board</h3><ul>${t.notices.map((n) => `<li>${esc(n.author)}: ${esc(n.text)}</li>`).join("") || "<li class='muted'>bare</li>"}</ul>
       <h3>Newspaper</h3><pre>${esc(t.newspaper?.text || "No paper yet.")}</pre></div></div>`;
-    el.querySelector("#vote-rules").onsubmit = async (ev) => {
-      ev.preventDefault();
-      const f = ev.target;
-      try {
-        await Desk.post("/api/economy/vote_rules", { open_hours: Number(f.open_hours.value), pass_share: Number(f.pass_share.value) / 100,
-          reminders: f.reminders.checked, term_days: Number(f.term_days.value), decrees_allowed: f.decrees_allowed.checked,
-          petition_share: Number(f.petition_share.value) / 100, mandatory: f.mandatory.checked, absence_fine: Number(f.absence_fine.value) });
-        el.querySelector("#vr-note").textContent = "saved";
-      } catch (err) { el.querySelector("#vr-note").textContent = String(err.detail || "refused"); }
-    };
+    if (!READ_ONLY) {
+      el.querySelector("#vote-rules").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const f = ev.target;
+        try {
+          await Desk.post("/api/economy/vote_rules", { open_hours: Number(f.open_hours.value), pass_share: Number(f.pass_share.value) / 100,
+            reminders: f.reminders.checked, term_days: Number(f.term_days.value), decrees_allowed: f.decrees_allowed.checked,
+            petition_share: Number(f.petition_share.value) / 100, mandatory: f.mandatory.checked, absence_fine: Number(f.absence_fine.value) });
+          el.querySelector("#vr-note").textContent = "saved";
+        } catch (err) { el.querySelector("#vr-note").textContent = String(err.detail || "refused"); }
+      };
+    }
   });
 
   const STATS = ["health", "energy", "fullness", "mood", "social"];
@@ -103,46 +106,48 @@
           <td><button data-save="${b.key}" title="Save this building">save</button></td></tr>`).join("")}</tbody></table>
         <span class="done" id="bd-note"></span></div>
       </div>
-      <details class="card2"><summary><b>Create an item</b> <span class="muted">name, price, effects, boat supply</span></summary>${Desk.itemForm()}</details>`;
+      ${READ_ONLY ? "" : `<details class="card2"><summary><b>Create an item</b> <span class="muted">name, price, effects, boat supply</span></summary>${Desk.itemForm()}</details>`}`;
     Charts.bars(el.querySelector("#e-credits"), { title: "Cash by villager (£)", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: k, value: v })) });
-    el.querySelectorAll("[data-save]").forEach((btn) => (btn.onclick = async () => {
-      const row = el.querySelector(`tr[data-b="${btn.dataset.save}"]`);
-      const v = (f) => row.querySelector(`[data-f="${f}"]`);
-      const body = { place: btn.dataset.save, condition: Number(v("condition").value), always_open: v("always_open").checked,
-        open_from: Number(v("open_from").value), open_until: Number(v("open_until").value) };
-      if (v("closed_hours").value !== "") body.closed_hours = Number(v("closed_hours").value);
-      try { await Desk.post("/api/economy/building", body); el.querySelector("#bd-note").textContent = `saved ${btn.dataset.save}`; }
-      catch (err) { el.querySelector("#bd-note").textContent = String(err.detail || "refused"); }
-    }));
-    el.querySelectorAll("[data-del]").forEach((btn) => (btn.onclick = async () => {
-      if (btn.textContent !== "sure?") { btn.textContent = "sure?"; return; } // second click deletes
-      try { await Desk.api(`/api/economy/item/${encodeURIComponent(btn.dataset.del)}`, { method: "DELETE" }); Desk.show("Economy"); }
-      catch (err) { el.querySelector("#mk-note").textContent = String(err.detail || "refused"); }
-    }));
-    el.querySelector("#mk-save").onclick = async () => {
-      const read = (attr) => Object.fromEntries([...el.querySelectorAll(`[data-${attr}]`)].map((i) => [i.dataset[attr], Number(i.value)]));
-      const prices = Object.fromEntries(Object.entries(read("price")).filter(([k, v]) => v !== now(e.catalogue.find((i) => i.kind === k))));
-      try {
-        await Desk.post("/api/economy/market", { stock: read("stock"), manifest: read("boat"), prices });
-        el.querySelector("#mk-note").textContent = "saved";
-      } catch (err) { el.querySelector("#mk-note").textContent = String(err.detail || "refused"); }
-    };
-    el.querySelector("#new-item").onsubmit = async (ev) => {
-      ev.preventDefault();
-      const fd = Object.fromEntries(new FormData(ev.target).entries());
-      const pick = (prefix) => Object.fromEntries(STATS.map((st) => [st, Number(fd[prefix + st] || 0)]).filter(([, v]) => v));
-      const note = el.querySelector("#ni-note");
-      try {
-        await Desk.post("/api/overseer/god", { action: "create_item", name: fd.name, price: Number(fd.price), about: fd.about,
-          effects: pick("e_"), target_effects: pick("t_"), consumed: fd.consumed === "on", boat: fd.boat === "on", message: fd.message });
-        const kind = fd.name.trim().toLowerCase().split(/\s+/).join("_");
-        if (fd.boat === "on" && Number(fd.boat_count) > 0) {
-          await Desk.post("/api/economy/market", { manifest: { ...e.boat_manifest, [kind]: Number(fd.boat_count) } });
-        }
-        note.textContent = "created";
-        Desk.show("Economy");
-      } catch (err) { note.textContent = String(err.detail || "refused"); }
-    };
+    if (!READ_ONLY) {
+      el.querySelectorAll("[data-save]").forEach((btn) => (btn.onclick = async () => {
+        const row = el.querySelector(`tr[data-b="${btn.dataset.save}"]`);
+        const v = (f) => row.querySelector(`[data-f="${f}"]`);
+        const body = { place: btn.dataset.save, condition: Number(v("condition").value), always_open: v("always_open").checked,
+          open_from: Number(v("open_from").value), open_until: Number(v("open_until").value) };
+        if (v("closed_hours").value !== "") body.closed_hours = Number(v("closed_hours").value);
+        try { await Desk.post("/api/economy/building", body); el.querySelector("#bd-note").textContent = `saved ${btn.dataset.save}`; }
+        catch (err) { el.querySelector("#bd-note").textContent = String(err.detail || "refused"); }
+      }));
+      el.querySelectorAll("[data-del]").forEach((btn) => (btn.onclick = async () => {
+        if (btn.textContent !== "sure?") { btn.textContent = "sure?"; return; } // second click deletes
+        try { await Desk.api(`/api/economy/item/${encodeURIComponent(btn.dataset.del)}`, { method: "DELETE" }); Desk.show("Economy"); }
+        catch (err) { el.querySelector("#mk-note").textContent = String(err.detail || "refused"); }
+      }));
+      el.querySelector("#mk-save").onclick = async () => {
+        const read = (attr) => Object.fromEntries([...el.querySelectorAll(`[data-${attr}]`)].map((i) => [i.dataset[attr], Number(i.value)]));
+        const prices = Object.fromEntries(Object.entries(read("price")).filter(([k, v]) => v !== now(e.catalogue.find((i) => i.kind === k))));
+        try {
+          await Desk.post("/api/economy/market", { stock: read("stock"), manifest: read("boat"), prices });
+          el.querySelector("#mk-note").textContent = "saved";
+        } catch (err) { el.querySelector("#mk-note").textContent = String(err.detail || "refused"); }
+      };
+      el.querySelector("#new-item").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const fd = Object.fromEntries(new FormData(ev.target).entries());
+        const pick = (prefix) => Object.fromEntries(STATS.map((st) => [st, Number(fd[prefix + st] || 0)]).filter(([, v]) => v));
+        const note = el.querySelector("#ni-note");
+        try {
+          await Desk.post("/api/overseer/god", { action: "create_item", name: fd.name, price: Number(fd.price), about: fd.about,
+            effects: pick("e_"), target_effects: pick("t_"), consumed: fd.consumed === "on", boat: fd.boat === "on", message: fd.message });
+          const kind = fd.name.trim().toLowerCase().split(/\s+/).join("_");
+          if (fd.boat === "on" && Number(fd.boat_count) > 0) {
+            await Desk.post("/api/economy/market", { manifest: { ...e.boat_manifest, [kind]: Number(fd.boat_count) } });
+          }
+          note.textContent = "created";
+          Desk.show("Economy");
+        } catch (err) { note.textContent = String(err.detail || "refused"); }
+      };
+    }
   });
 
   let metricsTab = "Simulation";
@@ -228,9 +233,11 @@
   }
 
   Desk.register("Metrics", async (el) => {
-    const tabs = `<div class="subtabs">${["Simulation", "System"].map((t) => `<button data-t="${t}" class="${t === metricsTab ? "on" : ""}" title="${t === "Simulation" ? "The village: needs, money, crime, talk" : "The machinery: model provider, limits, errors, turn times"}">${t}</button>`).join("")}</div>`;
+    const tabLabels = READ_ONLY ? ["Simulation"] : ["Simulation", "System"];
+    metricsTab = READ_ONLY ? "Simulation" : metricsTab;
+    const tabs = `<div class="subtabs">${tabLabels.map((t) => `<button data-t="${t}" class="${t === metricsTab ? "on" : ""}" title="${t === "Simulation" ? "The village: needs, money, crime, talk" : "The machinery: model provider, limits, errors, turn times"}">${t}</button>`).join("")}</div>`;
     const body = document.createElement("div");
-    if (metricsTab === "System") {
+    if (!READ_ONLY && metricsTab === "System") {
       system(body, await Desk.api("/api/system"));
     } else {
       const [m, hist, agents] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400"), Desk.api("/api/agents")]);

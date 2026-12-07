@@ -13,10 +13,12 @@ Phase 7, the 3-day and 15-day runs with tuning, is what remains.
 ## Run it
 
 1. `uv sync`
-2. The model key (decision D2): either set `PANTHEON_NVIDIA_API_KEY` in `.env` (see
-   `.env.example`), or copy it from HyenaBot's registry once:
+2. Set `PANTHEON_NVIDIA_API_KEYS` in `.env` to a JSON list (see `.env.example`), or copy a
+   single key from HyenaBot's registry once:
    `uv run python -m scripts.import_key` (the key is stored in `app/data/registry.db`, never
-   printed).
+   printed). Matrix rotates keys between agent turns and can fail over within a turn after a 429.
+   Each key is paced at `PANTHEON_LLM_RATE_LIMIT_RPM`, so use keys with independent quotas to
+   increase capacity.
 3. `uv run python -m app.main` (or `run_pantheon.bat`). Host and port come from
    `PANTHEON_WEB_HOST` and `PANTHEON_WEB_PORT` (default 127.0.0.1:8090).
 4. Open http://127.0.0.1:8090 for the Viewer and http://127.0.0.1:8090/desk for the Desk.

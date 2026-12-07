@@ -3,6 +3,7 @@
 "use strict";
 const { esc, api, post } = Panels;
 const PLACES = ["square", "cafe", "market", "harbour", "farm", "workshop", "clinic", "library", "press", "town_hall", "watch_house", "park", "terminal"];
+const READ_ONLY = document.documentElement.dataset.readOnly === "1";
 
 function villagersHere(state, place) {
   return Object.entries(state.agents).filter(([, a]) => a.body && a.body.place === place && a.body.status !== "faded");
@@ -10,6 +11,10 @@ function villagersHere(state, place) {
 
 async function render(state) {
   const el = document.getElementById("me");
+  if (READ_ONLY) {
+    el.innerHTML = `<h4>You (read-only)</h4><p class="muted">Appearing, moving, speaking and giving are disabled on the read-only UI.</p>`;
+    return;
+  }
   const where = (await api("/api/overseer/where")).place;
   const here = where ? villagersHere(state, where) : [];
   const who = `<select id="av-who" title="Who you address">${here.length ? "" : '<option value="">nobody here</option>'}<option value="">everyone here</option>${here.map(([s, a]) => `<option value="${s}">${esc(a.body.name)}</option>`).join("")}</select>`;

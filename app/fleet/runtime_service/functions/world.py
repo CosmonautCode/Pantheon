@@ -21,11 +21,17 @@ __all__ = ["configure_model", "open_world"]
 
 
 def configure_model(settings: Settings) -> None:
-    """The key comes from the environment, or else from ``registry.db`` (``nvidia_api_key``)."""
-    key = settings.NVIDIA_API_KEY.get_secret_value() if settings.NVIDIA_API_KEY else None
-    key = key or get_registry_manager().get_setting("nvidia_api_key")
+    """Prefer the configured key list; support the older individual key settings too."""
+    api_keys = [key.get_secret_value() for key in settings.NVIDIA_API_KEYS]
+    if not api_keys:
+        registry = get_registry_manager()
+        key_a = settings.NVIDIA_API_KEY.get_secret_value() if settings.NVIDIA_API_KEY else None
+        key_a = key_a or registry.get_setting("nvidia_api_key")
+        key_b = settings.NVIDIA_API_KEY_2.get_secret_value() if settings.NVIDIA_API_KEY_2 else None
+        key_b = key_b or registry.get_setting("nvidia_api_key_2")
+        api_keys = [key for key in (key_a, key_b) if key]
     get_llm_manager().configure(
-        api_key=key, base_url=settings.LLM_BASE_URL, model=settings.LLM_MODEL,
+        api_keys=api_keys, base_url=settings.LLM_BASE_URL, model=settings.LLM_MODEL,
         timeout=settings.LLM_TIMEOUT_SECONDS, max_retries=settings.LLM_MAX_RETRIES,
         max_concurrency=settings.LLM_MAX_CONCURRENCY, rpm=settings.LLM_RATE_LIMIT_RPM,
         first_pause=settings.LLM_BACKOFF_SECONDS,

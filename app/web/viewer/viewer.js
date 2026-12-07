@@ -2,6 +2,7 @@
 (() => {
 "use strict";
 const { api, post, timeOf, esc } = Panels;
+const READ_ONLY = document.documentElement.dataset.readOnly === "1";
 const $ = (id) => document.getElementById(id);
 const canvas = $("map"), ctx = canvas.getContext("2d"), stage = $("stage");
 const { Cam } = Iso;
@@ -387,14 +388,18 @@ window.addEventListener("resize", resize);
 }
 if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement); // the badge bar can grow a row
 bindCamera();
+if (READ_ONLY) {
+  for (const id of ["play", "step"]) { const b = $(id); if (b) b.disabled = true; }
+  const speed = $("speed"); if (speed) speed.disabled = true;
+}
 $("tab-live").onclick = () => showTab("live");
 $("tab-feed").onclick = () => showTab("feed");
 $("tab-me").onclick = () => showTab("me");
 $("replay").onclick = toggleReplay;
 $("replay-round").oninput = (e) => showReplay(Number(e.target.value));
-$("play").onclick = () => post(state.world.paused ? "/api/overseer/resume" : "/api/overseer/pause").then(() => refresh(false));
-$("step").onclick = () => post("/api/overseer/step", { rounds: 1 });
-$("speed").onchange = (e) => post("/api/overseer/speed", { seconds_per_round: Number(e.target.value) });
+$("play").onclick = () => { if (READ_ONLY) return; post(state.world.paused ? "/api/overseer/resume" : "/api/overseer/pause").then(() => refresh(false)); };
+$("step").onclick = () => { if (READ_ONLY) return; post("/api/overseer/step", { rounds: 1 }); };
+$("speed").onchange = (e) => { if (READ_ONLY) return; post("/api/overseer/speed", { seconds_per_round: Number(e.target.value) }); };
 $("feed-filter").onchange = () => { Panels.refilter(state); showTab("feed"); };
 $("badges").onclick = (e) => {
   const b = e.target.closest(".badge");

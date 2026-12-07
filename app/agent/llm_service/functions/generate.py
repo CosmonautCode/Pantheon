@@ -1,7 +1,7 @@
-"""One model run: limiter slot, streaming tool loop, reasoning and usage (from HyenaBot).
+"""One model run: pinned key, rate-limited tool loop, reasoning and usage.
 
-A 429 makes the limiter pause every new request. The run is tried again, at most
-``RATE_LIMIT_ATTEMPTS`` times, but only when the model streamed nothing yet: a run that
+The key rotates between turns and fails over once to another key on HTTP 429. The run is retried
+at most ``RATE_LIMIT_ATTEMPTS`` times only when the model streamed nothing yet: a run that
 already called a tool is never repeated, so a world action cannot happen twice.
 """
 
@@ -35,8 +35,8 @@ logger = logging.getLogger(__name__)
 RATE_LIMIT_ATTEMPTS = 3
 
 
-async def _run(agent, request, history, trace, on_event, priority):
-    with llm_limiter.priority_context(priority):
+async def _run(agent, request, history, trace, on_event, priority, turn_key):
+    with llm_limiter.priority_context(priority, turn_key):
         started = llm_stats.call_started()
         try:
             result = await agent.run(
@@ -75,17 +75,16 @@ async def generate(
     history = llm_history.rebuild(request.history_json)
     attempts = RATE_LIMIT_ATTEMPTS if request.retry_rate_limit else 1
     priority = request.retry_rate_limit
+    turn_key = llm_limiter.next_turn_key()
     for attempt in range(1, attempts + 1):
         trace = llm_stream.StreamTrace()
         try:
-            result = await _run(agent, request, history, trace, on_event, priority)
+            result = await _run(agent, request, history, trace, on_event, priority, turn_key)
             break
         except LlmRateLimitedError:
-            pause = llm_limiter.backoff()
             if attempt == attempts or trace.events:
                 raise
-            logger.warning("Rate limited; trying again in %.0f s (attempt %s)", pause, attempt)
-    llm_limiter.recovered()
+            logger.warning("Rate limited; retrying model call (attempt %s)", attempt)
     llm_client.set_state("ready")
     new_messages = result.new_messages()
     text, tagged_reasoning = llm_stream.split_think_tags(str(result.output))

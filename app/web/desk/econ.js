@@ -8,6 +8,7 @@
     `<label title="${esc(title)}">${label} <input name="${name}" type="number" step="${step}" min="0" value="${value}"></label>`;
 
   const STATS = ["health", "energy", "fullness", "mood", "social"];
+  const READ_ONLY = document.documentElement.dataset.readOnly === "1";
 
   Desk.itemForm = () => {
     const inputs = (prefix, what) => STATS.map((st) => `<input name="${prefix}${st}" type="number" min="-100" max="100" placeholder="${st}" title="Change to ${what} ${st}">`).join("");
@@ -50,11 +51,12 @@
       ${num("max_loan", "max loan £", r.max_loan, "Largest single loan")}
       ${num("lend_share", "lend share", r.lend_share, "Most of the reserve that may be out on loan (0 to 1)", 0.05)}
       ${num("savings_rate", "savings %/day", r.savings_rate, "Interest on savings, paid at midnight when the reserve can afford it")}
-      <button type="submit">Save</button><span class="done" id="er-note"></span>
+      ${READ_ONLY ? "" : `<button type="submit">Save</button>`}<span class="done" id="er-note"></span>
       <span class="muted" title="Cash the Bank holds; money out on loan; what it may still lend">Reserve £${b.reserve ?? 0} | on loan £${b.outstanding ?? 0} | can lend £${b.lendable ?? 0} | requests waiting ${(b.requests || []).length} | upkeep debts: ${debts}</span></form>`;
   };
 
   window.addEventListener("submit", async (ev) => {
+    if (READ_ONLY) return;
     if (!ev.target || ev.target.id !== "econ-rules") return;
     ev.preventDefault();
     const f = ev.target, body = {};

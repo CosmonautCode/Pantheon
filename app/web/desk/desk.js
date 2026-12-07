@@ -57,6 +57,10 @@ const Desk = {
     Desk.timer = setTimeout(() => Desk.show(Desk.current, Desk.arg, true), 2500);
   },
   start(order) {
+    const readOnly = document.documentElement.dataset.readOnly === "1";
+    if (readOnly) {
+      order = order.filter((n) => n !== "Overseer" && n !== "Timeline");
+    }
     document.getElementById("nav").innerHTML = ["World", ...order].map((n) => `<button data-page="${n}">${n}</button>`).join("");
     document.querySelectorAll("#nav button").forEach((b) => (b.onclick = () => Desk.show(b.dataset.page)));
     Desk.show(location.pathname.startsWith("/desk") ? "Overview" : "World");

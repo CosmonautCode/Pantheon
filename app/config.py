@@ -19,15 +19,23 @@ APP_DIR = Path(__file__).resolve().parent
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="PANTHEON_", extra="ignore")
 
+    NVIDIA_API_KEYS: list[SecretStr] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("PANTHEON_NVIDIA_API_KEYS", "NVIDIA_API_KEYS"),
+    )
     NVIDIA_API_KEY: SecretStr | None = Field(
         default=None, validation_alias=AliasChoices("PANTHEON_NVIDIA_API_KEY", "NVIDIA_API_KEY")
+    )
+    NVIDIA_API_KEY_2: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("PANTHEON_NVIDIA_API_KEY_2", "NVIDIA_API_KEY_2"),
     )
     LLM_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     LLM_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b"
     LLM_TIMEOUT_SECONDS: float = 180.0
     LLM_MAX_RETRIES: int = 2
     LLM_MAX_CONCURRENCY: int = 4
-    LLM_RATE_LIMIT_RPM: int = 40  # NVIDIA allows 40 requests a minute
+    LLM_RATE_LIMIT_RPM: int = 30  # Per NVIDIA key
     LLM_BACKOFF_SECONDS: float = 5.0
     TEMPERATURE: float = 0.9
     TOP_P: float = 0.95
@@ -49,6 +57,7 @@ class Settings(BaseSettings):
 
     WEB_HOST: str = "127.0.0.1"
     WEB_PORT: int = 8090
+    READ_ONLY: bool = False  # serve a read-only UI; mutating /api/* returns 403
     LOG_LEVEL: str = "INFO"
     DATA_DIR: Path = APP_DIR / "data"
 

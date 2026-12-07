@@ -4,6 +4,7 @@
 const { esc } = Desk;
 const NAMES = {};
 const name = (slug) => NAMES[slug] || slug;
+const READ_ONLY = document.documentElement.dataset.readOnly === "1";
 
 function dayTable(bodies) {
   const rows = Object.entries(bodies || {});
@@ -54,10 +55,10 @@ Desk.register("Agents", async (el, slug) => {
   const d = await Desk.api(`/api/agents/${slug}`);
   const pick = agents.map((a) => `<button data-s="${a.slug}" ${a.slug === slug ? "class='on'" : ""} title="Open ${esc(a.name)}"><i class="sw" style="background:${a.colour}"></i>${esc(a.name.split(" ")[0])}</button>`).join(" ");
   el.innerHTML = `<div class="tabs">${pick}</div><h2><i class="sw" style="background:${d.colour}"></i>${esc(d.name)}</h2>
-    <details><summary class="muted">${esc(d.persona.slice(0, 120))}... (edit persona or model)</summary>
+    ${READ_ONLY ? "" : `<details><summary class="muted">${esc(d.persona.slice(0, 120))}... (edit persona or model)</summary>
       <p><textarea id="persona" rows="5" maxlength="2000">${esc(d.persona)}</textarea></p>
       <p>Model (empty: the village default): <input id="model" value="${esc(d.model || "")}" maxlength="120"></p>
-      <p><button id="save">save</button> <span id="saved" class="muted"></span></p></details>
+      <p><button id="save">save</button> <span id="saved" class="muted"></span></p></details>`}
     ${inventoryCard(d)}
     <div class="grid2"><div><h3>Turns <span class="muted">(click a turn to open it)</span></h3><div id="turns"></div>
     <h3>To-do</h3><ul>${d.todo.map((t) => `<li>${esc(t.kind)}: ${esc(t.text)}</li>`).join("")}</ul>
@@ -66,11 +67,14 @@ Desk.register("Agents", async (el, slug) => {
     <h3>Memories</h3><ul>${d.memories.map((m) => `<li>${esc(m)}</li>`).join("") || "<li class='muted'>none</li>"}</ul>
     <h3>Diary</h3>${d.diary.map((e) => `<p>Day ${e.day}: ${esc(e.text)}</p>`).join("") || "<p class='muted'>empty</p>"}</div></div>`;
   el.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => Desk.show("Agents", b.dataset.s)));
-  el.querySelector("#save").onclick = async () => {
-    const body = { persona: el.querySelector("#persona").value, model: el.querySelector("#model").value };
-    await Desk.api(`/api/agents/${slug}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    el.querySelector("#saved").textContent = "saved; it applies from the next turn";
-  };
+  const saveBtn = el.querySelector("#save");
+  if (saveBtn) {
+    saveBtn.onclick = async () => {
+      const body = { persona: el.querySelector("#persona").value, model: el.querySelector("#model").value };
+      await Desk.api(`/api/agents/${slug}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      el.querySelector("#saved").textContent = "saved; it applies from the next turn";
+    };
+  }
   const turns = el.querySelector("#turns");
   turns.innerHTML = d.turns.map((t) => `<details class="turnrow" data-id="${t.id}"><summary>
     <b>#${t.id}</b> ${Desk.time(t.round)} | ${esc(t.kind)} | <span class="${t.status === "done" ? "" : "refused"}">${esc(t.status)}</span>
