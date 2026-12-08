@@ -26,7 +26,11 @@ __all__ = [
 ]
 
 STARTING_FOOD = ("bread", "apple")
-STARTING_KIT = {"moba": ("golf_club",)}  # a villager's own things on arrival
+STARTING_KIT = {
+    "jonas": ("backpack",),
+    "rosa": ("backpack",),
+    "moba": ("golf_club",),
+}  # a villager's own things
 # Ties that exist before the world starts: (a, b, trust, feeling, romance), both ways.
 STARTING_TIES = (("finch", "kodi", 85, 85, 90), ("waffles", "finch", 75, 75, 0),
                  ("waffles", "kodi", 75, 75, 0))  # fmt: skip
@@ -56,6 +60,14 @@ def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
             text=f"{profile.name} woke up in house {profile.home}.",
         )  # fmt: skip
         added.append(profile.slug)
+    if bodies.get("jonas") is not None and world_state.get("jonas_backpack_seeded") != "1":
+        if not items.count("jonas", "backpack") and not items.count("jonas", "backpack", "home"):
+            items.add("backpack", "jonas")
+        world_state.set_value("jonas_backpack_seeded", "1")
+    if bodies.get("rosa") is not None and world_state.get("rosa_backpack_seeded") != "1":
+        if not items.count("rosa", "backpack") and not items.count("rosa", "backpack", "home"):
+            items.add("backpack", "rosa")
+        world_state.set_value("rosa_backpack_seeded", "1")
     return added
 
 

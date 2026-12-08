@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from app.foundation.database_service.repositories import custom_items, town
 
 __all__ = [
+    "BACKPACK_CAPACITY",
     "CARRY_LIMIT",
     "ITEMS",
     "RECIPES",
@@ -14,11 +15,13 @@ __all__ = [
     "all_kinds",
     "delete_custom",
     "get",
+    "is_food",
     "normalise",
     "recipes",
 ]
 
 CARRY_LIMIT = 10
+BACKPACK_CAPACITY = 5
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,7 @@ ITEMS: dict[str, Item] = {
         Item("flowers", 1, "a bunch of wild flowers (a nice gift)"),
         Item("medicine", 5, "medicine", {"health": 10}, cures=True),
         Item("book", 3, "a book"),
+        Item("backpack", 12, "a sturdy pack that raises your carrying limit to 15 items"),
         Item("parts", 3, "useful parts for building"),
         Item(
             "golf_club",
@@ -112,6 +116,11 @@ def get(text: str) -> Item | None:
             target=found["target_effects"], consumed=found["consumed"], custom=True,
         )  # fmt: skip
     return None
+
+
+def is_food(text: str) -> bool:
+    item = get(text)
+    return item is not None and item.eat.get("fullness", 0) > 0
 
 
 def all_kinds() -> list[dict]:

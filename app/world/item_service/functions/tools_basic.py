@@ -6,7 +6,7 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, items
+from app.foundation.database_service.repositories import bodies, events, items, metric_flows
 from app.world.item_service.functions import catalogue, inventory
 
 __all__ = [
@@ -62,6 +62,8 @@ async def eat(ctx: RunContext[TurnRun], item: str) -> str:
     after = bodies.add_stats(run.slug, **found.eat)
     if found.cures:
         bodies.update(run.slug, sick=False)
+    if found.consumed and found.eat.get("fullness", 0) > 0:
+        metric_flows.add(run.round, food_consumed=1)
     events.record(run, "ate", f"{me.first_name if me else run.slug} ate some {found.kind}.")
     return f"You eat the {found.kind}. Fullness {after.fullness}, energy {after.energy}."
 
@@ -109,7 +111,7 @@ async def take_item(ctx: RunContext[TurnRun], item: str) -> str:
     """
     run = ctx.deps
     found = _item(item)
-    if items.count(run.slug) >= catalogue.CARRY_LIMIT:
+    if items.count(run.slug) >= inventory.carry_limit(run.slug):
         raise Refused("Your hands are full.")
     items.move(inventory.take(run.slug, found.kind, "home"), run.slug, "hand")
     return f"You take the {found.kind}."

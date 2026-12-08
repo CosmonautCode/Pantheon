@@ -12,6 +12,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, relationships, world_state
 from app.sim.a2a_service.functions import common
+from app.world.economy_service.functions import ledger
 
 __all__ = [
     "FRIEND",
@@ -140,8 +141,9 @@ async def draw_from_purse(ctx: RunContext[TurnRun], amount: int) -> str:
     if not mine or not mine["pooled"] or not partner:
         raise Refused("You have no pooled purse.")
     take = min(max(0, amount), bodies.get(partner).credits)
-    bodies.add_stats(partner, credits=-take)
-    after = bodies.add_stats(run.slug, credits=take)
+    if take:
+        ledger.transfer(partner, run.slug, take, "A shared purse")
+    after = bodies.get(run.slug)
     return f"You take £{take} from the shared purse. You carry £{after.credits}."
 
 
@@ -151,9 +153,11 @@ async def divorce(ctx: RunContext[TurnRun]) -> str:
     partner = spouse(run.slug)
     if partner is None:
         raise Refused("You are not married.")
-    total = bodies.get(run.slug).credits + bodies.get(partner).credits
-    bodies.update(run.slug, credits=total // 2)
-    bodies.update(partner, credits=total - total // 2)
+    mine, theirs = bodies.get(run.slug).credits, bodies.get(partner).credits
+    transfer = (mine - theirs + 1) // 2 if mine > theirs else (theirs - mine) // 2
+    if transfer:
+        payer, payee = (run.slug, partner) if mine > theirs else (partner, run.slug)
+        ledger.transfer(payer, payee, transfer, "A divorce settlement")
     for slug in (run.slug, partner):  # each goes back to their own house
         bodies.update(slug, home=agents.profile(slug).home)
     _save([m for m in _marriages() if run.slug not in (m["a"], m["b"])])
@@ -174,8 +178,7 @@ def inherit(round_no: int) -> None:
         for dead, heir in ((m["a"], m["b"]), (m["b"], m["a"])):
             body = bodies.get(dead)
             if body and body.status == "faded" and body.credits:
-                bodies.add_stats(heir, credits=body.credits)
-                bodies.update(dead, credits=0)
+                ledger.transfer(dead, heir, body.credits, "An inheritance")
                 events.append(
                     round_no,
                     "inherited",

@@ -163,6 +163,7 @@
     el.innerHTML = `<div class="tiles" id="m-tiles"></div><div class="grid2">
       <div class="card2" id="m-health"></div><div class="card2" id="m-full"></div>
       <div class="card2" id="m-sick"></div><div class="card2" id="m-other"></div>
+      <div class="card2" id="m-food"></div><div class="card2" id="m-money-flow"></div>
       <div class="card2 wide" id="m-cash"></div>
       <div class="card2" id="m-spread"></div><div class="card2" id="m-gini"></div>
       <div class="card2" id="m-crimes"></div><div class="card2" id="m-expr"></div>
@@ -185,6 +186,10 @@
     Charts.line(q("#m-full"), { title: "Average fullness (0 to 100, low is hungry)", xs, yMax: 100, series: [{ name: "fullness", values: col("avg_fullness") }] });
     Charts.line(q("#m-sick"), { title: "Wellness: villagers sick, and collapses each hour", xs, integer: true,
       series: [{ name: "sick", values: col("sick") }, { name: "collapses", values: col("collapses") }] });
+    Charts.line(q("#m-food"), { title: "Food produced vs eaten each hour (edible items; cooking included, imports excluded)", xs, integer: true,
+      series: [{ name: "produced", values: col("food_produced") }, { name: "eaten", values: col("food_consumed") }] });
+    Charts.line(q("#m-money-flow"), { title: "Cash spent vs earned each hour (£; internal transfers included)", xs, prefix: "£",
+      series: [{ name: "spent", values: col("money_spent") }, { name: "earned", values: col("money_earned") }] });
     Charts.line(q("#m-other"), { title: "Average energy, mood and social (0 to 100)", xs, yMax: 100,
       series: ["energy", "mood", "social"].map((k) => ({ name: k, values: col(`avg_${k}`) })) });
     Charts.small(q("#m-cash"), { title: "Cash per person over time (£)", xs, prefix: "£",

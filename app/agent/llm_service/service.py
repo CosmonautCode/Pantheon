@@ -64,6 +64,7 @@ class LlmManager:
         max_concurrency: int,
         rpm: int,
         first_pause: float,
+        max_backoff: float,
     ) -> None:
         normalized_keys = tuple(dict.fromkeys(
             key.strip() for key in api_keys if key and key.strip()
@@ -74,7 +75,7 @@ class LlmManager:
         )  # fmt: skip
         llm_limiter.configure(
             max_concurrency=max_concurrency, rpm=rpm, first_pause=first_pause,
-            key_count=len(normalized_keys),
+            max_backoff=max_backoff, key_count=len(normalized_keys),
         )  # fmt: skip
 
     async def generate(

@@ -18,6 +18,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.insight.analytics_service.functions import beliefs
 from app.mind.memory_service import get_memory_manager
+from app.world.economy_service import get_economy_manager
 
 __all__ = ["all_metrics", "gini"]
 
@@ -112,7 +113,7 @@ def all_metrics() -> dict[str, Any]:
             "gini": gini([b.credits for b in living]),
             "credits": {b.slug: b.credits for b in living},
             "trades": counts.get("accepted", 0),
-            "treasury": world_state.get_int("treasury", 100),
+            "treasury": get_economy_manager().treasury(),
             "open_debts": loans.get("open", 0),
         },
         "M9 constitution": {"laws": len(town.active_laws())},

@@ -9,7 +9,13 @@ from __future__ import annotations
 import json
 
 from app.foundation.common_service.models.tools import Refused
-from app.foundation.database_service.repositories import bodies, commitments, events, world_state
+from app.foundation.database_service.repositories import (
+    bodies,
+    commitments,
+    events,
+    metric_flows,
+    world_state,
+)
 from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service.functions import econ_rules, ledger
 
@@ -58,6 +64,11 @@ def reserve() -> int:
 def add_reserve(amount: int) -> int:
     balance = reserve() + amount
     world_state.set_value("bank_cash", balance)
+    metric_flows.add(
+        world_state.get_int("round"),
+        money_earned=max(0, amount),
+        money_spent=max(0, -amount),
+    )
     return balance
 
 

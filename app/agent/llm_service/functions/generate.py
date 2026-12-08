@@ -28,6 +28,7 @@ from app.agent.llm_service.models.generation import (
     GenerationRequest,
     GenerationResult,
 )
+from app.config import get_settings
 
 __all__ = ["RATE_LIMIT_ATTEMPTS", "generate"]
 
@@ -46,6 +47,7 @@ async def _run(agent, request, history, trace, on_event, priority, turn_key):
                 model_settings=llm_settings.to_model_settings(request.sampling),
                 event_stream_handler=llm_stream.make_handler(trace, on_event),
                 deps=request.deps,
+                retries=get_settings().LLM_MAX_RETRIES,
                 usage_limits=UsageLimits(request_limit=request.request_limit),
             )
         except ModelAPIError as err:

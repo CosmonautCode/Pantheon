@@ -12,6 +12,7 @@ from app.foundation.database_service.repositories import (
     bodies,
     events,
     items,
+    metric_flows,
     world_state,
 )
 from app.world.economy_service import get_economy_manager
@@ -84,9 +85,10 @@ async def craft(ctx: RunContext[TurnRun], recipe: str) -> str:
 
 
 async def harvest(ctx: RunContext[TurnRun]) -> str:
-    """Pick fruit at the Orchard: two apples (more with Farming skill)."""
+    """Pick fruit at the Orchard: four apples (more with Farming skill)."""
     run, me = ctx.deps, _me(ctx.deps)
-    made = inventory.grant(run.slug, "apple", 2 + me.skill("farming"))
+    made = inventory.grant(run.slug, "apple", 4 + me.skill("farming"))
+    metric_flows.add(run.round, food_produced=made)
     bodies.add_stats(run.slug, energy=-3)
     events.record(run, "harvested", f"{me.first_name} picked apples at the Orchard.")
     return f"You pick {made} apples."
@@ -107,7 +109,8 @@ async def fish(ctx: RunContext[TurnRun]) -> str:
     if not seeded.chance(seed, run.round, 0.5, "fish", run.slug, run.calls_left):
         events.record(run, "fished", f"{me.first_name} fished and caught nothing.")
         return "Nothing bites."
-    inventory.grant(run.slug, "fish")
+    made = inventory.grant(run.slug, "fish")
+    metric_flows.add(run.round, food_produced=made)
     events.record(run, "fished", f"{me.first_name} caught a fish.")
     return "You catch a fish!"
 

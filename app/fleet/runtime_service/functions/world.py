@@ -35,6 +35,7 @@ def configure_model(settings: Settings) -> None:
         timeout=settings.LLM_TIMEOUT_SECONDS, max_retries=settings.LLM_MAX_RETRIES,
         max_concurrency=settings.LLM_MAX_CONCURRENCY, rpm=settings.LLM_RATE_LIMIT_RPM,
         first_pause=settings.LLM_BACKOFF_SECONDS,
+        max_backoff=settings.LLM_MAX_BACKOFF_SECONDS,
     )  # fmt: skip
     get_memory_manager().configure(settings.EMBEDDING_MODEL, enabled=settings.USE_LOCAL_MODELS)
     get_relationship_manager().configure(

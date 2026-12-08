@@ -7,9 +7,10 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.models import Body
-from app.foundation.database_service.repositories import bodies, events
+from app.foundation.database_service.repositories import bodies, events, metric_flows
 from app.world.economy_service import get_economy_manager
 from app.world.item_service import get_item_manager
+from app.world.item_service.functions import catalogue
 from app.world.needs_service import get_needs_manager
 from app.world.work_service.functions import employment, skills
 
@@ -110,13 +111,26 @@ async def work(ctx: RunContext[TurnRun]) -> str:
                 pay += economy.sale(body.slug, run.slug, 1, "A tip")
     goods = employment.goods_for(run.place, _shifts_today(run.slug, run.round)) if own else None
     bodies.add_stats(run.slug, energy=-SHIFT_ENERGY)
+    made = 0
     if goods:
         try:
-            get_item_manager().grant(run.slug, goods)
-            made = goods.replace("_", " ")
+            quantity = employment.FARM_OUTPUT_PER_SHIFT if run.place == "farm" else 1
+            produced = get_item_manager().grant(run.slug, goods, quantity)
+            if run.place == "farm":
+                item_name = {
+                    "apple": "apple" if produced == 1 else "apples",
+                    "vegetables": "vegetable" if produced == 1 else "vegetables",
+                    "flour": "bag of flour" if produced == 1 else "bags of flour",
+                }[goods]
+                made = f"{produced} {item_name}"
+            else:
+                made = goods.replace("_", " ")
             note = f" You made {made}: sell it at the Market, to a shop or to the boat."
         except Refused:
+            produced = 0
             note = " Your hands are full, so nothing more could be made."
+    if goods and catalogue.is_food(goods):
+        metric_flows.add(run.round, food_produced=produced)
     events.record(
         run,
         "worked",

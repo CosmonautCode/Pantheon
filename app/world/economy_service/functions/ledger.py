@@ -6,11 +6,11 @@ money do.
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import Refused
-from app.foundation.database_service.repositories import bodies, world_state
+from app.foundation.database_service.repositories import bodies, metric_flows, world_state
 
 __all__ = ["TREASURY_START", "earn", "spend", "transfer", "treasury", "treasury_add"]
 
-TREASURY_START = 100
+TREASURY_START = 1000
 
 
 def spend(slug: str, amount: int, what: str) -> int:
@@ -20,11 +20,16 @@ def spend(slug: str, amount: int, what: str) -> int:
         raise Refused("That cannot be paid.")
     if body.credits < amount:
         raise Refused(f"{what} costs £{amount} and you have {body.credits}.")
-    return bodies.add_stats(slug, credits=-amount).credits
+    balance = bodies.add_stats(slug, credits=-amount).credits
+    metric_flows.add(world_state.get_int("round"), money_spent=amount)
+    return balance
 
 
 def earn(slug: str, amount: int) -> int:
-    return bodies.add_stats(slug, credits=max(0, amount)).credits
+    earned = max(0, amount)
+    balance = bodies.add_stats(slug, credits=earned).credits
+    metric_flows.add(world_state.get_int("round"), money_earned=earned)
+    return balance
 
 
 def transfer(payer: str, payee: str, amount: int, what: str) -> int:
@@ -45,4 +50,9 @@ def treasury_add(amount: int) -> int:
     if balance < 0:
         raise Refused(f"The Treasury holds only £{treasury()}.")
     world_state.set_value("treasury", balance)
+    metric_flows.add(
+        world_state.get_int("round"),
+        money_earned=max(0, amount),
+        money_spent=max(0, -amount),
+    )
     return balance

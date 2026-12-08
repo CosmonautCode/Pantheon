@@ -82,7 +82,7 @@ def economy() -> dict[str, Any]:
              if loan["lender"] == slug]  # fmt: skip
     return {
         "credits": {b.slug: b.credits for b in bodies.all_bodies()},
-        "treasury": world_state.get_int("treasury", 100),
+        "treasury": get_economy_manager().treasury(),
         "price_factors": get_village_manager().price_factors(),
         "market_stock": get_village_manager().market_stock(),
         "boat_manifest": get_village_manager().boat_manifest(),

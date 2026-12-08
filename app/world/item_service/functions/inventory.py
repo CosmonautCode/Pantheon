@@ -8,7 +8,7 @@ from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import items
 from app.world.item_service.functions import catalogue
 
-__all__ = ["carried", "describe", "give", "grant", "take"]
+__all__ = ["carried", "carry_limit", "describe", "give", "grant", "take"]
 
 
 def carried(slug: str, held_in: str = "hand") -> Counter[str]:
@@ -20,12 +20,24 @@ def describe(slug: str, held_in: str = "hand") -> str:
     return ", ".join(f"{n} {k}" if n > 1 else k for k, n in sorted(found.items())) or "nothing"
 
 
+def carry_limit(slug: str) -> int:
+    bonus = catalogue.BACKPACK_CAPACITY if items.count(slug, "backpack") else 0
+    return catalogue.CARRY_LIMIT + bonus
+
+
 def grant(slug: str, kind: str, count: int = 1) -> int:
     """Give new items to ``slug``. Refuses when the hands are full. Returns how many."""
-    room = catalogue.CARRY_LIMIT - items.count(slug)
+    if kind == "backpack" and items.count(slug, "backpack"):
+        raise Refused("You already carry a backpack.")
+    limit = carry_limit(slug)
+    if kind == "backpack":
+        limit += catalogue.BACKPACK_CAPACITY
+    room = limit - items.count(slug)
     if room <= 0:
-        raise Refused("Your hands are full (10 items). Store or give something away first.")
+        raise Refused(f"Your hands are full ({limit} items). Store or give something away first.")
     made = min(room, count)
+    if kind == "backpack":
+        made = min(made, 1)
     for _ in range(made):
         items.add(kind, slug)
     return made
@@ -40,7 +52,12 @@ def take(slug: str, kind: str, held_in: str = "hand") -> int:
 
 
 def give(giver: str, receiver: str, kind: str) -> None:
-    item_id = take(giver, kind)
-    if items.count(receiver) >= catalogue.CARRY_LIMIT:
+    if kind == "backpack" and items.count(receiver, "backpack"):
+        raise Refused("They already carry a backpack.")
+    limit = carry_limit(receiver)
+    if kind == "backpack":
+        limit += catalogue.BACKPACK_CAPACITY
+    if items.count(receiver) >= limit:
         raise Refused("Their hands are full.")
+    item_id = take(giver, kind)
     items.move(item_id, receiver, "hand")

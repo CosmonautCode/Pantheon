@@ -11,6 +11,7 @@ import logging
 
 from app.foundation.database_service.repositories import bodies, events, scripts, world_state
 from app.sim.narrator_service.functions import god, world_events
+from app.world.economy_service import get_economy_manager
 
 __all__ = ["METRICS", "OPS", "cancel", "create", "measure", "run_due"]
 
@@ -36,7 +37,7 @@ def measure(condition: dict, start: int, end: int) -> int:
     if metric == "cash_total":
         return sum(b.credits for b in living)
     if metric == "treasury":
-        return world_state.get_int("treasury", 100)
+        return get_economy_manager().treasury()
     if metric == "living":
         return len(living)
     kind, word = condition.get("kind"), (condition.get("contains") or "").lower()

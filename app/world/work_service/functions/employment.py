@@ -15,6 +15,7 @@ from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, world_state
 
 __all__ = [
+    "FARM_OUTPUT_PER_SHIFT",
     "PRODUCE",
     "TOOLS",
     "contract",
@@ -34,6 +35,7 @@ PRODUCE = {
     "workshop": ("parts", "construction_material"),
     "graveyard": ("flowers",),
 }
+FARM_OUTPUT_PER_SHIFT = 4
 
 
 def goods_for(place: str, shift_number: int) -> str | None:

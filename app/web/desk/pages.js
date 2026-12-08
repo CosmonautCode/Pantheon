@@ -43,7 +43,7 @@ function inventoryCard(d) {
     .map(([k, n]) => `<span class="chip" title="${esc(k)}">${esc(k.replace(/_/g, " "))}${n > 1 ? ` x${n}` : ""}</span>`).join(" ") || '<span class="muted">nothing</span>';
   const b = d.body || {};
   return `<div class="card2 inv"><h3>Inventory</h3>
-    <p><b title="Carried in hand (at most 10)">Carrying (${d.items.length}/10):</b> ${count(d.items)}</p>
+    <p><b title="Carried in hand">Carrying (${d.items.length}/${d.carry_limit}):</b> ${count(d.items)}</p>
     <p><b title="Stored at home">At home:</b> ${count(d.stored || [])}</p>
     <p class="muted">Cash £${b.credits ?? 0} | <span title="Standing: the average of how every other villager regards them (trust and feeling), 0 to 100">standing ${d.standing ?? 50}</span> | ${esc(b.status || "")} | at ${esc(b.place || "")}</p></div>`;
 }

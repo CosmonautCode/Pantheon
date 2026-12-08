@@ -8,7 +8,7 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, items
+from app.foundation.database_service.repositories import bodies, events, items, metric_flows
 from app.world.economy_service import get_economy_manager
 
 __all__ = ["DISHES", "FOOD", "TOOLS", "cook", "pantry", "todo"]
@@ -63,6 +63,7 @@ async def cook(ctx: RunContext[TurnRun], dish: str) -> str:
     shelf = "shop" if run.place == "cafe" else "home"  # the cook fills the Kettle's shelf
     for _ in range(portions):
         items.add(dish, run.slug, held_in=shelf)
+    metric_flows.add(run.round, food_produced=portions)
     events.record(run, "cooked", f"{me.first_name if me else run.slug} cooked {dish} at home.")
     if shelf == "shop":
         return f"You cook {portions} {dish} and put it on the Kettle's shelf for customers."

@@ -6,7 +6,7 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, items
+from app.foundation.database_service.repositories import bodies, events, items, metric_flows
 from app.world.economy_service.functions import accounts, econ_rules, ledger, shop_prices
 from app.world.village_service import get_village_manager
 
@@ -96,8 +96,10 @@ async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) ->
     left = _pay_owner(run.slug, "cafe", _cost("meal"), "A meal")
     after = bodies.add_stats(eater, fullness=40, energy=8, health=2, mood=2)
     if eater == run.slug:
+        metric_flows.add(run.round, food_consumed=1)
         events.record(run, "ate", f"{_name(run.slug)} had {dish} at the Cafe.")
         return f"You eat {dish}. Fullness {after.fullness}. You have £{left}."
+    metric_flows.add(run.round, food_consumed=1)
     events.record(run, "treated", f"{_name(run.slug)} bought {_name(eater)} a meal.",
                   target=eater, data={"deed": "treated_to_food"})  # fmt: skip
     return f"You treat {_name(eater)} to a meal. You have £{left}."

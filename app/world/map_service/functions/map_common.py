@@ -8,7 +8,7 @@ from app.world.map_service.models.place import Place
 
 __all__ = ["build", "hash01", "wobble"]
 
-# key: (name, kind, indoor, hours, capacity, blurb). Businesses close at 22:00; the Watch
+# key: (name, kind, indoor, hours, capacity, blurb). Most businesses close at 22:00; the Watch
 # House, the Clinic (emergency care) and the open spaces never close.
 _SPEC = {
     "library": ("the Library", True, (8, 22), None, "an old stone library: books, archive, study"),
@@ -20,7 +20,7 @@ _SPEC = {
         None,
         "a lit tower on the cape, where the outside leaks in",
     ),
-    "cafe": ("The Kettle (the cafe)", True, (6, 22), None, "food, drink and gossip by the window"),
+    "cafe": ("The Kettle (the cafe)", True, (6, 20), None, "food, drink and gossip by the window"),
     "square": (
         "the Town Square",
         False,

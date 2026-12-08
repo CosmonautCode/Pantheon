@@ -51,8 +51,9 @@ _in_use = 0
 _waiting_turns = 0
 _buckets = [_KeyBucket(1.0, time.monotonic())]
 _next_turn_key = 0
-MAX_RETRY_WAIT_SECONDS = 10.0
-_first_pause = 5.0
+MAX_RETRY_WAIT_SECONDS = 60.0
+_first_pause = 30.0
+_token_cap = 1.0
 _request_priority: ContextVar[bool] = ContextVar("llm_request_priority", default=False)
 _turn_key_selection: ContextVar[_TurnKeySelection | None] = ContextVar(
     "llm_turn_key_selection", default=None
@@ -60,10 +61,18 @@ _turn_key_selection: ContextVar[_TurnKeySelection | None] = ContextVar(
 
 
 def configure(
-    *, max_concurrency: int, rpm: int, first_pause: float = 5.0, key_count: int = 1
+    *,
+    max_concurrency: int,
+    rpm: int,
+    first_pause: float = 30.0,
+    max_backoff: float = 60.0,
+    key_count: int = 1,
 ) -> None:
     global _capacity, _rpm, _semaphore, _buckets, _next_turn_key, _first_pause
+    global _token_cap, MAX_RETRY_WAIT_SECONDS
     _capacity, _rpm, _first_pause = max(1, max_concurrency), max(1, rpm), max(0.0, first_pause)
+    MAX_RETRY_WAIT_SECONDS = max(1.0, max_backoff)
+    _token_cap = max(5.0, float(_rpm) / 6.0)
     now = time.monotonic()
     _semaphore = None
     _buckets = [_KeyBucket(1.0, now) for _ in range(max(1, key_count))]
@@ -127,6 +136,8 @@ def failover_on_429() -> int:
     if selection is None:
         return 0
     now = time.monotonic()
+    # Drop keys from `tried` once their cooldown has expired so they can be tried again.
+    selection.tried = {k for k in selection.tried if _buckets[k].cooldown_until > now}
     candidates = [
         (selection.key_index + offset) % len(_buckets)
         for offset in range(1, len(_buckets) + 1)
@@ -136,7 +147,7 @@ def failover_on_429() -> int:
         return selection.key_index
     key_index = next(
         (candidate for candidate in candidates if _buckets[candidate].cooldown_until <= now),
-        candidates[0],
+        selection.key_index,  # stay on current key if no alternate is ready
     )
     selection.key_index = key_index
     selection.tried.add(key_index)
@@ -165,7 +176,7 @@ async def _take_token(key_index: int) -> None:
     bucket = _buckets[key_index]
     while True:
         now = time.monotonic()
-        bucket.tokens = min(1.0, bucket.tokens + (now - bucket.refilled_at) * _rpm / 60.0)
+        bucket.tokens = min(_token_cap, bucket.tokens + (now - bucket.refilled_at) * _rpm / 60.0)
         bucket.refilled_at = now
         token_wait = (1.0 - bucket.tokens) * 60.0 / _rpm
         cooldown_wait = max(0.0, bucket.cooldown_until - now)
@@ -173,7 +184,7 @@ async def _take_token(key_index: int) -> None:
             bucket.tokens -= 1.0
             return
         pause = max(token_wait, cooldown_wait)
-        wait = min(pause, MAX_RETRY_WAIT_SECONDS)
+        wait = pause
         is_backoff = cooldown_wait > token_wait
         if wait > 1.0:
             if is_backoff:

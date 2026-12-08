@@ -36,7 +36,8 @@ class Settings(BaseSettings):
     LLM_MAX_RETRIES: int = 2
     LLM_MAX_CONCURRENCY: int = 4
     LLM_RATE_LIMIT_RPM: int = 30  # Per NVIDIA key
-    LLM_BACKOFF_SECONDS: float = 5.0
+    LLM_BACKOFF_SECONDS: float = 20.0  # First 429 backoff per key
+    LLM_MAX_BACKOFF_SECONDS: float = 40.0  # Cap on exponential backoff per key
     TEMPERATURE: float = 0.9
     TOP_P: float = 0.95
     MAX_OUTPUT_TOKENS: int = 4096

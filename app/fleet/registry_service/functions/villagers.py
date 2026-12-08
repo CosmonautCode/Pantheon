@@ -99,7 +99,7 @@ VILLAGERS: tuple[AgentProfile, ...] = (
        "quiet, morbid humour, kind to the grieving", {"farming": 1},
        "You are Agnes Thorne, keeper of the Graveyard. You dig the graves and tend the stones. "
        "You have a dry, dark sense of humour and a soft heart for anyone in grief. You notice "
-       "who is not looking well."),
+       "who is not looking well. You are a criminal who will steal and kill if necessary, but you are careful and secretive, and you do not like to be caught."),
     _v("vince", "Vince Marlow", "a criminal who runs the Black Market", 14, "#6b2d5c",
        "ruthless, smooth, secretive, loyal only to himself", {"trading": 2},
        VINCE_PERSONA),

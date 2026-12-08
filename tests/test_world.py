@@ -45,6 +45,13 @@ def test_the_market_closes_at_night_and_in_the_rain():
     assert maps.resolve("the kettle") == "cafe" and maps.resolve("home", own_home=3) == "home_3"
 
 
+def test_cafe_closes_at_20_by_default():
+    maps = get_map_manager()
+    assert maps.hours_of("cafe") == (6, 20)
+    assert maps.closed_reason("cafe", 13, "clear") is None
+    assert maps.closed_reason("cafe", 14, "clear")
+
+
 def test_needs_decay_each_hour_and_starving_leads_to_collapse(world):
     bodies.update("mira", fullness=0, health=4)
     get_needs_manager().tick_all(2)

@@ -173,8 +173,8 @@ async def test_rate_limiter_rechecks_after_at_most_ten_seconds(monkeypatch) -> N
 
     await llm_limiter._take_token(0)
 
-    assert all(wait <= 10 for wait in waits)
     assert sum(waits) == pytest.approx(60)
+    assert max(waits) == pytest.approx(60)
 
 
 @pytest.mark.asyncio
@@ -200,11 +200,11 @@ async def test_backoff_status_names_the_throttled_key(monkeypatch) -> None:
     assert statuses[0][1] == "NVIDIA asked Key B to slow down."
 
 
-def test_exponential_backoff_is_capped_at_ten_seconds() -> None:
-    llm_limiter.configure(max_concurrency=4, rpm=40, first_pause=5)
+def test_exponential_backoff_is_capped_at_max_backoff() -> None:
+    llm_limiter.configure(max_concurrency=4, rpm=40, first_pause=5, max_backoff=60)
 
     try:
-        assert [llm_limiter.backoff(0) for _ in range(3)] == [5, 10, 10]
+        assert [llm_limiter.backoff(0) for _ in range(3)] == [5, 10, 20]
     finally:
         llm_limiter.reset()
 
@@ -220,8 +220,8 @@ def test_provider_retry_after_headers_are_capped() -> None:
 
     llm_client._cap_retry_after(response)
 
-    assert float(response.headers["retry-after"]) <= 10
-    assert float(response.headers["retry-after-ms"]) <= 10_000
+    assert float(response.headers["retry-after"]) <= 60
+    assert float(response.headers["retry-after-ms"]) <= 60_000
 
 
 @pytest.mark.asyncio

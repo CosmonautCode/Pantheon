@@ -10,11 +10,13 @@ from app.foundation.common_service import agents, mathstats
 from app.foundation.database_service.repositories import (
     bodies,
     events,
+    metric_flows,
     relationships,
     stats,
     world_state,
 )
 from app.insight.analytics_service.functions.metrics import gini
+from app.world.economy_service import get_economy_manager
 
 __all__ = ["CRIMES", "EXPRESSION", "history", "snapshot"]
 
@@ -38,19 +40,21 @@ def snapshot(round_no: int) -> dict[str, Any]:
     living = [b for b in bodies.all_bodies() if b.status != "faded"]
     llm = get_llm_manager().stats()
     last_hour = Counter(e["kind"] for e in events.of_round(round_no - 1))
+    flows = metric_flows.for_round(round_no - 1)
     data = {
         "living": len(living),
         **{f"avg_{s}": mathstats.mean(getattr(b, s) for b in living)
            for s in ("health", "energy", "fullness", "mood", "social")},
         "credits": {b.slug: b.credits for b in living},
         "gini": gini([b.credits for b in living]),
-        "treasury": world_state.get_int("treasury", 100),
+        "treasury": get_economy_manager().treasury(),
         "avg_trust": _trust(),
         "talk": sum(last_hour[k] for k in _TALK),
         "trouble": sum(last_hour[k] for k in _TROUBLE),
         "kindness": sum(last_hour[k] for k in _KIND),
         "sick": sum(1 for b in living if b.sick),
         "collapses": last_hour["collapsed"],
+        **flows,
         "crimes": {k: last_hour[k] for k in CRIMES},
         "expression": {k: last_hour[k] for k in EXPRESSION},
         "model": {k: llm[k] for k in ("calls", "ok", "tokens", "rate_limited")}
