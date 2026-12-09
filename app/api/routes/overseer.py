@@ -1,4 +1,4 @@
-"""The Overseer's controls: pause, resume, step, speed, messages and world events."""
+"""The Overseer's controls: pause, resume, speed, messages and world events (plan 16: no step)."""
 
 from __future__ import annotations
 
@@ -15,10 +15,6 @@ router = APIRouter(prefix="/api/overseer")
 
 class Speed(BaseModel):
     seconds_per_round: float = Field(ge=0, le=7200)
-
-
-class Step(BaseModel):
-    rounds: int = Field(1, ge=1, le=48)
 
 
 class Message(BaseModel):
@@ -108,12 +104,6 @@ async def pause() -> dict:
 async def resume() -> dict:
     get_runtime_manager().resume()
     return {"paused": False}
-
-
-@router.post("/step")
-async def step(body: Step) -> dict:
-    get_runtime_manager().step(body.rounds)
-    return {"stepping": body.rounds}
 
 
 @router.post("/speed")

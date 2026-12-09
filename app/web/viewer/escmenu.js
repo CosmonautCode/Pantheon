@@ -1,0 +1,80 @@
+// The Esc menu over a running simulation (plan 16): Resume, Save, Settings, Back to the main
+// menu. The clock pauses while it is open and resumes on close if it was running (P7).
+"use strict";
+(() => {
+  if (document.documentElement.dataset.readOnly === "1") return;  // watchers have no menu
+  const call = async (url, body) => {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw out;
+    return out;
+  };
+  let veil = null, wasRunning = false;
+
+  async function open() {
+    if (veil) return;
+    const world = await (await fetch("/api/world?include_map=false")).json();
+    wasRunning = !world.paused;
+    if (wasRunning) await call("/api/overseer/pause");
+    veil = document.createElement("div");
+    veil.className = "esc-veil";
+    veil.innerHTML = `<div class="esc-box" id="esc-box"></div>`;
+    document.body.append(veil);
+    veil.onclick = (e) => { if (e.target === veil) close(); };
+    home();
+  }
+
+  function home() {
+    const box = document.getElementById("esc-box");
+    box.innerHTML = `<h2>PAUSED</h2><div class="menu-buttons">
+      <button id="esc-resume" title="Back to the island (Esc)">Resume</button>
+      <button id="esc-save" title="Save this simulation under a name">Save simulation</button>
+      <button id="esc-settings" title="Model keys, pace and sharing">Settings</button>
+      <button id="esc-menu" title="Save, close this simulation and go to the main menu">Back to main menu</button></div>
+      <p id="esc-note" class="muted"></p>`;
+    box.querySelector("#esc-resume").onclick = close;
+    box.querySelector("#esc-settings").onclick = () => AppSettings.show(box, home);
+    box.querySelector("#esc-save").onclick = () => save(false);
+    box.querySelector("#esc-menu").onclick = () => leave();
+  }
+
+  function save(thenLeave) {
+    const box = document.getElementById("esc-box");
+    box.innerHTML = `<h2>${thenLeave ? "Save before leaving?" : "Save simulation"}</h2>
+      <p><input id="save-name" type="text" maxlength="40" value="save-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}" style="width:260px"></p>
+      <div class="menu-buttons"><button id="do-save">Save${thenLeave ? " and leave" : ""}</button>
+      ${thenLeave ? '<button id="no-save">Leave without saving</button>' : ""}<button id="cancel">Cancel</button></div><p id="esc-note" class="error"></p>`;
+    box.querySelector("#cancel").onclick = home;
+    box.querySelector("#do-save").onclick = async () => {
+      try {
+        await call("/api/overseer/sims/save", { name: box.querySelector("#save-name").value });
+        if (thenLeave) return exit();
+        home();
+        document.getElementById("esc-note").textContent = "Saved.";
+      } catch (e) { box.querySelector("#esc-note").textContent = String(e.detail || "could not save"); }
+    };
+    if (thenLeave) box.querySelector("#no-save").onclick = exit;
+  }
+
+  const leave = () => save(true);
+
+  async function exit() {
+    await call("/api/sims/close");
+    location.href = "/";
+  }
+
+  async function close() {
+    if (!veil) return;
+    veil.remove();
+    veil = null;
+    if (wasRunning) await call("/api/overseer/resume");
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const card = document.getElementById("card");
+    if (!veil && card && !card.classList.contains("hidden")) return;  // Esc closes a card first
+    veil ? close() : open();
+  });
+  window.EscMenu = { open, close };
+})();

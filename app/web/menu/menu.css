@@ -1,0 +1,51 @@
+/* The main menu, the New simulation screen and the Settings page (plan 16). */
+body.menu-page { overflow: auto; height: auto; min-height: 100vh; display: block; background: #2b6896; }
+/* The large island behind the menu: covers the window, softened so the menu stays readable. */
+#menu-backdrop { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; filter: blur(1px) saturate(0.9); opacity: 0.85; pointer-events: none; }
+body.menu-page::before { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(238, 246, 252, 0.88) 0%, rgba(238, 246, 252, 0.55) 45%, rgba(238, 246, 252, 0.15) 100%); }
+.menu { position: relative; z-index: 2; }
+.menu-buttons button { box-shadow: 0 2px 8px rgba(22, 50, 74, 0.15); }
+.menu { max-width: 1200px; margin: 0 auto; padding: 28px 24px; }
+.menu h1 { color: var(--accent); letter-spacing: 6px; font-size: 34px; margin: 10px 0 4px; }
+.menu .tagline { color: var(--dim); margin: 0 0 28px; }
+.menu-buttons { display: flex; flex-direction: column; gap: 12px; max-width: 320px; }
+.menu-buttons button { font-size: 16px; padding: 12px 18px; text-align: left; }
+.menu-buttons button:disabled { opacity: 0.45; }
+.menu .back { margin-bottom: 14px; }
+.menu .card2 { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; }
+.sim-list .sim { display: flex; align-items: center; gap: 12px; }
+.sim-list .sim .who { flex: 1; }
+.sim-list .sim .muted, .menu .muted { color: var(--dim); }
+.setup { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 1fr); gap: 18px; align-items: start; }
+.setup .preview { position: sticky; top: 16px; }
+.setup canvas { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #2b6896; }
+.setup details { margin: 6px 0; }
+.setup summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+.setup .field { display: grid; grid-template-columns: 180px 1fr; gap: 6px 10px; align-items: center; margin: 4px 0; }
+.setup .field input[type=number], .setup .field input[type=text] { width: 120px; }
+.setup .field textarea { width: 100%; font-family: Consolas, monospace; font-size: 12px; }
+.setup .sub { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.setup .sub label input { width: 70px; }
+.setup .changed > span:first-child { color: var(--accent); font-weight: bold; }
+.setup .roster { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.setup .start { font-size: 16px; padding: 10px 22px; }
+.settings-form .field { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 6px 10px; align-items: center; margin: 6px 0; }
+.settings-form .field > * { min-width: 0; }
+.settings-form input.wide { width: 100%; max-width: 420px; box-sizing: border-box; }
+.settings-form input.narrow { width: 120px; max-width: 100%; box-sizing: border-box; }
+.settings-form .field > span:last-child { display: flex; gap: 6px; min-width: 0; }
+.settings-form .keys li { margin: 4px 0; font-family: Consolas, monospace; }
+.error { color: var(--warn); }
+/* The Esc menu over a running simulation. */
+.esc-veil { position: fixed; inset: 0; background: rgba(22, 50, 74, 0.45); z-index: 50; display: flex; align-items: center; justify-content: center; }
+.esc-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; width: min(560px, 92vw); max-height: 86vh; overflow: auto; }
+.esc-box h2 { margin: 0 0 12px; color: var(--accent); letter-spacing: 3px; }
+.esc-box .menu-buttons { max-width: none; }
+/* Loading while a simulation is created or opened (it takes a few seconds). */
+.loading-veil { position: fixed; inset: 0; background: rgba(238, 246, 252, 0.92); z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.loading-veil .island { width: 74px; height: 74px; border-radius: 50%; border: 6px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+.loading-veil .what { color: var(--ink); font-size: 16px; letter-spacing: 1px; }
+.loading-veil .dots::after { content: ""; animation: dots 1.5s steps(4) infinite; }
+.loading-veil .error { max-width: 460px; text-align: center; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }

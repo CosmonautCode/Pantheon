@@ -364,6 +364,12 @@ function bindCamera() {
 
 async function start() {
   resize();
+  const probe = await fetch("/api/world?include_map=false");
+  if (probe.status === 409) {  // no simulation open (plan 16)
+    if (!READ_ONLY) { location.href = "/"; return; }
+    document.getElementById("status").textContent = "No simulation is running right now.";
+    return;
+  }
   const [world, agents, events] = await Promise.all([api("/api/world"), api("/api/agents"), api("/api/world/events?limit=150")]);
   for (const a of agents) state.agents[a.slug] = { colour: a.colour, hair: hair(a.colour), body: a.body };
   agents.forEach((a) => $("feed-filter").insertAdjacentHTML("beforeend", `<option value="${a.slug}">${esc(a.name)}</option>`));
@@ -389,7 +395,7 @@ window.addEventListener("resize", resize);
 if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement); // the badge bar can grow a row
 bindCamera();
 if (READ_ONLY) {
-  for (const id of ["play", "step"]) { const b = $(id); if (b) b.disabled = true; }
+  const play = $("play"); if (play) play.disabled = true;
   const speed = $("speed"); if (speed) speed.disabled = true;
 }
 $("tab-live").onclick = () => showTab("live");
@@ -398,7 +404,6 @@ $("tab-me").onclick = () => showTab("me");
 $("replay").onclick = toggleReplay;
 $("replay-round").oninput = (e) => showReplay(Number(e.target.value));
 $("play").onclick = () => { if (READ_ONLY) return; post(state.world.paused ? "/api/overseer/resume" : "/api/overseer/pause").then(() => refresh(false)); };
-$("step").onclick = () => { if (READ_ONLY) return; post("/api/overseer/step", { rounds: 1 }); };
 $("speed").onchange = (e) => { if (READ_ONLY) return; post("/api/overseer/speed", { seconds_per_round: Number(e.target.value) }); };
 $("feed-filter").onchange = () => { Panels.refilter(state); showTab("feed"); };
 $("badges").onclick = (e) => {

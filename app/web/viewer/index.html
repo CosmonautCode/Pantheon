@@ -7,6 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/viewer/viewer.css">
   <link rel="stylesheet" href="/static/desk/desk.css">
+  <link rel="stylesheet" href="/static/menu/menu.css">
 </head>
 <body>
   <header class="bar">
@@ -16,7 +17,6 @@
       <div id="status" class="status" title="What the simulation is doing right now">starting...</div></div>
     <div class="controls">
       <button id="play" class="play" title="Click to pause or resume the simulation">paused</button>
-      <button id="step" title="Play exactly one village hour (every villager gets one turn, plus reactions), then stop">step</button>
       <select id="speed" title="How much real time one village hour takes. The model may make it slower than this.">
         <option value="3600">real time</option>
         <option value="240" selected>4 min / hour</option>
@@ -77,6 +77,8 @@
   <script src="/static/desk/society.js"></script>
   <script src="/static/desk/overseer.js"></script>
   <script src="/static/desk/timeline.js"></script>
+  <script src="/static/menu/settings.js"></script>
+  <script src="/static/viewer/escmenu.js"></script>
   <script src="/static/viewer/viewer.js"></script>
 </body>
 </html>

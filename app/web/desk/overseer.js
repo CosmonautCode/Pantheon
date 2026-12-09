@@ -45,7 +45,7 @@ Desk.register("Overseer", async (el) => {
   const held = new Set(world.paused_agents || []);
   const factors = Object.entries(eco.price_factors || {}).map(([k, v]) => `${k} x${v}`).join(", ") || "all normal";
   el.innerHTML = `<h2>Overseer</h2>
-    <p><button id="pause">pause world</button> <button id="resume">resume world</button> <button id="step">step one hour</button>
+    <p><button id="pause">pause world</button> <button id="resume">resume world</button>
     <span class="muted">Treasury $£{eco.treasury}. Prices: ${esc(factors)}.</span></p>
     <div class="card2 sim"><h3>Simulation</h3>
       <p class="muted">This world: map <b>${esc(sims.maps.find((m) => m.key === sims.current_map)?.label || sims.current_map)}</b>, ${esc(world.time)}.
@@ -101,7 +101,6 @@ Desk.register("Overseer", async (el) => {
   };
   el.querySelector("#pause").onclick = () => Desk.post("/api/overseer/pause");
   el.querySelector("#resume").onclick = () => Desk.post("/api/overseer/resume");
-  el.querySelector("#step").onclick = () => Desk.post("/api/overseer/step", { rounds: 1 });
   el.querySelectorAll("form[data-form]").forEach((form) => (form.onsubmit = async (e) => {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(form).entries());

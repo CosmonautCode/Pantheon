@@ -25,7 +25,16 @@ def _page(request: Request, path: Path) -> Response:
 
 
 @router.get("/", include_in_schema=False)
+async def menu(request: Request) -> Response:
+    """The main menu (plan 16). Watchers on the read-only server go straight to the island."""
+    if request.app.state.settings.READ_ONLY:
+        return _page(request, WEB_DIR / "viewer" / "index.html")
+    return _page(request, WEB_DIR / "menu" / "menu.html")
+
+
+@router.get("/sim", include_in_schema=False)
 async def viewer(request: Request) -> Response:
+    """The open simulation: the island and the Desk tabs."""
     return _page(request, WEB_DIR / "viewer" / "index.html")
 
 
