@@ -37,7 +37,6 @@ const SEND = {
 };
 
 Desk.register("Overseer", async (el) => {
-  const sims = await Desk.api("/api/overseer/sims");
   const [agents, inbox, world, kinds, eco] = await Promise.all([
     Desk.api("/api/agents"), Desk.api("/api/overseer/inbox"), Desk.api("/api/world?include_map=false"),
     Desk.api("/api/overseer/world_event_kinds"), Desk.api("/api/economy"),
@@ -45,17 +44,9 @@ Desk.register("Overseer", async (el) => {
   const held = new Set(world.paused_agents || []);
   const factors = Object.entries(eco.price_factors || {}).map(([k, v]) => `${k} x${v}`).join(", ") || "all normal";
   el.innerHTML = `<h2>Overseer</h2>
+    <p class="muted">Shape the island from above. Saving and loading are in the Esc menu.</p>
     <p><button id="pause">pause world</button> <button id="resume">resume world</button>
     <span class="muted">Treasury $£{eco.treasury}. Prices: ${esc(factors)}.</span></p>
-    <div class="card2 sim"><h3>Simulation</h3>
-      <p class="muted">This world: map <b>${esc(sims.maps.find((m) => m.key === sims.current_map)?.label || sims.current_map)}</b>, ${esc(world.time)}.
-      Save it, load an earlier save, or start a new world. Starting new saves the current one first (autosave).</p>
-      <div class="form-row"><input id="sv-name" placeholder="save name" maxlength="40" title="Name for this save"><button id="sv-save" title="Copy the whole world and every villager's memories into a save">save</button></div>
-      <div class="form-row"><select id="sv-pick" title="Saved worlds, newest first">${sims.saves.map((s) => `<option value="${esc(s.name)}">${esc(s.name)} | ${esc(s.time)} | ${esc(s.map)}</option>`).join("") || "<option value=''>no saves yet</option>"}</select>
-        <button id="sv-load" title="Replace the running world with this save (the clock pauses)">load</button></div>
-      <div class="form-row"><select id="sv-map" title="The island for the new world">${sims.maps.map((m) => `<option value="${m.key}">${esc(m.label)}</option>`).join("")}</select>
-        <input id="sv-seed" type="number" min="0" value="${Math.floor(Math.random() * 100000)}" title="Seed: the same seed gives the same weather and chances"><button id="sv-new" title="Start a fresh world with the same ten villagers and empty memories">start new</button></div>
-      <p id="sv-note" class="done"></p></div>
     <div class="grid3">
     ${card("announce", "Announce to the island", "Everyone hears it: as the Overseer, a notice on the board, or a late edition of the paper.",
       `<div class="form-row"><select name="style">${opts(["overseer", "notice", "newspaper"], ["as the Overseer", "a notice on the board", "a late newspaper edition"])}</select></div>${msg("what everyone reads")}`)}
@@ -83,22 +74,6 @@ Desk.register("Overseer", async (el) => {
     </div>
     <div class="grid2"><div class="card2"><h3>Pause one villager</h3>${Desk.table(agents, [["Villager", (a) => esc(a.name)], ["", (a) => `<button data-a="${a.slug}" data-held="${held.has(a.slug) ? 1 : 0}">${held.has(a.slug) ? "resume" : "pause"}</button>`]])}</div>
     <div class="card2"><h3>Inbox (typed at the Terminal)</h3>${Desk.table(inbox, [["When", (e) => Desk.time(e.round)], ["From", (e) => esc(e.actor)], ["Message", (e) => esc(e.data.line || e.text)]])}</div></div>`;
-  const note = (t) => (el.querySelector("#sv-note").textContent = t);
-  el.querySelector("#sv-save").onclick = async () => {
-    try { const r = await Desk.post("/api/overseer/sims/save", { name: el.querySelector("#sv-name").value || `save-${world.round}` }); note(`saved as ${r.name}`); }
-    catch (err) { note(err.detail || "could not save"); }
-  };
-  el.querySelector("#sv-load").onclick = async () => {
-    const name = el.querySelector("#sv-pick").value;
-    if (!name) return;
-    note("loading..."); await Desk.post("/api/overseer/sims/load", { name }); location.reload();
-  };
-  el.querySelector("#sv-new").onclick = async (e) => {
-    e.target.disabled = true;
-    note("starting a new world (the current one is autosaved)...");
-    await Desk.post("/api/overseer/sims/new", { map: el.querySelector("#sv-map").value, seed: Number(el.querySelector("#sv-seed").value) });
-    location.reload();
-  };
   el.querySelector("#pause").onclick = () => Desk.post("/api/overseer/pause");
   el.querySelector("#resume").onclick = () => Desk.post("/api/overseer/resume");
   el.querySelectorAll("form[data-form]").forEach((form) => (form.onsubmit = async (e) => {

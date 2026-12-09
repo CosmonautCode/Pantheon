@@ -68,7 +68,7 @@
           `<div class="field" title="${Menu.esc(s.help)}"><span>${Menu.esc(s.label)}${s.live ? "" : " *"}</span>${field(s)}</div>`).join("")}</details>`).join("")}
         <p class="muted">* sets day one only; the rest can also be changed while the simulation runs.</p>
         <p><button id="reset" title="Put every setting back to its factory value">Reset all</button>
-          <button class="start" id="start" title="Create the simulation and open it, paused">Start</button> <span class="error" id="err"></span></p></div></div>`;
+          <button class="start primary" id="start" title="Create the simulation and open it, paused">Start</button> <span class="error" id="err"></span></p></div></div>`;
     const preview = async () => drawPreview(el.querySelector("#preview"), await Menu.api(`/api/sims/maps/${el.querySelector("#map").value}`));
     el.querySelector("#map").onchange = preview;
     el.querySelector("#back").onclick = back;

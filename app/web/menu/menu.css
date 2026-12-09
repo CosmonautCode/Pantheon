@@ -11,7 +11,7 @@ body.menu-page::before { content: ""; position: fixed; inset: 0; z-index: 1; poi
 .menu-buttons { display: flex; flex-direction: column; gap: 12px; max-width: 320px; }
 .menu-buttons button { font-size: 16px; padding: 12px 18px; text-align: left; }
 .menu-buttons button:disabled { opacity: 0.45; }
-.menu .back { margin-bottom: 14px; }
+.menu .back, .esc-box .back { margin-bottom: 14px; }
 .menu .card2 { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; }
 .sim-list .sim { display: flex; align-items: center; gap: 12px; }
 .sim-list .sim .who { flex: 1; }
@@ -31,8 +31,8 @@ body.menu-page::before { content: ""; position: fixed; inset: 0; z-index: 1; poi
 .setup .start { font-size: 16px; padding: 10px 22px; }
 .settings-form .field { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 6px 10px; align-items: center; margin: 6px 0; }
 .settings-form .field > * { min-width: 0; }
-.settings-form input.wide { width: 100%; max-width: 420px; box-sizing: border-box; }
-.settings-form input.narrow { width: 120px; max-width: 100%; box-sizing: border-box; }
+.settings-form input.grow { width: 100%; max-width: 420px; box-sizing: border-box; }
+.settings-form input.short { width: 120px; max-width: 100%; box-sizing: border-box; }
 .settings-form .field > span:last-child { display: flex; gap: 6px; min-width: 0; }
 .settings-form .keys li { margin: 4px 0; font-family: Consolas, monospace; }
 .error { color: var(--warn); }
@@ -49,3 +49,24 @@ body.menu-page::before { content: ""; position: fixed; inset: 0; z-index: 1; poi
 .loading-veil .error { max-width: 460px; text-align: center; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+/* Polish: one panel style, a clear main action, spacing between cards (plan 16 review). */
+.menu-home, .menu-panel { background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; box-shadow: 0 10px 30px rgba(22, 50, 74, 0.18); }
+.menu-home { max-width: 380px; margin-top: 6vh; }
+.menu-panel { max-width: 760px; }
+.menu h2 { margin: 0 0 16px; color: var(--ink); }
+.menu-hint { background: #fff6e8; border: 1px solid #f0c98a; color: #7a4a0c; border-radius: 8px; padding: 8px 10px; margin: 0 0 16px; }
+.menu-foot { color: var(--dim); font-size: 12px; margin: 16px 0 0; }
+.menu-buttons button { transition: transform 0.08s ease, border-color 0.1s ease; }
+.menu-buttons button:not(:disabled):hover { transform: translateX(3px); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.primary:hover { filter: brightness(1.08); }
+button.danger:hover { border-color: var(--warn); color: var(--warn); }
+.setup > .card2, .setup .preview { margin: 0; }
+.setup details { border-top: 1px solid var(--line); padding: 4px 0; }
+.setup .field { padding: 2px 0; }
+.setup .start { margin-right: 10px; }
+.settings-form h3 { margin: 0 0 10px; }
+.settings-form .keys { padding-left: 18px; margin: 8px 0 12px; }
+.esc-box .card2 { margin: 0 0 14px; }
+.esc-box .menu-buttons { gap: 10px; }

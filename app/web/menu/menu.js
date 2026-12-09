@@ -38,15 +38,18 @@
   window.Menu = { api, post, esc, home, launch };
 
   async function home() {
-    const { simulations, last } = await api("/api/sims");
+    const [{ simulations, last }, app] = await Promise.all([api("/api/sims"), api("/api/settings").catch(() => null)]);
     const lastSim = simulations.find((s) => s.id === last);
-    el.innerHTML = `<h1>PANTHEON</h1><p class="tagline">An island of villagers who think for themselves.</p>
+    const noKey = app && !app.nvidia_keys.length;
+    el.innerHTML = `<div class="menu-home"><h1>PANTHEON</h1><p class="tagline">An island of villagers who think for themselves.</p>
+      ${noKey ? '<p class="menu-hint">No NVIDIA key saved yet. Add one in <b>Settings</b> before you start (a key in .env also works).</p>' : ""}
       <div class="menu-buttons">
-        <button id="m-new" title="Choose a map, name the simulation and set its rules">New simulation</button>
+        <button id="m-new" class="primary" title="Choose a map, name the simulation and set its rules">New simulation</button>
         <button id="m-load" ${simulations.length ? "" : "disabled"} title="Open a simulation you made before">Load simulation</button>
         <button id="m-continue" ${lastSim ? "" : "disabled"} title="${lastSim ? `Open ${esc(lastSim.name)}, day ${lastSim.day}` : "Nothing to continue yet"}">Continue last${lastSim ? `: ${esc(lastSim.name)}` : ""}</button>
         <button id="m-settings" title="Model keys, pace and sharing">Settings</button>
-      </div>`;
+      </div>
+      <p class="menu-foot">${simulations.length} saved simulation${simulations.length === 1 ? "" : "s"}</p></div>`;
     document.getElementById("m-new").onclick = () => Setup.show(el, home);
     document.getElementById("m-load").onclick = load;
     document.getElementById("m-continue").onclick = () => launch(() => post("/api/sims/continue"), `Opening ${lastSim?.name || ""}`);
@@ -55,11 +58,11 @@
 
   async function load() {
     const { simulations } = await api("/api/sims");
-    el.innerHTML = `<button class="back" id="back">&larr; Back</button><h2>Load simulation</h2><div class="sim-list">${
+    el.innerHTML = `<div class="menu-panel"><button class="back" id="back">&larr; Back</button><h2>Load simulation</h2><div class="sim-list">${
       simulations.map((s) => `<div class="card2 sim"><div class="who"><b>${esc(s.name)}</b><div class="muted">${esc(s.map)}, day ${s.day}, last played ${when(s.last_played)}</div></div>
         <button data-open="${esc(s.id)}" title="Open it where it left off">Open</button>
-        <button data-del="${esc(s.id)}" title="Delete this simulation and its saves for good">Delete</button></div>`).join("") || "<p class='muted'>None yet.</p>"
-    }</div>`;
+        <button class="danger" data-del="${esc(s.id)}" title="Delete this simulation and its saves for good">Delete</button></div>`).join("") || "<p class='muted'>None yet.</p>"
+    }</div></div>`;
     document.getElementById("back").onclick = home;
     el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => launch(() => post(`/api/sims/${b.dataset.open}/open`), "Opening the simulation")));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {

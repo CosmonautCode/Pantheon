@@ -22,12 +22,12 @@
       <div class="card2 settings-form"><h3>NVIDIA keys</h3>
         <p class="muted">Stored encrypted on this computer and never shown in full. Add more than one only if each has its own quota you may use.</p>
         <ul class="keys">${s.nvidia_keys.map((k, i) => `<li>${esc(k)} <button data-remove="${i}" title="Remove this key">remove</button></li>`).join("") || "<li class='muted'>No key yet.</li>"}</ul>
-        <div class="field"><span>Add a key</span><span><input id="new-key" class="wide" type="password" placeholder="nvapi-..."> <button id="add-key">Add</button></span></div>
+        <div class="field"><span>Add a key</span><span><input id="new-key" class="grow" type="password" placeholder="nvapi-..."> <button id="add-key" class="primary">Add</button></span></div>
         <p><button id="test-key" title="Send one small request to check the key and model">Test</button> <span id="key-note"></span></p></div>
       <div class="card2 settings-form"><h3>Model and pace</h3>${FIELDS.map(([k, label, kind]) =>
         `<div class="field"><span>${label}</span>${kind === "switch" ? `<input data-k="${k}" type="checkbox" ${s[k] ? "checked" : ""}>`
-          : `<input data-k="${k}" type="${kind}" step="any" value="${esc(s[k])}" class="${kind === "text" ? "wide" : "narrow"}">`}</div>`).join("")}
-        <p><button id="save-settings">Save</button> <span id="save-note"></span></p></div>`;
+          : `<input data-k="${k}" type="${kind}" step="any" value="${esc(s[k])}" class="${kind === "text" ? "grow" : "short"}">`}</div>`).join("")}
+        <p><button id="save-settings" class="primary">Save</button> <span id="save-note"></span></p></div>`;
     if (back) el.querySelector("#back").onclick = back;
     const again = () => show(el, back);
     el.querySelector("#add-key").onclick = async () => {

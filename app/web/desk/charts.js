@@ -29,7 +29,7 @@ function scale(values, yMax, integer) {
 }
 
 function waiting(el, title, n) {
-  el.innerHTML = `<h3>${esc(title)}</h3><p class="muted">The history builds up hour by hour (${n} so far). Step or play the world to fill this chart.</p>`;
+  el.innerHTML = `<h3>${esc(title)}</h3><p class="muted">The history builds up hour by hour (${n} so far). Press play to fill this chart.</p>`;
 }
 
 function tooltip(chart, svgEl, html, xFrac) {
