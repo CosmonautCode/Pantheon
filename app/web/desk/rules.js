@@ -1,45 +1,52 @@
-// The sleep rules card on the Town page: bedtime hours and the energy at which a faint ends.
+// The rules of government on the Town page (folded at the bottom): voting, elections and
+// regime, and sleep. Bound once: the Town page re-renders live, so the forms are rebuilt often.
 "use strict";
 (() => {
-  const hour = (h) => `${String(h).padStart(2, "0")}:00`;
   const READ_ONLY = document.documentElement.dataset.readOnly === "1";
+  const esc = (s) => Desk.esc(String(s ?? ""));
+  const num = (name, label, value, unit, help, min, max) => `<label class="r-field" title="${esc(help)}"><span class="r-label">${label}</span>
+    <span class="r-input"><span class="r-pre"></span><input name="${name}" type="number" min="${min}" max="${max}" value="${value}"><span class="r-unit">${unit}</span></span>
+    <span class="r-help">${esc(help)}</span></label>`;
+  const tick = (name, label, on, help) => `<label class="r-field" title="${esc(help)}"><span class="r-label">${label}</span>
+    <span class="r-input"><span class="r-pre"></span><input name="${name}" type="checkbox" ${on ? "checked" : ""} style="width:auto"><span class="r-unit"></span></span>
+    <span class="r-help">${esc(help)}</span></label>`;
+  const save = (id) => (READ_ONLY ? "" : `<div class="r-save"><span class="done" id="${id}"></span><button type="submit" class="primary">Save</button></div>`);
 
-  Desk.sleepCard = (r) => {
-    const sr = r || { bed_from: 22, bed_to: 5, faint_wake: 40 };
-    return `<form class="card2 vote-rules" id="sleep-rules" title="Sleep rules. Villagers awake in bedtime hours see a line telling them to go home and sleep.">
-      <b>Sleep rules</b>
-      <label title="Bedtime starts at this hour (0-23); now ${hour(sr.bed_from)}">bedtime from <input name="bed_from" type="number" min="0" max="23" value="${sr.bed_from}"></label>
-      <label title="Bedtime ends at this hour (0-23); now ${hour(sr.bed_to)}">to <input name="bed_to" type="number" min="0" max="23" value="${sr.bed_to}"></label>
-      <label title="A villager who fainted stays unconscious until their energy reaches this level">faint ends at <input name="faint_wake" type="number" min="1" max="100" value="${sr.faint_wake}"> energy</label>
-      ${READ_ONLY ? "" : `<button type="submit">Save</button>`}<span class="done" id="sr-note"></span></form>`;
+  Desk.townRules = (t) => {
+    const v = t.vote_rules || {}, s = t.sleep_rules || { bed_from: 22, bed_to: 5, faint_wake: 40 };
+    return `<div class="r-groups">
+      <form class="r-group" id="vote-rules"><legend>Voting and elections</legend><div class="r-fields">
+        ${num("open_hours", "Vote open for", v.open_hours ?? 24, "hours", "How long each proposal stays open", 1, 168)}
+        ${num("pass_share", "Pass above", Math.round((v.pass_share ?? 0.5) * 100), "% yes", "Share of yes among yes and no votes; 50 is a simple majority", 0, 99)}
+        ${tick("mandatory", "Compulsory voting", v.mandatory !== false, "Everyone must vote yes, no or abstain")}
+        ${num("absence_fine", "Fine for not voting", v.absence_fine ?? 2, "£", "Paid to the Treasury at the close", 0, 50)}
+        ${tick("reminders", "Extra reminders", v.reminders, "The Clerk calls for votes at 13:00 and 18:00")}
+        ${num("term_days", "Mayor's term", v.term_days ?? 7, "days", "Before an election opens (democracy only)", 1, 60)}
+        ${tick("decrees_allowed", "Decrees allowed", v.decrees_allowed !== false, "The mayor may declare a dictatorship alone")}
+        ${num("petition_share", "Petition restores democracy", Math.round((v.petition_share ?? 0.5) * 100), "%", "Share of the living who must sign", 10, 95)}
+      </div>${save("vr-note")}</form>
+      <form class="r-group" id="sleep-rules"><legend>Sleep</legend><div class="r-fields">
+        ${num("bed_from", "Bedtime from", s.bed_from, "o'clock", "Villagers awake after this are told to go home", 0, 23)}
+        ${num("bed_to", "Bedtime to", s.bed_to, "o'clock", "Bedtime ends at this hour", 0, 23)}
+        ${num("faint_wake", "Faint ends at", s.faint_wake, "energy", "A fainted villager wakes at this energy", 1, 100)}
+      </div>${save("sr-note")}</form></div>`;
   };
 
-  // Regime, council, budget and election at a glance.
-  Desk.politicsCard = (p) => {
-    if (!p) return "";
-    const name = (s) => Desk.esc(s);
-    const e = p.election;
-    const votes = e ? Object.values(e.votes).reduce((m, c) => ((m[c] = (m[c] || 0) + 1), m), {}) : {};
-    const election = e ? `election open: ${e.candidates.map((c) => `${name(c)} ${votes[c] || 0}`).join(", ") || "no candidates yet"}` : "no election open";
-    const b = p.budget ? `budget aid £${p.budget.spent.aid}/${p.budget.caps.aid}, repairs £${p.budget.spent.repairs}/${p.budget.caps.repairs}` : "no budget";
-    return `<div class="card2 vote-rules" title="The state of the island's politics"><b>Politics</b>
-      <span>regime <b style="color:${p.regime === "democracy" ? "#2e8b57" : "#c0392b"}">${name(p.regime)}</b></span>
-      <span>council: ${p.council.map(name).join(", ") || "none"}${p.council_items.length ? ` (${p.council_items.length} waiting)` : ""}</span>
-      <span>${b}</span><span>${election}</span>
-      <span>term ends round ${p.term_end ?? "-"}</span></div>`;
+  const BODY = {
+    "vote-rules": (f) => ({ open_hours: Number(f.open_hours.value), pass_share: Number(f.pass_share.value) / 100,
+      reminders: f.reminders.checked, term_days: Number(f.term_days.value), decrees_allowed: f.decrees_allowed.checked,
+      petition_share: Number(f.petition_share.value) / 100, mandatory: f.mandatory.checked, absence_fine: Number(f.absence_fine.value) }),
+    "sleep-rules": (f) => ({ bed_from: Number(f.bed_from.value), bed_to: Number(f.bed_to.value), faint_wake: Number(f.faint_wake.value) }),
   };
+  const URL = { "vote-rules": "/api/economy/vote_rules", "sleep-rules": "/api/economy/sleep_rules" };
+  const NOTE = { "vote-rules": "vr-note", "sleep-rules": "sr-note" };
 
-  // Bound once for the page: the Town page re-renders live, so the form is rebuilt often.
   window.addEventListener("submit", async (ev) => {
-    if (READ_ONLY) return;
-    if (!ev.target || ev.target.id !== "sleep-rules") return;
+    const id = ev.target?.id;
+    if (READ_ONLY || !BODY[id]) return;
     ev.preventDefault();
-    const f = ev.target;
-    const note = document.getElementById("sr-note");
-    try {
-      await Desk.post("/api/economy/sleep_rules", { bed_from: Number(f.bed_from.value), bed_to: Number(f.bed_to.value),
-        faint_wake: Number(f.faint_wake.value) });
-      note.textContent = "saved";
-    } catch (err) { note.textContent = String(err.detail || "refused"); }
+    const note = document.getElementById(NOTE[id]);
+    try { await Desk.post(URL[id], BODY[id](ev.target)); note.textContent = "saved"; }
+    catch (err) { note.textContent = String(err.detail || "refused"); }
   });
 })();

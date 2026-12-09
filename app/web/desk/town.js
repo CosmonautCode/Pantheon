@@ -1,0 +1,104 @@
+// The Town page as a town hall (plan 16 polish): who governs, what is on the ballot, the laws
+// in force and civic life first; the rules that shape politics sit folded at the bottom.
+"use strict";
+(() => {
+  const { esc } = Desk;
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+
+  function tally(votes) {
+    const t = { yes: 0, no: 0, abstain: 0 };
+    Object.values(votes || {}).forEach((c) => { t[c] = (t[c] || 0) + 1; });
+    return t;
+  }
+
+  function voteBar(t, passShare, voters) {
+    const cast = t.yes + t.no;
+    const yes = pct(t.yes, cast), passing = cast > 0 && t.yes / cast > passShare;
+    return `<div class="tally">
+      <div class="tally-bar" title="Yes ${t.yes}, no ${t.no}; to pass, more than ${Math.round(passShare * 100)}% of yes and no votes must be yes">
+        <i class="yes" style="width:${yes}%"></i><i class="no" style="width:${cast ? 100 - yes : 0}%"></i>
+        <b class="mark" style="left:${passShare * 100}%"></b></div>
+      <div class="tally-nums"><span class="y">${t.yes} yes</span><span class="n">${t.no} no</span>
+        <span class="muted">${t.abstain} abstain | ${t.yes + t.no + t.abstain} of ${voters} voted</span>
+        <span class="verdict ${passing ? "pass" : "fail"}">${cast ? (passing ? "passing" : "failing") : "no votes yet"}</span></div></div>`;
+  }
+
+  function proposalCard(p, rules, voters, who) {
+    const comments = p.comments || [];
+    return `<article class="bill">
+      <header><span class="bill-no">Proposal ${p.id}</span><span class="tag">${esc(p.kind.replace(/_/g, " "))}</span>
+        <span class="muted">by ${esc(who(p.author))} | closes ${esc(Desk.time(p.closes_round))}</span></header>
+      <p class="bill-text">${esc(p.text)}</p>${voteBar(tally(p.votes), rules.pass_share, voters)}
+      ${comments.length ? `<details class="debate"><summary>Debate (${comments.length})</summary>${comments.map((c) =>
+        `<p><b>${esc(who(c.author))}</b>: ${esc(c.text)}</p>`).join("")}</details>` : ""}</article>`;
+  }
+
+  function decided(p, who) {
+    const t = tally(p.votes);
+    return `<li><span class="badge ${p.status === "passed" ? "pass" : "fail"}">${esc(p.status)}</span>
+      <span class="d-text">${esc(p.text)}</span><span class="muted">#${p.id} by ${esc(who(p.author))} | ${t.yes}-${t.no}</span></li>`;
+  }
+
+  function government(t, p, who) {
+    const n = t.nation || {}, democracy = p.regime === "democracy";
+    const offices = Object.entries(t.offices || {});
+    const e = p.election;
+    const ev = e ? Object.values(e.votes).reduce((m, c) => ((m[c] = (m[c] || 0) + 1), m), {}) : {};
+    const evTotal = Object.values(ev).reduce((a, b) => a + b, 0);
+    const b = p.budget;
+    const meter = (label, spent, cap) => `<div class="meter"><span>${label}</span><div class="meter-bar"><i style="width:${Math.min(100, pct(spent, cap))}%"></i></div><b>£${spent} / £${cap}</b></div>`;
+    return `<div class="card2 gov">
+      <h3>Government</h3>
+      <div class="seat"><span class="seat-role">Mayor</span><span class="seat-who">${esc(n.leader ? who(n.leader) : "vacant")}</span>
+        ${p.term_end != null ? `<span class="muted">term ends ${esc(Desk.time(p.term_end))}</span>` : ""}</div>
+      ${offices.length ? offices.map(([o, h]) => `<div class="seat"><span class="seat-role">${esc(o.replace(/_/g, " "))}</span><span class="seat-who">${esc(h ? who(h) : "vacant")}</span></div>`).join("") : ""}
+      <div class="seat"><span class="seat-role">Council</span><span class="seat-who">${p.council.length ? p.council.map((c) => `<span class="pill">${esc(who(c))}</span>`).join("") : '<span class="muted">none</span>'}</span></div>
+      ${p.council_items.length ? `<p class="muted">${p.council_items.length} matter${p.council_items.length === 1 ? "" : "s"} before the council: ${p.council_items.map((i) => esc(i.action.replace(/_/g, " "))).join(", ")}</p>` : ""}
+    </div>
+    ${e ? `<div class="card2 election"><h3>Election for mayor <span class="tag live">open</span></h3>
+      <p class="muted">${esc(e.why || "")} Voting closes ${esc(Desk.time(e.closes))}.</p>
+      ${e.candidates.length ? e.candidates.map((c) => `<div class="meter"><span>${esc(who(c))}</span><div class="meter-bar"><i style="width:${pct(ev[c] || 0, evTotal)}%"></i></div><b>${ev[c] || 0}</b></div>`).join("")
+        : '<p class="muted">No candidates yet. Anyone may stand at the Town Hall.</p>'}</div>` : ""}
+    <div class="card2"><h3 title="The mayor's weekly spending limits">Budget this week</h3>
+      ${b ? meter("Aid", b.spent.aid, b.caps.aid) + meter("Repairs", b.spent.repairs, b.caps.repairs) : '<p class="muted">No budget set yet.</p>'}
+      <p class="muted">Wage tax <b>${n.tax_rate ?? 0}%</b>, paid to the Treasury.</p></div>`;
+  }
+
+  function civic(t, who) {
+    const list = (rows, empty, row) => (rows.length ? `<ul class="civic-list">${rows.map(row).join("")}</ul>` : `<p class="muted">${empty}</p>`);
+    return `<h3 class="section">Civic life</h3><div class="grid2">
+      <div class="card2"><h3>Watch House</h3>${list(t.complaints, "No complaints.", (c) => `<li><b>${esc(who(c.filer))}</b> against <b>${esc(who(c.accused))}</b>: ${esc(c.what)} <span class="tag">${esc(c.ruling || c.status)}</span></li>`)}</div>
+      <div class="card2"><h3>Public projects</h3>${list(t.projects, "None under way.", (p) => `<li>${esc(p.name)} <div class="meter-bar"><i style="width:${pct(p.parts_have, p.parts_needed)}%"></i></div><span class="muted">${p.parts_have}/${p.parts_needed} parts | ${esc(p.status)}</span></li>`)}</div>
+      <div class="card2"><h3>Notice board</h3>${list(t.notices, "The board is bare.", (n) => `<li><b>${esc(who(n.author))}</b>: ${esc(n.text)}</li>`)}</div>
+      <div class="card2"><h3>The paper</h3>${t.newspaper?.text ? `<pre class="paper">${esc(t.newspaper.text)}</pre>` : '<p class="muted">No paper yet.</p>'}</div></div>`;
+  }
+
+  Desk.register("Town", async (el) => {
+    const [t, people] = await Promise.all([Desk.api("/api/town"), Desk.api("/api/agents")]);
+    const names = Object.fromEntries(people.map((a) => [a.slug, a.name]));
+    const who = (s) => names[s] || s || "?";
+    const p = t.politics || { regime: "democracy", council: [], council_items: [] };
+    const n = t.nation || {}, rules = t.vote_rules || { pass_share: 0.5 };
+    const open = t.proposals.filter((x) => x.status === "open"), closed = t.proposals.filter((x) => x.status !== "open");
+    const democracy = p.regime === "democracy";
+    el.innerHTML = `<header class="hall" style="--flag:${esc(n.flag || "#2b8fd6")}">
+        <div class="flag"></div><div><h2>${esc(n.name || "Town")} Town Hall</h2><p class="muted">${esc(n.kind || "")}</p></div>
+        <span class="regime ${democracy ? "dem" : "dict"}" title="How the island is governed">${esc(p.regime)}</span></header>
+      <div class="tiles">
+        <div class="tile"><div class="v">${esc(n.leader ? who(n.leader) : "vacant")}</div><div class="l">mayor</div></div>
+        <div class="tile"><div class="v">${open.length}</div><div class="l">open proposals</div></div>
+        <div class="tile"><div class="v">${t.laws.length}</div><div class="l">laws in force</div></div>
+        <div class="tile"><div class="v">${p.council.length}</div><div class="l">council members</div></div>
+        <div class="tile"><div class="v">${n.tax_rate ?? 0}%</div><div class="l">wage tax</div></div></div>
+      <div class="hall-grid"><div class="hall-main">
+        <div class="card2"><h3>On the ballot</h3>${open.length ? open.map((x) => proposalCard(x, rules, people.length, who)).join("")
+          : '<p class="muted">Nothing is up for a vote. Any villager may propose at the Town Hall.</p>'}</div>
+        <div class="card2"><h3>Laws in force</h3>${t.laws.length ? `<ol class="statutes">${t.laws.map((l) =>
+          `<li><span class="art">Article ${l.id}</span><span>${esc(l.text)}</span><span class="muted">${esc(l.kind.replace(/_/g, " "))}, ${esc(Desk.time(l.round))}</span></li>`).join("")}</ol>`
+          : '<p class="muted">No laws yet. A passed proposal becomes law.</p>'}</div>
+        ${closed.length ? `<div class="card2"><h3>Decided</h3><ul class="decided">${closed.slice(0, 12).map((x) => decided(x, who)).join("")}</ul></div>` : ""}
+      </div><aside class="hall-side">${government(t, p, who)}</aside></div>
+      ${civic(t, who)}
+      <details class="card2 hall-rules"><summary>Rules of government (voting, elections, sleep)</summary>${Desk.townRules(t)}</details>`;
+  });
+})();

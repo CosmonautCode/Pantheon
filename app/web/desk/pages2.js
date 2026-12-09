@@ -1,4 +1,4 @@
-// Desk pages, part 2: Relationships, Town, Economy, Metrics (doc 08).
+// Desk pages, part 2: Relationships, Economy, Metrics (doc 08). Town is in town.js.
 "use strict";
 (() => {
   const { esc } = Desk;
@@ -24,46 +24,6 @@
       <span><i style="background:hsl(125,65%,78%)"></i>close friends</span><span><i style="background:hsl(330,75%,80%)"></i>romance</span>
       <span class="muted">Each row: how that villager sees the others. Top number: trust; below: feeling. Hover a box for details.</span></div>
       <table class="matrix"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
-  });
-
-  Desk.register("Town", async (el) => {
-    const t = await Desk.api("/api/town");
-    const offices = Object.entries(t.offices).map(([o, h]) => `${o}: ${esc(h || "vacant")}`).join(" | ") || "none yet";
-    const n = t.nation || {};
-    const vr = t.vote_rules || { open_hours: 24, pass_share: 0.5, reminders: true };
-    el.innerHTML = `<h2>${esc(n.name || "Town")} <span class="muted">${esc(n.kind || "")}</span></h2>
-      <p title="The mayor leads the nation: may set tax up to 10%, spend up to £20 and appoint officers alone; bigger changes need a vote">Leader (mayor): <b>${esc(n.leader || "nobody yet")}</b> | wage tax ${n.tax_rate ?? 0}% | offices: ${offices}</p>
-      <form class="card2 vote-rules" id="vote-rules" title="How the village decides. Votes are cast at the Town Hall. A new length applies to new proposals; the percentage applies at once.">
-        <b>Voting rules</b>
-        <label title="How long each proposal stays open">open for <input name="open_hours" type="number" min="1" max="168" value="${vr.open_hours}"> hours</label>
-        <label title="More than this percentage of the votes cast must be yes (abstentions do not count, no minimum turnout). 50 is a simple majority.">pass above <input name="pass_share" type="number" min="0" max="99" value="${Math.round(vr.pass_share * 100)}"> % yes</label>
-        <label title="The Clerk calls for votes again at 13:00 and 18:00"><input name="reminders" type="checkbox" ${vr.reminders ? "checked" : ""}> extra reminders</label>
-        <label title="Days a mayor serves before an election opens (democracy only)">term <input name="term_days" type="number" min="1" max="60" value="${vr.term_days ?? 7}"> days</label>
-        <label title="The mayor may declare a dictatorship alone"><input name="decrees_allowed" type="checkbox" ${vr.decrees_allowed !== false ? "checked" : ""}> decrees allowed</label>
-        <label title="More than this percentage of the living signing the petition restores democracy">petition <input name="petition_share" type="number" min="10" max="95" value="${Math.round((vr.petition_share ?? 0.5) * 100)}"> %</label>
-        <label title="Everyone must vote yes, no or abstain; a vote stays open until all have voted or time runs out"><input name="mandatory" type="checkbox" ${vr.mandatory !== false ? "checked" : ""}> compulsory</label>
-        <label title="Fine for not voting by the close, paid to the Treasury">fine £<input name="absence_fine" type="number" min="0" max="50" value="${vr.absence_fine ?? 2}"></label>
-        ${READ_ONLY ? "" : `<button type="submit">Save</button>`}<span class="done" id="vr-note"></span></form>${Desk.sleepCard(t.sleep_rules)}${Desk.politicsCard(t.politics)}
-      <div class="grid2"><div><h3>Proposals</h3>${Desk.table(t.proposals, [
-        ["#", (p) => p.id], ["Status", (p) => p.status], ["Kind", (p) => p.kind], ["Text", (p) => esc(p.text)],
-        ["Votes", (p) => Object.entries(p.votes).map(([v, c]) => `${esc(v)}:${c}`).join(" ")],
-      ])}<h3>Laws in force</h3><ul>${t.laws.map((l) => `<li>${esc(l.text)}</li>`).join("") || "<li class='muted'>none</li>"}</ul>
-      <h3>Projects</h3>${Desk.table(t.projects, [["#", (p) => p.id], ["Name", (p) => esc(p.name)], ["Parts", (p) => `${p.parts_have}/${p.parts_needed}`], ["Status", (p) => p.status]])}</div>
-      <div><h3>Watch House</h3>${Desk.table(t.complaints, [["#", (c) => c.id], ["Filer", (c) => esc(c.filer)], ["Accused", (c) => esc(c.accused)], ["What", (c) => esc(c.what)], ["Ruling", (c) => esc(c.ruling || c.status)]])}
-      <h3>Notice board</h3><ul>${t.notices.map((n) => `<li>${esc(n.author)}: ${esc(n.text)}</li>`).join("") || "<li class='muted'>bare</li>"}</ul>
-      <h3>Newspaper</h3><pre>${esc(t.newspaper?.text || "No paper yet.")}</pre></div></div>`;
-    if (!READ_ONLY) {
-      el.querySelector("#vote-rules").onsubmit = async (ev) => {
-        ev.preventDefault();
-        const f = ev.target;
-        try {
-          await Desk.post("/api/economy/vote_rules", { open_hours: Number(f.open_hours.value), pass_share: Number(f.pass_share.value) / 100,
-            reminders: f.reminders.checked, term_days: Number(f.term_days.value), decrees_allowed: f.decrees_allowed.checked,
-            petition_share: Number(f.petition_share.value) / 100, mandatory: f.mandatory.checked, absence_fine: Number(f.absence_fine.value) });
-          el.querySelector("#vr-note").textContent = "saved";
-        } catch (err) { el.querySelector("#vr-note").textContent = String(err.detail || "refused"); }
-      };
-    }
   });
 
   const STATS = ["health", "energy", "fullness", "mood", "social"];
