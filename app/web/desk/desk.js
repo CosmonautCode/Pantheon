@@ -32,6 +32,7 @@ const Desk = {
     // A live refresh draws the new page out of sight, charts and all, then swaps it in whole,
     // so nothing blanks or flashes. A page you open shows "Loading..." while it loads.
     const el = quiet ? old.cloneNode(false) : old;
+    const kept = quiet ? Desk.keep?.snapshot(old) : null; // open sections, unsaved values
     if (quiet) {
       el.removeAttribute("id");
       el.style.cssText = `position:absolute; visibility:hidden; pointer-events:none; left:${old.offsetLeft}px; top:${old.offsetTop}px; width:${old.clientWidth}px; height:${old.clientHeight}px`;
@@ -41,6 +42,7 @@ const Desk = {
     if (!quiet) return;
     if (Desk.current !== name || !old.isConnected) { el.remove(); return; } // you moved on meanwhile
     const scroll = old.scrollTop;
+    Desk.keep?.restore(el, kept);
     el.style.cssText = "";
     old.replaceWith(el);
     el.id = "page";
@@ -49,9 +51,8 @@ const Desk = {
   // Called for every live message: refresh the open page a moment after the village changes.
   live(msg) {
     if (!LIVE_PAGES.has(Desk.current) || !/^(world\.event|turn\.ended|round\.)/.test(msg.type)) return;
-    const page = document.getElementById("page");
-    if (page.querySelector("details[open]")) return; // do not fold what you opened
     const active = document.activeElement;
+    // While you are typing in a field the refresh waits; anything else is kept across it.
     if (active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && document.getElementById("page").contains(active)) return;
     clearTimeout(Desk.timer);
     Desk.timer = setTimeout(() => Desk.show(Desk.current, Desk.arg, true), 2500);
