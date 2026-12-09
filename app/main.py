@@ -22,20 +22,30 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api.routes import agents, economy, insight, overseer, pages, simulation, world
+from app.api.routes import (
+    agents,
+    economy,
+    insight,
+    overseer,
+    pages,
+    simulation,
+    world,
+)
+from app.api.routes import menu as menu_routes
+from app.api.routes import settings as settings_routes
 from app.config import Settings, get_settings
 from app.fleet.runtime_service import get_runtime_manager
+from app.foundation.app_settings_service import get_app_settings_manager
+from app.foundation.database_service.errors import DatabaseNotConfigured
 
-__all__ = ["READ_ONLY_PATHS", "READ_ONLY_PORT", "create_app", "main", "read_only_allows"]
-
-READ_ONLY_PORT = 8100
+__all__ = ["READ_ONLY_PATHS", "create_app", "main", "read_only_allows"]
 
 
 # The only reads the read-only server allows: the world, the public tabs and the live stream.
 # Private or costly reads (the Overseer's inbox, saved simulations, the bulk export, each
 # turn's prompt sections and reasoning) are refused, as is every write.
 READ_ONLY_PATHS = tuple(re.compile(p) for p in (
-    r"^/$", r"^/desk$", r"^/static/.+$", r"^/api/health$", r"^/api/world$",
+    r"^/$", r"^/sim$", r"^/desk$", r"^/static/.+$", r"^/api/health$", r"^/api/world$",
     r"^/api/world/events$", r"^/api/world/replay$", r"^/api/stream$", r"^/api/agents$",
     r"^/api/agents/[a-z0-9_]+$", r"^/api/metrics$", r"^/api/metrics/history$", r"^/api/days$",
     r"^/api/timeline$", r"^/api/town$", r"^/api/economy$", r"^/api/relationships/matrix$",
@@ -64,6 +74,7 @@ def _logging(settings: Settings) -> None:
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """An app that owns the world opens it, runs its clock and closes it on shutdown. Under
     ``main()`` neither server owns it: ``main()`` opens it once and both share it."""
+    get_app_settings_manager().open(app.state.settings.APP_PATH)  # app settings: always there
     if not app.state.owns_world:
         yield
         return
@@ -88,34 +99,54 @@ def create_app(
     app.state.owns_world = owns_world
     if read_only or settings.READ_ONLY:
         app.add_middleware(ReadOnlyMiddleware)
-    for module in (world, agents, insight, economy, overseer, simulation, pages):
+    for module in (
+        world, agents, insight, economy, overseer, simulation, settings_routes, menu_routes,
+        pages,
+    ):  # fmt: skip
         app.include_router(module.router)
     app.mount("/static", StaticFiles(directory=pages.WEB_DIR), name="static")
+    app.add_exception_handler(DatabaseNotConfigured, _no_simulation)
     return app
+
+
+async def _no_simulation(request: Request, exc: Exception) -> JSONResponse:
+    """A world route called while the main menu is up (no simulation open)."""
+    return JSONResponse({"detail": "no simulation is open"}, status_code=409)
 
 
 def main() -> None:
     normal_settings = get_settings()
-    readonly_settings = normal_settings.model_copy(
-        update={"READ_ONLY": True, "WEB_PORT": READ_ONLY_PORT}
-    )
     _logging(normal_settings)
-    apps = (
-        create_app(settings=normal_settings, owns_world=False),
-        create_app(settings=readonly_settings, read_only=True, owns_world=False),
-    )
+    # The read-only (watch) server runs only when switched on in Settings (plan 16, P5).
+    app_settings = get_app_settings_manager()
+    app_settings.open(normal_settings.APP_PATH)
+    saved = app_settings.values()
+    pairs = [(create_app(settings=normal_settings, owns_world=False), normal_settings)]
+    if saved["read_only_enabled"]:
+        readonly_settings = normal_settings.model_copy(
+            update={"READ_ONLY": True, "WEB_PORT": int(saved["read_only_port"])}
+        )
+        pairs.append(
+            (create_app(settings=readonly_settings, read_only=True, owns_world=False),
+             readonly_settings)
+        )  # fmt: skip
     servers = [
         uvicorn.Server(uvicorn.Config(app, host=cfg.WEB_HOST, port=cfg.WEB_PORT, log_level="info"))
-        for app, cfg in zip(apps, (normal_settings, readonly_settings), strict=True)
+        for app, cfg in pairs
     ]
 
     async def _run() -> None:
+        # Plan 16: the app opens on the main menu with no simulation open. The old single
+        # world (from before simulations were folders) is removed once (decision P6).
         runtime = get_runtime_manager()
-        runtime.open(normal_settings)
-        runtime.start(normal_settings)  # exactly one clock, shared by both servers
+        removed = runtime.wipe_legacy(normal_settings)
+        if removed:
+            logging.getLogger(__name__).warning("Removed the old world: %s", ", ".join(removed))
+        runtime.reconfigure_model(normal_settings)
         try:
             await asyncio.gather(*(server.serve() for server in servers))
         finally:
+            await runtime.close_simulation()
             await runtime.close()
 
     try:

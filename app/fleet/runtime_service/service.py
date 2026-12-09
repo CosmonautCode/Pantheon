@@ -8,7 +8,9 @@ from app.agent.llm_service import get_llm_manager
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
 from app.fleet.runtime_service.functions import sims as runtime_sims
+from app.fleet.runtime_service.functions import simulations as runtime_simulations
 from app.fleet.runtime_service.functions import world as runtime_world
+from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.common_service import agents
 from app.sim.turn_service import get_turn_manager
 from app.world.village_service import get_village_manager
@@ -79,6 +81,64 @@ class RuntimeManager:
         get_village_manager().set_paused(True)
         get_turn_manager().start(settings.SECONDS_PER_ROUND)
         return {"map": map_key, "seed": seed, "autosave": backup["name"]}
+
+    # --- Simulations (plan 16) -----------------------------------------------------------
+
+    def simulations(self, settings: Settings) -> list[dict]:
+        return runtime_simulations.list_all(settings)
+
+    def current(self) -> tuple[str | None, Settings | None]:
+        return runtime_simulations.current()
+
+    def settings_for(self, settings: Settings) -> Settings:
+        """The open simulation's settings (its own data folder), else the app's."""
+        return runtime_simulations.current()[1] or settings
+
+    async def create_simulation(self, settings: Settings, name: str, map_key: str, seed: int,
+                                values: dict, villagers: list[str] | None) -> dict:  # fmt: skip
+        await self.close_simulation()
+        sim_id, own = runtime_simulations.create(settings, name, map_key, seed, values, villagers)
+        return await self._open(sim_id, own, map_key=map_key, seed=seed)
+
+    async def open_simulation(self, settings: Settings, sim_id: str) -> dict:
+        await self.close_simulation()
+        runtime_simulations.meta(settings, sim_id)  # refuses an unknown simulation
+        return await self._open(sim_id, runtime_simulations.folder_settings(settings, sim_id))
+
+    async def _open(self, sim_id: str, own: Settings, **new: object) -> dict:
+        runtime_world.open_world(own, **new)  # type: ignore[arg-type]
+        runtime_simulations.set_open(sim_id, own)
+        get_village_manager().set_paused(True)  # opens paused; press play to run
+        get_turn_manager().start(own.SECONDS_PER_ROUND)
+        get_app_settings_manager().set_values({"last_simulation": sim_id})
+        runtime_simulations.touch()
+        return runtime_simulations.meta(own, sim_id)
+
+    def job(self) -> dict:
+        return runtime_simulations.job()
+
+    def start_job(self, action: str, work) -> bool:
+        """Run ``work`` (returns a coroutine giving the meta) in the background; refuses while
+        another open or create is running."""
+        return runtime_simulations.start_job(action, work)
+
+    async def close_simulation(self) -> None:
+        if runtime_simulations.current()[0] is None:
+            return
+        await get_turn_manager().stop()
+        runtime_simulations.close()
+
+    async def delete_simulation(self, settings: Settings, sim_id: str) -> None:
+        if runtime_simulations.current()[0] == sim_id:
+            await self.close_simulation()
+        runtime_simulations.delete(settings, sim_id)
+
+    def wipe_legacy(self, settings: Settings) -> list[str]:
+        return runtime_simulations.wipe_legacy(settings)
+
+    def reconfigure_model(self, settings: Settings) -> None:
+        """Apply changed app settings (keys, model, pacing) to the model client now."""
+        runtime_world.configure_model(settings)
 
     async def close(self) -> None:
         await get_turn_manager().stop()

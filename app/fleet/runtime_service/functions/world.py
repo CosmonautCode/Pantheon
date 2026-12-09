@@ -7,6 +7,7 @@ from app.agent.llm_service.service import Sampling
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
 from app.fleet.runtime_service.functions import wiring
+from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.common_service import agents
 from app.foundation.database_service import get_database_manager
 from app.foundation.database_service.repositories import journal, relationships
@@ -20,9 +21,18 @@ from app.world.village_service import get_village_manager
 __all__ = ["configure_model", "open_world"]
 
 
+def _pick(settings: Settings, field: str, saved: object) -> object:
+    """A value set in the environment (``.env``) wins; otherwise the app's saved setting."""
+    return getattr(settings, field) if field in settings.model_fields_set else saved
+
+
 def configure_model(settings: Settings) -> None:
-    """Prefer the configured key list; support the older individual key settings too."""
-    api_keys = [key.get_secret_value() for key in settings.NVIDIA_API_KEYS]
+    """Keys: the environment, else the encrypted keys in ``app.db``, else the older registry
+    keys. Pacing and model: the environment if set there, else ``app.db``."""
+    app = get_app_settings_manager()
+    app.open(settings.APP_PATH)
+    saved = app.values()
+    api_keys = [key.get_secret_value() for key in settings.NVIDIA_API_KEYS] or app.api_keys()
     if not api_keys:
         registry = get_registry_manager()
         key_a = settings.NVIDIA_API_KEY.get_secret_value() if settings.NVIDIA_API_KEY else None
@@ -31,12 +41,16 @@ def configure_model(settings: Settings) -> None:
         key_b = key_b or registry.get_setting("nvidia_api_key_2")
         api_keys = [key for key in (key_a, key_b) if key]
     get_llm_manager().configure(
-        api_keys=api_keys, base_url=settings.LLM_BASE_URL, model=settings.LLM_MODEL,
-        timeout=settings.LLM_TIMEOUT_SECONDS, max_retries=settings.LLM_MAX_RETRIES,
-        max_concurrency=settings.LLM_MAX_CONCURRENCY, rpm=settings.LLM_RATE_LIMIT_RPM,
-        first_pause=settings.LLM_BACKOFF_SECONDS,
-        max_backoff=settings.LLM_MAX_BACKOFF_SECONDS,
-    )  # fmt: skip
+        api_keys=api_keys,
+        base_url=_pick(settings, "LLM_BASE_URL", saved["llm_base_url"]),
+        model=_pick(settings, "LLM_MODEL", saved["llm_model"]),
+        timeout=_pick(settings, "LLM_TIMEOUT_SECONDS", saved["llm_timeout_seconds"]),
+        max_retries=settings.LLM_MAX_RETRIES,
+        max_concurrency=_pick(settings, "LLM_MAX_CONCURRENCY", saved["llm_concurrency"]),
+        rpm=_pick(settings, "LLM_RATE_LIMIT_RPM", saved["llm_rpm"]),
+        first_pause=_pick(settings, "LLM_BACKOFF_SECONDS", saved["llm_backoff_seconds"]),
+        max_backoff=_pick(settings, "LLM_MAX_BACKOFF_SECONDS", saved["llm_max_backoff_seconds"]),
+    )
     get_memory_manager().configure(settings.EMBEDDING_MODEL, enabled=settings.USE_LOCAL_MODELS)
     get_relationship_manager().configure(
         settings.SENTIMENT_MODEL, enabled=settings.USE_LOCAL_MODELS

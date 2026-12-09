@@ -1,0 +1,107 @@
+"""The main menu and the New simulation screen (plan 16): list, create, open, continue, close
+and delete simulations; the setup catalogue, roster and map previews."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app.fleet.registry_service import get_registry_manager
+from app.fleet.runtime_service import get_runtime_manager
+from app.foundation.app_settings_service import get_app_settings_manager
+from app.foundation.sim_settings_service import get_sim_settings_manager
+from app.world.map_service import get_map_manager
+
+__all__ = ["router"]
+
+router = APIRouter(prefix="/api/sims")
+
+
+@router.get("")
+async def simulations(request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    runtime = get_runtime_manager()
+    return {"simulations": runtime.simulations(settings), "open": runtime.current()[0],
+            "last": get_app_settings_manager().values()["last_simulation"],
+            "job": runtime.job()}  # fmt: skip
+
+
+@router.get("/setup")
+async def setup() -> dict[str, Any]:
+    return {
+        "settings": get_sim_settings_manager().catalogue(factory_only=True),
+        "maps": get_map_manager().maps(),
+        "roster": get_registry_manager().roster(),
+    }
+
+
+@router.get("/maps/{key}")
+async def map_preview(key: str) -> dict[str, Any]:
+    try:
+        return get_map_manager().preview(key)
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from err
+
+
+class NewSimulation(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    map: str = "lemnos"
+    seed: int = Field(7, ge=0, le=2**31)
+    values: dict[str, Any] = {}
+    villagers: list[str] | None = None
+
+
+@router.post("")
+async def create(body: NewSimulation, request: Request) -> dict[str, Any]:
+    if body.map not in {m["key"] for m in get_map_manager().maps()}:
+        raise HTTPException(422, f"no map called {body.map}")
+    try:  # check the settings now, so a bad form is refused at once
+        get_sim_settings_manager().validate(body.values)
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+    settings, runtime = request.app.state.settings, get_runtime_manager()
+
+    def work():
+        return runtime.create_simulation(
+            settings, body.name, body.map, body.seed, body.values, body.villagers
+        )
+
+    return _started(runtime.start_job("create", work))
+
+
+@router.post("/continue")
+async def continue_last(request: Request) -> dict[str, Any]:
+    last = get_app_settings_manager().values()["last_simulation"]
+    if not last:
+        raise HTTPException(404, "no simulation to continue")
+    return await open_simulation(last, request)
+
+
+@router.post("/close")
+async def close() -> dict[str, Any]:
+    await get_runtime_manager().close_simulation()
+    return {"open": None}
+
+
+@router.post("/{sim_id}/open")
+async def open_simulation(sim_id: str, request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    if sim_id not in {s["id"] for s in get_runtime_manager().simulations(settings)}:
+        raise HTTPException(404, f"no simulation {sim_id}")
+    return _started(get_runtime_manager().start_job(
+        "open", lambda: get_runtime_manager().open_simulation(settings, sim_id)))  # fmt: skip
+
+
+def _started(started: bool) -> dict[str, Any]:
+    """Opening and creating run in the background: poll ``GET /api/sims`` for ``job``."""
+    if not started:
+        raise HTTPException(409, "a simulation is already being opened")
+    return {"job": get_runtime_manager().job()}
+
+
+@router.delete("/{sim_id}")
+async def delete(sim_id: str, request: Request) -> dict[str, Any]:
+    await get_runtime_manager().delete_simulation(request.app.state.settings, sim_id)
+    return {"deleted": sim_id}

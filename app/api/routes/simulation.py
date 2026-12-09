@@ -43,7 +43,7 @@ class ScriptIn(BaseModel):
 
 @router.get("/sims")
 async def sims(request: Request) -> dict:
-    settings = request.app.state.settings
+    settings = get_runtime_manager().settings_for(request.app.state.settings)
     from_world = get_map_manager()
     return {
         "saves": get_runtime_manager().saves(settings),
@@ -55,7 +55,9 @@ async def sims(request: Request) -> dict:
 @router.post("/sims/save")
 async def save_sim(body: SaveName, request: Request) -> dict:
     try:
-        return get_runtime_manager().save(request.app.state.settings, body.name)
+        return get_runtime_manager().save(
+            get_runtime_manager().settings_for(request.app.state.settings), body.name
+        )
     except ValueError as err:
         raise HTTPException(422, str(err)) from err
 
@@ -63,7 +65,9 @@ async def save_sim(body: SaveName, request: Request) -> dict:
 @router.post("/sims/load")
 async def load_sim(body: SaveName, request: Request) -> dict:
     try:
-        return await get_runtime_manager().load(request.app.state.settings, body.name)
+        return await get_runtime_manager().load(
+            get_runtime_manager().settings_for(request.app.state.settings), body.name
+        )
     except ValueError as err:
         raise HTTPException(404, str(err)) from err
 
@@ -72,7 +76,9 @@ async def load_sim(body: SaveName, request: Request) -> dict:
 async def new_sim(body: NewSim, request: Request) -> dict:
     if body.map not in {m["key"] for m in get_map_manager().maps()}:
         raise HTTPException(422, f"no map called {body.map}")
-    return await get_runtime_manager().new(request.app.state.settings, body.map, body.seed)
+    return await get_runtime_manager().new(
+        get_runtime_manager().settings_for(request.app.state.settings), body.map, body.seed
+    )
 
 
 @router.post("/scripts")

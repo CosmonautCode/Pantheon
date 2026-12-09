@@ -61,10 +61,23 @@ class Settings(BaseSettings):
     READ_ONLY: bool = False  # serve a read-only UI; mutating /api/* returns 403
     LOG_LEVEL: str = "INFO"
     DATA_DIR: Path = APP_DIR / "data"
+    # Plan 16: an open simulation's settings point DATA_DIR at its own folder; the app's own
+    # data (app.db, the simulations folder) stays here.
+    APP_DATA_DIR: Path | None = None
 
     @property
     def REGISTRY_PATH(self) -> Path:
         return self.DATA_DIR / "registry.db"
+
+    @property
+    def APP_PATH(self) -> Path:
+        """The app's own settings (plan 16): model, keys, pacing, sharing."""
+        return (self.APP_DATA_DIR or self.DATA_DIR) / "app.db"
+
+    @property
+    def SIMS_DIR(self) -> Path:
+        """Every simulation, one folder each (plan 16)."""
+        return (self.APP_DATA_DIR or self.DATA_DIR) / "simulations"
 
     @property
     def WORLD_PATH(self) -> Path:
