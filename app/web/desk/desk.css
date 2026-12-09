@@ -105,9 +105,11 @@ details.card2 summary { cursor: pointer; }
 .r-fields { display: flex; flex-direction: column; gap: 8px; }
 .r-field { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label input" "help help"; align-items: center; gap: 0 10px; }
 .r-label { grid-area: label; color: var(--ink); }
-.r-input { grid-area: input; display: inline-flex; align-items: center; gap: 4px; }
-.r-input input { width: 74px; text-align: right; padding: 4px 6px; }
-.r-unit { color: var(--dim); font-size: 12px; min-width: 14px; }
+/* Fixed slots (unit before, box, unit after) so every box in every group lines up. */
+.r-input { grid-area: input; display: grid; grid-template-columns: 12px 76px 62px; align-items: center; gap: 4px; }
+.r-input input { width: 100%; box-sizing: border-box; text-align: right; padding: 4px 6px; }
+.r-pre, .r-unit { color: var(--dim); font-size: 12px; white-space: nowrap; }
+.r-pre { text-align: right; }
 .r-help { grid-area: help; color: var(--dim); font-size: 11px; }
 .rules-card > .r-group { margin-top: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }

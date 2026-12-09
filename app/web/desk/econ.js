@@ -48,7 +48,7 @@
 
   const field = (name, label, value, unit, help, step = 1) => `<label class="r-field" title="${esc(help)}">
       <span class="r-label">${label}</span>
-      <span class="r-input">${unit === "£" ? '<span class="r-unit">£</span>' : ""}<input name="${name}" type="number" step="${step}" min="0" value="${value ?? 0}">${unit && unit !== "£" ? `<span class="r-unit">${unit}</span>` : ""}</span>
+      <span class="r-input"><span class="r-pre">${unit === "£" ? "£" : ""}</span><input name="${name}" type="number" step="${step}" min="0" value="${value ?? 0}"><span class="r-unit">${unit === "£" ? "" : unit}</span></span>
       <span class="r-help">${esc(help)}</span></label>`;
   const group = (title, help, body) => `<fieldset class="r-group"><legend title="${esc(help)}">${title}</legend><div class="r-fields">${body}</div></fieldset>`;
 
