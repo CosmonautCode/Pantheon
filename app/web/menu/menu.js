@@ -37,7 +37,11 @@
 
   window.Menu = { api, post, esc, home, launch };
 
+  const skButtons = (n) => `<div class="menu-buttons">${'<div class="sk" style="height:46px"></div>'.repeat(n)}</div>`;
+
   async function home() {
+    el.innerHTML = `<div class="menu-home skeleton" aria-busy="true"><div class="sk" style="height:38px;width:70%;margin:10px 0 12px"></div>
+      <div class="sk sk-line" style="width:85%;margin-bottom:26px"></div>${skButtons(4)}</div>`;
     const [{ simulations, last }, app] = await Promise.all([api("/api/sims"), api("/api/settings").catch(() => null)]);
     const lastSim = simulations.find((s) => s.id === last);
     const noKey = app && !app.nvidia_keys.length;
@@ -57,6 +61,8 @@
   }
 
   async function load() {
+    el.innerHTML = `<div class="menu-panel skeleton" aria-busy="true"><div class="sk sk-title"></div>${
+      '<div class="card2 sim"><div class="who"><div class="sk sk-h3" style="width:40%"></div><div class="sk sk-line" style="width:65%"></div></div></div>'.repeat(3)}</div>`;
     const { simulations } = await api("/api/sims");
     el.innerHTML = `<div class="menu-panel"><button class="back" id="back">&larr; Back</button><h2>Load simulation</h2><div class="sim-list">${
       simulations.map((s) => `<div class="card2 sim"><div class="who"><b>${esc(s.name)}</b><div class="muted">${esc(s.map)}, day ${s.day}, last played ${when(s.last_played)}</div></div>

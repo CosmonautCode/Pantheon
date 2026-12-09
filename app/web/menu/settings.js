@@ -16,7 +16,13 @@
     ["read_only_enabled", "Read-only server (restart to apply)", "switch"], ["read_only_port", "Read-only port", "number"],
   ];
 
+  const bones = (n) => Array.from({ length: n }, (_, i) => `<div class="sk sk-line" style="width:${[88, 64, 76, 70][i % 4]}%"></div>`).join("");
+  const skeleton = () => `<div class="skeleton" aria-busy="true"><div class="sk sk-title"></div>
+    <div class="card2 settings-form"><div class="sk sk-h3"></div>${bones(3)}<div class="sk sk-row"></div></div>
+    <div class="card2 settings-form"><div class="sk sk-h3"></div>${bones(8)}</div></div>`;
+
   async function show(el, back) {
+    el.innerHTML = skeleton();
     const s = await call("/api/settings");
     el.innerHTML = `${back ? '<button class="back" id="back">&larr; Back</button>' : ""}<h2>Settings</h2>
       <div class="card2 settings-form"><h3>NVIDIA keys</h3>

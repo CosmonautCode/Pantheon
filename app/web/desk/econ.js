@@ -4,8 +4,6 @@
 (() => {
   const esc = (s) => Desk.esc(String(s ?? ""));
   const PUBLIC = ["clinic", "watch_house", "graveyard", "library", "farm", "workshop", "cafe", "press", "market", "park", "town_hall", "tavern", "bank", "black_market", "port"];
-  const num = (name, label, value, title, step = 1) =>
-    `<label title="${esc(title)}">${label} <input name="${name}" type="number" step="${step}" min="0" value="${value}"></label>`;
 
   const STATS = ["health", "energy", "fullness", "mood", "social"];
   const READ_ONLY = document.documentElement.dataset.readOnly === "1";
@@ -24,35 +22,74 @@
       <div class="form-row"><span class="done" id="ni-note"></span><button type="submit">Create</button></div></form>`;
   };
 
-  Desk.moneyCard = (m) => m ? `<div class="card2 vote-rules" title="A closed economy: money only enters or leaves through the boat (and the Overseer's gifts)"><b>Money</b>
-      <span title="All money on the island">supply <b>£${m.total}</b></span><span>villagers £${m.villagers}</span><span>Treasury £${m.treasury}</span><span>Bank £${m.bank}</span>
-      <span title="Today, with the Mainland">imports £${m.imports} | exports £${m.exports} | customs £${m.customs} | gifts £${m.gifts}</span>
-      <span style="color:${m.exports - m.imports >= 0 ? "#2e8b57" : "#c0392b"}" title="Exports minus imports today">trade balance £${m.exports - m.imports}</span></div>` : "";
+  // Money and Money rules (plan 16 polish): figures as tiles, a bar of who holds the money, and
+  // the rules in labelled groups, each field with its unit and a one-line help.
+  const gbp = (v) => `£${Number(v ?? 0).toLocaleString()}`;
+  const stat = (value, label, title, cls = "") => `<div class="m-stat ${cls}" title="${esc(title)}"><div class="v">${value}</div><div class="l">${label}</div></div>`;
+
+  Desk.moneyCard = (m) => {
+    if (!m) return "";
+    const parts = [["villagers", m.villagers, "#2b8fd6"], ["Treasury", m.treasury, "#e0a526"], ["Bank", m.bank, "#4caf7a"]];
+    const share = (v) => (m.total ? (100 * v) / m.total : 0);
+    const balance = m.exports - m.imports;
+    return `<div class="card2 money-card" title="A closed economy: money only enters or leaves through the boat (and the Overseer's gifts)">
+      <div class="m-head"><h3>Money on the island</h3><span class="m-total" title="All money on the island">${gbp(m.total)}</span></div>
+      <div class="m-bar" title="Who holds the money">${parts.map(([n, v, c]) => `<i style="width:${share(v)}%;background:${c}" title="${n}: ${gbp(v)} (${Math.round(share(v))}%)"></i>`).join("")}</div>
+      <div class="m-legend">${parts.map(([n, v, c]) => `<span><i style="background:${c}"></i>${n} <b>${gbp(v)}</b> <span class="muted">${Math.round(share(v))}%</span></span>`).join("")}</div>
+      <h4>Trade with the Mainland today</h4>
+      <div class="m-stats">
+        ${stat(gbp(m.imports), "imports", "Spent on goods from the boat: money leaving the island")}
+        ${stat(gbp(m.exports), "exports", "Earned selling to the boat: money arriving")}
+        ${stat(gbp(m.customs), "customs", "Duty collected by the Treasury")}
+        ${stat(gbp(m.gifts), "gifts", "Money the Overseer added or took")}
+        ${stat(`${balance >= 0 ? "+" : "-"}${gbp(Math.abs(balance))}`, "trade balance", "Exports minus imports today", balance >= 0 ? "up" : "down")}
+      </div></div>`;
+  };
+
+  const field = (name, label, value, unit, help, step = 1) => `<label class="r-field" title="${esc(help)}">
+      <span class="r-label">${label}</span>
+      <span class="r-input">${unit === "£" ? '<span class="r-unit">£</span>' : ""}<input name="${name}" type="number" step="${step}" min="0" value="${value ?? 0}">${unit && unit !== "£" ? `<span class="r-unit">${unit}</span>` : ""}</span>
+      <span class="r-help">${esc(help)}</span></label>`;
+  const group = (title, help, body) => `<fieldset class="r-group"><legend title="${esc(help)}">${title}</legend><div class="r-fields">${body}</div></fieldset>`;
 
   Desk.econCard = (e) => {
     const r = e.rules || {}, b = e.bank || {};
-    const jobs = PUBLIC.map((p) => `<label title="Paid a daily salary from the Treasury instead of shift wages"><input type="checkbox" name="pj" value="${p}" ${r.public_jobs?.includes(p) ? "checked" : ""}> ${p.replace("_", " ")}</label>`).join(" ");
-    const debts = Object.entries(e.upkeep_debts || {}).map(([s, d]) => `${esc(s)} £${d.owed} (${d.days}d)`).join(", ") || "none";
-    return `${Desk.moneyCard(e.money)}<form class="card2 vote-rules" id="econ-rules"><b title="Changes apply from the next shift, meal or payday">Money rules</b>
-      ${num("wage", "usual wage £", r.wage, "A guide for hiring: employers set the wage they pay")}
-      ${num("meal", "meal £", r.meal, "A hot meal at the Cafe")}
-      ${num("upkeep", "upkeep £/day", r.upkeep, "Each villager's house, paid to the Treasury at 07:00")}
-      ${num("salary", "salary £/day", r.salary, "Paid to public servants at 18:00 from the Treasury, if they worked that day")}
-      ${num("mayor_salary", "mayor £/day", r.mayor_salary, "The mayor's pay, only when the Treasury can pay the public servants first")}
-      ${num("councillor_salary", "councillor £/day", r.councillor_salary, "Each councillor's pay")}
-      <span class="muted">Public jobs:</span> ${jobs}
-      ${num("import_duty", "import duty %", r.import_duty, "Customs on goods bought from the boat, to the Treasury")}
-      ${num("export_duty", "export duty %", r.export_duty, "Customs on goods sold to the boat, to the Treasury")}
-      ${num("stall_fee", "stall fee £", r.stall_fee, "Paid to the Market trader to list goods")}
-      ${num("boat_buys", "boat buys/day", r.boat_buys, "Most items the boat buys from the island each day")}
-      <b title="The Bank lends from its reserve: its capital plus deposits">Bank</b>
-      ${num("bank_capital", "capital £", r.bank_capital, "The Bank's own money when it opens (used only before the reserve exists)")}
-      ${num("loan_interest", "interest %", r.loan_interest, "Added when a loan is made")}
-      ${num("max_loan", "max loan £", r.max_loan, "Largest single loan")}
-      ${num("lend_share", "lend share", r.lend_share, "Most of the reserve that may be out on loan (0 to 1)", 0.05)}
-      ${num("savings_rate", "savings %/day", r.savings_rate, "Interest on savings, paid at midnight when the reserve can afford it")}
-      ${READ_ONLY ? "" : `<button type="submit">Save</button>`}<span class="done" id="er-note"></span>
-      <span class="muted" title="Cash the Bank holds; money out on loan; what it may still lend">Reserve £${b.reserve ?? 0} | on loan £${b.outstanding ?? 0} | can lend £${b.lendable ?? 0} | requests waiting ${(b.requests || []).length} | upkeep debts: ${debts}</span></form>`;
+    const jobs = PUBLIC.map((p) => `<label class="chip" title="Paid a daily salary from the Treasury instead of shift wages"><input type="checkbox" name="pj" value="${p}" ${r.public_jobs?.includes(p) ? "checked" : ""}><span>${p.replace(/_/g, " ")}</span></label>`).join("");
+    const debts = Object.entries(e.upkeep_debts || {});
+    return `${Desk.moneyCard(e.money)}<form class="card2 rules-card" id="econ-rules">
+      <div class="m-head"><h3 title="Changes apply from the next shift, meal or payday">Money rules</h3>
+        <span>${READ_ONLY ? "" : '<span class="done" id="er-note"></span> <button type="submit" class="primary">Save rules</button>'}</span></div>
+      <div class="r-groups">
+      ${group("Living costs", "What everyone pays and earns day to day",
+        field("wage", "Usual wage", r.wage, "£", "A guide for hiring; employers set their own")
+        + field("meal", "Meal", r.meal, "£", "A hot meal at the Cafe")
+        + field("upkeep", "House upkeep", r.upkeep, "£/day", "Paid to the Treasury at 07:00"))}
+      ${group("Public pay", "Paid from the Treasury at 18:00",
+        field("salary", "Public servant", r.salary, "£/day", "If they worked that day")
+        + field("mayor_salary", "Mayor", r.mayor_salary, "£/day", "Only after public servants are paid")
+        + field("councillor_salary", "Councillor", r.councillor_salary, "£/day", "Each councillor"))}
+      ${group("Trade", "The boat, the Market and customs",
+        field("import_duty", "Import duty", r.import_duty, "%", "On goods bought from the boat")
+        + field("export_duty", "Export duty", r.export_duty, "%", "On goods sold to the boat")
+        + field("stall_fee", "Stall fee", r.stall_fee, "£", "Paid to list goods at the Market")
+        + field("boat_buys", "Boat buys", r.boat_buys, "items/day", "Most the boat takes each day"))}
+      ${group("Bank", "The Bank lends from its reserve: its capital plus deposits",
+        field("bank_capital", "Starting capital", r.bank_capital, "£", "Used only before the reserve exists")
+        + field("loan_interest", "Loan interest", r.loan_interest, "%", "Added when a loan is made")
+        + field("max_loan", "Largest loan", r.max_loan, "£", "One loan at most")
+        + field("lend_share", "Lend share", r.lend_share, "0 to 1", "Most of the reserve out on loan", 0.05)
+        + field("savings_rate", "Savings interest", r.savings_rate, "%/day", "Paid at midnight if affordable"))}
+      </div>
+      <fieldset class="r-group"><legend title="These jobs earn a daily salary instead of shift wages">Public jobs</legend><div class="chips">${jobs}</div></fieldset>
+      <div class="r-footer">
+        <div class="m-stats">
+          ${stat(gbp(b.reserve), "Bank reserve", "Cash the Bank holds")}
+          ${stat(gbp(b.outstanding), "out on loan", "Money lent and not yet repaid")}
+          ${stat(gbp(b.lendable), "can still lend", "What the Bank may lend now")}
+          ${stat((b.requests || []).length, "loan requests", "Waiting for the banker")}
+        </div>
+        <div class="r-debts"><b>Upkeep debts</b> ${debts.length ? debts.map(([s, d]) => `<span class="debt">${esc(s)} <b>£${d.owed}</b> <span class="muted">${d.days}d</span></span>`).join("") : '<span class="muted">none</span>'}</div>
+      </div></form>`;
   };
 
   window.addEventListener("submit", async (ev) => {

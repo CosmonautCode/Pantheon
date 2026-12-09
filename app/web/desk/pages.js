@@ -78,7 +78,7 @@ Desk.register("Agents", async (el, slug) => {
   const turns = el.querySelector("#turns");
   turns.innerHTML = d.turns.map((t) => `<details class="turnrow" data-id="${t.id}"><summary>
     <b>#${t.id}</b> ${Desk.time(t.round)} | ${esc(t.kind)} | <span class="${t.status === "done" ? "" : "refused"}">${esc(t.status)}</span>
-    | ${esc(t.mood || "")} | ${esc(t.intention || t.error || "")}</summary><div class="body muted">Loading...</div></details>`).join("");
+    | ${esc(t.mood || "")} | ${esc(t.intention || t.error || "")}</summary><div class="body">${Desk.skeletonLines(3)}</div></details>`).join("");
   turns.querySelectorAll("details.turnrow").forEach((row) => row.addEventListener("toggle", async () => {
     if (!row.open || row.dataset.loaded) return;
     row.dataset.loaded = "1";

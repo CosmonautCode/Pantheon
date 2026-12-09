@@ -30,14 +30,14 @@ const Desk = {
     old.classList.toggle("hidden", world);
     if (world) { window.dispatchEvent(new Event("resize")); return; }
     // A live refresh draws the new page out of sight, charts and all, then swaps it in whole,
-    // so nothing blanks or flashes. A page you open shows "Loading..." while it loads.
+    // so nothing blanks or flashes. A page you open shows a skeleton of its layout while it loads.
     const el = quiet ? old.cloneNode(false) : old;
     const kept = quiet ? Desk.keep?.snapshot(old) : null; // open sections, unsaved values
     if (quiet) {
       el.removeAttribute("id");
       el.style.cssText = `position:absolute; visibility:hidden; pointer-events:none; left:${old.offsetLeft}px; top:${old.offsetTop}px; width:${old.clientWidth}px; height:${old.clientHeight}px`;
       old.after(el);
-    } else el.innerHTML = "<p class='muted'>Loading...</p>";
+    } else el.innerHTML = Desk.skeleton ? Desk.skeleton(name) : "";
     try { await Desk.pages[name](el, arg); } catch (err) { el.innerHTML = `<p class="refused">Could not load: ${Desk.esc(err.detail || err.status || err)}</p>`; }
     if (!quiet) return;
     if (Desk.current !== name || !old.isConnected) { el.remove(); return; } // you moved on meanwhile

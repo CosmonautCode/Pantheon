@@ -54,13 +54,16 @@
   }
 
   async function show(el, back) {
+    el.innerHTML = `<div class="skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="setup">
+      <div class="card2 preview"><div class="sk sk-line" style="width:50%"></div><div class="sk" style="height:420px;margin-top:12px"></div></div>
+      <div class="card2">${'<div class="sk sk-row"></div>'.repeat(12)}</div></div></div>`;
     const setup = await Menu.api("/api/sims/setup");
     const groups = [...new Set(setup.settings.map((s) => s.group))];
     el.innerHTML = `<button class="back" id="back">&larr; Back</button><h2>New simulation</h2>
       <div class="setup"><div class="preview card2">
         <label>Map <select id="map">${setup.maps.map((m) => `<option value="${m.key}" ${m.key === "lemnos" ? "selected" : ""}>${Menu.esc(m.label)}</option>`).join("")}</select></label>
         <label title="The same seed gives the same weather and buildings">Seed <input id="seed" type="number" value="${Math.floor(Math.random() * 100000)}" style="width:110px"></label>
-        <canvas id="preview"></canvas></div>
+        <canvas id="preview" class="sk" style="min-height:320px"></canvas></div>
       <div class="card2"><div class="field"><span>Name</span><input id="sim-name" type="text" maxlength="40" value="My island" style="width:240px"></div>
         <details open><summary>Villagers</summary><div class="roster">${setup.roster.map((v) =>
           `<label title="${Menu.esc(v.role)}"><input type="checkbox" data-villager="${v.slug}" checked> ${Menu.esc(v.name)}</label>`).join("")}</div></details>
@@ -69,7 +72,13 @@
         <p class="muted">* sets day one only; the rest can also be changed while the simulation runs.</p>
         <p><button id="reset" title="Put every setting back to its factory value">Reset all</button>
           <button class="start primary" id="start" title="Create the simulation and open it, paused">Start</button> <span class="error" id="err"></span></p></div></div>`;
-    const preview = async () => drawPreview(el.querySelector("#preview"), await Menu.api(`/api/sims/maps/${el.querySelector("#map").value}`));
+    const preview = async () => {
+      const canvas = el.querySelector("#preview");
+      canvas.classList.add("sk");
+      drawPreview(canvas, await Menu.api(`/api/sims/maps/${el.querySelector("#map").value}`));
+      canvas.classList.remove("sk");
+      canvas.style.minHeight = "";
+    };
     el.querySelector("#map").onchange = preview;
     el.querySelector("#back").onclick = back;
     el.querySelector("#reset").onclick = () => show(el, back);

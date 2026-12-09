@@ -111,3 +111,19 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 .card table.pc td, .card table.pc th { padding: 1px 4px; text-align: left; }
 .card table.pc input, .card .pc-edit input[type=number] { width: 54px; }
 .card table.pc select { max-width: 130px; }
+
+/* Skeleton loading: grey shapes of what is coming, with a soft moving shine. */
+.sk { position: relative; overflow: hidden; background: #dde9f3; border-radius: 6px; }
+.sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: sk-shine 1.3s ease-in-out infinite; }
+@keyframes sk-shine { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+.sk-line { height: 12px; margin: 8px 0; }
+.sk-title { height: 20px; width: 180px; margin: 0 0 16px; }
+.sk-h3 { height: 14px; width: 55%; margin: 0 0 14px; }
+.sk-chart { height: 170px; margin-top: auto; }
+.sk-tile { height: 64px; border-radius: 10px; }
+.sk-row { height: 28px; margin: 6px 0; }
+.sk-card { display: flex; flex-direction: column; min-height: 120px; }
+.skeleton { pointer-events: none; }
