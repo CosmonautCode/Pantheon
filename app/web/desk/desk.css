@@ -121,3 +121,16 @@ details.card2 summary { cursor: pointer; }
 .r-footer { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
 .r-debts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .debt { background: #fff3e6; border: 1px solid #f0c98a; border-radius: 999px; padding: 2px 10px; }
+
+/* Pie (ring) chart. */
+.pie-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.chart.pie { width: 240px; flex: 0 0 240px; }
+.pie path { transition: opacity 0.12s ease, transform 0.12s ease; transform-origin: center; cursor: pointer; }
+.pie svg.focus path:not(.on) { opacity: 0.35; }
+.pie path.on { transform: scale(1.04); }
+.pie-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 180px; columns: 2 150px; column-gap: 18px; font-size: 12px; }
+.pie-legend li { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; break-inside: avoid; cursor: default; }
+.pie-legend li.on { background: var(--soft); }
+.pie-legend i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+.pie-legend span { flex: 1; color: var(--ink); }
+.pie-legend b { color: var(--ink); font-weight: 600; }

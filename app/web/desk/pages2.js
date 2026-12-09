@@ -69,7 +69,8 @@
   const STATS = ["health", "energy", "fullness", "mood", "social"];
 
   Desk.register("Economy", async (el) => {
-    const e = await Desk.api("/api/economy");
+    const [e, people] = await Promise.all([Desk.api("/api/economy"), Desk.api("/api/agents")]);
+    const nameOf = Object.fromEntries(people.map((a) => [a.slug, a.name]));
     const f = e.price_factors || {};
     const now = (i) => Math.max(1, Math.round(i.price * (f[i.kind] ?? 1) * (i.kind === "wage" ? 1 : f.all ?? 1)));
     const rows = e.catalogue.map((i) => `<tr title="${esc(i.about)}"><td>${esc(i.kind)}${i.custom ? ' <span class="muted">(yours)</span>' : ""}</td><td>£${i.price}</td>
@@ -107,7 +108,7 @@
         <span class="done" id="bd-note"></span></div>
       </div>
       ${READ_ONLY ? "" : `<details class="card2"><summary><b>Create an item</b> <span class="muted">name, price, effects, boat supply</span></summary>${Desk.itemForm()}</details>`}`;
-    Charts.bars(el.querySelector("#e-credits"), { title: "Cash by villager (£)", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: k, value: v })) });
+    Charts.pie(el.querySelector("#e-credits"), { title: "Cash by villager", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: nameOf[k] || k, value: v })) });
     if (!READ_ONLY) {
       el.querySelectorAll("[data-save]").forEach((btn) => (btn.onclick = async () => {
         const row = el.querySelector(`tr[data-b="${btn.dataset.save}"]`);
