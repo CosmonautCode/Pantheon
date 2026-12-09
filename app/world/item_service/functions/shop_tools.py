@@ -13,10 +13,9 @@ from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue, inventory
 from app.world.village_service import get_village_manager
 
-__all__ = ["KETTLE", "TOOLS", "base_price", "seed_shelves", "set_price", "stock_shelf"]
+__all__ = ["TOOLS", "base_price", "seed_shelves", "set_price", "stock_shelf"]
 
 _SHOPS = frozenset({"cafe", "market", "tavern", "black_market"})
-KETTLE = defaults.KETTLE_STOCK
 _CAFE = {"meal": "meal", "drink": "drink", "a meal": "meal", "a drink": "drink"}
 
 
@@ -92,8 +91,11 @@ def seed_shelves() -> None:
         return
     cook = get_economy_manager().shop_owner("cafe")
     if cook:
-        have = {k: sum(1 for i in items.held(cook, "shop") if i["kind"] == k) for k, _ in KETTLE}
-        for kind, count in KETTLE:
+        have = {
+            k: sum(1 for i in items.held(cook, "shop") if i["kind"] == k)
+            for k, _ in defaults.KETTLE_STOCK
+        }
+        for kind, count in defaults.KETTLE_STOCK:
             for _ in range(max(0, count - have[kind])):
                 items.add(kind, cook, held_in="shop")
     _top_up_market()

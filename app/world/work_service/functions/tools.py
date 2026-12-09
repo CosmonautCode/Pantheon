@@ -16,9 +16,6 @@ from app.world.work_service.functions import employment, skills
 
 __all__ = [
     "TOOLS",
-    "MAX_SHIFTS",
-    "SHIFT_ENERGY",
-    "WAGE",
     "WORKPLACES",
     "help_with_work",
     "study_skill",
@@ -28,9 +25,6 @@ __all__ = [
 ]
 
 # A full day of 8 shifts (2 energy each) plus 16 waking hours (3 an hour) costs 64 of 80.
-SHIFT_ENERGY, MAX_SHIFTS, TIRED = defaults.SHIFT_ENERGY, defaults.MAX_SHIFTS, defaults.TIRED_ENERGY
-LUNCH = defaults.LUNCH_HOUR  # nobody works from 12:00 to 13:00
-WAGE = defaults.WAGE_FALLBACK  # the live wage is in the economy rules
 WORKPLACES = {
     "mira": "clinic", "jonas": "farm", "odette": "library", "rex": "watch_house",
     "tilly": "cafe", "silas": "market", "ines": "workshop", "bram": "press", "pia": "park",
@@ -85,14 +79,14 @@ async def work(ctx: RunContext[TurnRun]) -> str:
     what, goods, owner = _JOBS[run.place]
     if run.place == "clinic" and me.skill("medicine") < 1:
         raise Refused("Only someone with Medicine skill can work at the Clinic.")
-    if me.energy < TIRED:
+    if me.energy < defaults.TIRED_ENERGY:
         raise Refused("You are too tired to work. Eat, rest or go home and sleep.")
-    if village_time.hour_of(run.round) == LUNCH:
+    if village_time.hour_of(run.round) == defaults.LUNCH_HOUR:
         raise Refused(
             "It is the lunch break (12:00 to 13:00). Eat and rest; work resumes at 13:00."
         )
-    if _shifts_today(run.slug, run.round) >= MAX_SHIFTS:
-        raise Refused(f"You have worked {MAX_SHIFTS} shifts today. Rest, eat, see people.")
+    if _shifts_today(run.slug, run.round) >= defaults.MAX_SHIFTS:
+        raise Refused(f"You have worked {defaults.MAX_SHIFTS} shifts today. Rest, eat, see people.")
     unwell = run.slug in get_needs_manager().on_sick_leave(run.round)
     if unwell:
         bodies.add_stats(run.slug, mood=-5, health=-5)
@@ -111,11 +105,11 @@ async def work(ctx: RunContext[TurnRun]) -> str:
             if body.slug != run.slug and body.credits > 0:
                 pay += economy.sale(body.slug, run.slug, 1, "A tip")
     goods = employment.goods_for(run.place, _shifts_today(run.slug, run.round)) if own else None
-    bodies.add_stats(run.slug, energy=-SHIFT_ENERGY)
+    bodies.add_stats(run.slug, energy=-defaults.SHIFT_ENERGY)
     made = 0
     if goods:
         try:
-            quantity = employment.FARM_OUTPUT_PER_SHIFT if run.place == "farm" else 1
+            quantity = defaults.FARM_OUTPUT_PER_SHIFT if run.place == "farm" else 1
             produced = get_item_manager().grant(run.slug, goods, quantity)
             if run.place == "farm":
                 item_name = {

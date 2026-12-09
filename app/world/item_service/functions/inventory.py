@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections import Counter
 
+from app import defaults
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import items
-from app.world.item_service.functions import catalogue
 
 __all__ = ["carried", "carry_limit", "describe", "give", "grant", "take"]
 
@@ -21,8 +21,8 @@ def describe(slug: str, held_in: str = "hand") -> str:
 
 
 def carry_limit(slug: str) -> int:
-    bonus = catalogue.BACKPACK_CAPACITY if items.count(slug, "backpack") else 0
-    return catalogue.CARRY_LIMIT + bonus
+    bonus = defaults.BACKPACK_CAPACITY if items.count(slug, "backpack") else 0
+    return defaults.CARRY_LIMIT + bonus
 
 
 def grant(slug: str, kind: str, count: int = 1) -> int:
@@ -31,7 +31,7 @@ def grant(slug: str, kind: str, count: int = 1) -> int:
         raise Refused("You already carry a backpack.")
     limit = carry_limit(slug)
     if kind == "backpack":
-        limit += catalogue.BACKPACK_CAPACITY
+        limit += defaults.BACKPACK_CAPACITY
     room = limit - items.count(slug)
     if room <= 0:
         raise Refused(f"Your hands are full ({limit} items). Store or give something away first.")
@@ -56,7 +56,7 @@ def give(giver: str, receiver: str, kind: str) -> None:
         raise Refused("They already carry a backpack.")
     limit = carry_limit(receiver)
     if kind == "backpack":
-        limit += catalogue.BACKPACK_CAPACITY
+        limit += defaults.BACKPACK_CAPACITY
     if items.count(receiver) >= limit:
         raise Refused("Their hands are full.")
     item_id = take(giver, kind)

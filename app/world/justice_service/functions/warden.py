@@ -17,9 +17,8 @@ from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
 from app.world.justice_service.functions import enforcement
 
-__all__ = ["CRIMES", "LOOKBACK", "evidence", "overturn", "rule_due"]
+__all__ = ["LOOKBACK", "evidence", "overturn", "rule_due"]
 
-CRIMES = defaults.CRIMES  # kind: (fine, hours detained, damages)
 _EVENT_ID = re.compile(r"\(event #(\d+)\)")
 LOOKBACK = 48
 
@@ -33,7 +32,7 @@ def evidence(complaint: dict) -> list[dict]:
         return [event] if event and event["actor"] == complaint["accused"] else []
     return [
         e for e in events.latest(500)
-        if e["actor"] == complaint["accused"] and e["kind"] in CRIMES
+        if e["actor"] == complaint["accused"] and e["kind"] in defaults.CRIMES
         and e["data"].get("victim", e["target"]) == complaint["filer"]
         and complaint["round"] - LOOKBACK <= e["round"] <= complaint["round"]
     ]  # fmt: skip
@@ -41,11 +40,13 @@ def evidence(complaint: dict) -> list[dict]:
 
 def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> str:
     accused = complaint["accused"]
-    crimes = [e for e in found if e["kind"] in CRIMES]
+    crimes = [e for e in found if e["kind"] in defaults.CRIMES]
     stolen = sum(int(e["data"].get("credits", 0)) for e in crimes if e["kind"] == "stole")
-    fine = sum(CRIMES[e["kind"]][0] for e in crimes) + stolen  # theft: twice its value in all
-    damages = sum(CRIMES[e["kind"]][2] for e in crimes) + stolen
-    detention = max((CRIMES[e["kind"]][1] for e in crimes), default=0)
+    fine = (
+        sum(defaults.CRIMES[e["kind"]][0] for e in crimes) + stolen
+    )  # theft: twice its value in all
+    damages = sum(defaults.CRIMES[e["kind"]][2] for e in crimes) + stolen
+    detention = max((defaults.CRIMES[e["kind"]][1] for e in crimes), default=0)
     victim = next((e["data"].get("victim", e["target"]) for e in crimes
                    if e["data"].get("victim", e["target"]) in agents.slugs()), None)  # fmt: skip
     economy, parts = get_economy_manager(), []

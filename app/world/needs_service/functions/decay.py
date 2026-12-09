@@ -14,11 +14,9 @@ from app.world.map_service import get_map_manager
 from app.world.needs_service.functions import collapse, needs_rules
 from app.world.village_service import get_village_manager
 
-__all__ = ["BED_REST", "FAINT_REST", "SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
+__all__ = ["SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
 
 SPREAD = 0.1
-FAINT_REST, BED_REST = defaults.FAINT_REST, defaults.BED_REST
-DAMP_HOUSE = defaults.DAMP_HOUSE
 
 
 _OUTDOOR = {"square", "market", "farm", "park", "port"}
@@ -40,11 +38,11 @@ def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, 
     at_home = body.place == body.home_place
     deltas = {"fullness": -4, "social": 0 if asleep else -2}
     if asleep:
-        snug = at_home and conditions_of(body.home_place) >= DAMP_HOUSE
+        snug = at_home and conditions_of(body.home_place) >= defaults.DAMP_HOUSE
         deltas["energy"] = 12 if snug else 6  # a damaged house sleeps like anywhere else
         deltas["health"] = 3 if at_home else 1
     elif body.status == "unconscious":
-        deltas["energy"] = BED_REST if body.place == "clinic" else FAINT_REST
+        deltas["energy"] = defaults.BED_REST if body.place == "clinic" else defaults.FAINT_REST
     else:
         deltas["energy"] = -5 if night else -3
     deltas["mood"] = 2 if body.mood < 50 else (-2 if body.mood > 50 else 0)
@@ -94,7 +92,7 @@ def tick(body: Body, round_no: int) -> Body:
             bodies.update(body.slug, zero_energy_since=hour)
         elif body.energy > 0 and since is not None:
             bodies.update(body.slug, zero_energy_since=None)
-        if since is not None and hour - since >= collapse.ZERO_ENERGY_FADE:
+        if since is not None and hour - since >= defaults.ZERO_ENERGY_FADE:
             collapse.fade(body, hour, "48 hours without energy")
         elif body.health <= 0 and body.status != "unconscious":
             collapse.collapse(body, hour)

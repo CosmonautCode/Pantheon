@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import (
     bodies,
@@ -64,9 +65,9 @@ def test_a_faint_lasts_until_energy_reaches_40(world):
 
 def test_unconscious_patients_regain_more_energy_in_a_clinic_bed(world):
     bodies.update("rex", status="unconscious", place="clinic")
-    assert decay.hour_deltas(bodies.get("rex"), 2)["energy"] == decay.BED_REST == 8
+    assert decay.hour_deltas(bodies.get("rex"), 2)["energy"] == defaults.BED_REST == 8
     bodies.update("rex", place="square")
-    assert decay.hour_deltas(bodies.get("rex"), 2)["energy"] == decay.FAINT_REST == 6
+    assert decay.hour_deltas(bodies.get("rex"), 2)["energy"] == defaults.FAINT_REST == 6
 
 
 def test_a_tired_villager_is_not_pulled_into_a_reaction_at_night(world):

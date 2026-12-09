@@ -22,8 +22,6 @@ from app.world.economy_service.functions import econ_rules, ledger
 __all__ = [
     "BANK",
     "check",
-    "DEFAULT_GRACE",
-    "GARNISH",
     "daily",
     "deposit",
     "garnish",
@@ -40,10 +38,6 @@ __all__ = [
 ]
 
 BANK = "bank"
-GARNISH = defaults.BANK_GARNISH
-LOW_STANDING = defaults.BANK_LOW_STANDING
-DEFAULT_GRACE = defaults.BANK_DEFAULT_GRACE
-BAN_HOURS = defaults.BANK_BAN_HOURS
 
 
 def savings() -> dict[str, int]:
@@ -125,7 +119,8 @@ def _recent_wages(slug: str, round_no: int) -> int:
 
 def _banned(slug: str, round_no: int) -> bool:
     return any(
-        x["status"] == "defaulted" and round_no - x["due_round"] < DEFAULT_GRACE + BAN_HOURS
+        x["status"] == "defaulted"
+        and round_no - x["due_round"] < defaults.BANK_DEFAULT_GRACE + defaults.BANK_BAN_HOURS
         for x in loans_of(slug, ("defaulted",))
     )
 
@@ -136,7 +131,7 @@ def rule_allows(slug: str, amount: int, round_no: int) -> str | None:
         return "you defaulted on a Bank loan this week"
     if loans_of(slug):
         return "you already have a Bank loan open"
-    if get_relationship_manager().standing(slug) < LOW_STANDING:
+    if get_relationship_manager().standing(slug) < defaults.BANK_LOW_STANDING:
         return "your standing in the village is too low"
     if amount > 5 * max(1, _recent_wages(slug, round_no)):
         return "that is more than five days of your recent wages"
@@ -190,7 +185,7 @@ def garnish(slug: str, pay: int, round_no: int) -> int:
     late = [x for x in loans_of(slug) if x["due_round"] < round_no]
     if not late or pay <= 0:
         return 0
-    take = min(max(1, pay // GARNISH), late[0]["amount"] - late[0]["repaid"])
+    take = min(max(1, pay // defaults.BANK_GARNISH), late[0]["amount"] - late[0]["repaid"])
     receive(late[0], take)
     return take
 
@@ -207,7 +202,7 @@ def daily(round_no: int) -> list[str]:
         _save(found)
     for body in bodies.all_bodies():
         for loan in loans_of(body.slug):
-            if round_no - loan["due_round"] >= DEFAULT_GRACE:
+            if round_no - loan["due_round"] >= defaults.BANK_DEFAULT_GRACE:
                 commitments.update("loans", loan["id"], status="defaulted", only_if="open")
                 notes.append(body.slug)
     return notes

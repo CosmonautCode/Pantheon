@@ -9,10 +9,9 @@ from app import defaults
 from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["DEFAULTS", "current_round", "get", "set_rules"]
+__all__ = ["current_round", "get", "set_rules"]
 
 # A day to vote; more than half of the votes cast must be yes; no minimum turnout.
-DEFAULTS = defaults.VOTE_RULES
 
 
 def get() -> dict:
@@ -20,7 +19,7 @@ def get() -> dict:
         saved = json.loads(world_state.get("vote_rules") or "{}")
     except DatabaseNotConfigured:
         saved = {}
-    return {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
+    return {**defaults.VOTE_RULES, **{k: v for k, v in saved.items() if k in defaults.VOTE_RULES}}
 
 
 def set_rules(

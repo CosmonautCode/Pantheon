@@ -17,18 +17,11 @@ from app.foundation.database_service.repositories import (
 from app.world.map_service import get_map_manager
 
 __all__ = [
-    "STARTING_FOOD",
-    "STARTING_KIT",
-    "STARTING_TIES",
     "arm_watchman",
     "populate",
     "populated",
     "rehome",
 ]
-
-STARTING_FOOD = defaults.STARTING_FOOD
-STARTING_KIT = defaults.STARTING_KIT
-STARTING_TIES = defaults.STARTING_TIES
 
 
 def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
@@ -46,9 +39,10 @@ def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
                 place=f"home_{profile.home}",
                 skills=dict(profile.skills),
                 needs_round=round_no,
+                **defaults.BODY,  # this simulation's starting health, energy, cash and so on
             )  # fmt: skip
         )
-        for kind in (*STARTING_FOOD, *STARTING_KIT.get(profile.slug, ())):
+        for kind in (*defaults.STARTING_FOOD, *defaults.STARTING_KIT.get(profile.slug, ())):
             items.add(kind, profile.slug)
         events.append(
             round_no, "arrived", actor=profile.slug, place=f"home_{profile.home}",
@@ -70,7 +64,7 @@ def apply_ties(added: list[str]) -> None:
     """Set the starting ties of villagers who just arrived (both must exist). Run after every
     villager's own store is open."""
     present = {b.slug for b in bodies.all_bodies()}
-    for a, b, trust, feeling, romance in STARTING_TIES:
+    for a, b, trust, feeling, romance in defaults.STARTING_TIES:
         if (a in added or b in added) and {a, b} <= present:
             for x, y in ((a, b), (b, a)):
                 with agents.use(x):

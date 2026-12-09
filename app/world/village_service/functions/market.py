@@ -11,13 +11,9 @@ from app import defaults
 from app.foundation.database_service.repositories import world_state
 
 __all__ = [
-    "MANIFEST", "SCARCE", "START_STOCK", "add", "cargo", "manifest", "set_manifest",
+    "add", "cargo", "manifest", "set_manifest",
     "set_stock", "stock", "take", "take_cargo", "unload",
 ]  # fmt: skip
-
-START_STOCK = defaults.MARKET_STOCK
-MANIFEST = defaults.MANIFEST  # imports: what the island cannot make
-SCARCE = defaults.MARKET_SCARCE
 
 
 def _set(key: str, values: dict[str, int]) -> None:
@@ -30,7 +26,7 @@ def _get(key: str, default: dict[str, int]) -> dict[str, int]:
 
 
 def stock() -> dict[str, int]:
-    return _get("market_stock", START_STOCK)
+    return _get("market_stock", defaults.MARKET_STOCK)
 
 
 def set_stock(values: dict[str, int]) -> dict[str, int]:
@@ -55,7 +51,7 @@ def add(kind: str, count: int = 1) -> None:
 
 
 def manifest() -> dict[str, int]:
-    return _get("boat_manifest", MANIFEST)
+    return _get("boat_manifest", defaults.MANIFEST)
 
 
 def set_manifest(values: dict[str, int]) -> dict[str, int]:

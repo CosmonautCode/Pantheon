@@ -9,10 +9,7 @@ from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["LEAVE_HOURS", "PENALTY", "on_leave", "start", "todo"]
-
-LEAVE_HOURS = defaults.SICK_LEAVE_HOURS
-PENALTY = defaults.SICK_LEAVE_PENALTY  # a shift worked while on sick leave
+__all__ = ["on_leave", "start", "todo"]
 
 
 def _load() -> dict[str, int]:
@@ -21,7 +18,7 @@ def _load() -> dict[str, int]:
 
 def start(slug: str, round_no: int) -> None:
     found = _load()
-    found[slug] = max(found.get(slug, 0), round_no + LEAVE_HOURS)
+    found[slug] = max(found.get(slug, 0), round_no + defaults.SICK_LEAVE_HOURS)
     world_state.set_value("sick_leave", json.dumps(found))
 
 

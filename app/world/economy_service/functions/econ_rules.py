@@ -9,9 +9,8 @@ from app import defaults
 from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["DEFAULTS", "get", "set_rules"]
+__all__ = ["get", "set_rules"]
 
-DEFAULTS = defaults.ECON_RULES
 _LIMITS = {
     "wage": (0, 100), "meal": (0, 100), "upkeep": (0, 100), "salary": (0, 500),
     "mayor_salary": (0, 500), "councillor_salary": (0, 500), "bank_capital": (0, 100000),
@@ -27,13 +26,13 @@ def get() -> dict:
         saved = json.loads(world_state.get("econ_rules") or "{}")
     except DatabaseNotConfigured:
         saved = {}
-    return {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
+    return {**defaults.ECON_RULES, **{k: v for k, v in saved.items() if k in defaults.ECON_RULES}}
 
 
 def set_rules(**changes: object) -> dict:
     found = get()
     for key, value in changes.items():
-        if key not in DEFAULTS or value is None:
+        if key not in defaults.ECON_RULES or value is None:
             continue
         if key == "public_jobs":
             found[key] = [str(v) for v in value]  # type: ignore[union-attr]

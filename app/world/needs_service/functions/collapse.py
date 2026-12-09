@@ -8,18 +8,10 @@ from app.foundation.database_service.repositories import bodies, events, items
 from app.world.needs_service.functions import sick_leave
 
 __all__ = [
-    "COLLAPSE_ROUNDS",
-    "FADE_COLLAPSES",
-    "FADE_WINDOW",
-    "ZERO_ENERGY_FADE",
     "collapse",
     "faint",
     "fade",
 ]
-
-COLLAPSE_ROUNDS = defaults.COLLAPSE_ROUNDS
-FADE_COLLAPSES, FADE_WINDOW = defaults.FADE_COLLAPSES, defaults.FADE_WINDOW
-ZERO_ENERGY_FADE = defaults.ZERO_ENERGY_FADE
 
 
 def fade(body: Body, round_no: int, why: str) -> None:
@@ -31,17 +23,17 @@ def fade(body: Body, round_no: int, why: str) -> None:
 def collapse(body: Body, round_no: int) -> None:
     """Health 0: carried to the Clinic, unconscious 12 hours, wakes with health 30."""
     sick_leave.start(body.slug, round_no)
-    recent = [r for r in body.collapses if round_no - r < FADE_WINDOW] + [round_no]
+    recent = [r for r in body.collapses if round_no - r < defaults.FADE_WINDOW] + [round_no]
     for item in items.held(body.slug):
         items.move(item["id"], None, "ground", body.place)
     bodies.update(
-        body.slug, status="unconscious", status_until=round_no + COLLAPSE_ROUNDS,
+        body.slug, status="unconscious", status_until=round_no + defaults.COLLAPSE_ROUNDS,
         health=30, collapses=recent, place="clinic",
     )  # fmt: skip
     events.append(round_no, "collapsed", actor=body.slug, place=body.place,
                   data={"from": body.place, "to": "clinic", "count": len(recent)},
                   text=f"{body.name} collapsed and was carried to the Clinic.")  # fmt: skip
-    if len(recent) >= FADE_COLLAPSES:
+    if len(recent) >= defaults.FADE_COLLAPSES:
         fade(body, round_no, f"{len(recent)} collapses in a week")
 
 

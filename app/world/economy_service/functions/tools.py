@@ -11,14 +11,13 @@ from app.foundation.database_service.repositories import bodies, events, items, 
 from app.world.economy_service.functions import accounts, econ_rules, ledger, shop_prices
 from app.world.village_service import get_village_manager
 
-__all__ = ["FOOD", "PRICES", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash"]
+__all__ = ["FOOD", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash"]
 
-PRICES = defaults.PRICES
 _CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
 
 
 def _cost(key: str) -> int:
-    base = econ_rules.get()["meal"] if key == "meal" else PRICES[key]
+    base = econ_rules.get()["meal"] if key == "meal" else defaults.PRICES[key]
     price = get_village_manager().price(key, base)
     return shop_prices.get("cafe", key, price) if key in ("meal", "drink") else price
 

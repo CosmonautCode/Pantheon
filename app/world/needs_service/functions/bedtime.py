@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies
@@ -21,4 +22,4 @@ def todo(slug: str, round_no: int) -> list[str]:
 
 def too_tired_to_talk(body: Body, round_no: int) -> bool:
     """At night, a villager below 20 energy is left alone (decision D1: blocked)."""
-    return village_time.is_night(round_no) and body.energy < needs_rules.NIGHT_TALK_ENERGY
+    return village_time.is_night(round_no) and body.energy < defaults.NIGHT_TALK_ENERGY

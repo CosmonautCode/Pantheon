@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
+from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, town
@@ -28,7 +29,7 @@ async def set_tax(ctx: RunContext[TurnRun], percent: int, reason: str) -> str:
         reason: Why, in a sentence the village will read.
     """
     run = ctx.deps
-    if not 0 <= percent <= nation.MAX_SOLO_TAX:
+    if not 0 <= percent <= defaults.MAX_SOLO_TAX:
         raise Refused("Alone you may set 0 to 10%. For more, propose a law at the Town Hall.")
     nation.set_value("tax_rate", percent)
     events.record(
@@ -74,7 +75,7 @@ async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, r
     slug = agents.slug_for(villager)
     if slug is None:
         raise Refused(f"There is nobody called {villager}.")
-    if not 1 <= amount <= nation.MAX_SOLO_SPEND:
+    if not 1 <= amount <= defaults.MAX_SOLO_SPEND:
         raise Refused("Alone you may spend £1 to £20. For more, propose a fund at the Town Hall.")
     economy = get_economy_manager()
     budget.charge("aid", amount, run.round, bool(council.members()))

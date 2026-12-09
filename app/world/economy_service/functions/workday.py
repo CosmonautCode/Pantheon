@@ -8,11 +8,8 @@ from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import events
 
 __all__ = [
-    "FULL_DAY", "OVERTIME", "WORK_FROM", "WORK_TO", "day_share", "overtime", "shifts_today",
+    "day_share", "overtime", "shifts_today",
 ]  # fmt: skip
-
-FULL_DAY = defaults.FULL_DAY
-WORK_FROM, WORK_TO, OVERTIME = defaults.WORK_FROM, defaults.WORK_TO, defaults.OVERTIME
 
 
 def _pay_window(round_no: int) -> int:
@@ -34,12 +31,14 @@ def shifts_today(slug: str, round_no: int, place: str | None = None) -> int:
 
 
 def overtime(hour: int) -> bool:
-    return not WORK_FROM <= hour < WORK_TO
+    return not defaults.WORK_FROM <= hour < defaults.WORK_TO
 
 
 def day_share(slug: str, round_no: int, place: str | None = None) -> float:
     """The share of a full day's pay earned since the last payday: 1/8 a shift in normal
     hours, 25% more a shift outside them, at most 8 shifts counted."""
-    worked = _shifts(slug, round_no, place)[:FULL_DAY]
-    weights = [OVERTIME if overtime(village_time.hour_of(e["round"])) else 1.0 for e in worked]
-    return sum(weights) / FULL_DAY
+    worked = _shifts(slug, round_no, place)[: defaults.FULL_DAY]
+    weights = [
+        defaults.OVERTIME if overtime(village_time.hour_of(e["round"])) else 1.0 for e in worked
+    ]
+    return sum(weights) / defaults.FULL_DAY

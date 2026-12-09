@@ -10,12 +10,9 @@ from app.foundation.common_service import village_time
 from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["DEFAULTS", "LOW_ENERGY", "NIGHT_TALK_ENERGY", "get", "is_bedtime", "set_rules"]
+__all__ = ["get", "is_bedtime", "set_rules"]
 
 # Bedtime runs from 22:00 up to (not including) 05:00; a faint ends at 40 energy.
-DEFAULTS = defaults.SLEEP_RULES
-LOW_ENERGY = defaults.LOW_ENERGY
-NIGHT_TALK_ENERGY = defaults.NIGHT_TALK_ENERGY
 
 
 def get() -> dict:
@@ -23,7 +20,7 @@ def get() -> dict:
         saved = json.loads(world_state.get("needs_rules") or "{}")
     except DatabaseNotConfigured:
         saved = {}
-    return {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
+    return {**defaults.SLEEP_RULES, **{k: v for k, v in saved.items() if k in defaults.SLEEP_RULES}}
 
 
 def set_rules(

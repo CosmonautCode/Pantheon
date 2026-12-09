@@ -17,7 +17,6 @@ from app.foundation.database_service.repositories import bodies, events, world_s
 from app.world.economy_service import get_economy_manager
 
 __all__ = [
-    "FARM_OUTPUT_PER_SHIFT",
     "PRODUCE",
     "TOOLS",
     "contract",
@@ -37,7 +36,6 @@ PRODUCE = {
     "workshop": ("parts", "construction_material"),
     "graveyard": ("flowers",),
 }
-FARM_OUTPUT_PER_SHIFT = defaults.FARM_OUTPUT_PER_SHIFT
 
 
 def goods_for(place: str, shift_number: int) -> str | None:

@@ -8,10 +8,9 @@ from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import bodies, events
 from app.world.village_service.functions import market
 
-__all__ = ["EVENTS", "WEEKDAYS", "active", "on_round", "today", "todo", "weekday"]
+__all__ = ["WEEKDAYS", "active", "on_round", "today", "todo", "weekday"]
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-EVENTS = defaults.CALENDAR  # weekday: (name, place, from hour, to hour, what it gives)
 _BONUS = {
     "Town meeting": {"social": 3},
     "Tavern night": {"social": 5},
@@ -24,7 +23,7 @@ def weekday(round_no: int) -> str:
 
 
 def today(round_no: int) -> tuple | None:
-    return EVENTS.get(weekday(round_no))
+    return defaults.CALENDAR.get(weekday(round_no))
 
 
 def active(name: str, round_no: int) -> bool:
@@ -52,7 +51,7 @@ def on_round(round_no: int) -> None:
         )
     if name == "Market day" and hour == start:
         stock = market.stock()
-        market.set_stock({k: max(n, stock.get(k, 0)) for k, n in market.START_STOCK.items()})
+        market.set_stock({k: max(n, stock.get(k, 0)) for k, n in defaults.MARKET_STOCK.items()})
     if name in _BONUS and hour == end - 1:
         for body in bodies.at_place(place):
             if body.status == "awake":

@@ -9,9 +9,7 @@ from app import defaults
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, world_state
 
-__all__ = ["TREASURY_START", "earn", "spend", "transfer", "treasury", "treasury_add"]
-
-TREASURY_START = defaults.TREASURY_START
+__all__ = ["earn", "spend", "transfer", "treasury", "treasury_add"]
 
 
 def spend(slug: str, amount: int, what: str) -> int:
@@ -37,7 +35,7 @@ def transfer(payer: str, payee: str, amount: int, what: str) -> int:
 
 
 def treasury() -> int:
-    return world_state.get_int("treasury", TREASURY_START)
+    return world_state.get_int("treasury", defaults.TREASURY_START)
 
 
 def treasury_add(amount: int) -> int:

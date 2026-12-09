@@ -1,4 +1,10 @@
-"""Every starting value and tuning knob of the simulation, in one place.
+"""Every starting value and tuning knob of the simulation: the factory values.
+
+Each simulation stores its own values in its database (``sim_settings``), chosen on the New
+simulation screen; ``defaults.NAME`` returns the open simulation's value, or the factory value
+below when the simulation has not set it. ``FACTORY`` holds the factory values; what each one means
+(group, label, help, whether it can change in a running world) is described in
+``app/foundation/sim_settings_service/functions/descriptions.py``.
 
 ``config.py`` holds process settings (keys, ports, model, pacing from the environment); this
 file holds the world's balance: what a new world starts with, and the rules it runs by. The
@@ -10,6 +16,10 @@ here. Changing a default affects new worlds, and any world that never saved that
 """
 
 from __future__ import annotations
+
+import copy
+from collections.abc import Callable
+from typing import Any
 
 __all__ = [
     "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
@@ -151,3 +161,37 @@ CALENDAR = {  # weekday: (name, place, from hour, to hour, what it gives)
     "Saturday": ("Market day", "market", 9, 14, "full stalls and prices 20% lower"),
     "Sunday": ("Remembrance", "graveyard", 11, 12, "a gathering for the dead; mood +5, social +5"),
 }  # fmt: skip
+
+
+# --- How the values are served ---------------------------------------------------------------
+
+# The factory values, taken out of the module namespace so that every ``defaults.NAME`` goes
+# through ``__getattr__`` below and returns the open simulation's own value.
+FACTORY: dict[str, Any] = {name: globals().pop(name) for name in list(__all__)}
+__all__ = [*__all__, "FACTORY", "factory", "set_reader"]
+
+_reader: list[Callable[[str], Any] | None] = [None]
+
+
+def set_reader(reader: Callable[[str], Any] | None) -> None:
+    """The store that knows the open simulation's values (registered by the database layer)."""
+    _reader[0] = reader
+
+
+def factory(name: str) -> Any:
+    return copy.deepcopy(FACTORY[name])
+
+
+def _merge(base: Any, saved: Any) -> Any:
+    """A saved dict is laid over the factory dict, so settings added later still have values."""
+    if isinstance(base, dict) and isinstance(saved, dict):
+        return {**base, **saved}
+    return saved
+
+
+def __getattr__(name: str) -> Any:
+    if name not in FACTORY:
+        raise AttributeError(f"no default called {name}")
+    base = factory(name)
+    saved = _reader[0](name) if _reader[0] else None
+    return base if saved is None else _merge(base, saved)

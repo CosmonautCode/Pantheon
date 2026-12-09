@@ -7,6 +7,7 @@ from app.world.map_service.functions import hearing as map_hearing
 from app.world.map_service.functions import opening as map_opening
 from app.world.map_service.functions import paths as map_paths
 from app.world.map_service.functions import places as map_places
+from app.world.map_service.functions import preview as map_preview
 from app.world.map_service.functions import tiles as map_tiles
 from app.world.map_service.functions import tools as map_tools
 from app.world.map_service.functions import weather as map_weather
@@ -23,6 +24,9 @@ class MapManager:
 
     def current_map(self) -> str:
         return map_places.current().key
+
+    def preview(self, key: str) -> dict:
+        return map_preview.preview(key)
 
     def maps(self) -> list[dict]:
         return [{"key": m.key, "label": m.label, "width": m.width, "height": m.height}

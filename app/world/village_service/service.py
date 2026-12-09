@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.common_service.agents import AgentProfile
 from app.world.map_service import get_map_manager
@@ -158,7 +159,7 @@ class VillageManager:
         return village_market.set_manifest(values)
 
     def scarce(self, kind: str) -> bool:
-        return village_market.stock().get(kind, 0) <= village_market.SCARCE
+        return village_market.stock().get(kind, 0) <= defaults.MARKET_SCARCE
 
     def closed_until(self, place: str) -> int | None:
         return village_closures.until(place)

@@ -12,25 +12,22 @@ import json
 from app import defaults
 from app.foundation.database_service.repositories import town, world_state
 
-__all__ = ["MAX_SOLO_SPEND", "MAX_SOLO_TAX", "get", "laws_lines", "seed_offices", "set_value"]
-
-MAX_SOLO_TAX, MAX_SOLO_SPEND = defaults.MAX_SOLO_TAX, defaults.MAX_SOLO_SPEND
-_DEFAULT = defaults.NATION
+__all__ = ["get", "laws_lines", "seed_offices", "set_value"]
 
 
 def _all() -> dict[str, dict]:
-    return json.loads(world_state.get("nations") or "{}") or {"halden": dict(_DEFAULT)}
+    return json.loads(world_state.get("nations") or "{}") or {"halden": dict(defaults.NATION)}
 
 
 def get(nation: str = "halden") -> dict:
-    found = dict(_all().get(nation, _DEFAULT))
+    found = dict(_all().get(nation, defaults.NATION))
     found["leader"] = town.holder("mayor")
     return found
 
 
 def set_value(key: str, value: object, nation: str = "halden") -> dict:
     nations = _all()
-    nations.setdefault(nation, dict(_DEFAULT))[key] = value
+    nations.setdefault(nation, dict(defaults.NATION))[key] = value
     world_state.set_value("nations", json.dumps(nations))
     return get(nation)
 

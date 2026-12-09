@@ -21,16 +21,11 @@ from app.world.economy_service.functions import (
 )
 
 __all__ = [
-    "SALARY_HOUR",
-    "UPKEEP_HOUR",
     "add_debt",
     "debts",
     "on_round",
     "todo",
 ]
-
-UPKEEP_HOUR, SALARY_HOUR = defaults.UPKEEP_HOUR, defaults.SALARY_HOUR
-WARN_DAYS, BANK_DAYS = defaults.DEBT_WARN_DAYS, defaults.DEBT_BANK_DAYS
 
 
 def debts() -> dict[str, dict]:
@@ -78,7 +73,7 @@ def _upkeep(round_no: int) -> None:
             continue
         days = entry["days"] + 1
         found[body.slug] = {"owed": owed, "days": days}
-        if days == WARN_DAYS:
+        if days == defaults.DEBT_WARN_DAYS:
             _clerk(
                 round_no,
                 "upkeep_warning",
@@ -86,7 +81,7 @@ def _upkeep(round_no: int) -> None:
                 f"£{owed} in house upkeep, unpaid for {days} days.",
                 target=body.slug,
             )
-        if days >= BANK_DAYS:
+        if days >= defaults.DEBT_BANK_DAYS:
             ledger.treasury_add(owed)  # the Bank pays the Treasury and holds the debt
             bank.take_over_debt(body.slug, owed, round_no)
             found.pop(body.slug, None)
@@ -181,9 +176,9 @@ def on_round(
 ) -> None:
     _gig(round_no, workplaces, event)
     hour = village_time.hour_of(round_no)
-    if hour == UPKEEP_HOUR:
+    if hour == defaults.UPKEEP_HOUR:
         _upkeep(round_no)
-    if hour == SALARY_HOUR:
+    if hour == defaults.SALARY_HOUR:
         _salaries(round_no, workplaces, on_leave or set())
         _banker_wage(round_no, workplaces)
     if hour == 0:
