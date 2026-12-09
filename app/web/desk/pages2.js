@@ -188,8 +188,8 @@
       series: [{ name: "sick", values: col("sick") }, { name: "collapses", values: col("collapses") }] });
     Charts.line(q("#m-food"), { title: "Food produced vs eaten each hour (edible items; cooking included, imports excluded)", xs, integer: true,
       series: [{ name: "produced", values: col("food_produced") }, { name: "eaten", values: col("food_consumed") }] });
-    Charts.line(q("#m-money-flow"), { title: "Cash spent vs earned each hour (£; internal transfers included)", xs, prefix: "£",
-      series: [{ name: "spent", values: col("money_spent") }, { name: "earned", values: col("money_earned") }] });
+    Charts.line(q("#m-money-flow"), { title: "Money leaving vs entering the island each hour (£; imports and Overseer takings vs exports and gifts)", xs, prefix: "£",
+      series: [{ name: "leaving", values: col("money_spent") }, { name: "entering", values: col("money_earned") }] });
     Charts.line(q("#m-other"), { title: "Average energy, mood and social (0 to 100)", xs, yMax: 100,
       series: ["energy", "mood", "social"].map((k) => ({ name: k, values: col(`avg_${k}`) })) });
     Charts.small(q("#m-cash"), { title: "Cash per person over time (£)", xs, prefix: "£",

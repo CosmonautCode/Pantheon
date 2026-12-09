@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from app import defaults
 from app.foundation.database_service.repositories import custom_items, town
 
 __all__ = [
@@ -20,8 +21,8 @@ __all__ = [
     "recipes",
 ]
 
-CARRY_LIMIT = 10
-BACKPACK_CAPACITY = 5
+CARRY_LIMIT = defaults.CARRY_LIMIT
+BACKPACK_CAPACITY = defaults.BACKPACK_CAPACITY
 
 
 @dataclass(frozen=True)

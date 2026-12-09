@@ -20,7 +20,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.a2a_service.functions import common, feelings
-from app.world.economy_service.functions import ledger
+from app.world.economy_service import get_economy_manager
 
 __all__ = ["COOLDOWNS", "TOOLS", "insult", "punch", "shove", "steal"]
 
@@ -125,7 +125,7 @@ async def steal(ctx: RunContext[TurnRun], villager: str, what: str = "credits") 
         taken = min(5, body.credits)
         if taken <= 0:
             raise Refused(f"{body.first_name} has no cash.")
-        ledger.transfer(body.slug, run.slug, taken, "Stolen cash")
+        get_economy_manager().transfer(body.slug, run.slug, taken, "Stolen cash")
         data["credits"], loot = taken, f"£{taken}"
     else:
         item_id = items.take_one(body.slug, what.strip().lower())

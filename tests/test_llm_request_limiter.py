@@ -48,9 +48,7 @@ async def test_keys_rotate_per_turn_and_fail_over_on_429() -> None:
         )
 
     llm_limiter.configure(max_concurrency=4, rpm=100_000, first_pause=0, key_count=2)
-    transport = llm_client._RateLimitedTransport(
-        ("key-a", "key-b"), httpx.MockTransport(handler)
-    )
+    transport = llm_client._RateLimitedTransport(("key-a", "key-b"), httpx.MockTransport(handler))
     async with AsyncOpenAI(
         api_key="test-key",
         base_url="https://nvidia.test/v1",
@@ -79,7 +77,7 @@ async def test_keys_rotate_per_turn_and_fail_over_on_429() -> None:
 
 @pytest.mark.asyncio
 async def test_successful_failover_is_logged_with_key_slot(caplog) -> None:
-    caplog.set_level(logging.INFO)
+    caplog.set_level(logging.DEBUG)  # a success is logged at debug level
     auth_headers = []
 
     async def handler(request: httpx.Request) -> httpx.Response:

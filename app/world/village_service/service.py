@@ -112,6 +112,9 @@ class VillageManager:
     def calendar_active(self, name: str, round_no: int) -> bool:
         return village_calendar.active(name, round_no)
 
+    def calendar_today(self, round_no: int) -> tuple | None:
+        return village_calendar.today(round_no)
+
     def calendar_todo(self, round_no: int) -> list[str]:
         return village_calendar.todo(round_no)
 

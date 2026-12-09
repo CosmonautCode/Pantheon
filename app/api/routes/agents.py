@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.fleet.runtime_service import get_runtime_manager
@@ -19,10 +19,12 @@ async def list_agents() -> list[dict]:
 
 
 @router.get("/{slug}")
-async def agent(slug: str) -> dict:
+async def agent(slug: str, request: Request) -> dict:
     found = get_inspect_manager().agent(slug)
     if found is None:
         raise HTTPException(404, f"no agent {slug}")
+    if request.app.state.settings.READ_ONLY:  # watchers do not see how a villager is written
+        found = {k: v for k, v in found.items() if k not in ("persona", "model")}
     return found
 
 

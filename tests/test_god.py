@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from app import defaults
 from app.config import get_settings
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, observations, town
@@ -22,7 +23,7 @@ def test_god_tools_move_money_nudge_people_and_tell_them(settings, fake, monkeyp
         assert all(b.credits == 25 for b in bodies.all_bodies())
         assert god(action="money", amount=-10, agent="Silas", treasury=True).is_success
         assert bodies.get("silas").credits == 15
-        assert client.get("/api/economy").json()["treasury"] == 110
+        assert client.get("/api/economy").json()["treasury"] == defaults.TREASURY_START + 10
         assert god(action="influence", agent="Pia", stat="mood", amount=-30).is_success
         assert bodies.get("pia").mood == 30
         assert god(action="thought", agent="Rex", message="Check the harbour.").is_success

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app import defaults
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, items
 from app.world.needs_service.functions import sick_leave
@@ -16,9 +17,9 @@ __all__ = [
     "fade",
 ]
 
-COLLAPSE_ROUNDS = 12
-FADE_COLLAPSES, FADE_WINDOW = 3, 7 * 24
-ZERO_ENERGY_FADE = 48
+COLLAPSE_ROUNDS = defaults.COLLAPSE_ROUNDS
+FADE_COLLAPSES, FADE_WINDOW = defaults.FADE_COLLAPSES, defaults.FADE_WINDOW
+ZERO_ENERGY_FADE = defaults.ZERO_ENERGY_FADE
 
 
 def fade(body: Body, round_no: int, why: str) -> None:

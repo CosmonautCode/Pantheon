@@ -10,9 +10,11 @@ import json
 
 from pydantic_ai import RunContext
 
+from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import events, world_state
+from app.foundation.database_service.repositories import bodies, events, world_state
+from app.world.economy_service import get_economy_manager
 
 __all__ = [
     "FARM_OUTPUT_PER_SHIFT",
@@ -35,7 +37,7 @@ PRODUCE = {
     "workshop": ("parts", "construction_material"),
     "graveyard": ("flowers",),
 }
-FARM_OUTPUT_PER_SHIFT = 4
+FARM_OUTPUT_PER_SHIFT = defaults.FARM_OUTPUT_PER_SHIFT
 
 
 def goods_for(place: str, shift_number: int) -> str | None:
@@ -49,6 +51,31 @@ def _load() -> list[dict]:
 
 def _save(found: list[dict]) -> None:
     world_state.set_value("contracts", json.dumps(found))
+
+
+def contracts_of(worker: str) -> list[dict]:
+    return [c for c in _load() if c["worker"] == worker and c["left"] > 0]
+
+
+def seed_starting_contracts() -> None:
+    """Once per world: the jobs that exist when it starts (Finch at the Kettle)."""
+    if world_state.get("contracts_seeded"):
+        return
+    found = _load()
+    for owner, worker, place, wage, days in defaults.STARTING_CONTRACTS:
+        if not any(c["worker"] == worker and c["place"] == place for c in found):
+            found.append(
+                {
+                    "id": max([c["id"] for c in found] or [0]) + 1,
+                    "owner": owner,
+                    "worker": worker,
+                    "place": place,
+                    "wage": wage,
+                    "left": days,
+                }
+            )
+    _save(found)
+    world_state.set_value("contracts_seeded", "1")
 
 
 def contract(worker: str, place: str) -> dict | None:
@@ -156,7 +183,37 @@ def todo(slug: str) -> list[str]:
     ]
 
 
+async def give_golf_lesson(ctx: RunContext[TurnRun], villager: str) -> str:
+    """Give someone here a golf lesson in the Park. They pay you the lesson fee.
+
+    Args:
+        villager: Your pupil.
+    """
+    run = ctx.deps
+    slug = agents.slug_for(villager)
+    pupil = bodies.get(slug) if slug else None
+    if pupil is None or slug == run.slug or pupil.place != run.place:
+        raise Refused(f"{villager} is not here.")
+    get_economy_manager().sale(slug, run.slug, defaults.GOLF_LESSON_FEE, "A golf lesson")
+    bodies.add_stats(slug, mood=3, social=3)
+    bodies.add_stats(run.slug, mood=2, social=3, energy=-2)
+    events.record(
+        run,
+        "golf_lesson",
+        f"{agents.name_of(run.slug)} gave {pupil.first_name} a golf lesson in the Park.",
+        target=slug,
+    )
+    return f"A lesson with {pupil.first_name}: you earn £{defaults.GOLF_LESSON_FEE}."
+
+
 TOOLS = (
+    ToolDef(
+        give_golf_lesson,
+        tier="place",
+        places=frozenset({"park"}),
+        needs=frozenset({"golfer"}),
+        minutes=30,
+    ),
     ToolDef(hire, minutes=5),
     ToolDef(fire, minutes=2),
 )

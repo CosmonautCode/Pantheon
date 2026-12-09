@@ -13,7 +13,6 @@ from app.foundation.database_service.repositories import (
     metric_flows,
     relationships,
     stats,
-    world_state,
 )
 from app.insight.analytics_service.functions.metrics import gini
 from app.world.economy_service import get_economy_manager

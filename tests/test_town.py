@@ -49,7 +49,21 @@ async def test_a_proposal_fails_early_when_seventy_percent_is_out_of_reach(world
     await _votes(
         world,
         pid,
-        {s: "no" for s in ("mira", "jonas", "odette", "rex", "bram", "tilly", "ines", "pia")},
+        {
+            s: "no"
+            for s in (
+                "mira",
+                "jonas",
+                "odette",
+                "rex",
+                "bram",
+                "tilly",
+                "ines",
+                "pia",
+                "nell",
+                "hugo",
+            )
+        },  # 10 of 19: a yes majority is out of reach
     )
     assert get_governance_manager().settle(4) == [pid]
     assert town.get_proposal(pid)["status"] == "rejected"

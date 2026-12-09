@@ -31,6 +31,7 @@ class GovernanceManager:
         gov_clerk.settle(round_no)
         gov_clerk.announce(round_no)
         gov_public_notice.post(round_no)
+        gov_nation.seed_offices(round_no)
         gov_elections.on_round(round_no, gov_regime.get())
         gov_mayor_desk.on_round(round_no, gov_regime.get())
 

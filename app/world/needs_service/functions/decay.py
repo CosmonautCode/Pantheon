@@ -6,6 +6,7 @@ so an hour is never counted twice.
 
 from __future__ import annotations
 
+from app import defaults
 from app.foundation.common_service import seeded, village_time
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, world_state
@@ -16,8 +17,8 @@ from app.world.village_service import get_village_manager
 __all__ = ["BED_REST", "FAINT_REST", "SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
 
 SPREAD = 0.1
-FAINT_REST, BED_REST = 6, 8  # energy an unconscious body regains an hour (Clinic: bed rest)
-DAMP_HOUSE = 25  # below this condition a house no longer gives a full night's rest
+FAINT_REST, BED_REST = defaults.FAINT_REST, defaults.BED_REST
+DAMP_HOUSE = defaults.DAMP_HOUSE
 
 
 _OUTDOOR = {"square", "market", "farm", "park", "port"}

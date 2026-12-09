@@ -6,7 +6,7 @@ from app.fleet.runtime_service.functions import wiring
 from app.foundation.database_service.repositories import bodies, items, world_state
 from app.sim.turn_service import get_turn_manager
 from app.world.economy_service import get_economy_manager
-from app.world.economy_service.functions import payroll
+from app.world.economy_service.functions import workday
 from app.world.item_service import get_item_manager
 from app.world.village_service import get_village_manager
 from tests.fakes import call
@@ -88,7 +88,7 @@ async def test_a_meal_uses_the_cafe_shelf_and_pays_the_cook(world):
 
 
 async def test_overtime_outside_eight_to_five_pays_a_quarter_more(world):
-    assert payroll.overtime(19) and not payroll.overtime(9)
+    assert workday.overtime(19) and not workday.overtime(9)
     bodies.update("rex", place="watch_house", credits=0, energy=90)
     for r in (13, 14):  # 19:00 and 20:00: overtime, paid at the next payday
         await _turn(world, "rex", call("work"), round_no=r)
@@ -100,4 +100,4 @@ async def test_the_kettle_opens_well_stocked_and_serves_stew(world):
     bodies.update("tilly", place="cafe")
     bodies.update("bram", place="cafe", credits=10, fullness=20)
     await _turn(world, "bram", call("buy_meal"))
-    assert get_item_manager().place_stock("cafe")["stew"] == 11
+    assert get_item_manager().place_stock("cafe")["stew"] == 17

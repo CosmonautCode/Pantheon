@@ -61,9 +61,9 @@ def money(round_no: int, amount: int, agent: str | None, message: str, treasury:
             taken = min(-amount, bodies.get(slug).credits)
             if taken:
                 if treasury:
-                    economy.transfer(slug, "treasury", taken, "The Overseer")
+                    economy.pay(slug, "treasury", taken, "The Overseer")
                 else:
-                    economy.spend(slug, taken, "The Overseer")
+                    economy.pay(slug, "mainland", taken, "The Overseer")
     verb = f"gains £{amount}" if amount > 0 else f"loses £{-amount}"
     default = f"By the Overseer's will, {'everyone' if len(slugs) > 1 else 'you'} {verb}."
     return _tell(round_no, "overseer_money", message or default, slugs, {"amount": amount})

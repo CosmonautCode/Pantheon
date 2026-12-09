@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from app import defaults
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies
 
 __all__ = ["MAX_LEVEL", "SKILLS", "XP_PER_LEVEL", "practise"]
 
 SKILLS = ("medicine", "farming", "crafting", "cooking", "writing", "trading")
-MAX_LEVEL, XP_PER_LEVEL = 3, 4
+MAX_LEVEL, XP_PER_LEVEL = defaults.SKILL_MAX_LEVEL, defaults.SKILL_XP_PER_LEVEL
 
 
 def practise(slug: str, skill: str, points: int) -> tuple[int, bool]:

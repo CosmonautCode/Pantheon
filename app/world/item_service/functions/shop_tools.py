@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
+from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import custom_items, events, items, world_state
@@ -15,7 +16,7 @@ from app.world.village_service import get_village_manager
 __all__ = ["KETTLE", "TOOLS", "base_price", "seed_shelves", "set_price", "stock_shelf"]
 
 _SHOPS = frozenset({"cafe", "market", "tavern", "black_market"})
-KETTLE = (("stew", 12), ("soup", 8), ("bread", 20), ("vegetables", 12), ("fish", 8))
+KETTLE = defaults.KETTLE_STOCK
 _CAFE = {"meal": "meal", "drink": "drink", "a meal": "meal", "a drink": "drink"}
 
 
@@ -86,7 +87,8 @@ TOOLS = (
 def seed_shelves() -> None:
     """Once per world: the Kettle opens well stocked (plan 15), so the first days do not go
     hungry while the farmer and fishers start selling."""
-    if world_state.get("shelves_seeded") == "2":
+    version = str(defaults.STOCK_TOPUP + 1)  # "2" was the first top-up; each raise tops up again
+    if world_state.get("shelves_seeded") == version:
         return
     cook = get_economy_manager().shop_owner("cafe")
     if cook:
@@ -94,4 +96,14 @@ def seed_shelves() -> None:
         for kind, count in KETTLE:
             for _ in range(max(0, count - have[kind])):
                 items.add(kind, cook, held_in="shop")
-    world_state.set_value("shelves_seeded", "2")
+    _top_up_market()
+    world_state.set_value("shelves_seeded", version)
+
+
+def _top_up_market() -> None:
+    """The Market trader's stall is topped up to the starting stock, once per top-up."""
+    village = get_village_manager()
+    stock = village.market_stock()
+    village.set_market_stock(
+        {**stock, **{k: max(n, stock.get(k, 0)) for k, n in defaults.MARKET_STOCK.items()}}
+    )

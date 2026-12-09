@@ -8,6 +8,7 @@ from app.world.item_service.functions import catalogue as item_catalogue
 from app.world.item_service.functions import inventory as item_inventory
 from app.world.item_service.functions import kitchen as item_kitchen
 from app.world.item_service.functions import place_stock as item_place_stock
+from app.world.item_service.functions import selling as item_selling
 from app.world.item_service.functions import shop_tools as item_shop_tools
 from app.world.item_service.functions import tools_basic as item_tools_basic
 from app.world.item_service.functions import tools_places as item_tools_places
@@ -38,6 +39,12 @@ class ItemManager:
     def delete_custom(self, kind: str) -> bool:
         return item_catalogue.delete_custom(kind)
 
+    def is_food(self, kind: str) -> bool:
+        return item_catalogue.is_food(kind)
+
+    def carry_limit(self, slug: str) -> int:
+        return item_inventory.carry_limit(slug)
+
     def place_stock(self, place: str) -> dict[str, int]:
         return item_place_stock.stock_of(place)
 
@@ -51,7 +58,8 @@ class ItemManager:
         item_shop_tools.seed_shelves()
 
     def pantry_todo(self, slug: str, round_no: int) -> list[str]:
-        return item_kitchen.todo(slug, round_no) + item_boat_trade.trader_todo(slug, round_no)
+        return (item_kitchen.todo(slug, round_no) + item_boat_trade.trader_todo(slug, round_no)
+                + item_selling.todo(slug, round_no))  # fmt: skip
 
     def pantry(self, slug: str) -> dict[str, int]:
         return item_kitchen.pantry(slug)

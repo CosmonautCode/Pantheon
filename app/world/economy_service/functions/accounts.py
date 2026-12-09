@@ -1,4 +1,6 @@
-"""The closed economy (plan 15): every pound moves between accounts. Accounts are villagers
+"""The closed economy (plan 15): every pound moves between accounts. Only money that crosses
+the island's edge (imports, exports, the Overseer's gifts and fines) is recorded as a money
+flow; transfers inside the island are not. Accounts are villagers
 (their cash), the Treasury, the Bank's reserve and the Mainland, the one account outside the
 island, reached only through the boat (and the Overseer's gifts, logged as from it).
 
@@ -12,7 +14,7 @@ import json
 
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused
-from app.foundation.database_service.repositories import bodies, world_state
+from app.foundation.database_service.repositories import bodies, metric_flows, world_state
 from app.world.economy_service.functions import bank, econ_rules, ledger
 
 __all__ = [
@@ -53,8 +55,13 @@ def pay(payer: str, payee: str, amount: int, why: str) -> None:
         return
     _out(payer, amount, why)
     _in(payee, amount)
-    if payer == MAINLAND:  # only the Overseer gives money from outside, outside trade
-        _count(int(world_state.get_int("round", 0)), gifts=amount)
+    if MAINLAND in (payer, payee):  # money crossing the island's edge outside trade
+        round_no = int(world_state.get_int("round", 0))
+        if payer == MAINLAND:
+            _count(round_no, gifts=amount)
+            metric_flows.add(round_no, money_earned=amount)
+        else:
+            metric_flows.add(round_no, money_spent=amount)
 
 
 def sale(buyer: str, seller: str, amount: int, why: str) -> int:
@@ -97,7 +104,7 @@ def import_purchase(buyer: str, price: int, round_no: int, why: str) -> int:
     pay(buyer, MAINLAND, price, why)
     if duty:
         pay(buyer, TREASURY, duty, "Customs duty")
-    _count(round_no, imports=price, customs=duty)
+    _count(round_no, imports=price, customs=duty)  # pay() above recorded the money leaving
     return price + duty
 
 
@@ -106,6 +113,7 @@ def export_sale(seller: str, price: int, round_no: int, why: str) -> int:
     Returns what the seller keeps."""
     duty = round(price * float(econ_rules.get()["export_duty"]) / 100)
     _in(seller, price)
+    metric_flows.add(round_no, money_earned=price)
     if duty:
         pay(seller, TREASURY, duty, "Export duty")
     _count(round_no, exports=price, customs=duty)

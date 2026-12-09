@@ -5,7 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app.fleet.registry_service.functions.villagers import MOBA, VILLAGERS, VINCE_PERSONA
+from app.fleet.registry_service.functions.villagers import (
+    AGNES_PERSONA,
+    MOBA,
+    VILLAGERS,
+    VINCE_PERSONA,
+)
 from app.foundation.common_service.agents import AgentProfile
 from app.foundation.database_service.functions import sqlite
 
@@ -48,6 +53,8 @@ def configure(db_path: Path) -> None:
                     (v.slug, v.name, v.role, v.home, v.colour, v.temperament,
                      json.dumps(v.skills), v.persona),
                 )  # fmt: skip
+            if row is not None and int(row["value"]) < 7:
+                conn.execute("UPDATE agents SET persona = ? WHERE slug = 'agnes'", (AGNES_PERSONA,))
             if row is not None and int(row["value"]) < 6:
                 conn.execute(
                     "UPDATE agents SET persona = ?, temperament = ? WHERE slug = 'moba'", MOBA
@@ -62,8 +69,8 @@ def configure(db_path: Path) -> None:
                          (str(ROSTER_VERSION),))  # fmt: skip
 
 
-ROSTER_VERSION = 6  # 2: five villagers; 3: Vince a criminal; 4: Moba; 5: Finch, Kodi,
-# Waffles; 6: Moba's persona from what Yeena learned
+ROSTER_VERSION = 7  # 2: five villagers; 3: Vince a criminal; 4: Moba; 5: Finch, Kodi,
+# Waffles; 6: Moba's persona from what Yeena learned; 7: Agnes's criminal side
 
 
 def reset() -> None:

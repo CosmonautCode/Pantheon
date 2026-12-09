@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
+from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items, metric_flows
@@ -12,7 +13,7 @@ from app.world.village_service import get_village_manager
 
 __all__ = ["FOOD", "PRICES", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash"]
 
-PRICES = {"meal": 3, "drink": 1, "treatment": 4}
+PRICES = defaults.PRICES
 _CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
 
 

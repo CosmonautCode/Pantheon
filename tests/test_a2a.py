@@ -85,7 +85,7 @@ async def test_an_offer_holds_goods_in_escrow_and_settles_on_accept(world):
     world.script["jonas"] = [[call("accept", offer_id=offer["id"])], END]
     await get_turn_manager().run_turn("jonas", "reaction", 2)
     assert get_item_manager().carried("mira") == {"apple": 2}
-    assert get_item_manager().carried("jonas") == {"bread": 2}
+    assert get_item_manager().carried("jonas").get("bread") == 2
     with agents.use("jonas"):
         assert relationships.get("mira")["trust"] == 52
 

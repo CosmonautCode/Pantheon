@@ -4,11 +4,13 @@ author £1, from the Press fund.
 
 from __future__ import annotations
 
+import json
+
 from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, public
+from app.foundation.database_service.repositories import bodies, events, public, world_state
 from app.world.economy_service import get_economy_manager
 
 __all__ = ["TOOLS", "read_newspaper", "write_article"]
@@ -32,11 +34,27 @@ async def write_article(ctx: RunContext[TurnRun], title: str, text: str) -> str:
     return f"Article #{aid} is set for the paper."
 
 
+def _buy_paper(run: TurnRun, day: int) -> None:
+    """The first read of a day's paper is bought from the Press (plan 15): it pays its writer."""
+    economy = get_economy_manager()
+    press = economy.shop_owner("press")
+    bought = json.loads(world_state.get(f"paper_{day}") or "[]")
+    if not press or press == run.slug or run.slug in bought:
+        return
+    price = int(economy.rules()["paper_price"])
+    reader = bodies.get(run.slug)
+    if reader and reader.credits >= price:
+        economy.sale(run.slug, press, price, "The morning paper")
+        world_state.set_value(f"paper_{day}", json.dumps([*bought, run.slug]))
+
+
 async def read_newspaper(ctx: RunContext[TurnRun]) -> str:
     """Read today's paper and the newest articles."""
     run = ctx.deps
     paper = public.newspaper()
     parts = [f"THE DAILY GATE, day {paper['day']}\n{paper['text']}"] if paper else []
+    if paper:
+        _buy_paper(run, paper["day"])
     for article in public.articles_since(run.round - 36)[-4:]:
         if article["author"] != run.slug and public.add_reader(article["id"], run.slug):
             reader = bodies.get(run.slug)

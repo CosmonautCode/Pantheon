@@ -13,7 +13,7 @@ from app.foundation.database_service.repositories import world_state
 __all__ = ["HIGH", "LOW", "SHOPS", "get", "override", "owner_of", "set_owners", "set_price"]
 
 LOW, HIGH = 0.5, 3.0
-SHOPS = ("cafe", "market", "tavern", "black_market")
+SHOPS = ("cafe", "market", "tavern", "black_market", "press")
 _owners: dict[str, str] = {}
 
 

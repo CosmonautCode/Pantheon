@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from app.foundation.database_service.repositories import metric_flows, world_state
 from app.insight.analytics_service.functions import history
-from app.world.economy_service.functions import ledger
+from app.world.economy_service import get_economy_manager
 
 
 def test_metric_flows_accumulate_by_round(world):
@@ -25,12 +25,13 @@ def test_metric_flows_accumulate_by_round(world):
     }
 
 
-def test_history_snapshot_includes_previous_round_food_and_cash_flows(world):
+def test_only_money_crossing_the_islands_edge_counts_as_a_flow(world):
     world_state.set_value("round", 5)
     metric_flows.add(5, food_produced=3, food_consumed=2)
-    ledger.spend("mira", 2, "A metric test")
-    ledger.earn("jonas", 4)
-    ledger.treasury_add(-1)
+    economy = get_economy_manager()
+    economy.transfer("mira", "jonas", 2, "Inside the island")  # not a flow
+    economy.pay("mainland", "jonas", 4, "A gift from outside")  # money entering
+    economy.import_purchase("mira", 3, 5, "An import")  # money leaving
 
     snapshot = history.snapshot(6)
 

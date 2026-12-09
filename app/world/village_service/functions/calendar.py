@@ -3,6 +3,7 @@ a reason to gather by day and sleep at night; the Clerk announces each one that 
 
 from __future__ import annotations
 
+from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import bodies, events
 from app.world.village_service.functions import market
@@ -10,18 +11,7 @@ from app.world.village_service.functions import market
 __all__ = ["EVENTS", "WEEKDAYS", "active", "on_round", "today", "todo", "weekday"]
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-EVENTS = {  # weekday: (name, place, from hour, to hour, what it gives)
-    "Wednesday": (
-        "Town meeting",
-        "town_hall",
-        18,
-        20,
-        "the mayor reports and proposals are read out; social +3 for those there",
-    ),
-    "Friday": ("Tavern night", "tavern", 19, 23, "drinks half price, songs; social +5"),
-    "Saturday": ("Market day", "market", 9, 14, "full stalls and prices 20% lower"),
-    "Sunday": ("Remembrance", "graveyard", 11, 12, "a gathering for the dead; mood +5, social +5"),
-}
+EVENTS = defaults.CALENDAR  # weekday: (name, place, from hour, to hour, what it gives)
 _BONUS = {
     "Town meeting": {"social": 3},
     "Tavern night": {"social": 5},

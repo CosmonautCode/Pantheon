@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.agents import AgentProfile
 from app.foundation.database_service.models import Body
@@ -25,15 +26,9 @@ __all__ = [
     "rehome",
 ]
 
-STARTING_FOOD = ("bread", "apple")
-STARTING_KIT = {
-    "jonas": ("backpack",),
-    "rosa": ("backpack",),
-    "moba": ("golf_club",),
-}  # a villager's own things
-# Ties that exist before the world starts: (a, b, trust, feeling, romance), both ways.
-STARTING_TIES = (("finch", "kodi", 85, 85, 90), ("waffles", "finch", 75, 75, 0),
-                 ("waffles", "kodi", 75, 75, 0))  # fmt: skip
+STARTING_FOOD = defaults.STARTING_FOOD
+STARTING_KIT = defaults.STARTING_KIT
+STARTING_TIES = defaults.STARTING_TIES
 
 
 def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:

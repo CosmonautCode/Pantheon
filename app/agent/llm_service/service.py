@@ -66,9 +66,9 @@ class LlmManager:
         first_pause: float,
         max_backoff: float,
     ) -> None:
-        normalized_keys = tuple(dict.fromkeys(
-            key.strip() for key in api_keys if key and key.strip()
-        ))
+        normalized_keys = tuple(
+            dict.fromkeys(key.strip() for key in api_keys if key and key.strip())
+        )
         llm_client.configure(
             api_keys=normalized_keys, base_url=base_url, model=model, timeout=timeout,
             max_retries=max_retries,

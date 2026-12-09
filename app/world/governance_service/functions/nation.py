@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import json
 
+from app import defaults
 from app.foundation.database_service.repositories import town, world_state
 
-__all__ = ["MAX_SOLO_SPEND", "MAX_SOLO_TAX", "get", "laws_lines", "set_value"]
+__all__ = ["MAX_SOLO_SPEND", "MAX_SOLO_TAX", "get", "laws_lines", "seed_offices", "set_value"]
 
-MAX_SOLO_TAX, MAX_SOLO_SPEND = 10, 20
-_DEFAULT = {"id": "halden", "name": "Halden", "kind": "island city-state", "tax_rate": 0,
-            "flag": "#2b8fd6"}  # fmt: skip
+MAX_SOLO_TAX, MAX_SOLO_SPEND = defaults.MAX_SOLO_TAX, defaults.MAX_SOLO_SPEND
+_DEFAULT = defaults.NATION
 
 
 def _all() -> dict[str, dict]:
@@ -40,3 +40,13 @@ def laws_lines() -> list[str]:
     leader = n["leader"] or "nobody yet (elect a mayor at the Town Hall)"
     return [f"{n['name']} is an {n['kind']}. Its leader is the mayor: {leader}. "
             f"Tax on wages: {n['tax_rate']}%, paid into the Treasury."]  # fmt: skip
+
+
+def seed_offices(round_no: int) -> None:
+    """Once per world: the offices filled when it starts, if still vacant (Waffles, treasurer)."""
+    if world_state.get("offices_seeded"):
+        return
+    for office, slug in defaults.STARTING_OFFICES.items():
+        if not town.holder(office):
+            town.set_office(office, slug, round_no)
+    world_state.set_value("offices_seeded", "1")

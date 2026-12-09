@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
+from app.foundation.database_service.repositories import items
 from app.world.work_service.functions import clinic as work_clinic
 from app.world.work_service.functions import employment as work_employment
 from app.world.work_service.functions import routine as work_routine
@@ -24,6 +25,10 @@ class WorkManager:
 
     def set_owners(self, workplaces: dict[str, str]) -> None:
         work_employment.set_owners(workplaces)
+        work_employment.seed_starting_contracts()
+
+    def flags(self, run) -> set[str]:
+        return {"golfer"} if items.count(run.slug, "golf_club") else set()  # lessons need a club
 
     def payday(self, round_no: int, pay, shifts_at) -> list[str]:
         return work_employment.payday(round_no, pay, shifts_at)

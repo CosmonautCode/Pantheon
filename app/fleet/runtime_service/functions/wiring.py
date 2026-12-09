@@ -60,7 +60,7 @@ def wire() -> None:
     economy.set_banker(banker)
     economy.set_shop_owners(work.workplaces())
     work.set_owners(work.workplaces())
-    turns.add_view_provider(todo=work.todo)
+    turns.add_view_provider(todo=work.todo, flags=work.flags)
     turns.add_view_provider(todo=get_justice_manager().todo)
     turns.add_view_provider(todo=lambda slug: village.calendar_todo(village.current_round()))
     turns.add_view_provider(
@@ -94,5 +94,8 @@ async def _economy_round(round_no: int) -> None:
 
         get_work_manager().payday(round_no, pay, economy.day_share)
     get_economy_manager().on_round(
-        round_no, get_work_manager().workplaces(), get_needs_manager().on_sick_leave(round_no)
+        round_no,
+        get_work_manager().workplaces(),
+        get_needs_manager().on_sick_leave(round_no),
+        get_village_manager().calendar_today(round_no),
     )

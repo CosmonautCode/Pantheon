@@ -11,6 +11,8 @@ rejects mutating ``/api/*`` calls with ``403``.
 from __future__ import annotations
 
 import asyncio
+import logging
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -24,39 +26,68 @@ from app.api.routes import agents, economy, insight, overseer, pages, simulation
 from app.config import Settings, get_settings
 from app.fleet.runtime_service import get_runtime_manager
 
-__all__ = ["create_app", "main"]
+__all__ = ["READ_ONLY_PATHS", "READ_ONLY_PORT", "create_app", "main", "read_only_allows"]
+
+READ_ONLY_PORT = 8100
+
+
+# The only reads the read-only server allows: the world, the public tabs and the live stream.
+# Private or costly reads (the Overseer's inbox, saved simulations, the bulk export, each
+# turn's prompt sections and reasoning) are refused, as is every write.
+READ_ONLY_PATHS = tuple(re.compile(p) for p in (
+    r"^/$", r"^/desk$", r"^/static/.+$", r"^/api/health$", r"^/api/world$",
+    r"^/api/world/events$", r"^/api/world/replay$", r"^/api/stream$", r"^/api/agents$",
+    r"^/api/agents/[a-z0-9_]+$", r"^/api/metrics$", r"^/api/metrics/history$", r"^/api/days$",
+    r"^/api/timeline$", r"^/api/town$", r"^/api/economy$", r"^/api/relationships/matrix$",
+    r"^/api/overseer/where$", r"^/api/places/[a-z0-9_]+$", r"^/api/society$", r"^/api/system$",
+))  # fmt: skip
+
+
+def read_only_allows(method: str, path: str) -> bool:
+    return method in {"GET", "HEAD"} and any(p.match(path) for p in READ_ONLY_PATHS)
 
 
 class ReadOnlyMiddleware(BaseHTTPMiddleware):
-    """Reject mutating calls to ``/api/*`` when the app runs read-only."""
-
-    def __init__(self, app, read_only: bool) -> None:
-        super().__init__(app)
-        self._read_only = read_only
+    """On the read-only server, refuse every write and every read not on the allow list."""
 
     async def dispatch(self, request: Request, call_next):
-        if (
-            self._read_only
-            and request.method in {"POST", "PATCH", "PUT", "DELETE"}
-            and request.url.path.startswith("/api")
-        ):
+        if not read_only_allows(request.method, request.url.path):
             return JSONResponse({"detail": "read-only"}, status_code=403)
         return await call_next(request)
 
 
+def _logging(settings: Settings) -> None:
+    logging.basicConfig(level=settings.LOG_LEVEL, format="%(asctime)s %(levelname)s %(message)s")
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # The world is opened and started once in main(); both servers share it.
-    yield
+    """An app that owns the world opens it, runs its clock and closes it on shutdown. Under
+    ``main()`` neither server owns it: ``main()`` opens it once and both share it."""
+    if not app.state.owns_world:
+        yield
+        return
+    settings = app.state.settings
+    _logging(settings)
+    runtime = get_runtime_manager()
+    runtime.open(settings)
+    runtime.start(settings)
+    try:
+        yield
+    finally:
+        await runtime.close()
 
 
-def create_app(settings: Settings | None = None, read_only: bool = False) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, read_only: bool = False, owns_world: bool = True
+) -> FastAPI:
     if settings is None:
         settings = get_settings()
     app = FastAPI(title="Pantheon", lifespan=_lifespan)
     app.state.settings = settings
+    app.state.owns_world = owns_world
     if read_only or settings.READ_ONLY:
-        app.add_middleware(ReadOnlyMiddleware, read_only=True)
+        app.add_middleware(ReadOnlyMiddleware)
     for module in (world, agents, insight, economy, overseer, simulation, pages):
         app.include_router(module.router)
     app.mount("/static", StaticFiles(directory=pages.WEB_DIR), name="static")
@@ -65,32 +96,27 @@ def create_app(settings: Settings | None = None, read_only: bool = False) -> Fas
 
 def main() -> None:
     normal_settings = get_settings()
-    readonly_settings = Settings(READ_ONLY=True, WEB_PORT=8100)
-
-    normal_app = create_app(settings=normal_settings, read_only=False)
-    readonly_app = create_app(settings=readonly_settings, read_only=True)
-
-    normal_cfg = uvicorn.Config(
-        normal_app,
-        host=normal_settings.WEB_HOST,
-        port=normal_settings.WEB_PORT,
-        log_level="info",
+    readonly_settings = normal_settings.model_copy(
+        update={"READ_ONLY": True, "WEB_PORT": READ_ONLY_PORT}
     )
-    readonly_cfg = uvicorn.Config(
-        readonly_app,
-        host=readonly_settings.WEB_HOST,
-        port=readonly_settings.WEB_PORT,
-        log_level="info",
+    _logging(normal_settings)
+    apps = (
+        create_app(settings=normal_settings, owns_world=False),
+        create_app(settings=readonly_settings, read_only=True, owns_world=False),
     )
+    servers = [
+        uvicorn.Server(uvicorn.Config(app, host=cfg.WEB_HOST, port=cfg.WEB_PORT, log_level="info"))
+        for app, cfg in zip(apps, (normal_settings, readonly_settings), strict=True)
+    ]
 
     async def _run() -> None:
         runtime = get_runtime_manager()
         runtime.open(normal_settings)
-        runtime.start(normal_settings)  # exactly one clock: read-write server
-        await asyncio.gather(
-            uvicorn.Server(normal_cfg).serve(),
-            uvicorn.Server(readonly_cfg).serve(),
-        )
+        runtime.start(normal_settings)  # exactly one clock, shared by both servers
+        try:
+            await asyncio.gather(*(server.serve() for server in servers))
+        finally:
+            await runtime.close()
 
     try:
         asyncio.run(_run())

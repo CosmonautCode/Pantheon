@@ -9,7 +9,7 @@ APP = Path(__file__).resolve().parent.parent / "app"
 MODULES = sorted(APP.rglob("*.py"))
 DATA_LAYER = ("app.foundation.database_service", "app.foundation.common_service", "app.config")
 SHARED = {"database_service", "common_service"}  # any service may import these, functions too
-ROOT_FILES = {"__init__.py", "config.py", "main.py"}
+ROOT_FILES = {"__init__.py", "config.py", "defaults.py", "main.py"}  # defaults: world balance
 GROUPS = {"foundation", "agent", "mind", "world", "sim", "fleet", "insight"}
 # A group may import services of its own group and of the groups listed (downward only).
 ALLOWED = {
@@ -101,7 +101,7 @@ def test_architecture_has_no_upward_or_function_level_imports():
     assert _violations() == []
 
 
-def test_only_config_and_main_live_at_the_root_of_app():
+def test_only_config_defaults_and_main_live_at_the_root_of_app():
     loose = sorted(p.name for p in APP.glob("*.py") if p.name not in ROOT_FILES)
     assert loose == []
 

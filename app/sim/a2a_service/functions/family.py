@@ -12,7 +12,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, relationships, world_state
 from app.sim.a2a_service.functions import common
-from app.world.economy_service.functions import ledger
+from app.world.economy_service import get_economy_manager
 
 __all__ = [
     "FRIEND",
@@ -142,7 +142,7 @@ async def draw_from_purse(ctx: RunContext[TurnRun], amount: int) -> str:
         raise Refused("You have no pooled purse.")
     take = min(max(0, amount), bodies.get(partner).credits)
     if take:
-        ledger.transfer(partner, run.slug, take, "A shared purse")
+        get_economy_manager().transfer(partner, run.slug, take, "A shared purse")
     after = bodies.get(run.slug)
     return f"You take £{take} from the shared purse. You carry £{after.credits}."
 
@@ -157,7 +157,7 @@ async def divorce(ctx: RunContext[TurnRun]) -> str:
     transfer = (mine - theirs + 1) // 2 if mine > theirs else (theirs - mine) // 2
     if transfer:
         payer, payee = (run.slug, partner) if mine > theirs else (partner, run.slug)
-        ledger.transfer(payer, payee, transfer, "A divorce settlement")
+        get_economy_manager().transfer(payer, payee, transfer, "A divorce settlement")
     for slug in (run.slug, partner):  # each goes back to their own house
         bodies.update(slug, home=agents.profile(slug).home)
     _save([m for m in _marriages() if run.slug not in (m["a"], m["b"])])
@@ -178,7 +178,7 @@ def inherit(round_no: int) -> None:
         for dead, heir in ((m["a"], m["b"]), (m["b"], m["a"])):
             body = bodies.get(dead)
             if body and body.status == "faded" and body.credits:
-                ledger.transfer(dead, heir, body.credits, "An inheritance")
+                get_economy_manager().transfer(dead, heir, body.credits, "An inheritance")
                 events.append(
                     round_no,
                     "inherited",

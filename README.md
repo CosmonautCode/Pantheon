@@ -17,8 +17,9 @@ Phase 7, the 3-day and 15-day runs with tuning, is what remains.
    single key from HyenaBot's registry once:
    `uv run python -m scripts.import_key` (the key is stored in `app/data/registry.db`, never
    printed). Matrix rotates keys between agent turns and can fail over within a turn after a 429.
-   Each key is paced at `PANTHEON_LLM_RATE_LIMIT_RPM`, so use keys with independent quotas to
-   increase capacity.
+   Each key is paced at `PANTHEON_LLM_RATE_LIMIT_RPM`. Add more than one key only if each has
+   its own quota you are entitled to use (separate accounts or projects you may use); using
+   several keys of one account to get past its rate limit may break the provider's terms.
 3. `uv run python -m app.main` (or `run_pantheon.bat`). Host and port come from
    `PANTHEON_WEB_HOST` and `PANTHEON_WEB_PORT` (default 127.0.0.1:8090).
 4. Open http://127.0.0.1:8090 for the Viewer and http://127.0.0.1:8090/desk for the Desk.

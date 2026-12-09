@@ -82,9 +82,7 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         key_index = llm_limiter.current_key_index()
-        async with llm_limiter.slot(
-            priority=llm_limiter.current_priority(), key_index=key_index
-        ):
+        async with llm_limiter.slot(priority=llm_limiter.current_priority(), key_index=key_index):
             request.headers["Authorization"] = f"Bearer {self._api_keys[key_index]}"
             response = await self._transport.handle_async_request(request)
             if response.status_code == 429:
@@ -92,7 +90,8 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
                 llm_limiter.backoff(key_index)
                 fallback_index = llm_limiter.failover_on_429()
                 rate_headers = {
-                    name: value for name, value in response.headers.items()
+                    name: value
+                    for name, value in response.headers.items()
                     if name.lower() == "retry-after" or "ratelimit" in name.lower()
                 }
                 route = (
@@ -109,7 +108,7 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
                 )
             elif response.is_success:
                 llm_limiter.recovered(key_index)
-                logger.info(
+                logger.debug(
                     "NVIDIA request succeeded with key slot %s/%s",
                     key_index + 1,
                     len(self._api_keys),

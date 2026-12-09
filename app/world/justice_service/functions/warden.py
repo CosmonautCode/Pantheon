@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, events, justice
 from app.mind.relationship_service import get_relationship_manager
@@ -18,11 +19,7 @@ from app.world.justice_service.functions import enforcement
 
 __all__ = ["CRIMES", "LOOKBACK", "evidence", "overturn", "rule_due"]
 
-CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim)
-    "insulted": (2, 0, 0), "shoved": (5, 0, 0), "punched": (20, 6, 5), "stole": (0, 4, 0),
-    "broke_in": (5, 4, 0), "vandalised": (5, 0, 0), "attacked": (20, 10, 5),
-    "killed": (100, 48, 0),
-}  # fmt: skip
+CRIMES = defaults.CRIMES  # kind: (fine, hours detained, damages)
 _EVENT_ID = re.compile(r"\(event #(\d+)\)")
 LOOKBACK = 48
 

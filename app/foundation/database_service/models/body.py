@@ -6,6 +6,8 @@ import json
 
 from pydantic import BaseModel, field_validator
 
+from app import defaults
+
 __all__ = ["STATS", "Body"]
 
 STATS = ("health", "energy", "fullness", "mood", "social")
@@ -19,12 +21,12 @@ class Body(BaseModel):
     place: str
     status: str = "awake"  # awake, asleep, unconscious, detained, faded
     status_until: int | None = None
-    health: int = 100
-    energy: int = 80
-    fullness: int = 70
-    mood: int = 60
-    social: int = 60
-    credits: int = 20
+    health: int = defaults.BODY["health"]
+    energy: int = defaults.BODY["energy"]
+    fullness: int = defaults.BODY["fullness"]
+    mood: int = defaults.BODY["mood"]
+    social: int = defaults.BODY["social"]
+    credits: int = defaults.BODY["credits"]
     skills: dict[str, int] = {}
     collapses: list[int] = []
     zero_energy_since: int | None = None

@@ -1,0 +1,153 @@
+"""Every starting value and tuning knob of the simulation, in one place.
+
+``config.py`` holds process settings (keys, ports, model, pacing from the environment); this
+file holds the world's balance: what a new world starts with, and the rules it runs by. The
+modules that use a value read it from here, so changing a number here changes the game.
+
+Many values are *fallbacks*: a world saves the Overseer's changes in ``world_state`` (for
+example the economy rules set on the Economy tab), and a saved value wins over the default
+here. Changing a default affects new worlds, and any world that never saved that value.
+"""
+
+from __future__ import annotations
+
+__all__ = [
+    "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
+    "BANK_LOW_STANDING", "BODY", "CALENDAR", "CARRY_LIMIT", "COLLAPSE_ROUNDS",
+    "CONDITION_START_RANGE", "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS",
+    "ECON_RULES", "FADE_COLLAPSES", "FADE_WINDOW", "FAINT_REST", "BED_REST",
+    "FARM_OUTPUT_PER_SHIFT", "FULL_DAY", "HARVEST_BASE", "KETTLE_STOCK", "LOW_ENERGY",
+    "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS",
+    "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERTIME", "PRICES",
+    "PUBLIC_ROLES", "SALARY_HOUR", "SHIFT_ENERGY", "SICK_LEAVE_HOURS", "SICK_LEAVE_PENALTY",
+    "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
+    "STARTING_TIES", "STARTING_CONTRACTS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
+    "STARTING_OFFICES", "GOLF_LESSON_FEE", "KETTLE_LOW",
+    "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "UPKEEP_HOUR", "VOTE_RULES",
+    "WAGE_FALLBACK", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
+]  # fmt: skip
+
+# --- A new world -----------------------------------------------------------------------------
+
+TREASURY_START = 1000  # the Treasury's cash when the world begins
+NATION = {"id": "halden", "name": "Halden", "kind": "island city-state", "tax_rate": 10,
+          "flag": "#2b8fd6"}  # fmt: skip
+# Every villager's body when they arrive (Body model defaults).
+BODY = {"health": 100, "energy": 80, "fullness": 70, "mood": 60, "social": 60, "credits": 20}
+STARTING_FOOD = ("bread", "apple")  # everyone carries these on arrival
+STARTING_KIT = {  # a villager's own things on arrival
+    "jonas": ("backpack",),
+    "rosa": ("backpack",),
+    "moba": ("golf_club",),
+}
+# Ties that exist before the world starts: (a, b, trust, feeling, romance), both ways.
+STARTING_TIES = (("finch", "kodi", 85, 85, 90), ("waffles", "finch", 75, 75, 0),
+                 ("waffles", "kodi", 75, 75, 0))  # fmt: skip
+# The Market trader's stall on day one, and what the supply boat brings each morning.
+# Sized for 19 villagers (about half as much again as for 15).
+MARKET_STOCK = {"flour": 12, "vegetables": 12, "construction_material": 4, "bread": 12,
+                "apple": 12, "fish": 8, "tea": 6, "medicine": 2, "book": 2, "parts": 4,
+                "flowers": 3, "backpack": 1}  # fmt: skip
+MANIFEST = {"tea": 8, "medicine": 6, "book": 1, "construction_material": 3, "parts": 2}
+MARKET_SCARCE = 2  # at or below this many on the stall, prices rise by half
+# The Kettle's shelf on day one (older worlds are topped up to this once).
+KETTLE_STOCK = (("stew", 18), ("soup", 12), ("bread", 30), ("vegetables", 18), ("fish", 12))
+STOCK_TOPUP = 2  # older worlds are topped up once to the stock above (raise to top up again)
+QUIET_SHOP_HOURS = 6  # a shopkeeper with no sale in this many open hours is told to advertise
+CONDITION_START_RANGE = (85, 100)  # each building starts somewhere in here, per world seed
+
+# --- Rules the Overseer can change in the running world (these are the fallbacks) ----------
+
+ECON_RULES = {
+    "wage": 5,  # a guide for hiring wages
+    "meal": 3,  # a hot meal at the Kettle
+    "upkeep": 2,  # each villager's house, a day, to the Treasury
+    "salary": 15,  # a public servant, a day, from the Treasury (for a full 8-shift day)
+    "public_jobs": ["clinic", "watch_house", "graveyard", "library"],
+    "mayor_salary": 10,
+    "councillor_salary": 5,
+    "bank_capital": 200,  # the Bank's own money when it opens
+    "banker_wage": 8,  # paid to the banker each day from the Bank's reserve
+    "loan_interest": 10,  # percent, added when a loan is made
+    "max_loan": 100,
+    "lend_share": 0.5,  # most of its reserve the Bank may have out on loan
+    "savings_rate": 1,  # percent a day on savings
+    "import_duty": 10,  # percent customs on goods bought from the boat
+    "export_duty": 5,  # percent on goods sold to the boat
+    "stall_fee": 1,  # paid to the Market trader by anyone who lists goods at the Market
+    "boat_buys": 12,  # most items the boat buys from the island a day
+    "paper_price": 1,  # a reader pays the Press this for the morning paper
+    "gig_fee": 5,  # the Treasury pays a performer at each calendar event
+}
+# Villagers with a public role and no workplace of their own: their salary a full day, and
+# where they work. They are paid like other public servants, by the share of the day worked.
+PUBLIC_ROLES = {
+    "kodi": {"place": "workshop", "salary": 8, "title": "island maintenance electrician"},
+    "waffles": {"place": "town_hall", "salary": 8, "title": "treasurer and clerk"},
+    "moba": {"place": "park", "salary": 8, "title": "Park groundskeeper"},
+}
+# Jobs that exist when a world starts: (employer, worker, place, daily wage, days).
+STARTING_CONTRACTS = (("tilly", "finch", "cafe", 6, 14),)
+STARTING_OFFICES = {"treasurer": "waffles"}  # filled once, when vacant
+GOLF_LESSON_FEE = 3  # what a pupil pays Moba for a lesson in the Park
+KETTLE_LOW = 8  # when the Kettle's shelf holds fewer items, the cook is told to restock
+SELL_HINT_AT = 3  # holding this many of a sellable good prompts a "where to sell" line
+VOTE_RULES = {
+    "open_hours": 24, "pass_share": 0.5, "reminders": True,
+    "term_days": 7,  # the mayor's term; an election opens when it ends (democracy only)
+    "decrees_allowed": True,  # the mayor may declare a dictatorship alone
+    "petition_share": 0.5,  # more than this share of the living signing restores democracy
+    "mandatory": True,  # everyone must vote yes, no or abstain
+    "absence_fine": 2,  # pounds to the Treasury for not voting by the close
+}  # fmt: skip
+SLEEP_RULES = {"bed_from": 22, "bed_to": 5, "faint_wake": 40}
+MAX_SOLO_TAX, MAX_SOLO_SPEND = 10, 20  # what the mayor may do alone
+
+# --- Work and pay ----------------------------------------------------------------------------
+
+SHIFT_ENERGY, MAX_SHIFTS, TIRED_ENERGY = 2, 8, 20  # a shift's cost, a day's cap, too tired below
+LUNCH_HOUR = 12  # nobody works from 12:00 to 13:00
+WORK_FROM, WORK_TO, OVERTIME = 8, 17, 1.25  # normal hours; outside them a shift pays 25% more
+FULL_DAY = 8  # shifts in a full working day; pay is for the share of it worked
+WAGE_FALLBACK = 5
+FARM_OUTPUT_PER_SHIFT = 4  # of the rotating crop
+HARVEST_BASE = 4  # apples picked, plus Farming skill
+UPKEEP_HOUR, SALARY_HOUR = 7, 18
+DEBT_WARN_DAYS, DEBT_BANK_DAYS = 3, 5  # unpaid upkeep: a public notice, then the Bank takes it
+PRICES = {"meal": 3, "drink": 1, "treatment": 4}
+SKILL_MAX_LEVEL, SKILL_XP_PER_LEVEL = 3, 4
+
+# --- Body and health -------------------------------------------------------------------------
+
+CARRY_LIMIT, BACKPACK_CAPACITY = 10, 5
+LOW_ENERGY = 25  # below this, the villager is warned of a faint
+NIGHT_TALK_ENERGY = 20  # below this at night, nobody pulls you into talk
+FAINT_REST, BED_REST = 6, 8  # energy an unconscious body regains an hour (Clinic: bed rest)
+DAMP_HOUSE = 25  # below this condition a house no longer gives a full night's rest
+COLLAPSE_ROUNDS = 12
+FADE_COLLAPSES, FADE_WINDOW = 3, 7 * 24
+ZERO_ENERGY_FADE = 48
+SICK_LEAVE_HOURS = 12
+SICK_LEAVE_PENALTY = {"mood": -5, "health": -5}  # a shift worked while on sick leave
+
+# --- Bank and justice ------------------------------------------------------------------------
+
+BANK_GARNISH = 3  # an overdue borrower gives the Bank a third of each wage
+BANK_LOW_STANDING = 30  # the rule lends to nobody the village distrusts
+BANK_DEFAULT_GRACE = 72  # hours past due before a loan is defaulted
+BANK_BAN_HOURS = 7 * 24
+CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim)
+    "insulted": (2, 0, 0), "shoved": (5, 0, 0), "punched": (20, 6, 5), "stole": (0, 4, 0),
+    "broke_in": (5, 4, 0), "vandalised": (5, 0, 0), "attacked": (20, 10, 5),
+    "killed": (100, 48, 0),
+}  # fmt: skip
+
+# --- The calendar ----------------------------------------------------------------------------
+
+CALENDAR = {  # weekday: (name, place, from hour, to hour, what it gives)
+    "Wednesday": ("Town meeting", "town_hall", 18, 20,
+                  "the mayor reports and proposals are read out; social +3 for those there"),
+    "Friday": ("Tavern night", "tavern", 19, 22, "drinks half price, songs; social +5"),
+    "Saturday": ("Market day", "market", 9, 14, "full stalls and prices 20% lower"),
+    "Sunday": ("Remembrance", "graveyard", 11, 12, "a gathering for the dead; mood +5, social +5"),
+}  # fmt: skip

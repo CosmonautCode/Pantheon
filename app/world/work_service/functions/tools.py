@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
+from app import defaults
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, metric_flows
 from app.world.economy_service import get_economy_manager
 from app.world.item_service import get_item_manager
-from app.world.item_service.functions import catalogue
 from app.world.needs_service import get_needs_manager
 from app.world.work_service.functions import employment, skills
 
@@ -28,9 +28,9 @@ __all__ = [
 ]
 
 # A full day of 8 shifts (2 energy each) plus 16 waking hours (3 an hour) costs 64 of 80.
-SHIFT_ENERGY, MAX_SHIFTS, TIRED = 2, 8, 20
-LUNCH = 12  # nobody works from 12:00 to 13:00
-WAGE = 5  # the default; the live wage is in the economy rules (Economy tab)
+SHIFT_ENERGY, MAX_SHIFTS, TIRED = defaults.SHIFT_ENERGY, defaults.MAX_SHIFTS, defaults.TIRED_ENERGY
+LUNCH = defaults.LUNCH_HOUR  # nobody works from 12:00 to 13:00
+WAGE = defaults.WAGE_FALLBACK  # the live wage is in the economy rules
 WORKPLACES = {
     "mira": "clinic", "jonas": "farm", "odette": "library", "rex": "watch_house",
     "tilly": "cafe", "silas": "market", "ines": "workshop", "bram": "press", "pia": "park",
@@ -98,9 +98,10 @@ async def work(ctx: RunContext[TurnRun]) -> str:
         bodies.add_stats(run.slug, mood=-5, health=-5)
     economy = get_economy_manager()
     own = owner == run.slug
-    public = own and run.place in economy.rules()["public_jobs"]
-    hired = None if own else employment.contract(run.slug, run.place)
-    if not own and hired is None:
+    role = defaults.PUBLIC_ROLES.get(run.slug, {}).get("place") == run.place  # a public role
+    public = (own and run.place in economy.rules()["public_jobs"]) or role
+    hired = None if own or role else employment.contract(run.slug, run.place)
+    if not own and not role and hired is None:
         raise Refused("Nobody has hired you here. Ask the owner to hire you, or work at your own "
                       "place.")  # fmt: skip
     pay, to_bank, note = 0, 0, ""
@@ -129,7 +130,7 @@ async def work(ctx: RunContext[TurnRun]) -> str:
         except Refused:
             produced = 0
             note = " Your hands are full, so nothing more could be made."
-    if goods and catalogue.is_food(goods):
+    if goods and get_item_manager().is_food(goods):
         metric_flows.add(run.round, food_produced=produced)
     events.record(
         run,

@@ -99,9 +99,7 @@ def cooldown_left(key_index: int | None = None) -> float:
     now = time.monotonic()
     if key_index is not None:
         return max(0.0, _buckets[key_index].cooldown_until - now)
-    return min(
-        (max(0.0, bucket.cooldown_until - now) for bucket in _buckets), default=0.0
-    )
+    return min((max(0.0, bucket.cooldown_until - now) for bucket in _buckets), default=0.0)
 
 
 @contextmanager
@@ -190,8 +188,12 @@ async def _take_token(key_index: int) -> None:
             if is_backoff:
                 _status("backoff", f"NVIDIA asked Key {_key_label(key_index)} to slow down.", wait)
             else:
-                _status("rate_limit", f"Waiting for the model: {_rpm} requests a minute per key "
-                        "are allowed and this key's are used up.", wait)
+                _status(
+                    "rate_limit",
+                    f"Waiting for the model: {_rpm} requests a minute per key "
+                    "are allowed and this key's are used up.",
+                    wait,
+                )
         stats.waited("backoff" if is_backoff else "rate", wait)
         await asyncio.sleep(wait)
 

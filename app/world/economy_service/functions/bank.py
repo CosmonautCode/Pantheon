@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import json
 
+from app import defaults
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import (
     bodies,
     commitments,
     events,
-    metric_flows,
     world_state,
 )
 from app.mind.relationship_service import get_relationship_manager
@@ -40,10 +40,10 @@ __all__ = [
 ]
 
 BANK = "bank"
-GARNISH = 3  # an overdue borrower gives the Bank a third of each wage
-LOW_STANDING = 30  # the rule lends to nobody the village distrusts
-DEFAULT_GRACE = 72  # hours past due before a loan is defaulted
-BAN_HOURS = 7 * 24
+GARNISH = defaults.BANK_GARNISH
+LOW_STANDING = defaults.BANK_LOW_STANDING
+DEFAULT_GRACE = defaults.BANK_DEFAULT_GRACE
+BAN_HOURS = defaults.BANK_BAN_HOURS
 
 
 def savings() -> dict[str, int]:
@@ -64,11 +64,6 @@ def reserve() -> int:
 def add_reserve(amount: int) -> int:
     balance = reserve() + amount
     world_state.set_value("bank_cash", balance)
-    metric_flows.add(
-        world_state.get_int("round"),
-        money_earned=max(0, amount),
-        money_spent=max(0, -amount),
-    )
     return balance
 
 

@@ -16,7 +16,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
-from app.world.item_service.functions import inventory
+from app.world.item_service import get_item_manager
 
 __all__ = ["detail", "summary", "turn"]
 
@@ -45,7 +45,7 @@ def detail(slug: str) -> dict[str, Any] | None:
             "persona": profile.persona, "temperament": profile.temperament, "model": profile.model,
             "body": body.model_dump() if body else None,
             "items": [i["kind"] for i in items.held(slug)],
-            "carry_limit": inventory.carry_limit(slug),
+            "carry_limit": get_item_manager().carry_limit(slug),
             "standing": get_relationship_manager().standing(slug),
             "stored": [i["kind"] for i in items.held(slug, "home")],
             "relationships": relationships.all_rows(),

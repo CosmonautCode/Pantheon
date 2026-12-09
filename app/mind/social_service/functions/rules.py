@@ -36,8 +36,8 @@ _RULES = """\
 
 _PLACES = """Places and what they are for (go there to do it):
 - Your home: sleep, rest, store things, read letters, tidy your memories.
-- Shops and workplaces close at 22:00 (the Market opens at 07:00). The Watch House and the
-  Clinic never close. Keep food at home for the night.
+- Shops and workplaces close at 22:00, the Kettle at 20:00 (the Market opens at 07:00). The
+  Watch House and the Clinic never close. Keep food at home for the night.
 - The Kettle (cafe): hot meals and drinks, company. The Market: buy and sell goods.
 - The Farm: work for pay, pick apples. The Workshop: work, craft, repair.
 - The Harbour: the supply boat (06:00 to 09:00), fishing, the sea.

@@ -18,8 +18,9 @@ def _page(request: Request, path: Path) -> Response:
     html = path.read_text(encoding="utf-8")
     if settings.READ_ONLY:
         html = html.replace('<html lang="en">', '<html lang="en" data-read-only="1">', 1)
-        html = html.replace("<title>Pantheon | Halden</title>",
-                            "<title>Pantheon | Halden (read-only)</title>", 1)
+        html = html.replace(
+            "<title>Pantheon | Halden</title>", "<title>Pantheon | Halden (read-only)</title>", 1
+        )
     return Response(html, media_type="text/html")
 
 

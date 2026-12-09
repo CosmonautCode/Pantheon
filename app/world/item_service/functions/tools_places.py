@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
+from app import defaults
 from app.foundation.common_service import seeded
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.models import Body
@@ -87,7 +88,7 @@ async def craft(ctx: RunContext[TurnRun], recipe: str) -> str:
 async def harvest(ctx: RunContext[TurnRun]) -> str:
     """Pick fruit at the Orchard: four apples (more with Farming skill)."""
     run, me = ctx.deps, _me(ctx.deps)
-    made = inventory.grant(run.slug, "apple", 4 + me.skill("farming"))
+    made = inventory.grant(run.slug, "apple", defaults.HARVEST_BASE + me.skill("farming"))
     metric_flows.add(run.round, food_produced=made)
     bodies.add_stats(run.slug, energy=-3)
     events.record(run, "harvested", f"{me.first_name} picked apples at the Orchard.")

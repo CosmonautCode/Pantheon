@@ -12,6 +12,7 @@ from app.world.economy_service.functions import ledger as economy_ledger
 from app.world.economy_service.functions import payroll as economy_payroll
 from app.world.economy_service.functions import shop_prices as economy_shop_prices
 from app.world.economy_service.functions import tools as economy_tools
+from app.world.economy_service.functions import workday as economy_workday
 
 __all__ = ["EconomyManager"]
 
@@ -76,10 +77,10 @@ class EconomyManager:
         economy_payroll.add_debt(slug, amount)
 
     def shifts_today(self, slug: str, round_no: int, place: str | None = None) -> int:
-        return economy_payroll.shifts_today(slug, round_no, place)
+        return economy_workday.shifts_today(slug, round_no, place)
 
     def day_share(self, slug: str, round_no: int, place: str | None = None) -> float:
-        return economy_payroll.day_share(slug, round_no, place)
+        return economy_workday.day_share(slug, round_no, place)
 
     def upkeep_debts(self) -> dict:
         return economy_payroll.debts()
@@ -103,9 +104,13 @@ class EconomyManager:
         economy_bank_tools.set_banker(slug)
 
     def on_round(
-        self, round_no: int, workplaces: dict[str, str], on_leave: set[str] | None = None
+        self,
+        round_no: int,
+        workplaces: dict[str, str],
+        on_leave: set[str] | None = None,
+        event: tuple | None = None,
     ) -> None:
-        economy_payroll.on_round(round_no, workplaces, on_leave)
+        economy_payroll.on_round(round_no, workplaces, on_leave, event)
 
     def todo(self, slug: str, round_no: int, banker: str | None) -> list[str]:
         return economy_payroll.todo(slug, round_no, banker)

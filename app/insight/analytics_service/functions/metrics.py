@@ -14,7 +14,6 @@ from app.foundation.database_service.repositories import (
     stats,
     town,
     turns,
-    world_state,
 )
 from app.insight.analytics_service.functions import beliefs
 from app.mind.memory_service import get_memory_manager

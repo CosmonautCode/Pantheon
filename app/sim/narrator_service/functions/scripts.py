@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from app.foundation.database_service.repositories import bodies, events, scripts, world_state
+from app.foundation.database_service.repositories import bodies, events, scripts
 from app.sim.narrator_service.functions import god, world_events
 from app.world.economy_service import get_economy_manager
 

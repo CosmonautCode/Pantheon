@@ -39,7 +39,7 @@ def _place_line(me: Body) -> str | None:
         menu = ", ".join(f"{n} {k}" for k, n in sorted(shelf.items())) or "nothing: no meals"
         return (
             f"The Kettle serves a hot meal (stew or soup when made, else a plate) for "
-            f"£{meal}: use buy_meal. Its shelf holds {menu}."
+            f"£{meal} until 20:00: use buy_meal. Its shelf holds {menu}."
         )
     if me.place == "bank":
         bank = economy.bank_view()

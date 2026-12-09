@@ -5,20 +5,14 @@ from __future__ import annotations
 
 import json
 
+from app import defaults
 from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
 
 __all__ = ["DEFAULTS", "current_round", "get", "set_rules"]
 
 # A day to vote; more than half of the votes cast must be yes; no minimum turnout.
-DEFAULTS = {
-    "open_hours": 24, "pass_share": 0.5, "reminders": True,
-    "term_days": 7,  # the mayor's term; an election opens when it ends (democracy only)
-    "decrees_allowed": True,  # the mayor may declare a dictatorship alone
-    "petition_share": 0.5,  # more than this share of the living signing restores democracy
-    "mandatory": True,  # everyone must vote yes, no or abstain; a vote stays open until all have
-    "absence_fine": 2,  # pounds to the Treasury for not voting by the close
-}  # fmt: skip
+DEFAULTS = defaults.VOTE_RULES
 
 
 def get() -> dict:

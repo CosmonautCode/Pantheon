@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 
+from app import defaults
 from app.foundation.database_service.repositories import world_state
 
 __all__ = [
@@ -14,12 +15,9 @@ __all__ = [
     "set_stock", "stock", "take", "take_cargo", "unload",
 ]  # fmt: skip
 
-START_STOCK = {"flour": 8, "vegetables": 8, "construction_material": 4,
-               "bread": 8, "apple": 8, "fish": 4, "tea": 6, "medicine": 2, "book": 2,
-               "parts": 4, "flowers": 3, "backpack": 1}  # fmt: skip
-# Imports: what the island cannot make. Food comes from the Farm and the Harbour (plan 15).
-MANIFEST = {"tea": 6, "medicine": 4, "book": 1, "construction_material": 3, "parts": 2}
-SCARCE = 2  # at or below this many on the stall, prices rise by half
+START_STOCK = defaults.MARKET_STOCK
+MANIFEST = defaults.MANIFEST  # imports: what the island cannot make
+SCARCE = defaults.MARKET_SCARCE
 
 
 def _set(key: str, values: dict[str, int]) -> None:

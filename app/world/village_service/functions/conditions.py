@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 
+from app import defaults
 from app.foundation.common_service import seeded
 from app.foundation.database_service.repositories import world_state
 
@@ -27,7 +28,8 @@ def _start(place: str) -> int:
     """A place's first condition: 85 to 100, different for each place and world, so they do
     not all wear out at once."""
     seed = world_state.get_int("seed", 0)
-    return 85 + int(seeded.rng(seed, 0, "condition", place).random() * 16)
+    low, high = defaults.CONDITION_START_RANGE
+    return low + int(seeded.rng(seed, 0, "condition", place).random() * (high - low + 1))
 
 
 def get(place: str) -> int:

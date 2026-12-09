@@ -85,7 +85,18 @@ async def test_a_dictatorship_stops_elections_until_a_petition_restores_democrac
     world_state.set_value("term_start", 0)
     await get_governance_manager().on_round(24 * 7)
     assert elections.current() is None  # no election under a dictator
-    signers = ["mira", "jonas", "odette", "rex", "tilly", "silas", "ines", "bram", "pia"]
+    signers = [
+        "mira",
+        "jonas",
+        "odette",
+        "rex",
+        "tilly",
+        "silas",
+        "ines",
+        "bram",
+        "pia",
+        "nell",
+    ]  # more than half of 19
     for slug in signers:
         bodies.update(slug, place="square")
         await _turn(world, slug, call("sign_petition"), round_no=24 * 7 + 1)

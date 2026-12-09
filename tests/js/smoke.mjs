@@ -35,6 +35,7 @@ const ctx = new Proxy({}, {
 });
 const elements = {};
 const document = {
+  documentElement: { dataset: {} },  // the page marks read-only mode here
   getElementById: (id) => (elements[id] ||= element(id)),
   createElement: (tag) => element(tag),
   querySelectorAll: () => [],

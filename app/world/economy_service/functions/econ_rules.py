@@ -5,35 +5,20 @@ from __future__ import annotations
 
 import json
 
+from app import defaults
 from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
 
 __all__ = ["DEFAULTS", "get", "set_rules"]
 
-DEFAULTS = {
-    "wage": 5,  # a shift; double at your own workplace
-    "meal": 3,  # a hot meal at the Cafe
-    "upkeep": 2,  # each villager's house, a day, to the Treasury
-    "salary": 15,  # a public servant, a day, from the Treasury
-    "public_jobs": ["clinic", "watch_house", "graveyard", "library"],
-    "mayor_salary": 10,
-    "councillor_salary": 5,
-    "bank_capital": 200,  # the Bank's own money when it opens
-    "loan_interest": 10,  # percent, added when a loan is made
-    "max_loan": 100,
-    "lend_share": 0.5,  # most of its reserve the Bank may have out on loan
-    "savings_rate": 1,  # percent a day on savings
-    "import_duty": 10,  # percent customs on goods bought from the boat (plan 15)
-    "export_duty": 5,  # percent on goods sold to the boat
-    "stall_fee": 1,  # paid to the Market trader by anyone who lists goods at the Market
-    "boat_buys": 12,  # most items the boat buys from the island a day
-}
+DEFAULTS = defaults.ECON_RULES
 _LIMITS = {
     "wage": (0, 100), "meal": (0, 100), "upkeep": (0, 100), "salary": (0, 500),
     "mayor_salary": (0, 500), "councillor_salary": (0, 500), "bank_capital": (0, 100000),
     "loan_interest": (0, 100), "max_loan": (1, 100000), "lend_share": (0.0, 1.0),
     "savings_rate": (0, 20), "import_duty": (0, 100), "export_duty": (0, 100),
-    "stall_fee": (0, 20), "boat_buys": (0, 100),
+    "stall_fee": (0, 20), "boat_buys": (0, 100), "banker_wage": (0, 500),
+    "paper_price": (0, 20), "gig_fee": (0, 100),
 }  # fmt: skip
 
 

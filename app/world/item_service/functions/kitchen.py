@@ -86,7 +86,8 @@ def todo(slug: str, round_no: int) -> list[str]:
         return []
     return [
         "Your pantry is nearly empty and the shops shut tonight: buy food or ingredients "
-        "(flour, vegetables, fish) at the Market before 22:00 and store it at home."
+        "(flour, vegetables, fish) at the Market before 22:00 and store it at home. The "
+        "Kettle stops serving at 20:00."
     ]
 
 
