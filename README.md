@@ -10,22 +10,35 @@ after each other, turn by turn. It recreates the **Emergence World** experience 
 Status: **phases 0 to 6 and the phase 8 options are built**.
 Phase 7, the 3-day and 15-day runs with tuning, is what remains.
 
-## Run it
+## Getting started
 
-1. `uv sync`
-2. Set `PANTHEON_NVIDIA_API_KEYS` in `.env` to a JSON list (see `.env.example`), or copy a
-   single key from HyenaBot's registry once:
-   `uv run python -m scripts.import_key` (the key is stored in `app/data/registry.db`, never
-   printed). Matrix rotates keys between agent turns and can fail over within a turn after a 429.
-   Each key is paced at `PANTHEON_LLM_RATE_LIMIT_RPM`. Add more than one key only if each has
-   its own quota you are entitled to use (separate accounts or projects you may use); using
-   several keys of one account to get past its rate limit may break the provider's terms.
-3. `uv run python -m app.main` (or `run_pantheon.bat`). Host and port come from
-   `PANTHEON_WEB_HOST` and `PANTHEON_WEB_PORT` (default 127.0.0.1:8090).
-4. Open http://127.0.0.1:8090 for the Viewer and http://127.0.0.1:8090/desk for the Desk.
-   The world starts paused: press play, or step one hour at a time.
+You need [uv](https://docs.astral.sh/uv/) and an NVIDIA API key (build.nvidia.com).
 
-Tests: `uv run pytest`. Lint: `uv run ruff check .`. Data lives in `app/data/` (git-ignored).
+1. Download or clone this folder.
+2. Start it: double-click `run_pantheon.bat` on Windows, or run `./run_pantheon.sh` on macOS
+   or Linux. The first start installs what it needs with `uv`.
+3. Open http://127.0.0.1:8090. You land on the **main menu**.
+4. Open **Settings**, add your NVIDIA key and press **Test**. Keys are stored encrypted on this
+   computer and never shown in full. Add more than one key only if each has its own quota you
+   are entitled to use; several keys of one account used to get past its rate limit may break
+   the provider's terms.
+5. Choose **New simulation**: pick a map (a preview shows on the left), name the simulation,
+   choose the villagers and adjust any setting on the right, then press **Start**. The island
+   opens paused: press play.
+6. Press **Esc** at any time for the menu: Resume, Save simulation, Settings, Back to main menu.
+   **Load simulation** and **Continue last** bring a simulation back where it left off.
+
+Everything is stored in `app/data/` (git-ignored): `app.db` holds the app settings and keys,
+and each simulation has its own folder under `app/data/simulations/` with its world, villagers,
+settings and saves. To share a run with others, switch on the read-only server in Settings and
+restart; it serves a watch-only view (no controls, no private data) on its own port.
+
+A `.env` file still works and overrides Settings (see `.env.example`), for anyone who prefers
+it. Upgrading from a version before simulations had their own folders removes the old single
+world once (copy `app/data/` first if you want to keep it).
+
+Developers: `uv sync`, `uv run python -m app.main`, tests `uv run pytest`, lint
+`uv run ruff check .`. Every setting a new simulation starts from is in `app/defaults.py`.
 
 ## The idea on one page
 
