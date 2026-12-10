@@ -37,7 +37,7 @@ const icon = (id, size = 26) => `<svg class="os-ico" viewBox="0 0 24 24" width="
 // Field kinds: who (villager chips, maybe "everyone"), place chips, choice chips, slider, toggle, text.
 const f = {
   who: (everyone = true) => ({ kind: "who", name: "agent", label: "Target", everyone }),
-  place: (label = "Where") => ({ kind: "choice", name: "place", label, values: PLACES }),
+  place: (label = "Where") => ({ kind: "choice", name: "place", label, values: PLACES, labels: PLACES.map((p) => (p === "terminal" ? "statue" : p.replace(/_/g, " "))) }),
   choice: (name, label, values, labels) => ({ kind: "choice", name, label, values, labels }),
   slider: (name, label, min, max, value, step = 1, unit = "") => ({ kind: "slider", name, label, min, max, value, step, unit }),
   toggle: (name, label) => ({ kind: "toggle", name, label }),
@@ -45,9 +45,9 @@ const f = {
 };
 
 const EFFECTS = [
-  { id: "announce", group: "Voice", name: "Proclaim", cast: "Proclaim", about: "Everyone hears it: as the Overseer, a notice on the board, or a late edition of the paper.",
-    fields: [f.choice("style", "Voice", ["overseer", "notice", "newspaper"], ["as the Overseer", "notice on the board", "late newspaper"]), f.text("what everyone reads")] },
-  { id: "tell", group: "Voice", name: "Whisper", cast: "Whisper", about: "Speak through the Terminal to one villager, or to everyone.", fields: [f.who(), f.text("what you say")] },
+  { id: "announce", group: "Voice", name: "Proclaim", cast: "Proclaim", about: "Everyone hears it: through the statue of Themis, a notice on the board, or a late edition of the paper.",
+    fields: [f.choice("style", "Voice", ["overseer", "notice", "newspaper"], ["through the statue", "notice on the board", "late newspaper"]), f.text("what everyone reads")] },
+  { id: "tell", group: "Voice", name: "Whisper", cast: "Whisper", about: "Speak in one villager's mind, or through the statue of Themis to everyone.", fields: [f.who(), f.text("what you say")] },
   { id: "thought", group: "Voice", name: "Inspire", cast: "Inspire", about: "A clear thought arrives in their mind, as their own. Use it gently.", fields: [f.who(), f.text("the thought")] },
   { id: "money", group: "Mortals", name: "Fortune", cast: (f) => (f.dir === "take" ? "Exact tribute" : "Grant fortune"), about: "Pump cash into the economy or take it out, through the Treasury or from nothing.",
     fields: [f.choice("dir", "Direction", ["give", "take"]), f.slider("amount", "Amount", 1, 500, 5, 1, "£"), f.who(), f.toggle("treasury", "via the Treasury"), f.text()] },

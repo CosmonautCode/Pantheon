@@ -105,7 +105,7 @@ def say(text: str, villager: str | None = None) -> int:
         actor=OVERSEER,
         target=target,
         place=where(),
-        text=f'The Overseer{to}: "{line}"',
+        text=f'The shimmering figure{to}: "{line}"',
         data={"line": line},
     )
 
@@ -113,7 +113,7 @@ def say(text: str, villager: str | None = None) -> int:
 def give(villager: str, item: str | None, cash: int) -> int:
     target = _here(villager)
     if cash > 0:
-        get_economy_manager().pay("mainland", target, cash, "A gift from the Overseer")
+        get_economy_manager().pay("mainland", target, cash, "A gift from the shimmering figure")
     if item:
         items.add(item, target)
     what = " and ".join(
@@ -125,7 +125,7 @@ def give(villager: str, item: str | None, cash: int) -> int:
         actor=OVERSEER,
         target=target,
         place=where(),
-        text=f"The Overseer gave {agents.name_of(target).split()[0]} {what}.",
+        text=f"The shimmering figure gave {agents.name_of(target).split()[0]} {what}.",
     )
 
 
@@ -142,5 +142,5 @@ def act(kind: str, villager: str) -> int:
         actor=OVERSEER,
         target=target,
         place=where(),
-        text="The Overseer " + words.format(who=who),
+        text="The shimmering figure " + words.format(who=who),
     )

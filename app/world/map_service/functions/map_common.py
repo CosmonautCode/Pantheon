@@ -13,12 +13,13 @@ __all__ = ["PLACE_KEYS", "build", "describe", "hash01", "wobble"]
 _SPEC = {
     "library": ("the Library", True, (8, 22), None, "an old stone library: books, archive, study"),
     "press": ("the Press", True, (8, 22), None, "a cramped print shop that sets The Daily Gate"),
-    "terminal": (
-        "the Terminal",
+    "terminal": (  # the key stays (doc 23, D2): saves and saved maps keep working
+        "the Statue of Themis",
         True,
         None,
         None,
-        "a lit tower on the cape, where the outside leaks in",
+        "a marble statue of Themis on a stone plinth on the cape: blindfolded, with scales and "
+        "a sword. The air around it is very still",
     ),
     "cafe": ("The Kettle (the cafe)", True, (6, 20), None, "food, drink and gossip by the window"),
     "square": (

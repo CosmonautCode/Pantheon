@@ -25,6 +25,7 @@ _SPEECH = {
     "insulted",
     "commented",
     "asked_overseer",
+    "prayed",
 }
 _STOP = {
     "that",

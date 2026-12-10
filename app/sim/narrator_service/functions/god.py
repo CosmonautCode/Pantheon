@@ -56,16 +56,16 @@ def money(round_no: int, amount: int, agent: str | None, message: str, treasury:
         raise ValueError("the Treasury cannot pay that")
     for slug in slugs:
         if amount > 0:  # from the Treasury, or else a gift from the Mainland (counted as such)
-            economy.pay("treasury" if treasury else "mainland", slug, amount, "The Overseer")
+            economy.pay("treasury" if treasury else "mainland", slug, amount, "Themis")
         else:
             taken = min(-amount, bodies.get(slug).credits)
             if taken:
                 if treasury:
-                    economy.pay(slug, "treasury", taken, "The Overseer")
+                    economy.pay(slug, "treasury", taken, "Themis")
                 else:
-                    economy.pay(slug, "mainland", taken, "The Overseer")
+                    economy.pay(slug, "mainland", taken, "Themis")
     verb = f"gains £{amount}" if amount > 0 else f"loses £{-amount}"
-    default = f"By the Overseer's will, {'everyone' if len(slugs) > 1 else 'you'} {verb}."
+    default = f"As if by the will of Themis, {'everyone' if len(slugs) > 1 else 'you'} {verb}."
     return _tell(round_no, "overseer_money", message or default, slugs, {"amount": amount})
 
 
@@ -133,7 +133,7 @@ def announce(round_no: int, message: str, style: str) -> int:
         "overseer_message",
         actor="overseer",
         place="terminal",
-        text=f'The Overseer speaks to all of Halden: "{text}"',
+        text=f'The statue of Themis speaks, and everyone hears it: "{text}"',
         data={"reach": "village"},
     )
 

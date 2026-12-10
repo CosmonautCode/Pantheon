@@ -2,7 +2,7 @@
 ``scripts/trace_svg.py``): its real coast, lakes and roads on a 150 x 124 grid.
 
 The main town is Myrina, on the west coast, with its harbour, Library, Anchor, Workshop and
-Bank; the houses stand just north-east of town on the road to the Farm, and the Terminal is
+Bank; the houses stand just north-east of town on the road to the Farm, and the Statue of Themis is
 on Cape Plaka in the far north-east.
 """
 

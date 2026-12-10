@@ -19,7 +19,7 @@ async function render(state) {
   const here = where ? villagersHere(state, where) : [];
   const who = `<select id="av-who" title="Who you address">${here.length ? "" : '<option value="">nobody here</option>'}<option value="">everyone here</option>${here.map(([s, a]) => `<option value="${s}">${esc(a.body.name)}</option>`).join("")}</select>`;
   el.innerHTML = `<h4>${where ? `You stand at ${esc(state.places[where]?.name || where)}` : "You are not in the world"}</h4>
-    <div class="form-row"><select id="av-place" title="Where to go">${PLACES.map((p) => `<option ${p === where ? "selected" : ""}>${p}</option>`).join("")}</select>
+    <div class="form-row"><select id="av-place" title="Where to go">${PLACES.map((p) => `<option value="${p}" ${p === where ? "selected" : ""}>${p === "terminal" ? "statue" : p.replace(/_/g, " ")}</option>`).join("")}</select>
       <button id="av-go" title="Appear there, or walk there">${where ? "walk there" : "appear"}</button>
       ${where ? '<button id="av-leave" title="Fade away">leave</button>' : ""}</div>
     ${where ? `<div class="form-row">${who}</div>

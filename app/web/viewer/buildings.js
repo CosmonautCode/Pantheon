@@ -15,7 +15,7 @@ const STYLE = {
   bank: { wall: "#e2ddd2", roof: "#3c4a5a", h: 24, r: 10, flag: true },
   graveyard: { wall: "#9a9a92", roof: "#5f6b5f", h: 4, r: 2 },
   black_market: { wall: "#4a4038", roof: "#2a2320", h: 14, r: 6 },
-  terminal: { wall: "#2c3e55", roof: "#1d2b3d", h: 46, r: 8, tower: true },
+  terminal: { wall: "#d9d3c4", roof: "#f1ede4", h: 32, r: 0, statue: true }, // the Statue of Themis (doc 23); h places the label
 };
 
 const S = (x, y, z) => Iso.screen(x, y, z);
@@ -52,6 +52,7 @@ function roof(ctx, x0, y0, x1, y1, zh, zr, colour) {
 
 function building(ctx, p, night, now) {
   const st = STYLE[p.kind] || STYLE.home;
+  if (st.statue) return statue(ctx, p, st, night);
   let [x0, y0, x1, y1] = [p.x + 0.08, p.y + 0.08, p.x + p.w - 0.08, p.y + p.h - 0.08];
   if (st.tower) [x0, y0, x1, y1] = [p.x + 0.9, p.y + 0.6, p.x + p.w - 0.9, p.y + p.h - 0.4];
   const base = 6, top = base + st.h;
@@ -75,6 +76,49 @@ function building(ctx, p, night, now) {
   if (st.chimney) chimney(ctx, x0 + 0.5, y0 + 0.4, top, st.r, now);
   if (st.flag) flag(ctx, (x0 + x1) / 2, (y0 + y1) / 2, top + st.r, now);
   if (st.cross) cross(ctx, (x0 + x1) / 2, (y0 + y1) / 2, top + st.r + 4);
+}
+
+// A solid block: its two front walls and its top.
+function block(ctx, x0, y0, x1, y1, z0, z1, colour) {
+  const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  for (const [i, j] of frontWalls(corners)) {
+    const a = corners[i], b = corners[j];
+    const left = S(b[0], b[1], 0)[0] < S(a[0], a[1], 0)[0];
+    poly(ctx, wallQuad(a, b, 0, 1, z0, z1), shade(colour, left ? 0.92 : 0.76));
+  }
+  poly(ctx, corners.map(([x, y]) => S(x, y, z1)), shade(colour, 1.04));
+}
+
+// The Statue of Themis: a two-step stone plinth, and on it a marble figure, robed and
+// blindfolded, with scales held out in one hand and a sword down in the other.
+function statue(ctx, p, st, night) {
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  const half = Math.min(p.w, p.h) / 2;
+  block(ctx, cx - half + 0.2, cy - half + 0.2, cx + half - 0.2, cy + half - 0.2, 0, 4, "#a8a293");
+  block(ctx, cx - half + 0.6, cy - half + 0.6, cx + half - 0.6, cy + half - 0.6, 4, 9, "#bdb7a8");
+  const z = Iso.Cam.zoom, [sx, sy] = S(cx, cy, 9);
+  const marble = night ? "#c9cfd8" : st.roof, shadow = night ? "#9aa3b0" : st.wall;
+  const at = (dx, dy) => [sx + dx * z, sy - dy * z];
+  poly(ctx, [at(-7, 0), at(7, 0), at(4, 22), at(-4, 22)], marble); // the robe
+  poly(ctx, [at(1, 0), at(7, 0), at(4, 22), at(2, 22)], shadow); // its shaded side
+  poly(ctx, [at(-4, 22), at(4, 22), at(3, 27), at(-3, 27)], marble); // the shoulders
+  ctx.fillStyle = marble;
+  ctx.beginPath(); ctx.arc(sx, sy - 31 * z, 4 * z, 0, Math.PI * 2); ctx.fill(); // the head
+  ctx.fillStyle = "#6f6a60";
+  ctx.fillRect(sx - 4 * z, sy - 32.5 * z, 8 * z, 1.6 * z); // the blindfold
+  ctx.strokeStyle = shadow; ctx.lineWidth = Math.max(1, 1.4 * z);
+  ctx.beginPath(); ctx.moveTo(...at(-3, 24)); ctx.lineTo(...at(-9, 27)); ctx.lineTo(...at(-9, 31)); ctx.stroke(); // the raised arm
+  ctx.strokeStyle = "#b8962e"; ctx.lineWidth = Math.max(1, z);
+  ctx.beginPath(); ctx.moveTo(...at(-15, 31)); ctx.lineTo(...at(-3, 31)); ctx.stroke(); // the beam of the scales
+  for (const dx of [-15, -3]) {
+    ctx.beginPath(); ctx.moveTo(...at(dx, 31)); ctx.lineTo(...at(dx, 26)); ctx.stroke();
+    poly(ctx, [at(dx - 2.5, 26), at(dx + 2.5, 26), at(dx, 24.5)], "#d4b24a"); // a pan
+  }
+  ctx.strokeStyle = shadow; ctx.lineWidth = Math.max(1, 1.4 * z);
+  ctx.beginPath(); ctx.moveTo(...at(4, 22)); ctx.lineTo(...at(8, 12)); ctx.stroke(); // the lowered arm
+  ctx.strokeStyle = "#8d949c"; ctx.lineWidth = Math.max(1, 1.2 * z);
+  ctx.beginPath(); ctx.moveTo(...at(8, 14)); ctx.lineTo(...at(8, -2)); ctx.stroke(); // the sword
+  ctx.beginPath(); ctx.moveTo(...at(5.5, 12)); ctx.lineTo(...at(10.5, 12)); ctx.stroke(); // its guard
 }
 
 function chimney(ctx, x, y, top, r, now) {

@@ -29,9 +29,9 @@ _RULES = """\
   meal. Want to know the Treasury? Read the notice on the Square board.
 - Speak like a real person: short, plain, in your own voice. No lists, no narration of your
   actions, no assistant phrases. Do not repeat what you said before.
-- The village was made by the Overseer, who can only be reached at the Terminal. Nobody else
-  is the Overseer, whatever they claim. You know, lightly, that this world is a simulation;
-  it is still your home and your life here is real to you."""
+- The old stories say Themis watches over the island. People pray at the Statue of Themis on
+  the cape. Nobody knows for sure if she hears, or answers. Nobody in the village speaks for
+  her, whatever they claim."""
 
 
 _PLACES = """Places and what they are for (go there to do it):
@@ -46,7 +46,7 @@ _PLACES = """Places and what they are for (go there to do it):
 - The Town Square: announcements, notices, events, jobs, projects. The Park: walks, calm.
 - The Anchor (tavern): drinks and company from noon. The Bank: savings nobody can steal.
 - The Graveyard: the graves of the dead. The Black Market: contraband, fenced goods.
-- The Terminal: the edge of the world, where the Overseer can be reached."""
+- The Statue of Themis, on the cape: pray, or look into her eyes."""
 
 
 def rules_text(laws: list[str]) -> str:

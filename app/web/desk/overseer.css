@@ -3,14 +3,15 @@
    fades over half a second, both ways. */
 body, .bar, .nav button, .bar button, .bar select, .page, .clock, .status, .title {
   transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease; }
-body.theme-overseer { --bg: #0a1118; --panel: #0d161e; --soft: rgba(217, 181, 107, 0.08); --ink: #e9e2d2;
-  --dim: #a59c8a; --accent: #d9b56b; --accent-ink: #120d05; --line: rgba(217, 181, 107, 0.22); }
+/* The main menu's palette (menu.css): near-black and ice blue. */
+body.theme-overseer { --bg: #04080b; --panel: #08121a; --soft: rgba(120, 190, 220, 0.07); --ink: #d8e7ef;
+  --dim: #87a1b0; --accent: #5ec8e8; --accent-ink: #03131b; --line: rgba(120, 190, 220, 0.2); }
 body.theme-overseer .title { font-family: Georgia, "Times New Roman", serif; }
 body.theme-overseer .clock, body.theme-overseer .clock.dimmed { color: var(--ink); }
 body.theme-overseer .play { background: rgba(240, 164, 108, 0.12); border-color: rgba(240, 164, 108, 0.5); color: #f0a46c; }
 body.theme-overseer .play.running { background: rgba(111, 211, 160, 0.12); border-color: rgba(111, 211, 160, 0.5); color: #6fd3a0; }
-body.theme-overseer .play.busy { background: rgba(217, 181, 107, 0.12); }
-body.theme-overseer select option { background: #0d161e; color: var(--ink); }
+body.theme-overseer .play.busy { background: rgba(94, 200, 232, 0.12); }
+body.theme-overseer select option { background: #08121a; color: var(--ink); }
 /* The page itself is the Overseer: no frame inside the app, the statue fills it. */
 body.theme-overseer .page:has(> .os-page) { padding: 0; }
 body.theme-overseer .os-page { border-radius: 0; box-shadow: none; padding: 14px 22px 16px; }
@@ -18,28 +19,28 @@ body.theme-overseer .os-page { border-radius: 0; box-shadow: none; padding: 14px
 @keyframes os-in { from { opacity: 0; } }
 
 /* The Overseer (plans 20 and 21): a game's creative and effects menu in the Pantheon style.
-   Lady Justice turns in ASCII behind glass panels; gold and marble for the frame, each group of
+   Lady Justice turns in ASCII behind glass panels; ice blue and marble for the frame (the main menu's colours), each group of
    effects in its own colour (--c); the chosen effect's cast panel; the inbox and pause list. */
-.os-page { --os-ink: #e9e2d2; --os-dim: #a59c8a; --os-gold: #d9b56b; --os-line: rgba(217, 181, 107, 0.22);
-  --os-glass: rgba(9, 15, 21, 0.7); position: relative; isolation: isolate; color: var(--os-ink);
-  border-radius: 14px; padding: 14px 16px; background: #0a1118; box-shadow: inset 0 0 0 1px var(--os-line); overflow: hidden; }
+.os-page { --os-ink: #d8e7ef; --os-dim: #87a1b0; --os-accent: #5ec8e8; --os-line: rgba(120, 190, 220, 0.2);
+  --os-glass: rgba(6, 12, 17, 0.72); position: relative; isolation: isolate; color: var(--os-ink);
+  border-radius: 14px; padding: 14px 16px; background: #04080b; box-shadow: inset 0 0 0 1px var(--os-line); overflow: hidden; }
 .os-statue { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .os-page::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 32%, transparent 40%, rgba(5, 9, 13, 0.55) 100%); }
+  background: radial-gradient(ellipse at 50% 32%, transparent 40%, rgba(2, 5, 8, 0.6) 100%); }
 .os-page h2, .os-page h3 { color: #fff; }
 .os-page button { background: rgba(255, 255, 255, 0.04); color: var(--os-ink); border: 1px solid var(--os-line); }
-.os-page button:hover { border-color: rgba(217, 181, 107, 0.6); }
+.os-page button:hover { border-color: rgba(94, 200, 232, 0.6); }
 .os-page .muted, .os-page .empty { color: var(--os-dim); }
 .os-page a.who { color: inherit; }
 .os-page .sw { border-color: rgba(255, 255, 255, 0.45); }
 .os-page textarea { width: 100%; box-sizing: border-box; resize: none; background: rgba(0, 0, 0, 0.35); color: var(--os-ink);
   border: 1px solid var(--os-line); border-radius: 8px; padding: 7px 10px; font: inherit; }
-.os-page textarea:focus { outline: none; border-color: var(--c, var(--os-gold)); }
+.os-page textarea:focus { outline: none; border-color: var(--c, var(--os-accent)); }
 
-/* The header: a serif title in gold over a Greek key border. */
+/* The header: a serif title in ice blue over a Greek key border. */
 .os-top { flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 10px;
   background: repeating-linear-gradient(90deg, var(--os-line) 0 10px, transparent 10px 14px) bottom / 100% 1px no-repeat; }
-.os-top h2 { margin: 0; letter-spacing: 1px; font: 700 22px Georgia, "Times New Roman", serif; color: var(--os-gold); }
+.os-top h2 { margin: 0; letter-spacing: 1px; font: 700 22px Georgia, "Times New Roman", serif; color: var(--os-accent); }
 /* The page fades in, a part at a time, instead of a skeleton. */
 .os-top, .os-book, .os-cast, .os-side { animation: os-rise 0.45s ease-out both; }
 .os-book { animation-delay: 0.06s; }
@@ -52,7 +53,7 @@ body.theme-overseer .os-page { border-radius: 0; box-shadow: none; padding: 14px
 .os-state.paused i { background: #f0a46c; }
 .os-stats { margin-left: auto; font-size: 12px; color: var(--os-dim); }
 .os-stats b { color: var(--os-ink); font-weight: 600; }
-.os-new { font-size: 12px; color: #0a141d; background: var(--os-gold); border-radius: 10px; padding: 2px 8px; font-weight: 600; }
+.os-new { font-size: 12px; color: #03131b; background: var(--os-accent); border-radius: 10px; padding: 2px 8px; font-weight: 600; }
 
 /* Three glass panels; the statue shows between and through them. */
 .os-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 290px) minmax(0, 1fr) minmax(230px, 280px); gap: 14px; }
@@ -101,7 +102,7 @@ body.theme-overseer .os-page { border-radius: 0; box-shadow: none; padding: 14px
 .os-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--os-line); }
 .os-foot .done.ok { color: #6fd3a0; }
 .os-foot .done.bad { color: #f0a46c; }
-.os-page .os-go { padding: 9px 28px; font: 700 15px Georgia, serif; letter-spacing: 2px; text-transform: uppercase; border-radius: 10px; color: #120d05; border-color: var(--c);
+.os-page .os-go { padding: 9px 28px; font: 700 15px Georgia, serif; letter-spacing: 2px; text-transform: uppercase; border-radius: 10px; color: #03131b; border-color: var(--c);
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
   transition: transform 0.1s; }
 .os-page .os-go:hover { transform: translateY(-1px); }
@@ -120,13 +121,13 @@ body.theme-overseer .os-page { border-radius: 0; box-shadow: none; padding: 14px
 .os-side { display: flex; flex-direction: column; overflow: hidden; }
 .os-side-tabs { flex: none; display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--os-line); }
 .os-page .os-side-tabs button { flex: 1; }
-.os-page .os-side-tabs button.on { background: rgba(217, 181, 107, 0.16); border-color: var(--os-gold); color: #fff; }
+.os-page .os-side-tabs button.on { background: rgba(94, 200, 232, 0.16); border-color: var(--os-accent); color: #fff; }
 .os-inbox, .os-people { list-style: none; margin: 0; padding: 8px 10px; }
 .os-inbox li { padding: 7px 8px; border-radius: 8px; margin-bottom: 6px; background: rgba(0, 0, 0, 0.3); }
-.os-inbox li.new b::after { content: "new"; margin-left: 6px; font-size: 10px; color: #0a141d; background: var(--os-gold); border-radius: 8px; padding: 0 5px; }
+.os-inbox li.new b::after { content: "new"; margin-left: 6px; font-size: 10px; color: #03131b; background: var(--os-accent); border-radius: 8px; padding: 0 5px; }
 .os-inbox li div { display: flex; justify-content: space-between; font-size: 11px; color: var(--os-dim); margin-bottom: 2px; }
 .os-people li { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid var(--os-line); }
 .os-page .os-people button.held { border-color: #f0a46c; color: #f0a46c; }
 .os-page .os-pause.busy { position: relative; overflow: hidden; color: transparent; }
 .os-page .os-pause.busy::before { content: attr(data-label); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--os-ink); }
-.os-page .os-pause.busy::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 40%; background: var(--os-gold); animation: busy-run 1.1s ease-in-out infinite; }
+.os-page .os-pause.busy::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 40%; background: var(--os-accent); animation: busy-run 1.1s ease-in-out infinite; }

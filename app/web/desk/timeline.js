@@ -24,13 +24,14 @@ function field(prefix, name, ctx) {
   const sel = (values, labels) => `<select id="${id}">${values.map((v, i) => `<option value="${esc(v)}">${esc(labels ? labels[i] : v)}</option>`).join("")}</select>`;
   switch (name) {
     case "message": return `<textarea id="${id}" rows="2" maxlength="600" placeholder="message villagers read (optional for most)"></textarea>`;
-    case "style": return sel(["overseer", "notice", "newspaper"], ["as the Overseer", "notice on the board", "late newspaper"]);
+    case "style": return sel(["overseer", "notice", "newspaper"], ["through the statue", "notice on the board", "late newspaper"]);
     case "agent": return `<select id="${id}"><option value="">everyone</option>${ctx.agents.map((a) => `<option value="${a.slug}">${esc(a.name)}</option>`).join("")}</select>`;
     case "treasury": return `<label title="Money moves through the Treasury"><input type="checkbox" id="${id}" style="width:auto"> via the Treasury</label>`;
     case "stat": return sel(["health", "energy", "fullness", "mood", "social"]);
     case "price_key": return sel(["all", "wage", "meal", "drink", "treatment", "bread", "apple", "fish", "tea", "medicine", "parts"]);
     case "weather_key": return sel(["clear", "cloudy", "fog", "rain", "storm", "heatwave"]);
-    case "place": return sel(["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "terminal"]);
+    case "place": { const keys = ["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "terminal"];
+      return sel(keys, keys.map((k) => (k === "terminal" ? "statue" : k.replace(/_/g, " ")))); }
     case "kind": return sel(ctx.kinds);
     case "condition_value": return `<input id="${id}" type="number" min="0" max="100" value="40" title="Condition 0 to 100">`;
     case "factor": return `<input id="${id}" type="number" step="0.1" min="0" max="20" value="1.5" title="1 is normal">`;

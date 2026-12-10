@@ -47,8 +47,6 @@ class Settings(BaseSettings):
     SENTIMENT_MODEL: str = "cardiffnlp/twitter-roberta-base-sentiment-latest"
     USE_LOCAL_MODELS: bool = True  # embeddings and sentiment; off in tests
 
-    NEWS_FEED_URL: str = ""  # optional RSS feed for read_world_news at the Terminal
-
     WORLD_SEED: int = 7
     SECONDS_PER_ROUND: float = 240.0  # D8: one village hour per 4 real minutes
     AUTOSTART: bool = False  # start the clock at boot; otherwise press play on the Viewer

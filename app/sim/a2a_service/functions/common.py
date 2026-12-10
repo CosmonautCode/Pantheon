@@ -10,17 +10,29 @@ from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, world_state
 from app.world.map_service import get_map_manager
 
-__all__ = ["AIMED_LIMIT", "aim", "here", "overseer_here", "target", "within_hearing"]
+__all__ = [
+    "AIMED_LIMIT", "FIGURE_NAMES", "aim", "here", "is_figure", "overseer_here", "target",
+    "within_hearing",
+]  # fmt: skip
 
 AIMED_LIMIT = 4  # actions aimed at one agent per turn (doc 05 guards)
+# What villagers may call the Overseer's figure. "overseer" stays for turns from older saves.
+FIGURE_NAMES = frozenset({"figure", "shimmering figure", "figure in shimmering light", "overseer"})
+_GODS = frozenset({"themis", "goddess", "the goddess"})
+
+
+def is_figure(name: str) -> bool:
+    return name.strip().lower().removeprefix("the ") in FIGURE_NAMES
 
 
 def target(run: TurnRun, name: str) -> Body:
     """The villager called ``name``. Refuses unknown names, oneself and the faded."""
-    if name.strip().lower().removeprefix("the ") == "overseer":
+    if name.strip().lower() in _GODS:
+        raise Refused("Themis is not here. People pray at her statue on the cape.")
+    if is_figure(name):
         raise Refused(
-            "To speak to the Overseer, use say_to with villager 'Overseer' only "
-            "where its figure stands, or type at the Terminal."
+            "To speak to the shimmering figure, use say_to with villager 'the figure', "
+            "only where it stands."
         )
     slug = agents.slug_for(name)
     if slug is None:

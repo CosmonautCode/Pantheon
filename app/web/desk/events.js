@@ -18,7 +18,7 @@ const CATS = {
 };
 const KIND_CAT = Object.fromEntries(Object.entries(CATS).flatMap(([c, kinds]) => kinds.map((k) => [k, c])));
 const category = (kind) => KIND_CAT[kind]
-  || (/^(overseer_|world_|script_|price_|weather_|trader_)|asked_overseer/.test(kind) ? "overseer" : /^boat_/.test(kind) ? "world" : "daily");
+  || (/^(overseer_|world_|script_|price_|weather_|trader_)|asked_overseer|prayed/.test(kind) ? "overseer" : /^boat_/.test(kind) ? "world" : "daily");
 const ORDER = ["crime", "health", "town", "justice", "trade", "social", "overseer", "world", "daily"];
 const filt = { cats: new Set(), who: "", q: "" }; // no category picked: show them all
 

@@ -13,7 +13,6 @@ from app.foundation.database_service import get_database_manager
 from app.foundation.database_service.repositories import journal, relationships
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
-from app.sim.narrator_service import get_narrator_manager
 from app.sim.turn_service import get_turn_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
@@ -100,5 +99,4 @@ def open_world(
     village.apply_ties(added)  # needs each villager's own store open
     configure_model(settings)
     wiring.wire()
-    get_narrator_manager().configure_news(settings.NEWS_FEED_URL)
     return slugs

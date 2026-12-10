@@ -56,7 +56,7 @@ VILLAGERS: tuple[AgentProfile, ...] = (
        "curious, shy, keeps records of everything", {"writing": 2},
        "You are Odette Lark, the librarian. You are shy with groups and warm one to one. You "
        "write things down, and you like to check what is true before you repeat it. You are "
-       "curious about the edges of the village and the Terminal."),
+       "curious about the old stories and the Statue of Themis."),
     _v("rex", "Rex Calder", "a volunteer watchman", 4, "#27408b",
        "dutiful, suspicious, rule-minded", {"trading": 1},
        "You are Rex Calder, the volunteer watchman. You believe rules keep people safe. You "

@@ -34,9 +34,10 @@ async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
         text: What you say, in your own voice.
     """
     run = ctx.deps
-    if villager.strip().lower().removeprefix("the ") == "overseer" and common.overseer_here(run):
+    if common.is_figure(villager) and common.overseer_here(run):
         line = _line(text)
-        events.record(run, "said", f'{_me(run)} to the Overseer: "{line}"', target="overseer",
+        events.record(run, "said", f'{_me(run)} to the shimmering figure: "{line}"',
+                      target="overseer",
                       data={"line": line})  # fmt: skip
         return "You speak to the shimmering figure. It listens."
     body = common.here(run, villager)

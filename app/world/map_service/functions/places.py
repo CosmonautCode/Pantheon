@@ -72,6 +72,8 @@ _ALIASES = {
     "dock": "port", "boat": "port", "tower": "terminal", "anchor": "tavern", "pub": "tavern",
     "inn": "tavern", "cemetery": "graveyard", "graves": "graveyard", "alley": "black_market",
     "back alley": "black_market", "vault": "bank",
+    # The Statue of Themis keeps the key "terminal" (doc 23); the old names still lead there.
+    "statue": "terminal", "themis": "terminal", "shrine": "terminal", "cape": "terminal",
 }  # fmt: skip
 
 

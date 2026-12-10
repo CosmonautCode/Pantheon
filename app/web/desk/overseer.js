@@ -18,7 +18,7 @@ function backdrop() {
       path: (t) => ({ at: [0, 0.8, 0], dist: 1.75, fl: 2.35, fade: 1, angle: 34 * Math.sin((t / 50) * 2 * Math.PI),
         lift: 7 + 3 * Math.sin((t / 37) * 2 * Math.PI) }),
       centre: [0, 0.68, 0], radius: 0.78, floor: null, key: [0.45, 0.55, 0.7], haze: 0.05, fps: 15,
-      background: "#0a1118", colours: [[46, 36, 22], [255, 242, 214]], warm: true,
+      background: "#04080b", colours: [[18, 44, 58], [200, 240, 255]], // the main menu's blue
     });
   }
   return justice;
@@ -63,10 +63,10 @@ function castPanel(fx, ctx) {
 
 function sidePanel(agents, letters, held, seen) {
   const inbox = letters.length ? letters.map((e) => `<li class="${e.id > seen ? "new" : ""}"><div><b>${Desk.who(e.actor)}</b><span>${esc(Desk.time(e.round))}</span></div>
-    ${esc(e.data?.line || e.text)}</li>`).join("") : Desk.empty("No messages yet. Villagers write to you at the Terminal.");
+    ${esc(e.data?.line || e.text)}</li>`).join("") : Desk.empty("No prayers yet. Villagers pray at the Statue of Themis.");
   const people = agents.map((a) => `<li><span>${Desk.who(a.slug, true)}</span><button class="small${held.has(a.slug) ? " held" : ""}" data-a="${a.slug}" data-held="${held.has(a.slug) ? 1 : 0}">
     ${held.has(a.slug) ? "resume" : "pause"}</button></li>`).join("");
-  return `<div class="os-side-tabs">${["Inbox", "Villagers"].map((t) => `<button data-side="${t}" class="${t === side ? "on" : ""}">${t}</button>`).join("")}</div>
+  return `<div class="os-side-tabs">${["Inbox", "Villagers"].map((t) => `<button data-side="${t}" class="${t === side ? "on" : ""}">${t === "Inbox" ? "Prayers" : t}</button>`).join("")}</div>
     <ul class="fit-scroll os-inbox"${side === "Inbox" ? "" : " hidden"}>${inbox}</ul>
     <ul class="fit-scroll os-people"${side === "Villagers" ? "" : " hidden"}>${people}</ul>`;
 }

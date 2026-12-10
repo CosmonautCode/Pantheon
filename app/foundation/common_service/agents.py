@@ -119,8 +119,8 @@ def profile(slug: str | None = None) -> AgentProfile:
 def name_of(slug: str | None) -> str:
     if slug is None:
         return "someone"
-    if slug == "overseer":
-        return "the Overseer"
+    if slug == "overseer":  # villagers never hear the word Overseer (doc 23)
+        return "the shimmering figure"
     return profile(slug).name
 
 

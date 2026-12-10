@@ -3,7 +3,7 @@ a 120 x 150 grid.
 
 The town stands on the north shore of the deep east bay, with the Harbour's pier running south
 into the bay. The houses line the main road south of town. The Farm's fields lie beside the
-long straight strip in the north-east. The Terminal is on the northern cape. The Graveyard
+long straight strip in the north-east. The Statue of Themis is on the northern cape. The Graveyard
 and the Black Market are west of town, past the reservoir.
 """
 

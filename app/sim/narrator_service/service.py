@@ -6,14 +6,13 @@ from app.foundation.common_service.models.tools import ToolDef
 from app.sim.narrator_service.functions import avatar as narrator_avatar
 from app.sim.narrator_service.functions import god as narrator_god
 from app.sim.narrator_service.functions import god_world as narrator_god_world
-from app.sim.narrator_service.functions import news as narrator_news
 from app.sim.narrator_service.functions import night as narrator_night
 from app.sim.narrator_service.functions import overseer as narrator_overseer
 from app.sim.narrator_service.functions import press as narrator_press
 from app.sim.narrator_service.functions import printer as narrator_printer
 from app.sim.narrator_service.functions import scripts as narrator_scripts
+from app.sim.narrator_service.functions import statue as narrator_statue
 from app.sim.narrator_service.functions import summary as narrator_summary
-from app.sim.narrator_service.functions import terminal as narrator_terminal
 from app.sim.narrator_service.functions import world_events as narrator_world_events
 
 __all__ = ["NarratorManager"]
@@ -24,9 +23,6 @@ class NarratorManager:
 
     def overseer_message(self, slug: str | None, text: str) -> int:
         return narrator_overseer.message(slug, text)
-
-    def configure_news(self, url: str) -> None:
-        narrator_news.configure(url)
 
     def appear(self, place: str, text: str | None) -> int:
         return narrator_avatar.appear(place, text)
@@ -63,14 +59,14 @@ class NarratorManager:
         return narrator_world_events.KINDS
 
     def inbox(self) -> list[dict]:
-        """What villagers typed at the Terminal for the Overseer, newest first."""
+        """Prayers at the Statue of Themis, and lines said to the figure, newest first."""
         return narrator_overseer.inbox()
 
     def world_event(self, kind: str, text: str) -> int:
         return narrator_overseer.world_event(kind, text)
 
     def tools(self) -> tuple[ToolDef, ...]:
-        return narrator_terminal.TOOLS + narrator_press.TOOLS + narrator_news.TOOLS
+        return narrator_statue.TOOLS + narrator_press.TOOLS
 
     async def on_round(self, round_no: int) -> None:
         """The Printer at 07:00, the night work at 02:00."""
