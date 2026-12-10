@@ -63,7 +63,7 @@ process.on("unhandledRejection", (err) => errors.push(String(err && err.stack ||
 
 // The one page loads every script, in the order index.html lists them.
 const html = fs.readFileSync(path.join(webDir, "viewer", "index.html"), "utf8");
-const scripts = [...html.matchAll(/src="\/static\/([^"]+)"/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="\/static\/([^"]+)"/g)].map((m) => m[1]);
 for (const file of scripts) {
   try {
     vm.runInContext(fs.readFileSync(path.join(webDir, file), "utf8"), context, { filename: file });

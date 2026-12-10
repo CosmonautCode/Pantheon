@@ -30,3 +30,8 @@ def test_from_source_the_data_stays_in_the_repo_and_a_built_exe_uses_local_app_d
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     assert desktop.data_home() == tmp_path / "Pantheon"
     assert (tmp_path / "Pantheon").is_dir()
+
+
+def test_the_window_icon_is_the_temple_logo_that_ships_with_the_pages():
+    assert desktop.ICON.is_file()
+    assert desktop.ICON.read_bytes()[:4] == b"\x00\x00\x01\x00"  # a Windows .ico

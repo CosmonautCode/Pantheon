@@ -30,10 +30,18 @@
     for (let i = 0; i < 240; i++) {
       await new Promise((r) => setTimeout(r, 1000));
       const { job } = await api("/api/sims").catch(() => ({ job: null }));
-      if (job?.state === "done") { location.href = "/sim"; return; }
+      if (job?.state === "done") { enterSim(); return; }
       if (job?.state === "failed") return fail(`It did not start: ${job.error}`);
     }
     fail("This is taking too long. Check the server window for errors.");
+  }
+
+  // The menu fades out, then the simulation page fades in (the flag tells it to).
+  function enterSim() {
+    sessionStorage.setItem("pantheon-fade-in", "1");
+    document.body.classList.add("leaving");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => { location.href = "/sim"; }, calm ? 0 : 450);
   }
 
   window.Menu = { api, post, esc, home, launch, load };
@@ -59,7 +67,7 @@
     const n = simulations.length;
     // With something to continue, Continue leads; otherwise New simulation does.
     const cont = lastSim ? item("m-continue", "Continue", `${lastSim.name}, day ${lastSim.day}`, { primary: true, tip: "Open it where it left off" }) : "";
-    el.innerHTML = `<div class="menu-home"><h1>PANTHEON</h1><div class="brand-rule"></div>
+    el.innerHTML = `<div class="menu-home"><h1><img class="logo" src="/static/pantheon.svg" alt="">PANTHEON</h1><div class="brand-rule"></div>
       ${noKey ? '<p class="menu-hint">No NVIDIA key saved yet. Add one in <b>Settings</b> before you start (a key in .env also works).</p>' : ""}
       <nav class="menu-buttons">${cont}
         ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}

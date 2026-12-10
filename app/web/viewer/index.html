@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pantheon | Halden</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/svg+xml" href="/static/pantheon.svg">
+  <script>/* from the menu: fade the simulation in (menu.js sets the flag) */
+    if (sessionStorage.getItem("pantheon-fade-in")) { sessionStorage.removeItem("pantheon-fade-in"); document.documentElement.classList.add("fade-in"); }
+  </script>
   <link rel="stylesheet" href="/static/viewer/viewer.css">
   <link rel="stylesheet" href="/static/desk/desk.css">
   <link rel="stylesheet" href="/static/desk/ui.css">
@@ -15,7 +18,7 @@
 </head>
 <body>
   <header class="bar">
-    <div class="title">PANTHEON</div>
+    <div class="title"><img class="logo" src="/static/pantheon.svg" alt="">PANTHEON</div>
     <nav id="nav" class="nav"></nav>
     <div class="when"><div id="clock" class="clock" title="Village time, weather and the hour (round) number">...</div>
       <div id="status" class="status" title="What the simulation is doing right now">starting...</div></div>

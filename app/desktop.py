@@ -9,6 +9,7 @@ program, and the model keys are entered in Settings, never shipped inside it.
 from __future__ import annotations
 
 import asyncio
+import ctypes
 import logging
 import os
 import socket
@@ -22,10 +23,13 @@ import webview
 from app import config
 from app import main as app_main
 
-__all__ = ["SPLASH", "data_home", "free_port", "run"]
+__all__ = ["ICON", "SPLASH", "data_home", "free_port", "run"]
 
 START_TIMEOUT_S = 120.0  # the first start loads the local models, which takes a while
 STOP_TIMEOUT_S = 20.0
+# The temple logo (scripts/make_icon.py). It is bundled with app/web, so the path works in the exe.
+ICON = Path(__file__).resolve().parent / "web" / "pantheon.ico"
+APP_ID = "Pantheon.Desktop"  # Windows groups the taskbar button by this, not as python.exe
 # Shown while the servers start: the window opens at once, then moves to the app.
 SPLASH = """<!DOCTYPE html><html><body style="margin:0;height:100vh;display:flex;
 align-items:center;justify-content:center;background:#04080b;color:#d9b56b;
@@ -85,7 +89,9 @@ def run() -> None:
         background_color="#04080b",
     )  # fmt: skip
     webview.settings["ALLOW_DOWNLOADS"] = True  # the event log export
-    webview.start(_wait_until_up, (settings.WEB_HOST, settings.WEB_PORT, window))
+    if sys.platform == "win32":  # the taskbar shows the Pantheon icon, not the Python one
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    webview.start(_wait_until_up, (settings.WEB_HOST, settings.WEB_PORT, window), icon=str(ICON))
     for server in servers:  # the window is closed: stop the servers and close the simulation
         server.should_exit = True
     worker.join(timeout=STOP_TIMEOUT_S)

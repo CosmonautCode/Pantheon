@@ -35,7 +35,8 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
 .menu-home { max-width: 400px; margin: auto 0; flex: none; }
 .menu-panel { max-width: 780px; }
 .menu-panel.wide { max-width: none; }
-.menu h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: 10px; font-size: 40px; color: #eaf6fb; margin: 0; text-shadow: 0 0 24px rgba(94, 200, 232, 0.35); }
+.menu h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: 10px; font-size: 40px; color: #eaf6fb; margin: 0; text-shadow: 0 0 24px rgba(94, 200, 232, 0.35); display: flex; align-items: center; gap: 16px; }
+.menu h1 .logo { width: 44px; height: 44px; flex: none; }
 .brand-rule { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 14px 0 22px; opacity: 0.6; }
 .menu h2 { margin: 0; font-size: 22px; font-weight: 600; }
 .page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
@@ -190,3 +191,6 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
 .gov-laws { margin-top: 8px; }
 .gov-laws textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 @media (max-width: 1100px) { .gov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Into a simulation: the menu fades out; the simulation page then fades in. */
+body.menu-page.leaving > * { opacity: 0; transition: opacity 0.45s ease; }

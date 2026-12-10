@@ -62,6 +62,7 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,  # a window app: no console behind it
+    icon="app/web/pantheon.ico",  # the temple logo; scripts/make_icon.py draws it
     disable_windowed_traceback=False,
     target_arch=None,
     codesign_identity=None,
