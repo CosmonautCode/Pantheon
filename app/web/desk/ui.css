@@ -1,0 +1,110 @@
+/* Shared Desk look (plan 17): villager chips, need bars, empty states, tags, editable cards,
+   and the per-page layouts built on them. */
+
+/* A villager: colour dot and name; opens their page. */
+a.who { color: var(--ink); text-decoration: none; cursor: pointer; white-space: nowrap; font-weight: 500; }
+a.who:hover { text-decoration: underline; }
+.sw.big { width: 18px; height: 18px; border-radius: 5px; }
+
+/* A need from 0 to 100. */
+.need { display: inline-flex; align-items: center; gap: 6px; min-width: 90px; }
+.need { --c: #2e8b57; } .need.mid { --c: #e0a526; } .need.low { --c: #c0392b; }
+.need .track { flex: 1; max-width: 110px; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.need .track i { display: block; height: 100%; background: var(--c); }
+.need b { font-weight: 600; font-size: 12px; min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+.need-row { display: grid; grid-template-columns: 58px 1fr; align-items: center; font-size: 12px; }
+.need-row .nl { color: var(--dim); text-transform: capitalize; }
+.tile .need { width: 100%; } .tile .need .track { max-width: none; }
+.tile .need b { font-size: 22px; min-width: 34px; }
+.tile.warn .v { color: #c0392b; }
+.tile .l2 { color: var(--dim); font-size: 11px; opacity: 0.85; }
+
+.empty { margin: 6px 0; font-style: italic; }
+
+/* Category and status tags (more beside the Overview ones in desk.css). */
+.tag.cat-trade { background: #fff6d9; color: #8a6400; } .tag.cat-world { background: #e4f4f7; color: #1f7f8f; }
+.tag.cat-daily { background: var(--soft); color: var(--dim); }
+.tag.st-asleep { background: #e8e9f7; color: #4a4fa0; } .tag.st-unconscious, .tag.st-faded { background: #fde8e6; color: #c0392b; }
+.tag.st-detained { background: #efe8fb; color: #6a4ce2; } .tag.st-awake { background: #e3f5ea; color: #2e8b57; }
+
+/* Cards that read as text until Edit. */
+.locked .edit-only, .editable:not(.locked) .read-only { display: none; }
+.locked input, .locked select, .locked textarea { border-color: transparent; background: transparent; pointer-events: none; }
+.locked .r-save, .locked .r-input input { box-shadow: none; }
+.locked .r-save { display: none; }
+.locked .chip { pointer-events: none; }
+.edit-btn { margin-left: 8px; }
+.r-edit { display: flex; justify-content: flex-end; margin: 6px 0 0; }
+
+/* Overview: a card per villager. */
+.villagers { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.villager { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.villager.faded { opacity: 0.55; }
+.v-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.v-cash { font-weight: 600; color: var(--ink); }
+.v-where { font-size: 12px; color: var(--dim); text-transform: capitalize; }
+.v-intent { margin: 2px 0 0; font-size: 12px; font-style: italic; color: var(--ink); }
+
+/* Agents: profile header, turns, relationships. */
+.profile { margin-bottom: 14px; border-top: 4px solid var(--who); }
+.p-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.p-head h2 { margin: 0; }
+.p-head p { margin: 2px 0 0; text-transform: capitalize; }
+.p-tiles { margin: 0 0 0 auto; grid-template-columns: repeat(3, 110px); }
+.p-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 12px; }
+.p-inv p { margin: 2px 0 6px; }
+.turnrow summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.t-id { font-weight: 700; } .t-when { color: var(--dim); font-variant-numeric: tabular-nums; }
+.t-text { flex: 1; min-width: 200px; }
+.rel-list { list-style: none; margin: 0; padding: 0; }
+.rel-list li { display: grid; grid-template-columns: 120px 90px minmax(80px, 160px) auto; gap: 4px 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.rel-list .r-op { grid-column: 1 / -1; font-size: 12px; color: var(--dim); font-style: italic; }
+.warm { height: 8px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.warm i { display: block; height: 100%; filter: saturate(1.6) brightness(0.9); }
+.r-nums { font-size: 12px; }
+
+/* Relationships matrix. */
+.matrix-card { overflow-x: auto; }
+.matrix tr:hover > td, .matrix tr:hover > th, .matrix .col-on { box-shadow: inset 0 0 0 999px rgba(22, 50, 74, 0.07); }
+.matrix td.avg, .matrix th.avg { font-weight: 700; border-left: 2px solid var(--line); }
+.matrix .avg-row th, .matrix .avg-row td { border-top: 2px solid var(--line); font-weight: 700; }
+.sort { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--dim); }
+.sort select { width: auto; }
+
+/* Economy. */
+.eco-money { align-items: stretch; }
+.eco-table input { width: 64px; padding: 2px 4px; }
+.eco-table td, .eco-table th { padding: 4px 8px; }
+.eco-table td.num { font-variant-numeric: tabular-nums; }
+.up { color: #c0392b; font-size: 10px; } .down { color: #2e8b57; font-size: 10px; }
+
+/* Events. */
+.ev-filters { margin-bottom: 14px; }
+.ev-filters .chips button.tag { border: 1px solid transparent; cursor: pointer; padding: 3px 10px; font-size: 12px; }
+.ev-filters .chips button.tag.on { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
+.ev-filters .form-row select { flex: 0 0 200px; } .ev-filters #ev-count { flex: 0 0 auto; }
+.ev-day { margin-top: 16px; }
+.ev-rows { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.ev-rows li { display: grid; grid-template-columns: 44px 110px 90px 1fr; gap: 8px; align-items: start; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.ev-rows li:last-child { border-bottom: 0; }
+.ev-rows .when { color: var(--dim); font-variant-numeric: tabular-nums; }
+.ev-rows .tag { justify-self: start; }
+
+/* Metrics sections. */
+.m-section { margin-bottom: 8px; }
+.m-section > summary { font-size: 15px; font-weight: 600; color: var(--ink); padding: 6px 0 10px; }
+
+/* Overseer and Timeline. */
+.o-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 6px; }
+.badge.pass, .badge.fail { font-size: 12px; }
+.script-panel { border: 2px solid var(--accent); margin-bottom: 20px; }
+.script-panel .grid2 { margin-bottom: 0; }
+.script-panel .card2 { margin-bottom: 12px; }
+.cond-box:not(:has(#cd-on:checked)) .cd-more { display: none; }
+.cond-box > .card2 .cd-more .form-row:first-of-type { margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .p-body, .needs { grid-template-columns: 1fr; }
+  .ev-rows li { grid-template-columns: 44px 1fr; }
+}

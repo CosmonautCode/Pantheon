@@ -75,14 +75,8 @@ textarea, input, .page select { background: #fff; color: var(--ink); border: 1px
 .day-cell.on { background: var(--accent); color: var(--accent-ink); }
 .day-cell.on span { color: var(--accent-ink); }
 
-.eco-top, .eco-mid { margin-bottom: 14px; align-items: start; }
-.eco-mid table input { width: 56px; padding: 2px 4px; }
-.eco-mid td, .eco-mid th, .eco-top td, .eco-top th { padding: 3px 6px; }
-.eco-top h3 + table, .eco-top .card2 table { font-size: 13px; }
-.eco-mid .card2, .eco-top > .card2 { max-height: 460px; overflow: auto; }
 details.card2 summary { cursor: pointer; }
 .eco-form p.muted { margin: 4px 0; }
-@media (max-width: 1100px) { .eco-mid { grid-template-columns: 1fr; } }
 
 .chip { display: inline-block; background: #eef4fa; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; margin: 2px 2px; font-size: 13px; }
 .card2.inv { margin: 10px 0 14px; }

@@ -12,7 +12,9 @@
   const LAYOUTS = {
     Metrics: () => tiles(10) + grid("grid2", Array.from({ length: 6 }, chart)),
     Economy: () => tiles(5) + table(3) + grid("grid2", [table(6), table(6)]),
-    Overview: () => tiles(6) + grid("grid2", [chart(), chart(), text(5), text(5)]),
+    Overview: () => tiles(6) + grid("grid3", Array.from({ length: 6 }, () => text(4))),
+    Agents: () => text(4) + table(6),
+    Events: () => text(2) + table(10),
     Overseer: () => line(40) + grid("grid3", Array.from({ length: 9 }, () => text(3))),
     Town: () => tiles(4) + grid("grid2", [text(5), text(5), table(5), table(5)]),
     Relationships: () => table(10),

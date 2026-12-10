@@ -56,9 +56,10 @@
     const r = e.rules || {}, b = e.bank || {};
     const jobs = PUBLIC.map((p) => `<label class="chip" title="Paid a daily salary from the Treasury instead of shift wages"><input type="checkbox" name="pj" value="${p}" ${r.public_jobs?.includes(p) ? "checked" : ""}><span>${p.replace(/_/g, " ")}</span></label>`).join("");
     const debts = Object.entries(e.upkeep_debts || {});
-    return `${Desk.moneyCard(e.money)}<form class="card2 rules-card" id="econ-rules">
+    const ed = Desk.editable("money-rules");
+    return `<form class="card2 rules-card ${ed.cls}" id="econ-rules">
       <div class="m-head"><h3 title="Changes apply from the next shift, meal or payday">Money rules</h3>
-        <span>${READ_ONLY ? "" : '<span class="done" id="er-note"></span> <button type="submit" class="primary">Save rules</button>'}</span></div>
+        <span>${READ_ONLY ? "" : `<span class="done" id="er-note"></span> <button type="submit" class="primary edit-only">Save rules</button> ${ed.button}`}</span></div>
       <div class="r-groups">
       ${group("Living costs", "What everyone pays and earns day to day",
         field("wage", "Usual wage", r.wage, "£", "A guide for hiring; employers set their own")
@@ -88,7 +89,7 @@
           ${stat(gbp(b.lendable), "can still lend", "What the Bank may lend now")}
           ${stat((b.requests || []).length, "loan requests", "Waiting for the banker")}
         </div>
-        <div class="r-debts"><b>Upkeep debts</b> ${debts.length ? debts.map(([s, d]) => `<span class="debt">${esc(s)} <b>£${d.owed}</b> <span class="muted">${d.days}d</span></span>`).join("") : '<span class="muted">none</span>'}</div>
+        <div class="r-debts"><b>Upkeep debts</b> ${debts.length ? debts.map(([s, d]) => `<span class="debt">${Desk.who(s)} <b>£${d.owed}</b> <span class="muted">${d.days}d</span></span>`).join("") : '<span class="muted">none</span>'}</div>
       </div></form>`;
   };
 

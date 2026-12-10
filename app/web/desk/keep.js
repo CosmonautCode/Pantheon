@@ -1,5 +1,6 @@
 // A live refresh rebuilds a Desk page from fresh data; this keeps your place across it: the
-// sections you opened, the values you typed but have not saved, and where you had scrolled.
+// sections you opened or closed, the values you typed but have not saved, and where you had
+// scrolled.
 // A field you change is marked "dirty" and keeps your value through every refresh until its
 // form is saved (or a button in its card is pressed).
 "use strict";
@@ -22,7 +23,7 @@
 
   function snapshot(root) {
     const all = [...root.querySelectorAll("details")];
-    const open = new Set(all.map((d, i) => (d.open ? sectionKey(d, i, all) : null)).filter(Boolean));
+    const open = new Map(all.map((d, i) => [sectionKey(d, i, all), d.open])); // closed ones too
     const values = {};
     root.querySelectorAll(FIELDS).forEach((f) => {
       const key = keyOf(f);
@@ -34,7 +35,7 @@
   function restore(root, snap) {
     if (!snap) return;
     const all = [...root.querySelectorAll("details")];
-    all.forEach((d, i) => { if (snap.open.has(sectionKey(d, i, all))) d.open = true; });
+    all.forEach((d, i) => { const was = snap.open.get(sectionKey(d, i, all)); if (was !== undefined) d.open = was; });
     root.querySelectorAll(FIELDS).forEach((f) => {
       const key = keyOf(f);
       if (!key || !(key in snap.values)) return;

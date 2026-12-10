@@ -17,6 +17,7 @@ const EVENT_KINDS = ["sold", "bought", "worked", "crafted", "fished", "harvested
 const roundAt = (day, hour) => (day - 1) * 24 + hour - 6;
 const dayOf = (round) => Math.floor((6 + round) / 24) + 1;
 let picked = null;
+let formOpen = false; // the scripting panel opens when you click a day
 
 function field(prefix, name, ctx) {
   const id = `${prefix}-${name}`;
@@ -100,33 +101,34 @@ Desk.register("Timeline", async (el) => {
   const scripted = (d) => t.scripts.filter((s) => dayOf(s.at_round) === d && s.status !== "cancelled").length;
   el.innerHTML = `<h2>Timeline</h2>${strip(t, lastDay)}
     <h3>Calendar <span class="muted">(click a day to script an event on it)</span></h3>
-    <div class="calendar">${days.map((d) => `<button class="day-cell${d === picked ? " on" : ""}${d < today ? " past" : ""}${d === today ? " today" : ""}" data-day="${d}" title="Day ${d}: ${count(d)} key events, ${scripted(d)} scripted">
+    <div class="calendar">${days.map((d) => `<button class="day-cell${formOpen && d === picked ? " on" : ""}${d < today ? " past" : ""}${d === today ? " today" : ""}" data-day="${d}" title="Day ${d}: ${count(d)} key events, ${scripted(d)} scripted">
       <b>Day ${d}</b><span>${count(d)} events</span><span>${scripted(d)} scripted</span></button>`).join("")}</div>
-    <div class="grid2"><div>
-      <div class="card2"><h3>Script an event on day ${picked}</h3>
+    ${formOpen ? `<section class="card2 script-panel"><div class="m-head"><h3>Script an event on Day ${picked}</h3><button id="sc-close" class="small" title="Close this panel">Close</button></div>
+      <div class="grid2"><div><div class="card2"><h3>When</h3>
         <div class="form-row"><input id="sc-title" placeholder="title, e.g. Fish quota" maxlength="120"><select id="sc-hour" title="Hour of the day">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === 9 ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("")}</select></div>
         <div class="form-row"><label title="Run it again every so many hours"><input type="checkbox" id="sc-repeat-on" style="width:auto"> repeat every</label><input id="sc-repeat" type="number" min="1" max="240" value="24" title="Hours"></div>
       </div>
-      ${stepForm("main", ctx, "What happens")}
-      <div class="card2"><h3>Condition <span class="muted">(optional)</span></h3>
-        <p class="muted">Checked some hours after the event. Example: count "sold" events containing "fish", at least 10, within 48 hours.</p>
-        <div class="form-row"><label><input type="checkbox" id="cd-on" style="width:auto"> with a condition</label>
+      ${stepForm("main", ctx, "What happens")}</div><div><div class="cond-box"><div class="card2"><h3>Condition <span class="muted">(optional)</span></h3>
+        <div class="form-row"><label><input type="checkbox" id="cd-on" style="width:auto"> with a condition</label></div>
+        <div class="cd-more"><p class="muted">Checked some hours after the event. Example: count "sold" events containing "fish", at least 10, within 48 hours.</p>
+        <div class="form-row">
           <select id="cd-metric" title="What is measured">${opts.metrics.map((m) => `<option value="${m}">${{ events: "count of events", sick: "villagers sick", cash_total: "total cash held", treasury: "Treasury", living: "villagers living" }[m] || m}</option>`).join("")}</select></div>
         <div class="form-row"><select id="cd-kind" title="Which events are counted">${EVENT_KINDS.map((k) => `<option>${k}</option>`).join("")}</select><input id="cd-contains" placeholder="text it contains (e.g. fish)" maxlength="40"></div>
         <div class="form-row"><select id="cd-op">${opts.ops.map((o) => `<option>${esc(o)}</option>`).join("")}</select><input id="cd-value" type="number" value="10" title="Target"><input id="cd-hours" type="number" min="1" max="720" value="48" title="Check after this many hours"></div>
-      </div>
-      ${stepForm("ok", ctx, "If the condition is met")}
-      ${stepForm("fail", ctx, "If it is not met")}
-      <div class="form-row"><button id="sc-save" title="Add this scripted event">add to the timeline</button><span id="sc-note" class="done"></span></div>
-    </div><div class="card2"><h3>Scripted events</h3>
+      </div></div>
+      <div class="cd-more">${stepForm("ok", ctx, "If the condition is met")}${stepForm("fail", ctx, "If it is not met")}</div></div>
+      <div class="form-row"><button id="sc-save" class="primary" title="Add this scripted event">Add to the timeline</button><span id="sc-note" class="done"></span></div></div></div></section>` : ""}
+    <div class="card2"><h3>Scripted events</h3>
       ${Desk.table(t.scripts, [["When", (s) => esc(Desk.time(s.at_round))], ["Title", (s) => esc(s.title)], ["Action", (s) => esc(LABEL[s.action] || s.action)],
         ["Condition", (s) => (s.condition ? esc(`${s.condition.metric}${s.condition.kind ? " " + s.condition.kind : ""}${s.condition.contains ? " '" + s.condition.contains + "'" : ""} ${s.condition.op} ${s.condition.value}`) : "-")],
         ["Status", (s) => esc(s.status) + (s.result ? ` (${esc(s.result)})` : "")],
-        ["", (s) => (["scheduled", "waiting"].includes(s.status) ? `<button data-cancel="${s.id}" title="Cancel this script">cancel</button>` : "")]])}
-    </div></div>`;
-  el.querySelectorAll("[data-day]").forEach((b) => (b.onclick = () => { picked = Number(b.dataset.day); Desk.show("Timeline"); }));
-  ["main", "ok", "fail"].forEach((p) => bindStep(el, p, ctx));
+        ["", (s) => (["scheduled", "waiting"].includes(s.status) ? `<button data-cancel="${s.id}" title="Cancel this script">cancel</button>` : "")]], null, "Nothing scripted yet. Click a day in the calendar to add an event.")}
+    </div>`;
+  el.querySelectorAll("[data-day]").forEach((b) => (b.onclick = () => { picked = Number(b.dataset.day); formOpen = true; Desk.show("Timeline"); }));
   el.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = async () => { await Desk.post(`/api/overseer/scripts/${b.dataset.cancel}/cancel`); Desk.show("Timeline"); }));
+  if (!formOpen) return;
+  el.querySelector("#sc-close").onclick = () => { formOpen = false; Desk.show("Timeline"); };
+  ["main", "ok", "fail"].forEach((p) => bindStep(el, p, ctx));
   el.querySelector("#sc-save").onclick = async () => {
     const note = el.querySelector("#sc-note");
     const main = readStep(el, "main");

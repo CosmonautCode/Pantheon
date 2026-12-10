@@ -11,7 +11,8 @@ const Desk = {
   },
   esc: (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]),
   time(round) { const h = (6 + round) % 24, d = Math.floor((6 + round) / 24) + 1; return `Day ${d} ${String(h).padStart(2, "0")}:00`; },
-  table(rows, cols, onclick) {
+  table(rows, cols, onclick, empty = "Nothing yet.") {
+    if (!rows || !rows.length) return `<p class="muted empty">${Desk.esc(empty)}</p>`;
     const head = cols.map(([label]) => `<th>${label}</th>`).join("");
     const body = rows.map((r, i) => `<tr ${onclick ? `class="click" data-i="${i}"` : ""}>${cols.map(([, f]) => `<td>${f(r)}</td>`).join("")}</tr>`).join("");
     return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
