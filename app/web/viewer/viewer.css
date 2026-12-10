@@ -87,6 +87,12 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 .nav { display: flex; gap: 2px; flex-wrap: nowrap; overflow-x: auto; flex: 0 1 auto; min-width: 0; }
 .nav button { border: none; background: transparent; padding: 6px 10px; border-radius: 6px; }
 .nav button.on { background: var(--accent); color: var(--accent-ink); }
+/* Every tab shows at 1280 wide: tighter tabs and gaps on narrower windows, never a scrollbar. */
+.nav { scrollbar-width: none; }
+@media (max-width: 1500px) {
+  .bar { gap: 10px; }
+  .nav button { padding: 6px 7px; font-size: 13px; }
+}
 .clock { flex: 0 0 auto; color: #000; font-size: 12px; white-space: nowrap; }
 .page { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 22px; }
 
