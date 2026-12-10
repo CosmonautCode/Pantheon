@@ -25,7 +25,10 @@
     if (!kind) return null;
     const g = { x: x - Math.floor(kind.w / 2), y: y - Math.floor(kind.h / 2), w: kind.w, h: kind.h };
     g.why = T.canPlace(st.ed, g.x, g.y, g.w, g.h);
-    if (!g.why && st.tool === "place:port" && !T.pierFor(st.ed, g.x, g.y, g.w, g.h)) g.why = "The Harbour must stand on the coast, with its door near open sea";
+    if (st.tool === "place:port") { // the pier it would get, drawn dotted
+      g.pier = T.pierFor(st.ed, g.x, g.y, g.w, g.h);
+      if (!g.why && !g.pier) g.why = "The Harbour must stand on the coast, with its door near open sea";
+    }
     g.ok = !g.why;
     return g;
   }

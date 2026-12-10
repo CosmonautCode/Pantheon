@@ -104,6 +104,39 @@
     return found.length ? found[0][0] : null;
   }
 
+  // The tiles the game lays the Harbour's pier on (tiles.py, _pier): out from the door, two
+  // planks wide. Down it runs pier_length + 3 rows; left, right or up it runs until it is
+  // pier_length tiles out over the sea.
+  function pierTiles(ed, x, y, w, h, dir) {
+    const dx = x + Math.floor(w / 2), dy = y + h, len = ed.pier_length || 6, out = [];
+    if (dir === "down") {
+      for (let ty = dy; ty < Math.min(ed.height, dy + len + 3); ty++) out.push([dx, ty], [dx + 1, ty]);
+      return out;
+    }
+    const step = { left: [-1, 0], right: [1, 0], up: [0, -1] }[dir];
+    if (!step) return out;
+    let tx = dx, ty = dy, wet = 0;
+    while (tx >= 0 && tx < ed.width - 1 && ty >= 0 && ty < ed.height - 1) {
+      wet += ed.cells[ty][tx] === "~";
+      if (wet > len) break;
+      out.push([tx, ty], [tx + Math.abs(step[1]), ty + Math.abs(step[0])]);
+      tx += step[0]; ty += step[1];
+    }
+    return out;
+  }
+
+  // A dotted outline round the pier's tiles.
+  function drawPier(ctx, view, tiles, colour) {
+    if (!tiles.length) return;
+    const { s, ox, oy } = view, xs = tiles.map((t) => t[0]), ys = tiles.map((t) => t[1]);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs) + 1, y1 = Math.max(...ys) + 1;
+    ctx.save();
+    ctx.fillStyle = "rgba(233,246,251,0.12)"; ctx.fillRect(ox + x0 * s, oy + y0 * s, (x1 - x0) * s, (y1 - y0) * s);
+    ctx.setLineDash([Math.max(3, s / 3), Math.max(3, s / 4)]); ctx.strokeStyle = colour; ctx.lineWidth = 2;
+    ctx.strokeRect(ox + x0 * s, oy + y0 * s, (x1 - x0) * s, (y1 - y0) * s);
+    ctx.restore();
+  }
+
   // Grow (with sea) or crop the map. Refuses a crop that would cut off a place.
   function resize(ed, w, h) {
     const out = rects(ed).find((r) => r.x + r.w > w || r.y + r.h + 1 > h);
@@ -115,7 +148,7 @@
   }
 
   // Draw the map at ``view`` ({ s: pixels per tile, ox, oy }), the places, the selection, the
-  // brush outline and any places named by a problem.
+  // brush outline, the Harbour's pier (dotted) and any places named by a problem.
   function draw(ctx, ed, view, sel, cursor, bad) {
     const { s, ox, oy } = view, W = ctx.canvas.width, H = ctx.canvas.height;
     ctx.fillStyle = "#071018"; ctx.fillRect(0, 0, W, H);
@@ -135,6 +168,8 @@
       if (bad.has(r.id)) { ctx.strokeStyle = "#f0a46c"; ctx.lineWidth = 2; ctx.strokeRect(px - 1, py - 1, r.w * s + 2, r.h * s + 2); }
       if (!r.house && s >= 3) { ctx.fillStyle = "#e9f6fb"; ctx.fillText(r.label, px, py - 2); }
     }
+    const port = ed.places.port;
+    if (port) drawPier(ctx, view, pierTiles(ed, ...port, ed.pier_dir), "#e9f6fb"); // where the pier will be
     const chosen = sel && rects(ed).find((r) => r.id === sel);
     if (chosen) {
       ctx.strokeStyle = "#5ec8e8"; ctx.lineWidth = 2;
@@ -145,11 +180,12 @@
       const g = cursor.ghost;
       ctx.fillStyle = g.ok ? "rgba(111,211,160,0.35)" : "rgba(240,100,80,0.35)"; ctx.fillRect(ox + g.x * s, oy + g.y * s, g.w * s, g.h * s);
       ctx.strokeStyle = g.ok ? "#6fd3a0" : "#f06450"; ctx.lineWidth = 2; ctx.strokeRect(ox + g.x * s, oy + g.y * s, g.w * s, g.h * s);
+      if (g.pier) drawPier(ctx, view, pierTiles(ed, g.x, g.y, g.w, g.h, g.pier), "#6fd3a0"); // the Harbour's pier
     } else if (cursor) {
       ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1; ctx.beginPath();
       ctx.arc(ox + (cursor.x + 0.5) * s, oy + (cursor.y + 0.5) * s, Math.max(2, (cursor.size / 2) * s), 0, Math.PI * 2); ctx.stroke();
     }
   }
 
-  window.MapTools = { open, data, repaint, remember, undo, redo, paint, stroke, rects, hit, grip, place, addHome, addPlace, remove, canPlace, pierFor, resize, draw, words };
+  window.MapTools = { open, data, repaint, remember, undo, redo, paint, stroke, rects, hit, grip, place, addHome, addPlace, remove, canPlace, pierFor, pierTiles, resize, draw, words };
 })();

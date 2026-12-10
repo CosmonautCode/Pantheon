@@ -13,6 +13,8 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(webDir, "menu", "mapedit_tools.js"), "utf8"), context);
 const T = context.window.MapTools, data = JSON.parse(fs.readFileSync(mapFile, "utf8"));
 const ed = T.open(data), out = {};
+// The tiles the editor outlines as the Harbour's pier, on the map as saved (checked against the game).
+console.log(JSON.stringify({ pier: T.pierTiles(T.open(data), ...data.places.port, data.pier_dir) }));
 
 out.roundTrip = JSON.stringify(T.data(ed).rows) === JSON.stringify(data.rows);
 T.remember(ed);
