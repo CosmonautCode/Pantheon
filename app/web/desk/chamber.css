@@ -16,8 +16,10 @@
   font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.18em; text-transform: uppercase; font-size: 12px; padding: 6px 16px; }
 .town-page > .subtabs button:hover { border-color: var(--gold); }
 .town-page > .subtabs button.on { background: var(--gold); color: #1a140a; border-color: var(--gold); }
-.ch-hall { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center;
-  justify-content: space-between; gap: clamp(8px, 2cqh, 26px);
+/* A hall never scrolls (a scrollbar would also push the right-hand column and banner inwards):
+   everything is sized to fit, and the ballot and the panels scroll inside themselves. */
+.ch-hall { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center;
+  justify-content: space-between; gap: clamp(6px, 1.5cqh, 22px);
   padding: clamp(6px, 1.2cqh, 16px) clamp(110px, 17cqw, 330px) clamp(14px, 2.5cqh, 30px); }
 /* Fluted columns along both walls. */
 .ch-hall::before, .ch-hall::after { content: ""; position: absolute; top: 0; bottom: 0; width: clamp(40px, 3.4cqw, 70px);
@@ -29,8 +31,8 @@
 .ch-side { position: absolute; top: 0; height: clamp(160px, 72cqh, 900px); width: calc(clamp(160px, 72cqh, 900px) * 0.6);
   max-width: 12cqw; }
 .ch-side.left { left: clamp(62px, 5.6cqw, 110px); } .ch-side.right { right: clamp(62px, 5.6cqw, 110px); }
-.ch-crest { position: relative; display: flex; flex-direction: column; align-items: center; }
-.ch-banner { height: clamp(120px, 26cqh, 340px); width: calc(clamp(120px, 26cqh, 340px) * 0.6); }
+.ch-crest { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; }
+.ch-banner { height: clamp(80px, 21cqh, 300px); width: calc(clamp(80px, 21cqh, 300px) * 0.6); }
 .chamber .pole { fill: #8a6f3a; }
 .chamber .cloth { fill: var(--flag); }
 .chamber .trim { fill: none; stroke: var(--gold); stroke-width: 3; }
@@ -38,7 +40,7 @@
 .chamber h2.ch-name { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
   font-size: clamp(20px, 3.4cqh, 40px); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); text-align: center; }
 
-.ch-tier { display: flex; justify-content: center; gap: clamp(14px, 2.4cqw, 48px); width: 100%; flex-wrap: wrap; }
+.ch-tier { flex: none; display: flex; justify-content: center; gap: clamp(14px, 2.4cqw, 48px); width: 100%; flex-wrap: wrap; }
 .ch-tier.ch-wide { justify-content: space-between; max-width: clamp(640px, 62cqw, 1300px); }
 .ch-seat { min-width: clamp(200px, 17cqw, 340px); padding: clamp(10px, 1.6cqh, 20px) clamp(16px, 1.6cqw, 30px); border-radius: 10px;
   text-align: center; display: flex; flex-direction: column; gap: clamp(4px, 0.7cqh, 10px); align-items: center;
@@ -57,14 +59,14 @@
   color: var(--gold-2); border: 1px solid rgba(201, 164, 92, 0.6); cursor: pointer; }
 .ch-dissolved { opacity: 0.75; }
 
-.ch-floor { display: flex; justify-content: center; gap: clamp(30px, 5cqw, 100px); width: 100%; }
+.ch-floor { flex: none; display: flex; justify-content: center; gap: clamp(30px, 5cqw, 100px); width: 100%; }
 .ch-plinth { min-width: clamp(220px, 18cqw, 360px); padding: clamp(10px, 1.6cqh, 20px) 18px clamp(12px, 1.8cqh, 22px); text-align: center;
   display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, #2b3641, #1b232b);
   border-top: 4px solid #3d4a57; border-radius: 4px 4px 0 0; box-shadow: 0 8px 0 #121920; }
 .ch-plinth b { font-family: Georgia, "Times New Roman", serif; font-size: clamp(18px, 3cqh, 30px); text-transform: capitalize; color: #f1f5f8; }
 
 /* The floor of the house: the ballot between the officers and the plinths; it scrolls alone. */
-.ch-ballot { flex: 1 1 0; min-height: 110px; width: 100%; max-width: clamp(640px, 62cqw, 1300px); display: flex; flex-direction: column;
+.ch-ballot { flex: 1 1 0; min-height: 64px; width: 100%; max-width: clamp(640px, 62cqw, 1300px); display: flex; flex-direction: column;
   gap: 8px; padding: 10px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); }
 .ch-ballot > .ch-role { margin: 0; text-align: center; }
 .ch-bills { overflow: auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-content: start; }
