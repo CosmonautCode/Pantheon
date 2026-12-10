@@ -99,9 +99,15 @@ a.who:hover { text-decoration: underline; }
 /* Overseer and Timeline. */
 .o-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 6px; }
 .badge.pass, .badge.fail { font-size: 12px; }
-.script-panel { border: 2px solid var(--accent); margin-bottom: 20px; }
-.script-panel .grid2 { margin-bottom: 0; }
-.script-panel .card2 { margin-bottom: 12px; }
+/* Timeline: the strip, then the calendar beside the scripted events (or the scripting drawer). */
+.tl-page > .card2 { flex: none; margin: 0; }
+.tl-page .chart svg { max-height: 96px; }
+.tl-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 1.2fr); gap: 14px; }
+.tl-body .calendar { margin: 0; align-content: start; }
+.tl-drawer { border: 2px solid var(--accent); animation: tl-in 0.18s ease-out; }
+.tl-form .card2 { margin-bottom: 10px; }
+.tl-save { flex: none; margin: 8px 0 0; }
+@keyframes tl-in { from { transform: translateX(16px); opacity: 0; } }
 .cond-box:not(:has(#cd-on:checked)) .cd-more { display: none; }
 .cond-box > .card2 .cd-more .form-row:first-of-type { margin-top: 8px; }
 
