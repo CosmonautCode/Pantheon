@@ -39,17 +39,18 @@
     };
   }
 
-  // Each topic: its charts (``tall`` spans two rows), its columns, and its headline numbers.
+  // Each topic: its charts (``tall`` spans two rows) and its headline numbers. Every topic uses
+  // the same grid (ui.css), so every chart is the same size.
   const pct = (v) => (v == null ? "-" : `${Math.round(v * 100)}%`);
   const TOPICS = {
-    Wellbeing: { cols: 3, charts: ["health", "other", "sick"],
+    Wellbeing: { charts: ["health", "other", "sick"],
       numbers: (m) => [["living", m["M1 population"].living], ["collapses / faded", `${m["M1 population"].collapses} / ${m["M1 population"].faded}`]] },
-    "Food and work": { cols: 3, charts: ["full", "food", "tools"], numbers: () => [] },
-    Money: { cols: 3, charts: ["cash", "spread", "gini", "flow", "treasury"], tall: "cash",
+    "Food and work": { charts: ["full", "food", "tools"], numbers: () => [] },
+    Money: { charts: ["cash", "spread", "gini", "flow", "treasury"], tall: "cash",
       numbers: (m) => [["loans repaid", pct(m["M11 co-operation"].loans_repaid_rate)]] },
-    Society: { cols: 2, charts: ["social", "trust"],
+    Society: { charts: ["social", "trust"],
       numbers: (m) => [["promises kept", pct(m["M11 co-operation"].promises_kept_rate)], ["told facts grounded", pct(m["M12 belief accuracy"].accuracy)]] },
-    "Crime and politics": { cols: 2, charts: ["crimes", "expr"],
+    "Crime and politics": { charts: ["crimes", "expr"],
       numbers: (m) => [["proposals passed", `${m["M3 governance"].passed} of ${m["M3 governance"].proposals}`], ["laws in force", m["M9 constitution"].laws], ["harsh lines spoken", m["M10 soft violations"].harsh_lines]] },
   };
 
@@ -59,7 +60,7 @@
     const t = TOPICS[topic], draw = chartsOf(hist, names);
     const nums = t.numbers(m).map(([l, v]) => `<span class="ins-num"><b>${esc(v)}</b> ${esc(l)}</span>`).join("");
     area.innerHTML = `${tabs()}${nums ? `<div class="ins-nums">${nums}</div>` : ""}
-      <div class="ins-grid" style="--cols:${t.cols}">${t.charts.map((id) => `<div class="card2 ins-card${id === t.tall ? " tall" : ""}" data-chart="${id}"></div>`).join("")}</div>`;
+      <div class="ins-grid">${t.charts.map((id) => `<div class="card2 ins-card${id === t.tall ? " tall" : ""}" data-chart="${id}"></div>`).join("")}</div>`;
     // Drawn after the cards are on the page, so each chart can measure its card.
     area.querySelectorAll("[data-chart]").forEach((el) => draw[el.dataset.chart](el, m));
   }
@@ -71,7 +72,7 @@
   function skeleton(area) {
     const t = TOPICS[topic];
     area.innerHTML = `${tabs()}<div class="ins-nums"><span class="sk sk-line" style="width:220px;margin:4px 0"></span></div>
-      <div class="ins-grid skeleton" aria-busy="true" style="--cols:${t.cols}">${t.charts.map((id) =>
+      <div class="ins-grid skeleton" aria-busy="true">${t.charts.map((id) =>
         `<div class="card2 ins-card${id === t.tall ? " tall" : ""}"><div class="sk sk-h3"></div><div class="sk" style="flex:1"></div></div>`).join("")}</div>`;
   }
 
@@ -104,7 +105,7 @@
       ${tile(`${s.limiter.rpm}/min`, "request limit", `${s.limiter.in_use} of ${s.limiter.capacity} slots busy`)}
       ${tile(t.count, "turns", esc(Object.entries(t.status).map(([k, v]) => `${v} ${k}`).join(", ")))}</div>
       ${c.last_error ? `<p class="refused">Last error: ${esc(c.last_error)}</p>` : ""}
-      <div class="ins-grid" style="--cols:2"><div class="card2 ins-card" id="s-calls"></div><div class="card2 ins-card" id="s-wait"></div>
+      <div class="ins-grid"><div class="card2 ins-card" id="s-calls"></div><div class="card2 ins-card" id="s-wait"></div>
         <div class="card2 ins-card" id="s-errors"></div><div class="card2 ins-card" id="s-kinds"></div></div>`;
     const q = (id) => body.querySelector(id);
     Charts.line(q("#s-calls"), { title: "Model calls each hour (ok and errors)", xs, integer: true, fit: true, series: [{ name: "ok", values: diff("ok") }, { name: "errors", values: diff("errors") }] });
