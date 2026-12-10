@@ -6,6 +6,7 @@ from collections import Counter
 from typing import Any
 
 from app.foundation.common_service import agents, mathstats
+from app.foundation.database_service.functions import world_db
 from app.foundation.database_service.repositories import (
     bodies,
     events,
@@ -19,9 +20,16 @@ from app.insight.analytics_service.functions import beliefs
 from app.mind.memory_service import get_memory_manager
 from app.world.economy_service import get_economy_manager
 
-__all__ = ["all_metrics", "gini"]
+__all__ = ["all_metrics", "clear", "gini"]
 
 _CRIMES = ("insulted", "shoved", "punched", "stole")
+# The last answer, with the simulation and the newest event id it saw. The Desk asks often (each
+# refresh and each Insights topic), and nothing it measures changes without a new event.
+_cache: dict[str, Any] = {"key": None, "value": None}
+
+
+def clear() -> None:
+    _cache.update(key=None, value=None)
 
 
 def gini(values: list[int]) -> float:
@@ -49,10 +57,9 @@ def _per_agent() -> dict[str, Any]:
     refused, trusts, told, beliefs = 0, [], 0, 0
     for slug in agents.slugs():
         with agents.use(slug):
-            for turn in turns.recent(400):
-                for c in turns.calls_of(turn["id"]):
-                    tools[c["name"]] += 1
-                    refused += c["refused"]
+            for name, calls, refusals in turns.tool_counts(400):
+                tools[name] += calls
+                refused += refusals
             trusts += [(slug, r["other"], r["trust"]) for r in relationships.all_rows()]
             memories = get_memory_manager().all()
             told += sum(1 for m in memories if m.kind == "told")
@@ -61,6 +68,14 @@ def _per_agent() -> dict[str, Any]:
 
 
 def all_metrics() -> dict[str, Any]:
+    newest = events.latest(1)
+    key = (str(world_db.path()), agents.slugs(), newest[0]["id"] if newest else 0)
+    if _cache["key"] != key:
+        _cache.update(key=key, value=_measure())
+    return _cache["value"]
+
+
+def _measure() -> dict[str, Any]:
     living = [b for b in bodies.all_bodies() if b.status != "faded"]
     log = beliefs.full_log()
     counts = events.count_by_kind()

@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
+from app.insight.analytics_service import get_analytics_manager
 from app.main import create_app
 
 
@@ -41,4 +42,15 @@ def test_the_desk_read_models_and_metrics_answer(settings, fake, monkeypatch):
         assert metrics["M8 economy"]["treasury"] == 1000
         lines = client.get("/api/events/export").text.strip().splitlines()
         assert len(lines) == 19  # each villager woke up
+    get_settings.cache_clear()
+
+
+def test_metrics_are_reused_until_a_new_event_then_measured_again(settings, fake, monkeypatch):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with TestClient(create_app()) as client:
+        first = get_analytics_manager().metrics()
+        assert get_analytics_manager().metrics() is first  # nothing happened: no new work
+        god = {"action": "money", "amount": 5, "message": "A gift."}
+        assert client.post("/api/overseer/god", json=god).is_success
+        assert client.get("/api/metrics").json()["M8 economy"]["credits"]["mira"] == 25
     get_settings.cache_clear()

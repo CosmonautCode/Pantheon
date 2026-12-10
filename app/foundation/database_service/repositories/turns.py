@@ -6,7 +6,9 @@ from app.foundation.common_service.clock import now_ms
 from app.foundation.database_service.functions import agent_db
 from app.foundation.database_service.repositories.rows import as_dicts
 
-__all__ = ["calls_of", "finish", "get", "history", "record_call", "recent", "start"]
+__all__ = [
+    "calls_of", "finish", "get", "history", "record_call", "recent", "start", "tool_counts",
+]  # fmt: skip
 
 _FINISH_FIELDS = {
     "status", "mood", "intention", "instructions", "layers", "history_json", "output_text",
@@ -77,3 +79,14 @@ def history(limit: int) -> list[str]:
             (limit,),
         ).fetchall()
     return [row["history_json"] for row in reversed(rows)]
+
+
+def tool_counts(last_turns: int) -> list[tuple[str, int, int]]:
+    """(tool name, calls, refused) over the last ``last_turns`` turns, in one query."""
+    with agent_db.connect() as conn:
+        rows = conn.execute(
+            "SELECT name, COUNT(*), COALESCE(SUM(refused), 0) FROM tool_calls WHERE turn_id IN "
+            "(SELECT id FROM turns ORDER BY id DESC LIMIT ?) GROUP BY name",
+            (last_turns,),
+        ).fetchall()
+    return [(r[0], r[1], r[2]) for r in rows]

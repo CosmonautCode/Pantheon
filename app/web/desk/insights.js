@@ -58,11 +58,16 @@
   // redraws only this, so Society health above stays as it is.
   function topicArea(area, m, hist, names) {
     const t = TOPICS[topic], draw = chartsOf(hist, names);
-    const nums = t.numbers(m).map(([l, v]) => `<span class="ins-num"><b>${esc(v)}</b> ${esc(l)}</span>`).join("");
+    let rows = [];
+    try { rows = t.numbers(m); } catch (err) { console.warn(err); }
+    const nums = rows.map(([l, v]) => `<span class="ins-num"><b>${esc(v)}</b> ${esc(l)}</span>`).join("");
     area.innerHTML = `${tabs()}${nums ? `<div class="ins-nums">${nums}</div>` : ""}
       <div class="ins-grid">${t.charts.map((id) => `<div class="card2 ins-card${id === t.tall ? " tall" : ""}" data-chart="${id}"></div>`).join("")}</div>`;
-    // Drawn after the cards are on the page, so each chart can measure its card.
-    area.querySelectorAll("[data-chart]").forEach((el) => draw[el.dataset.chart](el, m));
+    // Drawn after the cards are on the page, so each chart can measure its card. A chart whose
+    // data is missing (an older run) says so in its own card; the others still draw.
+    area.querySelectorAll("[data-chart]").forEach((el) => {
+      try { draw[el.dataset.chart](el, m); } catch (err) { el.innerHTML = `<p class="refused">This chart has no data yet.</p>`; console.warn(err); }
+    });
   }
 
   const tabs = () => `<div class="subtabs ins-topics">${Object.keys(TOPICS).map((x) =>
@@ -79,8 +84,12 @@
   async function openTopic(area, name, names) {
     topic = name;
     skeleton(area);
-    const [m, hist] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400")]);
-    if (topic === name && area.isConnected !== false) topicArea(area, m, hist, names); // not if you moved on
+    try {
+      const [m, hist] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400")]);
+      if (topic === name && area.isConnected !== false) topicArea(area, m, hist, names); // not if you moved on
+    } catch (err) { // never leave the skeleton up for good
+      if (topic === name) area.innerHTML = `${tabs()}<p class="refused">Could not load ${esc(name)}: ${esc(err.detail || err.status || err)}. It tries again on the next update.</p>`;
+    }
   }
 
   function village(body, m, hist, names, health) {
@@ -124,7 +133,7 @@
     const body = el.querySelector(".ins-body");
     if (view === "System") { system(body, await Desk.api("/api/system")); return; }
     const [m, hist, agents, health] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400"),
-      Desk.api("/api/agents"), Desk.api("/api/society")]);
+      Desk.api("/api/agents"), Desk.api("/api/society").catch(() => [])]); // the charts still show without the scorecard
     village(body, m, hist, Object.fromEntries(agents.map((a) => [a.slug, a])), health);
   });
 })();
