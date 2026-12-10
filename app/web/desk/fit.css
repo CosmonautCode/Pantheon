@@ -1,0 +1,17 @@
+/* Pages fitted to the window in plan 20 (Town, Overseer): the page never scrolls, its panels do. */
+
+/* Town: the hall header and tiles, sub-tabs, then the chosen tab filling the rest. */
+.town-page .hall { margin: 0; flex: none; }
+.town-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.town-tiles .tile { padding: 6px 10px; }
+.town-tiles .tile .v { font-size: 18px; }
+.town-page > .subtabs { margin: 0; flex: none; }
+.town-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.town-hall { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 14px; }
+.town-hall .hall-main, .town-hall .hall-side { gap: 12px; padding-right: 4px; }
+.town-hall .hall-main > *, .town-hall .hall-side > * { flex: none; margin: 0; }
+.town-civic { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.town-civic .pane { margin: 0; }
+.town-rules { flex: 1; margin: 0; }
+.town-rules .r-groups { margin-top: 8px; }
+@media (max-width: 1000px) { .town-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
