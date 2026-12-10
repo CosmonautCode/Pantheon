@@ -108,19 +108,23 @@ def export_lines() -> Iterator[str]:
 
 
 def days() -> list[dict[str, Any]]:
-    """One entry per village day, newest first: the summary, and how each villager ended it."""
+    """One entry per finished village day, newest first: the summary, the key events and how
+    each villager ended it. The day still under way is left out (the Overview shows it live)."""
+    today = village_time.day_of(world_state.get_int("round", 0))
     by_day: dict[int, dict] = {}
     for snap in stats.snapshots(2000):
         day = village_time.day_of(snap["round"])
-        by_day[day] = snap  # the last snapshot of the day wins
-    found = []
-    for day, snap in sorted(by_day.items(), reverse=True):
-        found.append({
-            "day": day, "round": snap["round"], "time": village_time.label(snap["round"]),
-            "summary": world_state.get(f"summary:{day}"), "bodies": snap.get("bodies", {}),
-            "talk": snap.get("talk"), "sick": snap.get("sick"),
-        })  # fmt: skip
-    return found
+        if day < today:
+            by_day[day] = snap  # the last snapshot of the day wins
+    highlights: dict[int, list[dict]] = {}
+    for e in _key_events():
+        highlights.setdefault(village_time.day_of(e["round"]), []).append(e)
+    return [{
+        "day": day, "round": snap["round"], "time": village_time.label(snap["round"]),
+        "summary": world_state.get(f"summary:{day}"), "bodies": snap.get("bodies", {}),
+        "talk": snap.get("talk"), "sick": snap.get("sick"),
+        "highlights": highlights.get(day, [])[-15:],
+    } for day, snap in sorted(by_day.items(), reverse=True)]  # fmt: skip
 
 
 _KEY = {
@@ -132,8 +136,8 @@ _KEY = {
 }  # fmt: skip
 
 
-def timeline() -> dict[str, Any]:
-    """Key events so far (from the log) and the scripted events, for the Timeline page."""
+def _key_events() -> list[dict[str, Any]]:
+    """The events worth remembering (crime, votes, health, the Overseer...), oldest first."""
     key = []
     for e in events.latest(5000):
         kind = _KEY.get(e["kind"]) or (
@@ -142,5 +146,10 @@ def timeline() -> dict[str, Any]:
         if kind:
             key.append({"round": e["round"], "kind": e["kind"], "category": kind,
                         "text": e["text"]})  # fmt: skip
-    return {"round": world_state.get_int("round", 0), "events": key[-400:],
+    return key
+
+
+def timeline() -> dict[str, Any]:
+    """Key events so far (from the log) and the scripted events, for the Timeline page."""
+    return {"round": world_state.get_int("round", 0), "events": _key_events()[-400:],
             "scripts": scripts.all_scripts()}  # fmt: skip

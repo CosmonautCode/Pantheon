@@ -49,6 +49,16 @@ textarea, input, .page select { background: #fff; color: var(--ink); border: 1px
 .wide { grid-column: 1 / -1; }
 .day { margin: 10px 0; }
 .day summary { font-size: 14px; }
+.day > summary { padding: 2px 0; }
+.day-brief { margin: 12px 0; line-height: 1.5; color: var(--ink); }
+.highlights { list-style: none; margin: 10px 0; padding: 0; }
+.highlights li { display: grid; grid-template-columns: 44px 78px 1fr; gap: 8px; align-items: start; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.highlights .when { color: var(--dim); font-variant-numeric: tabular-nums; }
+.highlights .tag { justify-self: start; }
+.tag.cat-crime { background: #fde8e6; color: #c0392b; } .tag.cat-health { background: #fff1e0; color: #b35c00; }
+.tag.cat-town { background: #e6f0fb; color: #2b6fb0; } .tag.cat-justice { background: #efe8fb; color: #6a4ce2; }
+.tag.cat-overseer { background: #f3e6f7; color: #8e3aa8; } .tag.cat-social { background: #e3f5ea; color: #2e8b57; }
+.end-of-day { margin-top: 8px; } .end-of-day > summary { font-size: 12px; }
 .turnrow { border: 1px solid var(--line); border-radius: 6px; margin: 4px 0; background: var(--panel); }
 .turnrow summary { padding: 5px 8px; color: var(--ink); }
 .turnrow .body { padding: 6px 10px; }

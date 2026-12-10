@@ -21,10 +21,14 @@ Desk.register("Overview", async (el) => {
   const now = Object.fromEntries(agents.map((a) => [a.slug, { ...a.body, cash: a.body.credits }]));
   el.innerHTML = `<h2>${esc(w.time)} | ${esc(w.weather)}${w.paused ? " | paused" : ""}</h2>
     <div class="card2"><h3>Now</h3>${dayTable(now)}</div>
-    ${days.map((d) => `<details class="card2 day" ${d.day === days[0]?.day ? "" : ""}>
-      <summary><b>Day ${d.day}</b> <span class="muted">${d.summary ? "summary and" : ""} how everyone ended it (${esc(d.time)})</span></summary>
-      ${d.summary ? `<h3>The day in brief</h3><pre>${esc(d.summary)}</pre>` : `<p class="muted">The summary is written at 06:00 the next morning.</p>`}
-      <h3>End of day</h3>${dayTable(d.bodies)}</details>`).join("")}`;
+    <h3 class="section">Past days</h3>
+    ${days.length ? days.map((d) => `<details class="card2 day">
+      <summary><b>Day ${d.day}</b> <span class="muted">${d.highlights.length} key event${d.highlights.length === 1 ? "" : "s"}${d.summary ? "" : ", summary at 06:00"}</span></summary>
+      ${d.summary ? `<p class="day-brief">${esc(d.summary).replace(/\n+/g, "<br>")}</p>` : ""}
+      ${d.highlights.length ? `<ul class="highlights">${d.highlights.map((e) => `<li><span class="when">${esc(Desk.time(e.round).slice(-5))}</span><span class="tag cat-${esc(e.category)}">${esc(e.category)}</span><span>${esc(e.text)}</span></li>`).join("")}</ul>`
+        : '<p class="muted">A quiet day: nothing of note.</p>'}
+      <details class="end-of-day"><summary>How everyone ended the day</summary>${dayTable(d.bodies)}</details></details>`).join("")
+      : `<p class="muted">Day ${esc(w.time.split(",")[0].replace("Day ", ""))} is still under way. Each day appears here once it ends, with its summary and key events.</p>`}`;
 });
 
 async function turnDetail(slug, id) {
