@@ -28,6 +28,7 @@
   function entities(st) {
     const off = st.ed.builtin ? "disabled" : "", placed = st.kinds.filter((k) => st.ed.places[k.key]).length;
     return `<button class="swatch wide ${st.tool === "select" ? "on" : ""}" data-tool="select"><b>Select and move</b><small>V</small></button>
+      <p class="muted small">Click any building on the map to pick it up, then drag it. Drag its corner to resize it.</p>
       ${selected(st)}
       <div class="section-head"><h3>Buildings</h3><span class="muted">${placed} of ${st.kinds.length} placed</span></div>
       <ul class="kinds">${st.kinds.map((k) => { const there = !!st.ed.places[k.key];
@@ -67,7 +68,7 @@
   function bind(aside, st, hooks) {
     aside.addEventListener("click", (e) => {
       const t = (sel) => e.target.closest(sel);
-      if (t("[data-tab]")) { st.tab = t("[data-tab]").dataset.tab; draw(st); return; }
+      if (t("[data-tab]")) { hooks.tab(t("[data-tab]").dataset.tab); return; }
       if (t("[data-tool]") && !t("[data-tool]").disabled) { hooks.tool(t("[data-tool]").dataset.tool); return; }
       if (t("[data-place]")) { hooks.tool(`place:${t("[data-place]").dataset.place}`); return; }
       if (t("[data-find]")) { hooks.find(t("[data-find]").dataset.find); return; }

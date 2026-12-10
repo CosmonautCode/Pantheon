@@ -62,9 +62,14 @@
     },
     tool(t) {
       st.tool = t;
-      if (["#", "~", "w", "."].includes(t)) st.tab = "terrain";
+      if (["#", "~", "w", "."].includes(t)) { st.tab = "terrain"; st.brush = t; }
       else st.tab = "entities";
       st.cursor = null; Side.draw(st); hooks.render();
+    },
+    tab(name) { // each tab has its own way of working: brushes, or picking up buildings
+      if (name === "entities" && ["#", "~", "w", "."].includes(st.tool)) hooks.tool("select");
+      else if (name === "terrain" && !st.ed.builtin && !["#", "~", "w", "."].includes(st.tool)) hooks.tool(st.brush || "#");
+      st.tab = name; Side.draw(st);
     },
     size(n) { st.size = Math.max(1, Math.min(9, n)); const r = st.el.querySelector("#me-size"); if (r) { r.value = st.size; st.el.querySelector("#me-size-n").textContent = st.size; } },
     find(id) { // select a building and bring it to the middle of the view

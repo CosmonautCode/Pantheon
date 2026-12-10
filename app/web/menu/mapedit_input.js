@@ -62,6 +62,15 @@
         drag = { paint: st.tool, last: [x, y], changed: T.paint(ed, x, y, st.tool, st.size) };
         hooks.render(); return;
       }
+      // A building already on the map is picked up, whatever the Entities tool: drag to move it.
+      const under = st.tool !== "select" && T.hit(ed, x, y);
+      if (under && !ed.builtin) {
+        if (st.tool !== "house") hooks.tool("select");
+        st.sel = under.id; T.remember(ed);
+        drag = { id: under.id, grip: T.grip(under, x, y), dx: x - under.x, dy: y - under.y, r: under, before: JSON.stringify([ed.places, ed.homes]) };
+        canvas.style.cursor = "grabbing";
+        hooks.render(); hooks.side(); return;
+      }
       const g = ghost(st, x, y);
       if (g) {
         if (!g.ok) { hooks.note(g.why); return; }
@@ -77,14 +86,19 @@
       }
       const r = T.hit(ed, x, y);
       st.sel = r ? r.id : null;
-      if (r && !ed.builtin) { T.remember(ed); drag = { id: r.id, grip: T.grip(r, x, y), dx: x - r.x, dy: y - r.y, r, before: JSON.stringify([ed.places, ed.homes]) }; }
+      if (r && !ed.builtin) {
+        T.remember(ed); drag = { id: r.id, grip: T.grip(r, x, y), dx: x - r.x, dy: y - r.y, r, before: JSON.stringify([ed.places, ed.homes]) };
+        canvas.style.cursor = drag.grip ? "nwse-resize" : "grabbing";
+      }
       hooks.render(); hooks.side();
     };
     canvas.onpointermove = (e) => {
       if (!st.view) return;
       const [x, y, px, py] = tile(e);
-      const g = !st.ed.builtin && ghost(st, x, y);
+      const over = !PAINT.has(st.tool) && !st.ed.builtin && !drag && T.hit(st.ed, x, y);
+      const g = !st.ed.builtin && !over && ghost(st, x, y);
       st.cursor = g ? { ghost: g } : PAINT.has(st.tool) && !st.ed.builtin ? { x, y, size: st.size } : null;
+      if (!drag) canvas.style.cursor = over ? (st.tool === "select" && T.grip(over, x, y) ? "nwse-resize" : "grab") : PAINT.has(st.tool) ? "crosshair" : "default";
       if (drag?.pan) { st.view.ox = drag.ox + px - drag.px; st.view.oy = drag.oy + py - drag.py; }
       else if (drag?.paint) {
         // Every point the browser saw since the last event, so a fast stroke has no gaps.
@@ -106,6 +120,7 @@
       if (drag?.paint) { if (drag.changed) hooks.changed(); else st.ed.undo.pop(); } // a click that changed nothing
       if (drag?.id) { if (JSON.stringify([st.ed.places, st.ed.homes]) !== drag.before) hooks.changed(); else st.ed.undo.pop(); }
       drag = null;
+      canvas.style.cursor = "default";
     };
     canvas.onpointerleave = () => { st.cursor = null; frame(); };
     canvas.onwheel = (e) => {
