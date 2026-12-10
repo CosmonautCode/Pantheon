@@ -76,7 +76,7 @@ def all_metrics() -> dict[str, Any]:
 
 
 def _measure() -> dict[str, Any]:
-    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    living = bodies.living()
     log = beliefs.full_log()
     counts = events.count_by_kind()
     agent = _per_agent()
@@ -89,7 +89,7 @@ def _measure() -> dict[str, Any]:
     return {
         "M1 population": {
             "living": len(living), "collapses": counts.get("collapsed", 0),
-            "faded": counts.get("faded", 0),
+            "died": counts.get("died", 0) + counts.get("faded", 0),  # "faded": old saves
             "avg_health": mathstats.mean(b.health for b in living),
             "avg_energy": mathstats.mean(b.energy for b in living),
             "avg_fullness": mathstats.mean(b.fullness for b in living),

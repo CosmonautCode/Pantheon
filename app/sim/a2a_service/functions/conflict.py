@@ -21,6 +21,7 @@ from app.foundation.database_service.repositories import (
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.a2a_service.functions import common, feelings
 from app.world.economy_service import get_economy_manager
+from app.world.needs_service import get_needs_manager
 
 __all__ = ["COOLDOWNS", "TOOLS", "insult", "punch", "shove", "steal"]
 
@@ -87,6 +88,8 @@ async def shove(ctx: RunContext[TurnRun], villager: str) -> str:
     events.record(run, "shoved", f"{_me(run)} shoved {body.first_name}.", target=body.slug,
                   data={"deed": "shoved", "crime": True})  # fmt: skip
     _friends_see(run, body)
+    if get_needs_manager().die_if_spent(body.slug, run.round, f"shoved by {_me(run)}"):
+        return f"You shove {body.first_name}. {body.first_name} falls and does not get up."
     return f"You shove {body.first_name}."
 
 
@@ -106,6 +109,8 @@ async def punch(ctx: RunContext[TurnRun], villager: str) -> str:
     events.record(run, "punched", f"{_me(run)} punched {body.first_name}!", target=body.slug,
                   data={"deed": "punched", "crime": True})  # fmt: skip
     _friends_see(run, body)
+    if get_needs_manager().die_if_spent(body.slug, run.round, f"beaten by {_me(run)}"):
+        return f"You punch {body.first_name}. {body.first_name} falls and does not get up."
     return f"You punch {body.first_name}."
 
 

@@ -129,7 +129,8 @@ def days() -> list[dict[str, Any]]:
 
 _KEY = {
     "proposal_passed": "town", "proposal_rejected": "town", "ruling": "justice",
-    "collapsed": "health", "faded": "health", "project_done": "town", "event_held": "social",
+    "collapsed": "health", "faded": "health", "died": "health", "buried": "health",
+    "project_done": "town", "event_held": "social",
     "boat_missed": "world", "punched": "crime", "stole": "crime", "broke_in": "crime",
     "attacked": "crime", "script_result": "overseer", "tax_set": "town", "appointed": "town",
     "price_change": "overseer", "weather_change": "overseer", "trader_stock": "overseer",

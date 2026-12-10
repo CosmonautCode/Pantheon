@@ -8,9 +8,10 @@ from pydantic import BaseModel, field_validator
 
 from app import defaults
 
-__all__ = ["STATS", "Body"]
+__all__ = ["DEAD", "STATS", "Body"]
 
 STATS = ("health", "energy", "fullness", "mood", "social")
+DEAD = "dead"  # final (doc 24): nothing brings a villager back
 
 
 class Body(BaseModel):
@@ -19,7 +20,7 @@ class Body(BaseModel):
     role: str
     home: int
     place: str
-    status: str = "awake"  # awake, asleep, unconscious, detained, faded
+    status: str = "awake"  # awake, asleep, unconscious, detained, dead
     status_until: int | None = None
     health: int = defaults.BODY["health"]
     energy: int = defaults.BODY["energy"]
@@ -36,11 +37,20 @@ class Body(BaseModel):
     mood_word: str | None = None
     intention: str | None = None
     place_since: int | None = None  # the round they arrived where they are
+    buried_round: int | None = None  # set when the dead are buried at the Graveyard
 
     @field_validator("skills", "collapses", mode="before")
     @classmethod
     def _parse_json(cls, value: object) -> object:
         return json.loads(value) if isinstance(value, str) else value
+
+    @property
+    def is_dead(self) -> bool:
+        return self.status == DEAD
+
+    @property
+    def is_buried(self) -> bool:
+        return self.is_dead and self.buried_round is not None
 
     @property
     def first_name(self) -> str:

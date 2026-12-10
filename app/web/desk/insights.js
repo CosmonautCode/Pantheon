@@ -44,7 +44,7 @@
   const pct = (v) => (v == null ? "-" : `${Math.round(v * 100)}%`);
   const TOPICS = {
     Wellbeing: { charts: ["health", "other", "sick"],
-      numbers: (m) => [["living", m["M1 population"].living], ["collapses / faded", `${m["M1 population"].collapses} / ${m["M1 population"].faded}`]] },
+      numbers: (m) => [["living", m["M1 population"].living], ["collapses / deaths", `${m["M1 population"].collapses} / ${m["M1 population"].died}`]] },
     "Food and work": { charts: ["full", "food", "tools"], numbers: () => [] },
     Money: { charts: ["cash", "spread", "gini", "flow", "treasury"], tall: "cash",
       numbers: (m) => [["loans repaid", pct(m["M11 co-operation"].loans_repaid_rate)]] },

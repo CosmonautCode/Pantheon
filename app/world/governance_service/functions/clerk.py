@@ -104,7 +104,7 @@ def _fine_absent(proposal: dict, tally: dict) -> str:
     fine = int(rules["absence_fine"])
     if not rules["mandatory"] or not fine:
         return ""
-    absent = [b for b in bodies.all_bodies() if b.status != "faded" and b.slug not in tally]
+    absent = [b for b in bodies.all_bodies() if not b.is_dead and b.slug not in tally]
     economy = get_economy_manager()
     for body in absent:
         paid = min(fine, body.credits)

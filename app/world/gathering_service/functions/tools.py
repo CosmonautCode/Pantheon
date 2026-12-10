@@ -115,7 +115,7 @@ async def contribute(ctx: RunContext[TurnRun], project_id: int, parts: int) -> s
     if have >= project["parts_needed"]:
         public.set_project_status(project_id, "done")
         for body in bodies.all_bodies():
-            if body.status != "faded":
+            if not body.is_dead:
                 bodies.add_stats(body.slug, mood=5)
         events.record(run, "project_done", f'The village finished "{project["name"]}"!',
                       data={"reach": "village", "project": project_id})  # fmt: skip

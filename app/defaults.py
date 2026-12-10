@@ -23,9 +23,9 @@ from typing import Any
 
 __all__ = [
     "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
-    "BANK_LOW_STANDING", "BODY", "CALENDAR", "CARRY_LIMIT", "COLLAPSE_ROUNDS",
+    "BANK_LOW_STANDING", "BODY", "CALENDAR", "CARRY_LIMIT",
     "CONDITION_START_RANGE", "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS",
-    "ECON_RULES", "FADE_COLLAPSES", "FADE_WINDOW", "FAINT_REST", "BED_REST",
+    "ECON_RULES", "FAINT_REST", "BED_REST",
     "FARM_OUTPUT_PER_SHIFT", "FULL_DAY", "HARVEST_BASE", "KETTLE_STOCK", "LOW_ENERGY",
     "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS",
     "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERTIME", "PRICES",
@@ -136,9 +136,7 @@ LOW_ENERGY = 25  # below this, the villager is warned of a faint
 NIGHT_TALK_ENERGY = 20  # below this at night, nobody pulls you into talk
 FAINT_REST, BED_REST = 6, 8  # energy an unconscious body regains an hour (Clinic: bed rest)
 DAMP_HOUSE = 25  # below this condition a house no longer gives a full night's rest
-COLLAPSE_ROUNDS = 12
-FADE_COLLAPSES, FADE_WINDOW = 3, 7 * 24
-ZERO_ENERGY_FADE = 48
+ZERO_ENERGY_FADE = 48  # hours at 0 energy before death (doc 24; the name is kept for saves)
 SICK_LEAVE_HOURS = 12
 SICK_LEAVE_PENALTY = {"mood": -5, "health": -5}  # a shift worked while on sick leave
 

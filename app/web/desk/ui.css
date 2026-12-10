@@ -27,7 +27,7 @@ a.who:hover { text-decoration: underline; }
 /* Category and status tags (more beside the Overview ones in desk.css). */
 .tag.cat-trade { background: #fff6d9; color: #8a6400; } .tag.cat-world { background: #e4f4f7; color: #1f7f8f; }
 .tag.cat-daily { background: var(--soft); color: var(--dim); }
-.tag.st-asleep { background: #e8e9f7; color: #4a4fa0; } .tag.st-unconscious, .tag.st-faded { background: #fde8e6; color: #c0392b; }
+.tag.st-asleep { background: #e8e9f7; color: #4a4fa0; } .tag.st-unconscious, .tag.st-faded, .tag.st-dead { background: #fde8e6; color: #c0392b; }
 .tag.st-detained { background: #efe8fb; color: #6a4ce2; } .tag.st-awake { background: #e3f5ea; color: #2e8b57; }
 
 /* Cards that read as text until Edit. */

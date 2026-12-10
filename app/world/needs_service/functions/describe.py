@@ -5,7 +5,9 @@ from __future__ import annotations
 from app import defaults
 from app.foundation.database_service.models import Body
 
-__all__ = ["describe", "urgent"]
+__all__ = ["NEAR_DEATH", "describe", "urgent"]
+
+NEAR_DEATH = 20  # below this health the villager is warned (doc 24)
 
 
 def _word(value: int, words: tuple[str, str, str, str]) -> str:
@@ -30,6 +32,8 @@ def describe(body: Body) -> str:
         f"cash £{body.credits}",
     ]
     text = "You: " + ", ".join(parts) + "."
+    if body.health < NEAR_DEATH:
+        text += " You are close to death. At health 0 you die, and death is final."
     if body.sick:
         text += " You are sick: the Clinic can treat you."
     if body.status == "awake" and body.energy < defaults.LOW_ENERGY:
@@ -38,4 +42,4 @@ def describe(body: Body) -> str:
 
 
 def urgent(body: Body) -> bool:
-    return body.health < 20 or body.fullness < 10 or body.energy < 10
+    return body.health < NEAR_DEATH or body.fullness < 10 or body.energy < 10

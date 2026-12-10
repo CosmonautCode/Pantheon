@@ -36,7 +36,7 @@ def _trust() -> float | None:
 
 
 def snapshot(round_no: int) -> dict[str, Any]:
-    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    living = bodies.living()
     llm = get_llm_manager().stats()
     last_hour = Counter(e["kind"] for e in events.of_round(round_no - 1))
     flows = metric_flows.for_round(round_no - 1)

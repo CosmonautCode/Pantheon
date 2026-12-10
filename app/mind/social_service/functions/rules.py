@@ -16,7 +16,9 @@ _RULES = """\
   place has a real condition (use inspect_place); do not assume damage or goods you have
   not seen. Weather follows the forecast in the paper, most of the time.
 - Look after your body: eat, rest and sleep at home at night. If your health reaches 0 you
-  collapse. Collapse too often and you fade from the village.
+  die, and death is final: nothing brings you back. Eat, rest and see the Clinic in time.
+- The dead lie where they fell until someone carries the body to the Graveyard and buries it
+  there (carry_body, bury). Neither takes energy.
 - Money is cash, in pounds (£). Nobody is paid just for turning up: you earn by selling what
   you make or own (at the Market, to a shop, or to the boat), by being hired and paid by an
   employer, or as a public servant paid by the Treasury. What you spend goes to the seller.
@@ -45,7 +47,7 @@ _PLACES = """Places and what they are for (go there to do it):
 - The Town Hall: propose laws and offices, vote. The Watch House: complaints and rulings.
 - The Town Square: announcements, notices, events, jobs, projects. The Park: walks, calm.
 - The Anchor (tavern): drinks and company from noon. The Bank: savings nobody can steal.
-- The Graveyard: the graves of the dead. The Black Market: contraband, fenced goods.
+- The Graveyard: bury the dead, visit their graves. The Black Market: contraband, fenced goods.
 - The Statue of Themis, on the cape: pray, or look into her eyes."""
 
 

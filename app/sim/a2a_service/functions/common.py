@@ -26,7 +26,7 @@ def is_figure(name: str) -> bool:
 
 
 def target(run: TurnRun, name: str) -> Body:
-    """The villager called ``name``. Refuses unknown names, oneself and the faded."""
+    """The villager called ``name``. Refuses unknown names, oneself and the dead."""
     if name.strip().lower() in _GODS:
         raise Refused("Themis is not here. People pray at her statue on the cape.")
     if is_figure(name):
@@ -40,8 +40,8 @@ def target(run: TurnRun, name: str) -> Body:
     if slug == run.slug:
         raise Refused("That is you.")
     body = bodies.get(slug)
-    if body is None or body.status == "faded":
-        raise Refused(f"{agents.name_of(slug)} is no longer in the village.")
+    if body is None or body.is_dead:
+        raise Refused(f"{agents.name_of(slug)} has died.")
     return body
 
 

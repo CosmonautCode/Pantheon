@@ -124,7 +124,7 @@ async def test_the_watchman_carries_a_pistol_that_kills_and_it_can_be_deleted(wo
     bodies.update("mira", place=bodies.get("rex").place)
     world.script["rex"] = [[call("use_on", villager="Mira", item="M-9 pistol")], END]
     await get_turn_manager().run_turn("rex", "regular", 2)
-    assert bodies.get("mira").status == "faded"
+    assert bodies.get("mira").is_dead and not bodies.get("mira").is_buried  # the body lies there
     assert get_item_manager().carried("rex").get("m-9_pistol") == 1  # not used up
     assert get_item_manager().delete_custom("m-9_pistol")
     assert not get_item_manager().carried("rex").get("m-9_pistol")

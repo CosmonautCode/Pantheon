@@ -29,7 +29,7 @@ def todo(slug: str, round_no: int) -> list[str]:
         return []
     economy = get_economy_manager()
     treasury, bill = economy.treasury(), _bill()
-    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    living = bodies.living()
     broke = [b.first_name for b in living if b.credits < 5]
     down = [b.first_name for b in living if b.status == "unconscious"]
     village, maps = get_village_manager(), get_map_manager()

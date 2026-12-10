@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
-from app.foundation.database_service.repositories import bodies, town
+from app.foundation.database_service.repositories import town
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import elections, regime
 from app.world.justice_service import get_justice_manager
@@ -38,10 +38,8 @@ def enact(proposal: dict, round_no: int) -> str:
     if kind == "restore_elections":
         regime.set_regime("democracy")
         return "Democracy is restored."
-    if kind == "restore":
-        bodies.update(details["villager"], status="awake", place="clinic", health=50,
-                      energy=60, fullness=50, collapses=[], zero_energy_since=None)  # fmt: skip
-        return f"{agents.name_of(details['villager'])} returns to the village."
+    if kind == "restore":  # open in a save from before doc 24: death is now final
+        return "The dead do not come back. The proposal has no effect."
     town.add_law(pid, kind, proposal["text"], details, round_no)
     if kind == "recipe":
         return f"The Workshop can now make a {details['item']}."

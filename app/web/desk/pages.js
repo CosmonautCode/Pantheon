@@ -19,7 +19,7 @@ function villagerCard(a) {
   const b = a.body;
   if (!b) return "";
   // Compact: the intention is a tooltip, so 19 cards fit in the pane.
-  return `<div class="villager ${b.status === "faded" ? "faded" : ""}" title="${esc(b.intention ? `Intends: ${b.intention}` : "")}">
+  return `<div class="villager ${b.status === "dead" ? "faded" : ""}" title="${esc(b.intention ? `Intends: ${b.intention}` : "")}">
     <div class="v-head">${Desk.who(a.slug, true)}<span class="v-cash">£${b.credits}</span></div>
     <div class="v-where">${esc(Desk.words(b.place))} <span class="tag st-${esc(b.status)}">${esc(b.status)}</span>${b.sick ? ' <span class="tag cat-health">sick</span>' : ""}</div>
     ${Desk.needs(b)}</div>`;
@@ -39,7 +39,7 @@ Desk.register("Overview", async (el) => {
   const [w, agents, days, town, eco] = await Promise.all([Desk.api("/api/world?include_map=false"), Desk.api("/api/agents"),
     Desk.api("/api/days"), Desk.api("/api/town"), Desk.api("/api/economy")]);
   Desk.people(agents);
-  const bodies = agents.map((a) => a.body).filter((b) => b && b.status !== "faded");
+  const bodies = agents.map((a) => a.body).filter((b) => b && b.status !== "dead");
   const avg = (k) => (bodies.length ? Math.round(bodies.reduce((s, b) => s + b[k], 0) / bodies.length) : 0);
   const open = (town.proposals || []).filter((p) => p.status === "open").length;
   const tile = (v, l, cls = "") => `<div class="tile ${cls}"><div class="v">${v}</div><div class="l">${l}</div></div>`;

@@ -56,7 +56,7 @@ async def order_a_round(ctx: RunContext[TurnRun]) -> str:
 
 
 async def visit_grave(ctx: RunContext[TurnRun], villager: str) -> str:
-    """Stand at the grave of someone who has died, and remember them.
+    """Stand at the grave of someone who has died and been buried, and remember them.
 
     Args:
         villager: Whose grave.
@@ -64,7 +64,7 @@ async def visit_grave(ctx: RunContext[TurnRun], villager: str) -> str:
     run = ctx.deps
     slug = agents.slug_for(villager)
     dead = bodies.get(slug) if slug else None
-    if dead is None or dead.status != "faded":
+    if dead is None or not dead.is_buried:
         raise Refused(f"There is no grave for {villager}. The graves here: {_graves()}.")
     bodies.add_stats(run.slug, mood=4, social=3)
     events.record(run, "mourned", f"{_name(run)} stood at {dead.first_name}'s grave.",
@@ -73,7 +73,7 @@ async def visit_grave(ctx: RunContext[TurnRun], villager: str) -> str:
 
 
 def _graves() -> str:
-    return ", ".join(b.name for b in bodies.all_bodies() if b.status == "faded") or "none yet"
+    return ", ".join(b.name for b in bodies.all_bodies() if b.is_buried) or "none yet"
 
 
 def contraband_price(item: dict) -> int:

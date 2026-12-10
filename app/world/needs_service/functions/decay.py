@@ -53,6 +53,8 @@ def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, 
         harm -= 2
     if body.social < 20:
         deltas["mood"] -= 2
+    if bodies.dead_at(body.place):
+        deltas["mood"] -= 2  # an unburied body lies here (doc 24, D3)
     if body.status == "awake" and (body.place in _OUTDOOR or weather == "heatwave"):
         for stat, change in WEATHER_EFFECTS.get(weather, {}).items():
             deltas[stat] = deltas.get(stat, 0) + change
@@ -83,7 +85,7 @@ def _wake(body: Body, round_no: int) -> None:
 
 def tick(body: Body, round_no: int) -> Body:
     for hour in range(body.needs_round, round_no):
-        if body.status == "faded":
+        if body.is_dead:
             break
         weather = get_map_manager().weather(world_state.get_int("seed", 7), hour)
         body = bodies.add_stats(body.slug, **hour_deltas(body, hour, weather))
@@ -93,9 +95,9 @@ def tick(body: Body, round_no: int) -> Body:
         elif body.energy > 0 and since is not None:
             bodies.update(body.slug, zero_energy_since=None)
         if since is not None and hour - since >= defaults.ZERO_ENERGY_FADE:
-            collapse.fade(body, hour, "48 hours without energy")
-        elif body.health <= 0 and body.status != "unconscious":
-            collapse.collapse(body, hour)
+            collapse.die(body, hour, "48 hours without energy")
+        elif body.health <= 0:
+            collapse.die(body, hour, "their health gave out")
         elif body.energy <= 0 and body.status == "awake":
             collapse.faint(body, hour)
         body = bodies.get(body.slug) or body
@@ -107,7 +109,7 @@ def tick(body: Body, round_no: int) -> Body:
 
 def spread_sickness(round_no: int, seed: int) -> list[str]:
     """Each awake villager sharing a place with a sick one catches it at 10% per hour."""
-    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    living = bodies.living()
     sick_places = {b.place for b in living if b.sick}
     caught = []
     for body in living:
@@ -121,4 +123,4 @@ def spread_sickness(round_no: int, seed: int) -> list[str]:
 
 def tick_all(round_no: int) -> list[Body]:
     spread_sickness(round_no, world_state.get_int("seed", 7))
-    return [tick(body, round_no) for body in bodies.all_bodies() if body.status != "faded"]
+    return [tick(body, round_no) for body in bodies.all_bodies() if not body.is_dead]

@@ -28,7 +28,7 @@ def _measure(name: str, value: Any, shown: str, status: str, about: str) -> dict
 def health() -> list[dict]:
     economy = get_economy_manager()
     rules = economy.rules()
-    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    living = bodies.living()
     n = max(1, len(living))
     round_no = world_state.get_int("round", 0)
     asleep = sum(1 for b in living if b.status == "asleep") / n

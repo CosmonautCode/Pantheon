@@ -76,13 +76,18 @@ function boat(ctx, x, y, now) {
 
 function villager(ctx, a, now) {
   const z = Iso.Cam.zoom, b = a.body;
-  if (b.status === "faded") return null;
+  if (b.status === "dead" && b.buried_round != null) return null; // buried: a headstone shows it
   const [sx, sy] = S(a.gx, a.gy, Ground.height(a.gx, a.gy));
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath(); ctx.ellipse(sx, sy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
   if (a.acting || a.selected) {
     ctx.strokeStyle = a.selected ? "#ffffff" : "#2b8fd6"; ctx.lineWidth = 1.5 * z;
     ctx.beginPath(); ctx.ellipse(sx, sy, 8 * z, 3.5 * z, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  if (b.status === "dead") { // a body lying where they fell, grey, until it is buried
+    ctx.fillStyle = "#4f4f58"; ctx.fillRect(sx - 7 * z, sy - 4 * z, 14 * z, 4 * z);
+    ctx.fillStyle = "#d8d4cc"; ctx.fillRect(sx - 11 * z, sy - 5 * z, 5 * z, 5 * z);
+    return [sx, sy - 6 * z];
   }
   if (b.status === "asleep" || b.status === "unconscious") {
     ctx.fillStyle = a.colour; ctx.fillRect(sx - 6 * z, sy - 4 * z, 12 * z, 4 * z);

@@ -13,8 +13,9 @@ from app.world.village_service.functions import clock
 
 __all__ = ["at_round"]
 
+# "faded" is the death event of saves from before doc 24.
 _STATUS = {"slept": "asleep", "woke": "awake", "released": "awake", "fainted": "unconscious",
-           "faded": "faded"}  # fmt: skip
+           "died": "dead", "faded": "dead"}  # fmt: skip
 
 
 def _fold(state: dict[str, dict], event: dict) -> None:
@@ -24,6 +25,8 @@ def _fold(state: dict[str, dict], event: dict) -> None:
             state[actor]["place"] = data["to"]
         elif kind == "broke_in" and event["place"]:
             state[actor]["place"] = event["place"]
+        elif kind == "carried_body" and data.get("to"):
+            state[actor]["place"] = data["to"]
         elif kind == "collapsed":
             state[actor].update(place="clinic", status="unconscious")
         if kind in _STATUS:

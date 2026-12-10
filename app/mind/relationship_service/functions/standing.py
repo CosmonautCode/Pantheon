@@ -23,7 +23,7 @@ def all_standing() -> dict[str, int]:
     round_no = world_state.get_int("round", 0)
     if _cache["round"] == round_no and _cache["values"]:
         return dict(_cache["values"])  # type: ignore[arg-type]
-    living = [b.slug for b in bodies.all_bodies() if b.status != "faded"]
+    living = [b.slug for b in bodies.living()]
     seen: dict[str, list[float]] = {s: [] for s in living}
     for viewer in living:
         if viewer not in agents.slugs():

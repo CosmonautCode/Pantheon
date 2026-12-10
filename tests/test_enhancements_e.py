@@ -89,7 +89,7 @@ async def test_a_couple_can_marry_share_a_home_and_the_heir_inherits(world):
     await _turn(world, "bram", call("accept_marriage", villager="Pia"))
     assert family.spouse("bram") == "pia"
     assert bodies.get("bram").home == bodies.get("pia").home
-    bodies.update("pia", status="faded", credits=30)
+    bodies.update("pia", status="dead", credits=30)
     bram_cash = bodies.get("bram").credits
     family.inherit(6)
     assert bodies.get("bram").credits == bram_cash + 30

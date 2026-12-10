@@ -60,7 +60,7 @@ def deliver_new() -> int:
     new = events.after(last)
     if not new:
         return 0
-    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    living = bodies.living()
     rel = get_relationship_manager()
     hub = get_event_hub()
     for event in new:

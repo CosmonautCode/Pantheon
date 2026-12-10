@@ -46,6 +46,8 @@ def _here(villager: str | None) -> str | None:
     body = bodies.get(slug) if slug else None
     if body is None or body.place != where():
         raise ValueError(f"{villager} is not where you stand")
+    if body.is_dead:
+        raise ValueError(f"{body.first_name} is dead: death is final, not even you can undo it")
     return slug
 
 

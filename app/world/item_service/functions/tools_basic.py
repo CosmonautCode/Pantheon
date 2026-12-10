@@ -8,6 +8,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items, metric_flows
 from app.world.item_service.functions import catalogue, inventory
+from app.world.needs_service import get_needs_manager
 
 __all__ = [
     "TOOLS",
@@ -146,17 +147,17 @@ async def use_on(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
     events.record(run, "attacked" if harm < 0 else "used_on",
                   f"{me} used a {found.kind} on {other.first_name}.", target=other.slug,
                   data=data)  # fmt: skip
+    if harm < 0 and get_needs_manager().die_if_spent(other.slug, run.round, f"hurt by {me}"):
+        return f"You used the {found.kind} on {other.first_name}. {other.first_name} is dead."
     return f"You used the {found.kind} on {other.first_name}."
 
 
 def _kill(run: TurnRun, other, kind: str, me: str) -> str:
-    """A lethal item: the target dies at once and fades from the village."""
-    bodies.update(other.slug, health=0, status="faded", status_until=None)
+    """A lethal item: the target dies at once. The body lies here until it is buried."""
     crime = {"item": kind, "deed": "punched", "crime": True}
     text = f"{me} killed {other.first_name} with a {kind}."
     events.record(run, "killed", text, target=other.slug, data=crime)
-    events.append(run.round, "faded", actor=other.slug, place=run.place, data={"why": "killed"},
-                  text=f"{other.name} is dead, killed by {me}.")  # fmt: skip
+    get_needs_manager().die(other, run.round, f"killed by {me}")
     return f"You used the {kind} on {other.first_name}. {other.first_name} is dead."
 
 

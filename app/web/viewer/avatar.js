@@ -6,7 +6,7 @@ const PLACES = ["square", "cafe", "market", "harbour", "farm", "workshop", "clin
 const READ_ONLY = document.documentElement.dataset.readOnly === "1";
 
 function villagersHere(state, place) {
-  return Object.entries(state.agents).filter(([, a]) => a.body && a.body.place === place && a.body.status !== "faded");
+  return Object.entries(state.agents).filter(([, a]) => a.body && a.body.place === place && a.body.status !== "dead");
 }
 
 async function render(state) {

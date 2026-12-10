@@ -31,7 +31,7 @@ def _do(round_no: int, step: dict) -> str:
 
 def measure(condition: dict, start: int, end: int) -> int:
     metric = condition.get("metric")
-    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    living = bodies.living()
     if metric == "sick":
         return sum(1 for b in living if b.sick)
     if metric == "cash_total":

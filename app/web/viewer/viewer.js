@@ -42,7 +42,8 @@ function slot(place, i, n) {
 
 function placeAgents(animate) {
   const groups = {};
-  for (const a of Object.values(state.agents)) if (a.body) (groups[a.body.place] ||= []).push(a);
+  const buried = (b) => b.status === "dead" && b.buried_round != null; // under a headstone: no spot
+  for (const a of Object.values(state.agents)) if (a.body && !buried(a.body)) (groups[a.body.place] ||= []).push(a);
   for (const [place, list] of Object.entries(groups)) {
     list.sort((a, b) => a.body.home - b.body.home);
     list.forEach((a, i) => {
@@ -135,7 +136,7 @@ function onWorldEvent(e) {
     setOverseer(e.data.to);
     if (state.overseer && e.data.line) { state.overseer.bubble = e.data.line; state.overseer.bubbleUntil = performance.now() + 10000; }
   }
-  if (["moved", "fled", "broke_in", "collapsed", "slept", "woke", "faded", "fainted", "boat_docked", "detained", "ruling"].includes(e.kind)) refresh(true);
+  if (["moved", "fled", "broke_in", "collapsed", "slept", "woke", "faded", "died", "carried_body", "buried", "fainted", "boat_docked", "detained", "ruling"].includes(e.kind)) refresh(true);
 }
 
 function onMessage(msg) {
@@ -183,6 +184,16 @@ function objects(now) {
       list.push([Iso.depth(p.x + p.w - 1.5, p.y + 1), () => Life.box(ctx, p.x + p.w - 3, p.y + 0.2, p.x + p.w - 0.2, p.y + 1.6, 6, 10, "#8a5a32")]);
     }
     if (p.kind === "park") for (let x = p.x + 1; x < p.x + p.w - 1; x += 3) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
+    if (p.kind === "graveyard") {
+      // One headstone for each villager buried here (doc 24), in rows across the plot.
+      const graves = Object.values(state.agents).filter((a) => a.body?.status === "dead" && a.body.buried_round != null)
+        .sort((a, b) => a.body.buried_round - b.body.buried_round);
+      const cols = Math.max(1, Math.floor(p.w - 0.6));
+      graves.forEach((a, i) => {
+        const gx = p.x + 0.5 + (i % cols), gy = p.y + 0.5 + Math.floor(i / cols) * 0.9;
+        list.push([Iso.depth(gx + 0.2, gy + 0.1), () => Life.box(ctx, gx, gy, gx + 0.45, gy + 0.18, 6, 13, "#a3a39b")]);
+      });
+    }
     if (p.kind === "port") for (let x = p.x + 0.3; x < p.x + 3; x += 0.9) list.push([Iso.depth(x + 0.3, p.y + 0.4), () => Life.box(ctx, x, p.y + 0.1, x + 0.6, p.y + 0.7, 9, 15, "#a87a46")]);
   }
   const zoom = Iso.Cam.zoom;

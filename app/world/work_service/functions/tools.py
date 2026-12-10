@@ -68,6 +68,8 @@ def _other(run: TurnRun, name: str) -> Body:
     body = bodies.get(slug) if slug else None
     if body is None or slug == run.slug or body.place != run.place:
         raise Refused(f"{name} is not here.")
+    if body.is_dead:
+        raise Refused(f"{body.first_name} is dead. Nothing can be done for them now.")
     return body
 
 

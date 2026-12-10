@@ -6,7 +6,7 @@
 const { esc } = Desk;
 const CATS = {
   crime: ["punched", "stole", "broke_in", "attacked", "shoved", "killed", "contraband", "fled"],
-  health: ["collapsed", "faded", "fainted", "treated", "treated_at_clinic", "mourned"],
+  health: ["collapsed", "faded", "died", "carried_body", "buried", "fainted", "treated", "treated_at_clinic", "mourned"],
   town: ["proposal_submitted", "proposal_passed", "proposal_rejected", "voted", "election_opened", "election_result",
     "candidate", "petition_signed", "tax_set", "appointed", "project_done", "mayor_report", "clerk_notice",
     "treasury_notice", "notice_posted", "commented", "article_written", "newspaper"],

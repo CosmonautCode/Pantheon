@@ -52,17 +52,19 @@ def test_cafe_closes_at_20_by_default():
     assert maps.closed_reason("cafe", 14, "clear")
 
 
-def test_needs_decay_each_hour_and_starving_leads_to_collapse(world):
+def test_needs_decay_each_hour_and_starving_to_zero_health_is_death(world):
     bodies.update("mira", fullness=0, health=4)
     get_needs_manager().tick_all(2)
     mira = bodies.get("mira")
-    assert mira.status == "unconscious" and mira.place == "clinic" and mira.health == 30
-    assert any(e["kind"] == "collapsed" for e in events.latest(20))
+    assert mira.is_dead and mira.health == 0
+    assert any(e["kind"] == "died" for e in events.latest(20))
     jonas = bodies.get("jonas")
     assert jonas.fullness == 62 and jonas.energy == 74
 
 
-def test_three_collapses_in_a_week_fade_an_agent(world):
-    bodies.update("rex", collapses=[1, 2], health=0, needs_round=3)
+def test_a_villager_who_dies_is_skipped_by_every_later_hour(world):
+    bodies.update("rex", health=0, needs_round=3)
     get_needs_manager().tick_all(4)
-    assert bodies.get("rex").status == "faded"
+    get_needs_manager().tick_all(9)
+    rex = bodies.get("rex")
+    assert rex.is_dead and rex.health == 0 and rex.needs_round == 4  # no hour after death

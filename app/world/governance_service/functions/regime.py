@@ -89,7 +89,7 @@ async def end_emergency(ctx: RunContext[TurnRun]) -> str:
 def _everyone_trusts_less(slug: str, amount: int, why: str, round_no: int) -> None:
     rel = get_relationship_manager()
     for body in bodies.all_bodies():
-        if body.slug != slug and body.status != "faded" and body.slug in agents.slugs():
+        if body.slug != slug and not body.is_dead and body.slug in agents.slugs():
             with agents.use(body.slug):
                 rel.apply(slug, amount, amount, kind="regime", reason=why, round_no=round_no)
 
@@ -153,7 +153,7 @@ async def sign_petition(ctx: RunContext[TurnRun]) -> str:
         raise Refused("There is nothing to petition for: elections run as normal.")
     signed = set(json.loads(world_state.get("petition") or "[]")) | {run.slug}
     world_state.set_value("petition", json.dumps(sorted(signed)))
-    living = [b for b in bodies.all_bodies() if b.status != "faded"]
+    living = bodies.living()
     need = len(living) * float(vote_rules.get()["petition_share"])
     name = agents.name_of(run.slug).split()[0]
     text = f"{name} signed the petition for elections ({len(signed)} signed)."

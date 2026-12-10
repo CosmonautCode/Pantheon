@@ -6,7 +6,7 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, town
+from app.foundation.database_service.repositories import events, town
 from app.world.governance_service.functions import laws, votes
 from app.world.item_service import get_item_manager
 
@@ -46,18 +46,12 @@ def _details(kind: str, villager: str | None, amount: int | None, place: str | N
     if kind == "recipe":
         return _recipe(tool)
     slug = agents.slug_for(villager) if villager else None
-    if kind in ("fund", "office", "restore", "ban") and slug is None:
+    if kind in ("fund", "office", "ban") and slug is None:
         raise Refused(f"A {kind} proposal must name a villager.")
     if kind == "fund" and not amount:
         raise Refused("Say how much (in pounds).")
     if kind == "office" and office not in votes.OFFICES:
         raise Refused(f"Offices are: {', '.join(votes.OFFICES)}.")
-    if (
-        kind == "restore"
-        and (bodies.get(slug or "") or None)
-        and bodies.get(slug).status != "faded"
-    ):
-        raise Refused("Only a faded villager can be restored.")
     if kind == "close_place" and not place:
         raise Refused("Name the place to close.")
     if kind == "ban" and not tool:
@@ -75,11 +69,11 @@ async def submit_proposal(
 
     Args:
         kind: law, fund (Treasury pays someone), office (mayor, treasurer, constable),
-            restore (bring back a faded villager), close_place, ban (an action for someone),
+            close_place, ban (an action for someone),
             recipe (a new crafting recipe), recall (remove the mayor), suspend_elections
             or restore_elections.
         text: The proposal in one or two sentences, as it would read in the constitution.
-        villager: For fund, office, restore and ban: who it is about.
+        villager: For fund, office and ban: who it is about.
         amount: For fund: how much, in pounds.
         place: For close_place: which place (e.g. "market").
         tool: For ban: which action (e.g. "punch"). For recipe: "name: parts", e.g.

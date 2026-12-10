@@ -17,7 +17,7 @@ _FOUND = ("lantern", "book", "toolkit", "medicine")
 
 
 def _living() -> list:
-    return [b for b in bodies.all_bodies() if b.status != "faded"]
+    return bodies.living()
 
 
 def trigger(kind: str, round_no: int, text: str | None = None) -> int:

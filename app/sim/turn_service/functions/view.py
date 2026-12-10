@@ -38,6 +38,8 @@ def _people_here(me: Body) -> tuple[list[str], set[str]]:
         doing = f", {body.intention}" if body.intention and body.status == "awake" else ""
         rep = f" [standing {standing.get(body.slug, 50)}]"
         lines.append(f"- {body.name}, {body.role}{rep}{state}{doing}")
+    for dead in bodies.dead_at(me.place):  # doc 24: the dead lie here until they are buried
+        lines.append(f"- The body of {dead.name} lies here. Nobody has buried it yet.")
     return lines, slugs
 
 

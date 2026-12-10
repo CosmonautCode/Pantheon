@@ -23,7 +23,7 @@ async def night_due(round_no: int) -> int:
         return 0
     done = 0
     for body in bodies.all_bodies():
-        if body.status == "faded":
+        if body.is_dead:
             continue
         get_event_hub().publish(
             "system.status", state="night_work",

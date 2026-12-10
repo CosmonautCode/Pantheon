@@ -30,6 +30,8 @@ async def revive(ctx: RunContext[TurnRun], villager: str) -> str:
         raise Refused(f"{villager} is not here.")
     if me.skill("medicine") < 1:
         raise Refused("Only someone with Medicine skill can revive a patient.")
+    if patient.is_dead:
+        raise Refused(f"{patient.first_name} is dead. Nobody comes back from that.")
     if patient.status != "unconscious":
         raise Refused(f"{patient.first_name} is not unconscious.")
     collapsed = patient.status_until is not None

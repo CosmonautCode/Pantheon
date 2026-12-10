@@ -25,7 +25,7 @@ ANNOUNCE_STYLES = ("overseer", "notice", "newspaper")
 
 
 def _who(agent: str | None) -> list[str]:
-    living = [b.slug for b in bodies.all_bodies() if b.status != "faded"]
+    living = [b.slug for b in bodies.living()]
     if not agent:
         return living
     slug = agents.slug_for(agent)

@@ -24,7 +24,6 @@ KINDS = (
     "law",
     "fund",
     "office",
-    "restore",
     "close_place",
     "ban",
     "recipe",
@@ -38,7 +37,7 @@ OPEN_ROUNDS, PASS_SHARE = 24, 0.5  # the defaults; vote_rules holds the live val
 
 
 def _living() -> list[str]:
-    return [b.slug for b in bodies.all_bodies() if b.status != "faded"]
+    return [b.slug for b in bodies.living()]
 
 
 def needed() -> float:

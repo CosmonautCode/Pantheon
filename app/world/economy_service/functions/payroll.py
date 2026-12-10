@@ -59,7 +59,7 @@ def _upkeep(round_no: int) -> None:
     rate = int(econ_rules.get()["upkeep"])
     found = debts()
     for body in bodies.all_bodies():
-        if body.status == "faded":
+        if body.is_dead:
             continue
         entry = found.get(body.slug, {"owed": 0, "days": 0})
         due = entry["owed"] + rate
@@ -119,7 +119,7 @@ def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> 
         official = any(slug == o for o, _ in officials)
         share = 1.0 if official or slug in on_leave else workday.day_share(slug, round_no)
         pay = round(full * share)
-        if body is None or body.status == "faded" or not pay:
+        if body is None or body.is_dead or not pay:
             continue
         if ledger.treasury() < pay:
             unpaid.append(body.first_name)

@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 
 from app.foundation.database_service.functions import world_db
-from app.foundation.database_service.models.body import STATS, Body
+from app.foundation.database_service.models.body import DEAD, STATS, Body
 
-__all__ = ["add_stats", "all_bodies", "at_place", "get", "insert", "update"]
+__all__ = [
+    "add_stats", "all_bodies", "at_place", "dead_at", "get", "insert", "living", "update",
+]  # fmt: skip
 
 _JSON_FIELDS = {"skills", "collapses"}
 
@@ -41,8 +43,19 @@ def all_bodies() -> list[Body]:
     return [Body.model_validate(dict(row)) for row in rows]
 
 
+def living() -> list[Body]:
+    """Every villager who has not died."""
+    return [b for b in all_bodies() if b.status != DEAD]
+
+
 def at_place(place: str) -> list[Body]:
-    return [b for b in all_bodies() if b.place == place and b.status != "faded"]
+    """The living at ``place``."""
+    return [b for b in living() if b.place == place]
+
+
+def dead_at(place: str, *, buried: bool = False) -> list[Body]:
+    """The bodies lying at ``place`` (``buried=False``), or buried there."""
+    return [b for b in all_bodies() if b.is_dead and b.place == place and b.is_buried == buried]
 
 
 def update(slug: str, **fields: object) -> None:

@@ -43,7 +43,7 @@ def _close(a: str, b: str, key: str, level: int) -> bool:
 
 
 def friends(slug: str) -> list[str]:
-    others = [b.slug for b in bodies.all_bodies() if b.slug != slug and b.status != "faded"]
+    others = [b.slug for b in bodies.all_bodies() if b.slug != slug and not b.is_dead]
     return [
         o for o in others if _close(slug, o, "trust", FRIEND) and _close(slug, o, "feeling", FRIEND)
     ]
@@ -177,7 +177,7 @@ def inherit(round_no: int) -> None:
     for m in found:
         for dead, heir in ((m["a"], m["b"]), (m["b"], m["a"])):
             body = bodies.get(dead)
-            if body and body.status == "faded" and body.credits:
+            if body and body.is_dead and body.credits:
                 get_economy_manager().transfer(dead, heir, body.credits, "An inheritance")
                 events.append(
                     round_no,
@@ -191,7 +191,7 @@ def inherit(round_no: int) -> None:
         [
             m
             for m in found
-            if all(bodies.get(s) and bodies.get(s).status != "faded" for s in (m["a"], m["b"]))
+            if all(bodies.get(s) and not bodies.get(s).is_dead for s in (m["a"], m["b"]))
         ]
     )
 

@@ -1,10 +1,11 @@
-"""Facade of the needs domain: decay, collapse, fading, and the body in words."""
+"""Facade of the needs domain: decay, fainting, death, and the body in words."""
 
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
 from app.foundation.database_service.models import Body
 from app.world.needs_service.functions import bedtime as needs_bedtime
+from app.world.needs_service.functions import collapse as needs_collapse
 from app.world.needs_service.functions import decay as needs_decay
 from app.world.needs_service.functions import describe as needs_describe
 from app.world.needs_service.functions import needs_rules
@@ -19,6 +20,12 @@ class NeedsManager:
 
     def tick_all(self, round_no: int) -> list[Body]:
         return needs_decay.tick_all(round_no)
+
+    def die(self, body: Body, round_no: int, why: str) -> None:
+        needs_collapse.die(body, round_no, why)
+
+    def die_if_spent(self, slug: str, round_no: int, why: str) -> bool:
+        return needs_collapse.die_if_spent(slug, round_no, why)
 
     def describe(self, body: Body) -> str:
         return needs_describe.describe(body)
