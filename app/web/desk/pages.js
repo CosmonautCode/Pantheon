@@ -54,5 +54,5 @@ Desk.register("Overview", async (el) => {
       : Desk.empty(`Day ${w.time.split(",")[0].replace("Day ", "")} is still under way. Each day appears here once it ends, with its summary and key events.`)}`;
 });
 
-window.addEventListener("load", () => Desk.start(["Overview", "Timeline", "Agents", "Relationships", "Town", "Economy", "Events", "Overseer", "Metrics"]));
+window.addEventListener("load", () => Desk.start(["Overview", "Timeline", "Agents", "Relationships", "Town", "Economy", "Events", "Overseer", "Insights"]));
 })();

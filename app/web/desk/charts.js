@@ -42,9 +42,19 @@ function tooltip(chart, svgEl, html, xFrac) {
 }
 
 // series: [{name, values}], xs: a label per point. opt: yMax, integer, prefix, digits.
+// With ``fit``, the chart is drawn at the real size of the space its card leaves for it, so its
+// text keeps one size and it never grows past its share of the page.
+function measure(el, head) {
+  el.innerHTML = `${head}<div class="chart fit"></div>`;
+  const c = el.querySelector(".chart"), w = c?.clientWidth, h = c?.clientHeight;
+  return w > 160 && h > 90 ? [w, h] : [640, 230];
+}
+
 function line(el, { title, series, xs, ...opt }) {
   if (xs.length < 2) return waiting(el, title, xs.length);
-  const W = 640, H = 230, L = 52, R = series.length <= 4 ? 92 : 16, T = 14, B = 28;
+  const legend = series.length > 1 ? `<div class="legend">${series.map((s, k) => `<span><i style="background:${s.colour || SERIES[k]}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
+  const [W, H] = opt.fit ? measure(el, `<h3>${esc(title)}</h3>${legend}`) : [640, 230];
+  const L = 52, R = series.length <= 4 ? 92 : 16, T = 14, B = 28;
   const { top, every } = scale(series.flatMap((s) => s.values), opt.yMax, opt.integer);
   const n = xs.length - 1;
   const X = (i) => L + ((W - L - R) * i) / n, Y = (v) => T + (H - T - B) * (1 - v / top);
@@ -72,8 +82,7 @@ function line(el, { title, series, xs, ...opt }) {
   });
   svg += `<line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="${DIM}" stroke-width="1" visibility="hidden"/>`;
   svg += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`;
-  const legend = series.length > 1 ? `<div class="legend">${series.map((s, k) => `<span><i style="background:${s.colour || SERIES[k]}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
-  el.innerHTML = `<h3>${esc(title)}</h3>${legend}<div class="chart"><svg viewBox="0 0 ${W} ${H}">${svg}</svg><div class="tt" hidden></div></div>`;
+  el.innerHTML = `<h3>${esc(title)}</h3>${legend}<div class="chart${opt.fit ? " fit" : ""}"><svg viewBox="0 0 ${W} ${H}">${svg}</svg><div class="tt" hidden></div></div>`;
   const chart = el.querySelector(".chart"), svgEl = chart.querySelector("svg"), cross = svgEl.querySelector(".cross");
   svgEl.onmousemove = (e) => {
     const r = svgEl.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
@@ -100,7 +109,7 @@ function small(el, { title, panels, xs, ...opt }) {
       <polyline fill="none" stroke="${SERIES[0]}" stroke-width="2" stroke-linejoin="round" points="${pts.join(" ")}"/>
       ${pts.length ? `<circle cx="${ex}" cy="${ey}" r="3.5" fill="${SERIES[0]}" stroke="#fff" stroke-width="2"/>` : ""}</svg></div>`;
   }).join("");
-  el.innerHTML = `<h3>${esc(title)}</h3><p class="muted">Same scale in every panel: 0 to ${fmt(top, opt)}.</p><div class="minis">${cards}</div>`;
+  el.innerHTML = `<h3>${esc(title)}</h3><p class="muted">Same scale in every panel: 0 to ${fmt(top, opt)}.</p><div class="minis${opt.fit ? " fit-scroll" : ""}">${cards}</div>`;
 }
 
 // items: [{label, value}] -> horizontal bars, one colour, largest first.
@@ -117,7 +126,7 @@ function bars(el, { title, items, colour = SERIES[0], ...opt }) {
       ${w > 0 ? `<path d="${path}" fill="${colour}"/>` : ""}
       <text x="${L + w + 6}" y="${y + 11}" font-size="12" fill="${INK}">${fmt(r.value, opt)}</text></g>`;
   }).join("");
-  el.innerHTML = `<h3>${esc(title)}</h3><div class="chart"><svg viewBox="0 0 ${W} ${H}">${rows.length ? svg : `<text x="8" y="18" fill="${DIM}" font-size="12">Nothing yet.</text>`}</svg><div class="tt" hidden></div></div>`;
+  el.innerHTML = `<h3>${esc(title)}</h3><div class="chart${opt.fit ? " fit-scroll" : ""}"><svg viewBox="0 0 ${W} ${H}">${rows.length ? svg : `<text x="8" y="18" fill="${DIM}" font-size="12">Nothing yet.</text>`}</svg><div class="tt" hidden></div></div>`;
   const chart = el.querySelector(".chart"), svgEl = chart.querySelector("svg");
   chart.querySelectorAll("g[data-i]").forEach((g) => {
     g.onmouseenter = () => {

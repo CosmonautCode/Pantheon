@@ -1,0 +1,105 @@
+// The Insights page (plan 19, was Metrics): Society health as a scorecard strip, then one topic
+// at a time (Wellbeing, Food and work, Money, Society, Crime and politics), each with its
+// headline numbers and two to five charts sized to fill the window. Nothing scrolls the page.
+// The System view shows the model provider, limits and errors the same way.
+"use strict";
+(() => {
+  const { esc } = Desk;
+  const READ_ONLY = document.documentElement.dataset.readOnly === "1";
+  const label = (k) => k.replace(/_/g, " ");
+  let view = "Village", topic = "Wellbeing";
+
+  // Every chart of the village view, by id; each draws itself into a card, fitted to it.
+  function chartsOf(hist, names) {
+    const xs = hist.map((h) => Desk.time(h.round).replace("Day ", "D"));
+    const col = (k) => hist.map((h) => h[k] ?? null);
+    const sub = (k, inner) => hist.map((h) => (h[k] ? h[k][inner] ?? 0 : null));
+    const cash = hist.map((h) => Object.values(h.credits || {}));
+    const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    const kinds = (k) => Object.keys(hist.at(-1)?.[k] || {});
+    const L = (el, o) => Charts.line(el, { xs, fit: true, ...o });
+    return {
+      health: (el) => L(el, { title: "Average health (0 to 100)", yMax: 100, series: [{ name: "health", values: col("avg_health") }] }),
+      other: (el) => L(el, { title: "Energy, mood and social (0 to 100)", yMax: 100, series: ["energy", "mood", "social"].map((k) => ({ name: k, values: col(`avg_${k}`) })) }),
+      sick: (el) => L(el, { title: "Sick now, and collapses each hour", integer: true, series: [{ name: "sick", values: col("sick") }, { name: "collapses", values: col("collapses") }] }),
+      full: (el) => L(el, { title: "Average fullness (low is hungry)", yMax: 100, series: [{ name: "fullness", values: col("avg_fullness") }] }),
+      food: (el) => L(el, { title: "Food produced vs eaten each hour", integer: true, series: [{ name: "produced", values: col("food_produced") }, { name: "eaten", values: col("food_consumed") }] }),
+      tools: (el, m) => Charts.bars(el, { title: "Most used actions", fit: true, items: m["M5 tool use"].top.map(([k, v]) => ({ label: label(k), value: v })) }),
+      cash: (el) => Charts.small(el, { title: "Cash per person (£)", xs, prefix: "£", fit: true,
+        panels: Object.keys(names).map((s) => ({ name: names[s].name.split(" ")[0], colour: names[s].colour, values: hist.map((h) => h.credits?.[s] ?? null) })) }),
+      spread: (el) => L(el, { title: "Richest, median and poorest (£)", prefix: "£", series: [{ name: "richest", values: cash.map((c) => (c.length ? Math.max(...c) : null)) },
+        { name: "median", values: cash.map(median) }, { name: "poorest", values: cash.map((c) => (c.length ? Math.min(...c) : null)) }] }),
+      gini: (el) => L(el, { title: "Inequality (Gini: 0 equal, 1 one holds all)", yMax: 1, digits: 2, series: [{ name: "Gini", values: col("gini") }] }),
+      flow: (el) => L(el, { title: "Money leaving vs entering the island each hour", prefix: "£", series: [{ name: "leaving", values: col("money_spent") }, { name: "entering", values: col("money_earned") }] }),
+      treasury: (el) => L(el, { title: "Treasury (£)", prefix: "£", series: [{ name: "Treasury", values: col("treasury") }] }),
+      social: (el) => L(el, { title: "Talk, kindness and trouble each hour", integer: true, series: [{ name: "talk", values: col("talk") }, { name: "kindness", values: col("kindness") }, { name: "trouble", values: col("trouble") }] }),
+      trust: (el) => L(el, { title: "Average trust between villagers (0 to 100)", yMax: 100, series: [{ name: "trust", values: col("avg_trust") }] }),
+      crimes: (el) => L(el, { title: "Crimes each hour, by kind", integer: true, series: kinds("crimes").map((k) => ({ name: label(k), values: sub("crimes", k) })).slice(0, 6) }),
+      expr: (el) => L(el, { title: "Public expression each hour, by kind", integer: true, series: kinds("expression").map((k) => ({ name: label(k), values: sub("expression", k) })).slice(0, 6) }),
+    };
+  }
+
+  // Each topic: its charts (``tall`` spans two rows), its columns, and its headline numbers.
+  const pct = (v) => (v == null ? "-" : `${Math.round(v * 100)}%`);
+  const TOPICS = {
+    Wellbeing: { cols: 3, charts: ["health", "other", "sick"],
+      numbers: (m) => [["living", m["M1 population"].living], ["collapses / faded", `${m["M1 population"].collapses} / ${m["M1 population"].faded}`]] },
+    "Food and work": { cols: 3, charts: ["full", "food", "tools"], numbers: () => [] },
+    Money: { cols: 3, charts: ["cash", "spread", "gini", "flow", "treasury"], tall: "cash",
+      numbers: (m) => [["loans repaid", pct(m["M11 co-operation"].loans_repaid_rate)]] },
+    Society: { cols: 2, charts: ["social", "trust"],
+      numbers: (m) => [["promises kept", pct(m["M11 co-operation"].promises_kept_rate)], ["told facts grounded", pct(m["M12 belief accuracy"].accuracy)]] },
+    "Crime and politics": { cols: 2, charts: ["crimes", "expr"],
+      numbers: (m) => [["proposals passed", `${m["M3 governance"].passed} of ${m["M3 governance"].proposals}`], ["laws in force", m["M9 constitution"].laws], ["harsh lines spoken", m["M10 soft violations"].harsh_lines]] },
+  };
+
+  function village(body, m, hist, names, health) {
+    const t = TOPICS[topic], draw = chartsOf(hist, names);
+    const nums = t.numbers(m).map(([l, v]) => `<span class="ins-num"><b>${esc(v)}</b> ${esc(l)}</span>`).join("");
+    body.innerHTML = `${Desk.scorecard(health)}
+      ${Desk.subtabs(Object.keys(TOPICS), topic, "Insights", (x) => (topic = x), "ins-topic")}
+      ${nums ? `<div class="ins-nums">${nums}</div>` : ""}
+      <div class="ins-grid" style="--cols:${t.cols}">${t.charts.map((id) => `<div class="card2 ins-card${id === t.tall ? " tall" : ""}" data-chart="${id}"></div>`).join("")}</div>`;
+    // Drawn after the cards are on the page, so each chart can measure its card.
+    body.querySelectorAll("[data-chart]").forEach((el) => draw[el.dataset.chart](el, m));
+    body.querySelectorAll("[data-topic]").forEach((chip) => (chip.onclick = () => {
+      if (chip.dataset.topic) { topic = chip.dataset.topic; Desk.show("Insights"); }
+    }));
+  }
+
+  function system(body, s) {
+    const xs = s.hourly.map((h) => Desk.time(h.round).replace("Day ", "D"));
+    const diff = (k) => s.hourly.map((h, i) => (i ? Math.max(0, (h[k] || 0) - (s.hourly[i - 1][k] || 0)) : null));
+    const c = s.calls, t = s.turns, sec = (v) => (v == null ? "-" : `${v.toFixed(1)} s`);
+    const tile = (v, l, l2 = "", tip = "") => `<div class="tile" title="${esc(tip)}"><div class="v">${v}</div><div class="l">${l}</div>${l2 ? `<div class="l2">${l2}</div>` : ""}</div>`;
+    body.innerHTML = `<div class="tiles ins-tiles">
+      ${tile(esc(s.provider.name), esc(s.provider.state), esc(s.provider.model), "The model provider and its last known state")}
+      ${tile(c.calls, "model calls")}${tile(c.error_rate == null ? "-" : `${Math.round(c.error_rate * 100)}%`, "error rate")}
+      ${tile(c.rate_limited, "rate limited (429)")}${tile(sec(c.call_seconds.p50), "call time", `p90 ${sec(c.call_seconds.p90)}`)}
+      ${tile(sec(t.seconds.p50), "turn time", `p90 ${sec(t.seconds.p90)}`)}${tile(`${Math.round(c.waited_rate_s + c.waited_backoff_s)} s`, "waited")}
+      ${tile(`${s.limiter.rpm}/min`, "request limit", `${s.limiter.in_use} of ${s.limiter.capacity} slots busy`)}
+      ${tile(t.count, "turns", esc(Object.entries(t.status).map(([k, v]) => `${v} ${k}`).join(", ")))}</div>
+      ${c.last_error ? `<p class="refused">Last error: ${esc(c.last_error)}</p>` : ""}
+      <div class="ins-grid" style="--cols:2"><div class="card2 ins-card" id="s-calls"></div><div class="card2 ins-card" id="s-wait"></div>
+        <div class="card2 ins-card" id="s-errors"></div><div class="card2 ins-card" id="s-kinds"></div></div>`;
+    const q = (id) => body.querySelector(id);
+    Charts.line(q("#s-calls"), { title: "Model calls each hour (ok and errors)", xs, integer: true, fit: true, series: [{ name: "ok", values: diff("ok") }, { name: "errors", values: diff("errors") }] });
+    Charts.line(q("#s-wait"), { title: "Seconds waiting on the limit each hour", xs, fit: true, series: [{ name: "waited", values: diff("waited_s") }] });
+    Charts.bars(q("#s-errors"), { title: "Errors by type", fit: true, colour: Charts.SERIES[7], items: Object.entries(c.errors).map(([k, v]) => ({ label: k.replace(/^Llm|Error$/g, ""), value: v })) });
+    Charts.bars(q("#s-kinds"), { title: "Turns by kind", fit: true, items: Object.entries(t.kinds).map(([k, v]) => ({ label: label(k), value: v })) });
+  }
+
+  Desk.insightCharts = { chartsOf, TOPICS }; // every chart, for the smoke test
+
+  Desk.register("Insights", async (el) => {
+    if (READ_ONLY) view = "Village";
+    const views = READ_ONLY ? ["Village"] : ["Village", "System"];
+    el.innerHTML = `<div class="insights"><div class="ins-head"><h2>Insights</h2>${Desk.subtabs(views, view, "Insights", (v) => (view = v), "ins-view")}
+      <a class="link" href="/api/events/export" title="Download every event as JSON lines">Export the event log</a></div><div class="ins-body"></div></div>`;
+    const body = el.querySelector(".ins-body");
+    if (view === "System") { system(body, await Desk.api("/api/system")); return; }
+    const [m, hist, agents, health] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400"),
+      Desk.api("/api/agents"), Desk.api("/api/society")]);
+    village(body, m, hist, Object.fromEntries(agents.map((a) => [a.slug, a])), health);
+  });
+})();

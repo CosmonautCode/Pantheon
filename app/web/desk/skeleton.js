@@ -10,7 +10,7 @@
   const grid = (cls, cards) => `<div class="${cls}">${cards.join("")}</div>`;
 
   const LAYOUTS = {
-    Metrics: () => tiles(10) + grid("grid2", Array.from({ length: 6 }, chart)),
+    Insights: () => line(30) + tiles(9) + grid("grid3", Array.from({ length: 3 }, chart)),
     Economy: () => tiles(5) + table(3) + grid("grid2", [table(6), table(6)]),
     Overview: () => tiles(6) + grid("grid3", Array.from({ length: 6 }, () => text(4))),
     Agents: () => text(4) + table(6),

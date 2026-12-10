@@ -44,9 +44,10 @@
 
   // A strip of sub-tabs; pressing one stores the choice (in the page's own variable) and redraws.
   const pickers = {};
-  Desk.subtabs = (labels, current, page, onPick) => {
-    pickers[page] = onPick;
-    return `<div class="subtabs" data-st="${esc(page)}">${labels.map((t) => `<button data-t="${esc(t)}" class="${t === current ? "on" : ""}">${esc(t)}</button>`).join("")}</div>`;
+  // ``id`` tells two strips on one page apart (it defaults to the page's name).
+  Desk.subtabs = (labels, current, page, onPick, id = page) => {
+    pickers[id] = onPick;
+    return `<div class="subtabs" data-st="${esc(id)}" data-page="${esc(page)}">${labels.map((t) => `<button data-t="${esc(t)}" class="${t === current ? "on" : ""}">${esc(t)}</button>`).join("")}</div>`;
   };
 
   // Cards that show values as text until Edit: Desk.editable("goods") gives the card's class and
@@ -61,9 +62,9 @@
     if (agent) { e.preventDefault(); Desk.show("Agents", agent.dataset.agent); return; }
     const tab = e.target.closest?.("[data-st] [data-t]");
     if (tab) {
-      const page = tab.closest("[data-st]").dataset.st;
-      pickers[page]?.(tab.dataset.t);
-      Desk.show(page, Desk.arg);
+      const strip = tab.closest("[data-st]");
+      pickers[strip.dataset.st]?.(tab.dataset.t);
+      Desk.show(strip.dataset.page || strip.dataset.st, Desk.arg);
       return;
     }
     const edit = e.target.closest?.("[data-edit]");

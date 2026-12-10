@@ -53,4 +53,4 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     desk = _run("desk", path)
     assert desk["errors"] == []
     assert all(size > 50 for name, size in desk["pages"].items() if name != "World")
-    assert desk["pages"]["Metrics"] > 300 and desk["pages"]["Overseer"] > 2000
+    assert desk["pages"]["Insights"] > 300 and desk["pages"]["Overseer"] > 2000

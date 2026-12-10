@@ -2,7 +2,7 @@
 // under the hood. Pages re-render live (debounced) as the village changes.
 (() => {
 "use strict";
-const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Town", "Economy", "Metrics", "Events"]);
+const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Town", "Economy", "Insights", "Events"]);
 const Desk = {
   pages: {}, current: "World", arg: null, timer: null,
   api: (path, opts) => fetch(path, opts).then((r) => (r.ok ? r.json() : r.json().then((b) => Promise.reject(b)))),
