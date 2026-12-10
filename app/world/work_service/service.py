@@ -17,6 +17,10 @@ __all__ = ["WorkManager"]
 class WorkManager:
     """Work and skills; stateless."""
 
+    def skills(self) -> tuple[str, ...]:
+        """Every skill an agent can have."""
+        return work_skills.SKILLS
+
     def practise(self, slug: str, skill: str, points: int) -> tuple[int, bool]:
         return work_skills.practise(slug, skill, points)
 

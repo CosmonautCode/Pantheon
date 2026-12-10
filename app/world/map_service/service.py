@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
+from app.world.map_service.functions import check as map_check
+from app.world.map_service.functions import custom as map_custom
 from app.world.map_service.functions import hearing as map_hearing
 from app.world.map_service.functions import opening as map_opening
 from app.world.map_service.functions import paths as map_paths
@@ -11,9 +13,9 @@ from app.world.map_service.functions import preview as map_preview
 from app.world.map_service.functions import tiles as map_tiles
 from app.world.map_service.functions import tools as map_tools
 from app.world.map_service.functions import weather as map_weather
-from app.world.map_service.models import Place
+from app.world.map_service.models import MapData, Place
 
-__all__ = ["MapManager", "Place"]
+__all__ = ["MapData", "MapManager", "Place"]
 
 
 class MapManager:
@@ -29,8 +31,22 @@ class MapManager:
         return map_preview.preview(key)
 
     def maps(self) -> list[dict]:
-        return [{"key": m.key, "label": m.label, "width": m.width, "height": m.height}
-                for m in map_places.MAPS.values()]  # fmt: skip
+        """The maps you can start on (not a simulation's private copy, ``key@sim``)."""
+        return [{"key": m.key, "label": m.label, "width": m.width, "height": m.height,
+                 "builtin": m.key in map_custom.BUILT_IN}
+                for m in map_places.MAPS.values() if "@" not in m.key]  # fmt: skip
+
+    def map_data(self, key: str) -> MapData:
+        return map_custom.to_data(key)
+
+    def register_map(self, data: MapData) -> str:
+        return map_custom.register(data)
+
+    def unregister_map(self, key: str) -> None:
+        map_custom.unregister(key)
+
+    def check_map(self, data: MapData) -> list[dict]:
+        return map_check.problems(data)
 
     def places(self) -> list[Place]:
         return list(map_places.PLACES.values())

@@ -6,7 +6,7 @@ from app.agent.llm_service import get_llm_manager
 from app.agent.llm_service.service import Sampling
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
-from app.fleet.runtime_service.functions import wiring
+from app.fleet.runtime_service.functions import cast, wiring
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.common_service import agents
 from app.foundation.database_service import get_database_manager
@@ -89,6 +89,7 @@ def open_world(
     village.set_seed(seed if seed is not None else settings.WORLD_SEED)
     if map_key and village.current_round() == 0 and not village.populated():
         village.set_map_key(map_key)
+    cast.load_map(settings)  # the simulation's own copy of its map (plan 18)
     get_map_manager().select_map(village.map_key())
     added = village.populate(profiles)
     slugs = [p.slug for p in profiles]

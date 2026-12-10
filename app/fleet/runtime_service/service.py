@@ -97,8 +97,10 @@ class RuntimeManager:
     async def create_simulation(self, settings: Settings, name: str, map_key: str, seed: int,
                                 values: dict, villagers: list[str] | None) -> dict:  # fmt: skip
         await self.close_simulation()
-        sim_id, own = runtime_simulations.create(settings, name, map_key, seed, values, villagers)
-        return await self._open(sim_id, own, map_key=map_key, seed=seed)
+        sim_id, own, world_map = runtime_simulations.create(
+            settings, name, map_key, seed, values, villagers
+        )
+        return await self._open(sim_id, own, map_key=world_map, seed=seed)
 
     async def open_simulation(self, settings: Settings, sim_id: str) -> dict:
         await self.close_simulation()

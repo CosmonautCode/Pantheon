@@ -23,6 +23,13 @@ class RegistryManager:
     def update_agent(self, slug: str, **fields: object) -> bool:
         return registry_store.update_agent(slug, **fields)
 
+    def add_agent(self, profile: AgentProfile, enabled: bool = True) -> None:
+        registry_store.add_agent(profile, enabled)
+
+    def factory(self) -> list[AgentProfile]:
+        """The built-in agents, in full (the agent editor shows them read-only)."""
+        return list(registry_villagers.VILLAGERS)
+
     def roster(self) -> list[dict]:
         """Everyone who can take part in a new simulation (the factory roster)."""
         return [{"slug": v.slug, "name": v.name, "role": v.role, "colour": v.colour,

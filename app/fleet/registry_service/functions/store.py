@@ -14,7 +14,10 @@ from app.fleet.registry_service.functions.villagers import (
 from app.foundation.common_service.agents import AgentProfile
 from app.foundation.database_service.functions import sqlite
 
-__all__ = ["agents", "configure", "get_setting", "path", "reset", "set_setting", "update_agent"]
+__all__ = [
+    "add_agent", "agents", "configure", "get_setting", "path", "reset", "set_setting",
+    "update_agent",
+]  # fmt: skip
 
 _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS agents (slug TEXT PRIMARY KEY, name TEXT NOT NULL, "
@@ -22,7 +25,7 @@ _SCHEMA = (
     "skills TEXT NOT NULL, persona TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1)",
     "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
 )
-_EDITABLE = {"persona", "colour", "enabled", "temperament", "model"}
+_EDITABLE = {"persona", "colour", "enabled", "temperament", "model", "home"}
 _path: Path | None = None
 
 
@@ -102,6 +105,18 @@ def agents(enabled_only: bool = True) -> list[AgentProfile]:
         )  # fmt: skip
         for r in rows
     ]
+
+
+def add_agent(profile: AgentProfile, enabled: bool = True) -> None:
+    """Add (or replace) one agent: an agent from the library joining a new simulation."""
+    with sqlite.write(path()) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO agents (slug, name, role, home, colour, temperament, skills, "
+            "persona, enabled, model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (profile.slug, profile.name, profile.role, profile.home, profile.colour,
+             profile.temperament, json.dumps(profile.skills), profile.persona, int(enabled),
+             profile.model),
+        )  # fmt: skip
 
 
 def update_agent(slug: str, **fields: object) -> bool:

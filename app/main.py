@@ -25,6 +25,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from app.api.routes import (
     agents,
     economy,
+    editor,
     insight,
     overseer,
     pages,
@@ -34,6 +35,7 @@ from app.api.routes import (
 from app.api.routes import menu as menu_routes
 from app.api.routes import settings as settings_routes
 from app.config import Settings, get_settings
+from app.fleet.library_service import get_library_manager
 from app.fleet.runtime_service import get_runtime_manager
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.database_service.errors import DatabaseNotConfigured
@@ -75,6 +77,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """An app that owns the world opens it, runs its clock and closes it on shutdown. Under
     ``main()`` neither server owns it: ``main()`` opens it once and both share it."""
     get_app_settings_manager().open(app.state.settings.APP_PATH)  # app settings: always there
+    get_library_manager().load_maps(app.state.settings.LIBRARY_DIR)  # maps from the editor
     if not app.state.owns_world:
         yield
         return
@@ -101,7 +104,7 @@ def create_app(
         app.add_middleware(ReadOnlyMiddleware)
     for module in (
         world, agents, insight, economy, overseer, simulation, settings_routes, menu_routes,
-        pages,
+        editor, pages,
     ):  # fmt: skip
         app.include_router(module.router)
     app.mount("/static", StaticFiles(directory=pages.WEB_DIR), name="static")

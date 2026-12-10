@@ -1,0 +1,81 @@
+"""Maps as plain data (plan 18): a built-in map turned into the editor's shape, and a map from
+the library (or a simulation's own copy) turned into a ``MapSpec`` and registered beside the
+built-in ones. Saving a map again under the same key clears the drawn grid and the distances.
+"""
+
+from __future__ import annotations
+
+from app.world.map_service.functions import paths, places, tiles
+from app.world.map_service.functions.map_common import PLACE_KEYS, build
+from app.world.map_service.models.mapdata import MapData
+from app.world.map_service.models.mapspec import MapSpec
+
+__all__ = ["BUILT_IN", "register", "spec_of", "to_data", "unregister"]
+
+BUILT_IN = frozenset(places.MAPS)  # the maps that ship with the game; read-only
+
+
+def _mask(spec: MapSpec) -> list[str]:
+    """The mask of any map: a traced map has one; a drawn one (Halden) is sampled."""
+    if spec.mask:
+        return [row.ljust(spec.width, "~")[: spec.width] for row in spec.mask[: spec.height]]
+    rows = []
+    for y in range(spec.height):
+        row = ""
+        for x in range(spec.width):
+            land = spec.is_land(x, y)
+            lake = land and spec.is_lake is not None and spec.is_lake(x, y)
+            road = land and (y in spec.roads_y or x in spec.roads_x)
+            row += "w" if lake else "." if road else "#" if land else "~"
+        rows.append(row)
+    return rows
+
+
+def to_data(key: str) -> MapData:
+    """Any registered map as data. Raises ``KeyError`` for an unknown key."""
+    spec = places.MAPS[key]
+    homes = [(p.x, p.y) for p in spec.places if p.kind == "home"]
+    spots = {p.key: (p.x, p.y, p.w, p.h) for p in spec.places if p.kind != "home"}
+    return MapData(
+        key=key, label=spec.label, width=spec.width, height=spec.height, rows=_mask(spec),
+        places=spots, homes=homes, pier_dir=spec.pier_dir, pier_length=spec.pier_length,
+        tiles_per_minute=spec.tiles_per_minute, builtin=key in BUILT_IN,
+    )  # fmt: skip
+
+
+def spec_of(data: MapData) -> MapSpec:
+    """A playable map from data. Raises ``ValueError`` if a required place is missing."""
+    missing = [k for k in PLACE_KEYS if k not in data.places]
+    extra = [k for k in data.places if k not in PLACE_KEYS]
+    if missing or extra:
+        raise ValueError(f"places missing: {missing or 'none'}; unknown: {extra or 'none'}")
+    rows = tuple(data.rows)
+
+    def at(x: int, y: int) -> str:
+        return rows[y][x] if 0 <= y < data.height and 0 <= x < data.width else "~"
+
+    return MapSpec(
+        key=data.key, label=data.label, width=data.width, height=data.height,
+        places=build(list(data.homes), dict(data.places)), is_land=lambda x, y: at(x, y) != "~",
+        roads_y=(), roads_x=(), pier_length=data.pier_length,
+        tiles_per_minute=data.tiles_per_minute, mask=rows, pier_dir=data.pier_dir,
+        is_lake=lambda x, y: at(x, y) == "w",
+    )  # fmt: skip
+
+
+def register(data: MapData) -> str:
+    """Add (or replace) a map. A built-in map cannot be replaced. Returns the key."""
+    if data.key in BUILT_IN:
+        raise ValueError(f"{data.key} is a built-in map; duplicate it to edit it")
+    places.MAPS[data.key] = spec_of(data)
+    tiles.clear()
+    paths.clear()
+    if places.current().key == data.key:
+        places.select(data.key)  # the open world follows the new version
+    return data.key
+
+
+def unregister(key: str) -> None:
+    if key in BUILT_IN:
+        raise ValueError(f"{key} is a built-in map")
+    places.MAPS.pop(key, None)

@@ -1,0 +1,104 @@
+"""Facade of the library domain (plan 18): the maps and agents the editors make, beside the
+built-in ones. The map service draws and checks maps; the registry knows the built-in agents;
+the work service knows the skills. Every method that touches files takes the library folder.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from app.fleet.library_service.functions import agents as library_agents
+from app.fleet.library_service.functions import maps as library_maps
+from app.fleet.library_service.models import AgentData
+from app.foundation.common_service.agents import AgentProfile
+from app.world.map_service import MapData
+
+__all__ = ["AgentData", "LibraryManager", "MapData"]
+
+
+class LibraryManager:
+    """Reads and writes the editors' maps and agents; stateless."""
+
+    def __init__(self, maps, registry, work) -> None:
+        self._maps = maps
+        self._registry = registry
+        self._work = work
+
+    # Maps.
+    def load_maps(self, root: Path) -> int:
+        """Make every map in the library playable (at start-up)."""
+        found = library_maps.read_all(root)
+        for data in found:
+            self._maps.register_map(data)
+        return len(found)
+
+    def maps(self) -> list[dict]:
+        return self._maps.maps()
+
+    def map(self, key: str) -> MapData:
+        return self._maps.map_data(key)
+
+    def save_map(self, root: Path, data: MapData) -> MapData:
+        data = data.model_copy(update={"builtin": False})
+        self._maps.register_map(data)  # refuses a built-in key, or missing places
+        library_maps.write(root, data)
+        return data
+
+    def delete_map(self, root: Path, key: str) -> bool:
+        self._maps.unregister_map(key)
+        return library_maps.delete(root, key)
+
+    def copy_map(self, root: Path, key: str, label: str) -> MapData:
+        taken = {m["key"] for m in self._maps.maps()}
+        source = self._maps.map_data(key)
+        copy = source.model_copy(update={"key": library_maps.copy_key(label, taken),
+                                         "label": label, "based_on": key})  # fmt: skip
+        return self.save_map(root, copy)
+
+    def check_map(self, data: MapData) -> list[dict]:
+        return self._maps.check_map(data)
+
+    def snapshot_map(self, key: str, sim_id: str) -> MapData:
+        return library_maps.snapshot(self._maps.map_data(key), sim_id)
+
+    # Agents.
+    def skills(self) -> tuple[str, ...]:
+        return self._work.skills()
+
+    def agents(self, root: Path) -> list[AgentData]:
+        built_in = [library_agents.as_data(p, True) for p in self._registry.factory()]
+        return built_in + library_agents.read_all(root)
+
+    def agent(self, root: Path, slug: str) -> AgentData:
+        for found in self.agents(root):
+            if found.slug == slug:
+                return found
+        raise KeyError(f"no agent called {slug}")
+
+    def save_agent(self, root: Path, data: AgentData) -> AgentData:
+        if data.slug in {p.slug for p in self._registry.factory()}:
+            raise ValueError(f"{data.slug} is a built-in agent; duplicate it to edit it")
+        unknown = set(data.skills) - set(self._work.skills())
+        if unknown:
+            raise ValueError(f"unknown skills: {sorted(unknown)}")
+        data = data.model_copy(update={"builtin": False})
+        library_agents.write(root, data)
+        return data
+
+    def delete_agent(self, root: Path, slug: str) -> bool:
+        return library_agents.delete(root, slug)
+
+    def copy_agent(self, root: Path, slug: str, name: str) -> AgentData:
+        taken = {a.slug for a in self.agents(root)}
+        source = self.agent(root, slug)
+        copy = source.model_copy(update={"slug": library_agents.copy_slug(name, taken),
+                                         "name": name, "based_on": slug})  # fmt: skip
+        return self.save_agent(root, copy)
+
+    def profiles(self, root: Path, slugs: list[str]) -> list[AgentProfile]:
+        """The library agents among ``slugs``, ready to join a simulation."""
+        mine = library_agents.read_all(root)
+        return [library_agents.as_profile(a) for a in mine if a.slug in slugs]
+
+    def houses(self, wanted: dict[str, int], count: int) -> dict[str, int]:
+        return library_agents.houses(wanted, count)

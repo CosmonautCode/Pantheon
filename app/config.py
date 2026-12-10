@@ -80,6 +80,11 @@ class Settings(BaseSettings):
         return (self.APP_DATA_DIR or self.DATA_DIR) / "simulations"
 
     @property
+    def LIBRARY_DIR(self) -> Path:
+        """Maps and agents made in the editors (plan 18): one JSON file each."""
+        return (self.APP_DATA_DIR or self.DATA_DIR) / "library"
+
+    @property
     def WORLD_PATH(self) -> Path:
         return self.DATA_DIR / "world.db"
 

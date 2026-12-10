@@ -13,7 +13,7 @@ from app.world.map_service.functions import places
 from app.world.map_service.functions.map_common import hash01
 from app.world.map_service.functions.places import PLACES
 
-__all__ = ["WALKABLE", "grid", "is_land", "walkable"]
+__all__ = ["WALKABLE", "clear", "grid", "is_land", "walkable"]
 
 WALKABLE = frozenset('s".P,FWD')
 _OPEN_FILL = {"square": "P", "park": ",", "farm": "F", "market": "P", "port": "W"}
@@ -52,14 +52,16 @@ def _coast(cells: list[list[str]]) -> None:
 def _pier(cells: list[list[str]]) -> None:
     spec = places.current()
     dx, dy = PLACES["port"].door
-    if spec.pier_dir == "left":
-        out = 0
-        for x in range(dx, -1, -1):
-            out += cells[dy][x] == "~"
+    if spec.pier_dir in ("left", "right", "up"):  # out from the door until far enough over water
+        step = {"left": (-1, 0), "right": (1, 0), "up": (0, -1)}[spec.pier_dir]
+        x, y, out = dx, dy, 0
+        while 0 <= x < places.width() - 1 and 0 <= y < places.height() - 1:
+            out += cells[y][x] == "~"
             if out > spec.pier_length:
                 break
-            for y in (dy, dy + 1):
-                cells[y][x] = "W"
+            for px, py in ((x, y), (x + abs(step[1]), y + abs(step[0]))):  # two planks wide
+                cells[py][px] = "W"
+            x, y = x + step[0], y + step[1]
         return
     for y in range(dy, min(places.height(), dy + spec.pier_length + 3)):
         for x in (dx, dx + 1):
@@ -98,6 +100,11 @@ def _trees(cells: list[list[str]]) -> None:
             near = {cells[y + b][x + a] for a in (-1, 0, 1) for b in (-1, 0, 1)}
             if cells[y][x] == '"' and near <= {'"', "T", "s"} and hash01(x, y) < 0.16:
                 cells[y][x] = "T"
+
+
+def clear() -> None:
+    """Forget the drawn grids (after a map is saved again under the same key)."""
+    _grid.cache_clear()
 
 
 def grid() -> tuple[str, ...]:

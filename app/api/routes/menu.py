@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.fleet.registry_service import get_registry_manager
+from app.fleet.library_service import get_library_manager
 from app.fleet.runtime_service import get_runtime_manager
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.sim_settings_service import get_sim_settings_manager
@@ -29,12 +29,14 @@ async def simulations(request: Request) -> dict[str, Any]:
 
 
 @router.get("/setup")
-async def setup() -> dict[str, Any]:
+async def setup(request: Request) -> dict[str, Any]:
+    roster = get_library_manager().agents(request.app.state.settings.LIBRARY_DIR)
     return {
         "settings": get_sim_settings_manager().catalogue(factory_only=True),
         "maps": get_map_manager().maps(),
-        "roster": get_registry_manager().roster(),
-    }
+        "roster": [a.model_dump(include={"slug", "name", "role", "colour", "home", "builtin"})
+                   for a in roster],
+    }  # fmt: skip
 
 
 @router.get("/maps/{key}")
@@ -57,6 +59,11 @@ class NewSimulation(BaseModel):
 async def create(body: NewSimulation, request: Request) -> dict[str, Any]:
     if body.map not in {m["key"] for m in get_map_manager().maps()}:
         raise HTTPException(422, f"no map called {body.map}")
+    library = get_library_manager()
+    problems = library.check_map(library.map(body.map))
+    if problems:  # a map from the editor that cannot be played yet
+        found = "; ".join(f"{p['place'] or 'map'}: {p['text']}" for p in problems[:5])
+        raise HTTPException(422, f"This map cannot be played yet. {found}")
     try:  # check the settings now, so a bad form is refused at once
         get_sim_settings_manager().validate(body.values)
     except ValueError as err:

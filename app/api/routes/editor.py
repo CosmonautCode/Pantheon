@@ -1,0 +1,98 @@
+"""The editors (plan 18): your maps and agents beside the built-in ones. List, read, copy,
+save, delete, and check a map. The built-in maps and agents are read-only: copy one to edit it.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app.fleet.library_service import AgentData, MapData, get_library_manager
+
+__all__ = ["router"]
+
+router = APIRouter(prefix="/api/editor")
+
+
+class Copy(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+def _root(request: Request):
+    return request.app.state.settings.LIBRARY_DIR
+
+
+def _call(work, *args):
+    """One library call, its failures turned into HTTP: unknown 404, refused 422."""
+    try:
+        return work(*args)
+    except KeyError as err:
+        raise HTTPException(404, str(err).strip("'\"")) from err
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+
+
+@router.get("/maps")
+async def maps() -> list[dict[str, Any]]:
+    return get_library_manager().maps()
+
+
+@router.get("/maps/{key}")
+async def map_data(key: str) -> MapData:
+    return _call(get_library_manager().map, key)
+
+
+@router.post("/maps/{key}/copy")
+async def copy_map(key: str, body: Copy, request: Request) -> MapData:
+    return _call(get_library_manager().copy_map, _root(request), key, body.name)
+
+
+@router.put("/maps/{key}")
+async def save_map(key: str, body: MapData, request: Request) -> MapData:
+    if body.key != key:
+        raise HTTPException(422, "the key in the address and the map differ")
+    return _call(get_library_manager().save_map, _root(request), body)
+
+
+@router.delete("/maps/{key}")
+async def delete_map(key: str, request: Request) -> dict[str, bool]:
+    return {"deleted": _call(get_library_manager().delete_map, _root(request), key)}
+
+
+@router.post("/maps/check")
+async def check_map(body: MapData) -> list[dict[str, Any]]:
+    return get_library_manager().check_map(body)
+
+
+@router.get("/skills")
+async def skills() -> list[str]:
+    return list(get_library_manager().skills())
+
+
+@router.get("/agents")
+async def agents(request: Request) -> list[AgentData]:
+    return get_library_manager().agents(_root(request))
+
+
+@router.get("/agents/{slug}")
+async def agent(slug: str, request: Request) -> AgentData:
+    return _call(get_library_manager().agent, _root(request), slug)
+
+
+@router.post("/agents/{slug}/copy")
+async def copy_agent(slug: str, body: Copy, request: Request) -> AgentData:
+    return _call(get_library_manager().copy_agent, _root(request), slug, body.name)
+
+
+@router.put("/agents/{slug}")
+async def save_agent(slug: str, body: AgentData, request: Request) -> AgentData:
+    if body.slug != slug:
+        raise HTTPException(422, "the slug in the address and the agent differ")
+    return _call(get_library_manager().save_agent, _root(request), body)
+
+
+@router.delete("/agents/{slug}")
+async def delete_agent(slug: str, request: Request) -> dict[str, bool]:
+    return {"deleted": _call(get_library_manager().delete_agent, _root(request), slug)}

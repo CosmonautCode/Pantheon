@@ -16,6 +16,7 @@ from typing import Any
 
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
+from app.fleet.runtime_service.functions import cast
 from app.foundation.common_service import village_time
 from app.foundation.database_service import get_database_manager
 from app.foundation.database_service.functions import world_db
@@ -99,22 +100,20 @@ def current() -> tuple[str | None, Settings | None]:
 
 
 def create(settings: Settings, name: str, map_key: str, seed: int, values: dict[str, Any],
-           villagers: list[str] | None) -> tuple[str, Settings]:  # fmt: skip
-    """Make the folder, store the chosen settings and roster. Opening it populates the world."""
+           villagers: list[str] | None) -> tuple[str, Settings, str]:  # fmt: skip
+    """Make the folder, store the chosen settings, roster and a copy of the map. Opening it
+    populates the world. Returns the id, the folder's settings and the world's map key."""
     sim_id = f"{_clean(name)}-{int(time.time())}"
     own = folder_settings(settings, sim_id)
     own.DATA_DIR.mkdir(parents=True, exist_ok=True)
     get_database_manager().open_world(own.WORLD_PATH)
     get_sim_settings_manager().set_values(values)
-    registry = get_registry_manager()
-    registry.open(own.REGISTRY_PATH)  # a copy of the roster for this simulation (P4)
-    if villagers is not None:
-        for profile in registry.agents(enabled_only=False):
-            registry.update_agent(profile.slug, enabled=int(profile.slug in villagers))
+    get_registry_manager().open(own.REGISTRY_PATH)  # a copy of the roster for this simulation
+    world_map = cast.prepare(settings, own, sim_id, map_key, villagers)
     now = int(time.time())
     _write_meta(own, sim_id, {"id": sim_id, "name": name.strip(), "map": map_key, "seed": seed,
                               "created": now, "last_played": now, "day": 1})  # fmt: skip
-    return sim_id, own
+    return sim_id, own, world_map
 
 
 def set_open(sim_id: str | None, own: Settings | None) -> None:

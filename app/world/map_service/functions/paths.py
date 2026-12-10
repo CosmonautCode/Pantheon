@@ -7,7 +7,7 @@ from functools import lru_cache
 
 from app.world.map_service.functions import places, tiles
 
-__all__ = ["distance", "walk_energy", "walk_minutes"]
+__all__ = ["clear", "distance", "walk_energy", "walk_minutes"]
 
 
 @lru_cache(maxsize=128)
@@ -21,6 +21,11 @@ def _from(start: tuple[int, int], map_key: str = "") -> dict[tuple[int, int], in
                 seen[(nx, ny)] = seen[(x, y)] + 1
                 queue.append((nx, ny))
     return seen
+
+
+def clear() -> None:
+    """Forget the walked distances (after a map is saved again under the same key)."""
+    _from.cache_clear()
 
 
 def distance(a: str, b: str) -> int:
