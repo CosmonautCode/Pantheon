@@ -65,7 +65,8 @@ def home_key(home: int) -> str:
 
 _ALIASES = {
     "kettle": "cafe", "the kettle": "cafe", "café": "cafe", "town square": "square",
-    "hall": "town_hall", "town hall": "town_hall", "watch house": "watch_house",
+    "hall": "town_hall", "government hall": "town_hall", "town hall": "town_hall",
+    "watch house": "watch_house",
     "watch": "watch_house", "orchard": "farm", "garden": "park", "gate": "terminal",
     "the gate": "terminal", "newspaper": "press",
     "harbour": "port", "harbor": "port", "pier": "port", "quay": "port", "docks": "port",

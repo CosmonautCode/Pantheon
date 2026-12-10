@@ -48,8 +48,8 @@ def open_votes(slug: str, round_no: int | None = None) -> list[str]:
         left = f", {p['closes_round'] - round_no} hours left" if round_no is not None else ""
         lines.append(
             f'VOTE NEEDED: #{p["id"]} "{p["text"]}" ({yes} yes, {no} no so far{left}). '
-            "Voting is compulsory: go to the Town Hall and vote yes, no or abstain. Not voting "
-            "by the close costs a fine."
+            "Voting is compulsory: go to the Government Hall and vote yes, no or abstain. Not "
+            "voting by the close costs a fine."
         )
     return lines
 
@@ -81,7 +81,7 @@ def announce(round_no: int) -> None:
             actor="clerk",
             place="town_hall",
             text=f"The Clerk announces: the {nation.get()['name']} has no governor. Anyone may "
-            "stand: go to the Town Hall and submit an office proposal naming yourself as "
+            "stand: go to the Government Hall and submit an office proposal naming yourself as "
             "governor. A majority of the votes cast decides.",
             data={"reach": "village"},
         )

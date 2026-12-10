@@ -64,7 +64,7 @@ async def test_a_budget_caps_aid_while_a_council_sits(world):
 async def test_an_election_opens_when_the_term_ends_and_the_most_votes_win(world):
     town.set_office("mayor", "cyrus", 0)
     world_state.set_value("term_start", 0)
-    start = 24 * 7 + 3  # day 8, 09:00: the Town Hall is open
+    start = 24 * 7 + 3  # day 8, 09:00: the Government Hall is open
     await get_governance_manager().on_round(start)
     assert elections.current()
     for slug in ("hugo", "cyrus"):

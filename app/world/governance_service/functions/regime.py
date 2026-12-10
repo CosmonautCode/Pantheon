@@ -44,7 +44,7 @@ def set_regime(regime: str) -> None:
 
 
 def _hall_all_hours(on: bool) -> None:
-    """In an emergency the Town Hall never closes; afterwards it keeps its own hours."""
+    """In an emergency the Government Hall never closes; afterwards it keeps its own hours."""
     maps = get_map_manager()
     if on:
         maps.set_hours("town_hall", None)
@@ -53,7 +53,7 @@ def _hall_all_hours(on: bool) -> None:
 
 
 async def declare_emergency(ctx: RunContext[TurnRun], reason: str) -> str:
-    """As governor: declare a state of emergency. The Town Hall stays open day and night until
+    """As governor: declare a state of emergency. The Government Hall stays open day and night until
     you end it. Elections are not affected.
 
     Args:
@@ -66,14 +66,14 @@ async def declare_emergency(ctx: RunContext[TurnRun], reason: str) -> str:
         run,
         "decree",
         f"Governor {agents.name_of(run.slug)} declared a state of "
-        f"emergency: {reason.strip()} The Town Hall is open day and night.",
+        f"emergency: {reason.strip()} The Government Hall is open day and night.",
         data={"reach": "village", "public_record": True},
     )
-    return "A state of emergency is declared. The Town Hall is open day and night."
+    return "A state of emergency is declared. The Government Hall is open day and night."
 
 
 async def end_emergency(ctx: RunContext[TurnRun]) -> str:
-    """As governor: end the state of emergency. The Town Hall returns to its usual hours."""
+    """As governor: end the state of emergency. The Government Hall returns to its usual hours."""
     run = ctx.deps
     nation.set_value("emergency", None)
     _hall_all_hours(get() != "democracy")

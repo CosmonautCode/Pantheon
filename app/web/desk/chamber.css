@@ -1,49 +1,121 @@
 /* The Chamber (doc 25, chamber.js): a dark stone council hall with columns at each side, the
-   nation's banner behind the Governor, plaques for the seats in rank order, and two plinths. */
+   nation's banner behind the Governor, plaques for the seats in rank order, and two plinths.
+   Every size follows the hall's own size (container units: cqw, cqh), so a big window fills
+   with bigger banners and seats instead of empty stone. */
 .chamber { --stone: #10161d; --stone-2: #1a232c; --gold: #c9a45c; --gold-2: #e8d29a; --plaque: #1d2731;
-  flex: 1 1 auto; min-height: 0; display: flex; border-radius: 12px; overflow: hidden; }
-.ch-hall { position: relative; flex: 1; overflow: auto; padding: 18px 150px 22px; display: flex; flex-direction: column;
-  align-items: center; gap: 16px; color: #e6edf2;
+  --ink: #e6edf2; --dim: #9fb0bd; --line: rgba(201, 164, 92, 0.25); --soft: rgba(255, 255, 255, 0.07); --accent: var(--gold);
+  flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; container-type: size; color: #e6edf2;
   background:
     radial-gradient(ellipse 60% 70% at 50% 0%, rgba(255, 236, 190, 0.10), transparent 70%),
     linear-gradient(180deg, var(--stone-2), var(--stone)); }
+/* The Town page is the hall itself: no frame inside the app, the tabs carved along the top. */
+.page:has(> .town-page) { padding: 0; }
+.town-page.chamber { gap: 0; }
+.town-page > .subtabs { flex: none; margin: 0; padding: 12px 0 0; justify-content: center; gap: 10px; position: relative; z-index: 2; }
+.town-page > .subtabs button { background: rgba(0, 0, 0, 0.25); color: var(--gold-2); border: 1px solid rgba(201, 164, 92, 0.5);
+  font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.18em; text-transform: uppercase; font-size: 12px; padding: 6px 16px; }
+.town-page > .subtabs button:hover { border-color: var(--gold); }
+.town-page > .subtabs button.on { background: var(--gold); color: #1a140a; border-color: var(--gold); }
+.ch-hall { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center;
+  justify-content: space-between; gap: clamp(8px, 2cqh, 26px);
+  padding: clamp(6px, 1.2cqh, 16px) clamp(110px, 17cqw, 330px) clamp(14px, 2.5cqh, 30px); }
 /* Fluted columns along both walls. */
-.ch-hall::before, .ch-hall::after { content: ""; position: absolute; top: 0; bottom: 0; width: 46px; pointer-events: none;
-  background: repeating-linear-gradient(90deg, #2a3540 0 6px, #222c36 6px 9px, #303c48 9px 14px);
+.ch-hall::before, .ch-hall::after { content: ""; position: absolute; top: 0; bottom: 0; width: clamp(40px, 3.4cqw, 70px);
+  pointer-events: none; background: repeating-linear-gradient(90deg, #2a3540 0 6px, #222c36 6px 9px, #303c48 9px 14px);
   box-shadow: inset 0 14px 0 #3a4652, inset 0 -18px 0 #3a4652; }
-.ch-hall::before { left: 22px; } .ch-hall::after { right: 22px; }
+.ch-hall::before { left: clamp(14px, 1.4cqw, 28px); } .ch-hall::after { right: clamp(14px, 1.4cqw, 28px); }
 
-.ch-side { position: absolute; top: 0; width: 64px; height: 108px; }
-.ch-side.left { left: 82px; } .ch-side.right { right: 82px; }
-.ch-crest { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: -6px; }
-.ch-banner { width: 108px; height: 180px; }
+/* The side banners hang most of the way down the walls (cloth 120 x 200, so width = 0.6 x height). */
+.ch-side { position: absolute; top: 0; height: clamp(160px, 72cqh, 900px); width: calc(clamp(160px, 72cqh, 900px) * 0.6);
+  max-width: 12cqw; }
+.ch-side.left { left: clamp(62px, 5.6cqw, 110px); } .ch-side.right { right: clamp(62px, 5.6cqw, 110px); }
+.ch-crest { position: relative; display: flex; flex-direction: column; align-items: center; }
+.ch-banner { height: clamp(120px, 26cqh, 340px); width: calc(clamp(120px, 26cqh, 340px) * 0.6); }
 .chamber .pole { fill: #8a6f3a; }
 .chamber .cloth { fill: var(--flag); }
 .chamber .trim { fill: none; stroke: var(--gold); stroke-width: 3; }
 .chamber .emblem { fill: var(--gold-2); }
-.chamber h2.ch-name { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 22px;
-  letter-spacing: 4px; text-transform: uppercase; color: var(--gold-2); text-align: center; }
+.chamber h2.ch-name { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
+  font-size: clamp(20px, 3.4cqh, 40px); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); text-align: center; }
 
-.ch-tier { display: flex; justify-content: center; gap: 18px; width: 100%; flex-wrap: wrap; }
-.ch-tier.ch-wide { justify-content: space-between; max-width: 760px; }
-.ch-seat { min-width: 200px; padding: 10px 16px; border-radius: 8px; text-align: center; display: flex; flex-direction: column;
-  gap: 4px; align-items: center; background: linear-gradient(180deg, var(--plaque), #151d25);
+.ch-tier { display: flex; justify-content: center; gap: clamp(14px, 2.4cqw, 48px); width: 100%; flex-wrap: wrap; }
+.ch-tier.ch-wide { justify-content: space-between; max-width: clamp(640px, 62cqw, 1300px); }
+.ch-seat { min-width: clamp(200px, 17cqw, 340px); padding: clamp(10px, 1.6cqh, 20px) clamp(16px, 1.6cqw, 30px); border-radius: 10px;
+  text-align: center; display: flex; flex-direction: column; gap: clamp(4px, 0.7cqh, 10px); align-items: center;
+  background: linear-gradient(180deg, var(--plaque), #151d25);
   border: 1px solid rgba(201, 164, 92, 0.55); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
-.ch-seat.ch-head { min-width: 280px; padding: 14px 22px; border-color: var(--gold); }
-.ch-seat.ch-head .ch-who { font-size: 18px; }
-.ch-role { font-family: Georgia, "Times New Roman", serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); }
-.ch-who { font-size: 15px; font-weight: 600; }
+.ch-seat.ch-head { min-width: clamp(280px, 24cqw, 480px); padding: clamp(14px, 2.2cqh, 28px) clamp(22px, 2.2cqw, 40px); border-color: var(--gold); }
+.ch-role { font-family: Georgia, "Times New Roman", serif; font-size: clamp(11px, 1.5cqh, 16px); letter-spacing: 0.25em;
+  text-transform: uppercase; color: var(--gold); }
+.ch-who { font-size: clamp(15px, 2.3cqh, 24px); font-weight: 600; }
+.ch-seat.ch-head .ch-who { font-size: clamp(18px, 3cqh, 32px); }
 .ch-who .who { color: #f1f5f8; }
+.ch-who .who .sw { width: 0.6em; height: 0.6em; }
 .ch-vacant { color: #8d9aa6; font-style: italic; font-weight: 400; }
-.ch-note { font-size: 11px; color: #9fb0bd; display: flex; gap: 8px; align-items: center; }
-.ch-ribbon { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: rgba(201, 164, 92, 0.18);
+.ch-note { font-size: clamp(11px, 1.4cqh, 15px); color: #9fb0bd; display: flex; gap: 8px; align-items: center; }
+.ch-ribbon { font-size: inherit; padding: 2px 10px; border-radius: 10px; background: rgba(201, 164, 92, 0.18);
   color: var(--gold-2); border: 1px solid rgba(201, 164, 92, 0.6); cursor: pointer; }
 .ch-dissolved { opacity: 0.75; }
 
-.ch-floor { display: flex; justify-content: center; gap: 40px; margin-top: auto; padding-top: 6px; width: 100%; }
-.ch-plinth { min-width: 220px; padding: 10px 18px 12px; text-align: center; display: flex; flex-direction: column; gap: 2px;
-  background: linear-gradient(180deg, #2b3641, #1b232b); border-top: 4px solid #3d4a57; border-radius: 4px 4px 0 0;
-  box-shadow: 0 8px 0 #121920; }
-.ch-plinth b { font-family: Georgia, "Times New Roman", serif; font-size: 18px; text-transform: capitalize; color: #f1f5f8; }
+.ch-floor { display: flex; justify-content: center; gap: clamp(30px, 5cqw, 100px); width: 100%; }
+.ch-plinth { min-width: clamp(220px, 18cqw, 360px); padding: clamp(10px, 1.6cqh, 20px) 18px clamp(12px, 1.8cqh, 22px); text-align: center;
+  display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, #2b3641, #1b232b);
+  border-top: 4px solid #3d4a57; border-radius: 4px 4px 0 0; box-shadow: 0 8px 0 #121920; }
+.ch-plinth b { font-family: Georgia, "Times New Roman", serif; font-size: clamp(18px, 3cqh, 30px); text-transform: capitalize; color: #f1f5f8; }
 
-@media (max-width: 1100px) { .ch-hall { padding: 18px 90px 22px; } .ch-side { display: none; } }
+/* The floor of the house: the ballot between the officers and the plinths; it scrolls alone. */
+.ch-ballot { flex: 1 1 0; min-height: 110px; width: 100%; max-width: clamp(640px, 62cqw, 1300px); display: flex; flex-direction: column;
+  gap: 8px; padding: 10px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); }
+.ch-ballot > .ch-role { margin: 0; text-align: center; }
+.ch-bills { overflow: auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-content: start; }
+.ch-bills > .ch-vacant { grid-column: 1 / -1; text-align: center; margin: 6px 0; }
+.chamber .bill { margin: 0; background: linear-gradient(180deg, var(--plaque), #151d25); border-color: rgba(201, 164, 92, 0.4); }
+.chamber .bill .tag { background: rgba(201, 164, 92, 0.15); color: var(--gold-2); }
+.chamber .tally-bar .mark { background: var(--gold-2); }
+.chamber .who { color: #f1f5f8; }
+.ch-plinth b.ch-small { font-family: inherit; font-size: clamp(13px, 1.8cqh, 18px); text-transform: none; }
+
+/* The Laws tab: tablets of pale stone, the record of votes beside them. */
+.lw-hall { justify-content: flex-start; }
+.lw-body { flex: 1 1 0; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: clamp(14px, 2cqw, 36px); }
+.lw-tablets { overflow: auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; align-content: start; padding: 4px; }
+.lw-tablets > .ch-vacant { grid-column: 1 / -1; text-align: center; margin-top: 40px; font-size: 16px; }
+.lw-tablet { padding: 18px 18px 14px; border-radius: 46% 46% 8px 8px / 18% 18% 8px 8px; text-align: center; display: flex; flex-direction: column; gap: 8px;
+  background: linear-gradient(180deg, #d9d2c3, #bdb4a2); color: #2a2620; box-shadow: 0 8px 0 #8d8474, 0 14px 22px rgba(0, 0, 0, 0.45); }
+.lw-tablet .ch-role { color: #6b5320; padding-top: 10px; }
+.lw-text { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(14px, 1.9cqh, 18px); line-height: 1.45; }
+.lw-meta { font-size: 11px; color: #5f574b; }
+.lw-record { overflow: auto; min-height: 0; padding: 12px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); }
+.lw-record > .ch-role { display: block; margin: 0 0 8px; text-align: center; }
+
+/* Civic life and Rules: dark stone panels; the notice board in wood with parchment notes. */
+.cv-hall { justify-content: flex-start; }
+.cv-grid { flex: 1 1 0; min-height: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(12px, 1.8cqw, 28px); }
+.cv-panel { min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px;
+  background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); }
+.cv-panel > .ch-role, .cv-head .ch-role { margin: 0; text-align: center; }
+.cv-head { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.cv-scroll { flex: 1; min-height: 0; overflow: auto; }
+.cv-ledger { list-style: none; margin: 0; padding: 0; }
+.cv-ledger li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 7px 4px;
+  border-bottom: 1px solid var(--line); font-size: 13px; }
+.cv-what { color: var(--dim); font-style: italic; }
+.cv-work { padding: 8px 4px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.cv-work .lw-meta { color: var(--dim); }
+.cv-wood { background: repeating-linear-gradient(90deg, #4a3424 0 22px, #553c2a 22px 44px); border-color: #2e2016; }
+.cv-board { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px; }
+.cv-note { width: 190px; padding: 10px 12px; background: #efe5c8; color: #2a2620; transform: rotate(var(--tilt));
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); font-size: 13px; position: relative; }
+.cv-note::before { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px;
+  border-radius: 50%; background: #a23b2e; }
+.cv-note .who { color: #2a2620; }
+.cv-note p { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; }
+.cv-paper { margin: 0; padding: 16px 18px; white-space: pre-wrap; background: #ece4cf; color: #24211c; border-radius: 4px;
+  font-family: Georgia, "Times New Roman", serif; font-size: 13px; line-height: 1.5; }
+.cv-rules { flex: 1 1 0; min-height: 0; width: 100%; max-width: 1100px; }
+.chamber .r-group { background: rgba(255, 255, 255, 0.03); border-color: var(--line); }
+.chamber input:not([type=checkbox]) { background: rgba(0, 0, 0, 0.35); color: var(--ink); border: 1px solid var(--line); }
+.chamber .r-help, .chamber .r-unit, .chamber .muted { color: var(--dim); }
+
+@container (max-width: 1000px) { .ch-hall { padding-left: 80px; padding-right: 80px; } .ch-side { display: none; } }

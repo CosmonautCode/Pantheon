@@ -1,5 +1,5 @@
 """The voting rules the Overseer can adjust on the Town page: how long a vote stays open and
-the share of the votes cast that must be yes. Votes are cast at the Town Hall."""
+the share of the votes cast that must be yes. Votes are cast at the Government Hall."""
 
 from __future__ import annotations
 

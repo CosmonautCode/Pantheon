@@ -1,4 +1,4 @@
-"""Town Hall and notice board tools (doc 05 section 7)."""
+"""Government Hall and notice board tools (doc 05 section 7)."""
 
 from __future__ import annotations
 

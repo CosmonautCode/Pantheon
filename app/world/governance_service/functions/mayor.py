@@ -34,7 +34,7 @@ async def set_tax(ctx: RunContext[TurnRun], percent: int, reason: str) -> str:
     """
     run = ctx.deps
     if not 0 <= percent <= defaults.MAX_SOLO_TAX:
-        raise Refused("Alone you may set 0 to 10%. For more, propose a law at the Town Hall.")
+        raise Refused("Alone you may set 0 to 10%. For more, propose a law at the Government Hall.")
     nation.set_value("tax_rate", percent)
     events.record(
         run,
@@ -80,7 +80,9 @@ async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, r
     if slug is None:
         raise Refused(f"There is nobody called {villager}.")
     if not 1 <= amount <= defaults.MAX_SOLO_SPEND:
-        raise Refused("Alone you may spend €1 to €20. For more, propose a fund at the Town Hall.")
+        raise Refused(
+            "Alone you may spend €1 to €20. For more, propose a fund at the Government Hall."
+        )
     economy = get_economy_manager()
     budget.charge("aid", amount, run.round, bool(council.members()))
     economy.treasury_add(-amount)

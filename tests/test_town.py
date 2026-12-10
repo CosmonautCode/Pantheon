@@ -149,7 +149,7 @@ async def test_a_majority_of_votes_cast_decides_with_no_minimum_turnout(world):
     bodies.update("rosa", place="port")
     world.script["rosa"] = [[call("vote", proposal_id=pid, choice="no")], END]
     await get_turn_manager().run_turn("rosa", "regular", 4)
-    assert "rosa" not in town.votes_on(pid)  # votes are cast at the Town Hall only
+    assert "rosa" not in town.votes_on(pid)  # votes are cast at the Government Hall only
     assert gov.settle(proposal["closes_round"] - 1) == []  # still open
     assert gov.settle(proposal["closes_round"]) == [pid]  # 1 yes, 0 no: passes
     assert town.get_proposal(pid)["status"] == "passed"

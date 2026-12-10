@@ -29,7 +29,13 @@ _SPEC = {
         None,
         "the cobbled heart: notice board, well and stage",
     ),
-    "town_hall": ("the Town Hall", True, (8, 22), None, "proposals, votes and the constitution"),
+    "town_hall": (
+        "the Government Hall",
+        True,
+        (8, 22),
+        None,
+        "proposals, votes and the constitution",
+    ),
     "watch_house": ("the Watch House", True, None, None, "complaints, statements and rulings"),
     "market": (
         "the Market",

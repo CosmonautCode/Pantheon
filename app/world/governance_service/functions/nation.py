@@ -35,6 +35,6 @@ def set_value(key: str, value: object, nation: str = "halden") -> dict:
 
 def laws_lines() -> list[str]:
     n = get()
-    leader = n["leader"] or "nobody yet (elect a governor at the Town Hall)"
+    leader = n["leader"] or "nobody yet (elect a governor at the Government Hall)"
     return [f"{n['name']} is an {n['kind']}. Its leader is the governor: {leader}. "
             f"Tax on wages: {n['tax_rate']}%, paid into the Treasury."]  # fmt: skip

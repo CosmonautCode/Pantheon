@@ -45,7 +45,7 @@ _PLACES = """Places and what they are for (go there to do it):
 - The Farm: work for pay, pick apples. The Workshop: work, craft, repair.
 - The Harbour: the supply boat (06:00 to 09:00), fishing, the sea.
 - The Clinic: treatment. The Library: study skills. The Press: write and read the paper.
-- The Town Hall: propose laws and offices, vote. The Watch House: complaints and rulings.
+- The Government Hall: propose laws and offices, vote. The Watch House: complaints and rulings.
 - The Town Square: announcements, notices, events, jobs, projects. The Park: walks, calm.
 - The Anchor (tavern): drinks and company from noon. The Bank: savings nobody can steal.
 - The Graveyard: bury the dead, visit their graves. The Black Market: contraband, fenced goods.

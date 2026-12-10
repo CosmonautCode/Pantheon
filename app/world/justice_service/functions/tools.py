@@ -77,7 +77,7 @@ async def detain(ctx: RunContext[TurnRun], villager: str, reason: str) -> str:
 
 
 async def appeal(ctx: RunContext[TurnRun], complaint_id: int, why: str) -> str:
-    """Appeal a ruling against you: the village votes on it at the Town Hall.
+    """Appeal a ruling against you: the village votes on it at the Government Hall.
 
     Args:
         complaint_id: The complaint that was ruled against you.

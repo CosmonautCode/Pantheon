@@ -7,7 +7,7 @@ const STYLE = {
   library: { wall: "#d9cbb0", roof: "#6d4c8c", h: 24, r: 12 },
   press: { wall: "#e6ddd0", roof: "#8c3b3b", h: 20, r: 10, chimney: true },
   cafe: { wall: "#f4e3c3", roof: "#c9742e", h: 18, r: 10, chimney: true },
-  town_hall: { wall: "#ebe5d6", roof: "#556b8a", h: 28, r: 14, flag: true },
+  town_hall: { wall: "#e8e1d2", roof: "#a9483a", h: 26, r: 8, grand: true }, // the Government Hall (doc 25)
   watch_house: { wall: "#c9c3b8", roof: "#34507a", h: 20, r: 10 },
   clinic: { wall: "#fbfbf7", roof: "#8fb0c4", h: 20, r: 9, cross: true },
   workshop: { wall: "#b8a48a", roof: "#4f6f6f", h: 18, r: 9, chimney: true },
@@ -53,6 +53,7 @@ function roof(ctx, x0, y0, x1, y1, zh, zr, colour) {
 function building(ctx, p, night, now) {
   const st = STYLE[p.kind] || STYLE.home;
   if (st.statue) return statue(ctx, p, st, night);
+  if (st.grand) return grand(ctx, p, st, night, now);
   let [x0, y0, x1, y1] = [p.x + 0.08, p.y + 0.08, p.x + p.w - 0.08, p.y + p.h - 0.08];
   if (st.tower) [x0, y0, x1, y1] = [p.x + 0.9, p.y + 0.6, p.x + p.w - 0.9, p.y + p.h - 0.4];
   const base = 6, top = base + st.h;
@@ -121,6 +122,43 @@ function statue(ctx, p, st, night) {
   ctx.beginPath(); ctx.moveTo(...at(5.5, 12)); ctx.lineTo(...at(10.5, 12)); ctx.stroke(); // its guard
 }
 
+// The Government Hall: a two-step marble podium, a lit hall behind a colonnade of white columns
+// under a marble band, a low tiled roof, and a gold dome with the flag on top.
+function grand(ctx, p, st, night, now) {
+  const [x0, y0, x1, y1] = [p.x + 0.05, p.y + 0.05, p.x + p.w - 0.05, p.y + p.h - 0.05];
+  block(ctx, x0 - 0.25, y0 - 0.25, x1 + 0.25, y1 + 0.25, 0, 3, "#b9b2a2");
+  block(ctx, x0, y0, x1, y1, 3, 6, "#cfc8b8");
+  const base = 6, top = base + st.h, inset = 0.45;
+  const core = [[x0 + inset, y0 + inset], [x1 - inset, y0 + inset], [x1 - inset, y1 - inset], [x0 + inset, y1 - inset]];
+  for (const [i, j] of frontWalls(core)) {
+    const a = core[i], b = core[j], left = S(b[0], b[1], 0)[0] < S(a[0], a[1], 0)[0];
+    poly(ctx, wallQuad(a, b, 0, 1, base, top - 4), shade(night ? "#6d5a3a" : "#8f8676", left ? 0.95 : 0.8)); // the shaded hall
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let t = 0.6 / len; t < 1 - 0.3 / len; t += 1.2 / len) // tall windows, warm at night
+      poly(ctx, wallQuad(a, b, t, t + 0.3 / len, base + 4, top - 8), night ? "#ffd36b" : "#5d6f80");
+  }
+  const outer = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  for (const [i, j] of frontWalls(outer)) {
+    const a = outer[i], b = outer[j], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const count = Math.max(3, Math.round(len / 0.9)), w = 0.2 / len;
+    for (let k = 0; k <= count; k++) { // the columns, evenly along the edge
+      const t = Math.min(1 - w, Math.max(0, k / count - w / 2));
+      poly(ctx, wallQuad(a, b, t, t + w, base, top - 3), shade("#f6f2e8", 0.98));
+      poly(ctx, wallQuad(a, b, t + w * 0.6, t + w, base, top - 3), shade("#f6f2e8", 0.8));
+    }
+    poly(ctx, wallQuad(a, b, 0, 1, top - 3, top), shade(st.wall, 0.95)); // the marble band
+  }
+  roof(ctx, x0 - 0.1, y0 - 0.1, x1 + 0.1, y1 + 0.1, top, top + st.r, st.roof);
+  const z = Iso.Cam.zoom, [sx, sy] = S((x0 + x1) / 2, (y0 + y1) / 2, top + st.r);
+  ctx.fillStyle = "#e8e1d2"; ctx.fillRect(sx - 9 * z, sy - 5 * z, 18 * z, 5 * z); // the drum
+  ctx.fillStyle = night ? "#b89a4e" : "#d4ad4a";
+  ctx.beginPath(); ctx.ellipse(sx, sy - 5 * z, 9 * z, 9 * z, 0, Math.PI, 0); ctx.fill(); // the dome
+  ctx.strokeStyle = "#444"; ctx.lineWidth = z; // the flag, from the top of the dome
+  ctx.beginPath(); ctx.moveTo(sx, sy - 14 * z); ctx.lineTo(sx, sy - 30 * z); ctx.stroke();
+  const wave = Math.sin(now / 250) * 2 * z;
+  poly(ctx, [[sx, sy - 30 * z], [sx + 10 * z, sy - 27 * z + wave], [sx, sy - 24 * z]], "#d9483b");
+}
+
 function chimney(ctx, x, y, top, r, now) {
   const z = Iso.Cam.zoom;
   const [sx, sy] = S(x, y, top + r * 0.6);
@@ -176,7 +214,7 @@ function label(ctx, p) {
   p.labelBox = null;
   if (p.kind === "home" || Iso.Cam.zoom < 0.55) return;
   const st = STYLE[p.kind];
-  const zTop = st ? 6 + st.h + st.r + 10 : 16;
+  const zTop = st ? 6 + st.h + st.r + (st.grand ? 30 : 10) : 16;
   const [sx, sy] = S(p.x + p.w / 2, p.y + p.h / 2, zTop);
   const text = p.name.replace(/^the /, "").replace(/ \(the cafe\)/, "");
   ctx.font = `${Math.round(10 + Iso.Cam.zoom * 2)}px Segoe UI, sans-serif`;

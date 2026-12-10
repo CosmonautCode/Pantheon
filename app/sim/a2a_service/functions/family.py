@@ -148,7 +148,7 @@ async def draw_from_purse(ctx: RunContext[TurnRun], amount: int) -> str:
 
 
 async def divorce(ctx: RunContext[TurnRun]) -> str:
-    """End your marriage at the Town Hall. Your cash together is split in half."""
+    """End your marriage at the Government Hall. Your cash together is split in half."""
     run = ctx.deps
     partner = spouse(run.slug)
     if partner is None:

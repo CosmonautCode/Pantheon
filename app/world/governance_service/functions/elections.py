@@ -1,6 +1,7 @@
 """Elections for Governor (plan 14 E16). Under democracy the governor serves a term; when it
-ends, or when a recall passes or a petition forces it, an election opens at the Town Hall for a day.
-Anyone may stand; the candidate with the most votes wins; a tie keeps the sitting governor."""
+ends, or when a recall passes or a petition forces it, an election opens at the Government Hall
+for a day. Anyone may stand; the candidate with the most votes wins; a tie keeps the sitting
+governor."""
 
 from __future__ import annotations
 
@@ -46,7 +47,7 @@ def open_election(round_no: int, why: str) -> None:
            "candidates": [], "votes": {}, "why": why})  # fmt: skip
     events.append(round_no, "election_opened", actor="clerk", place="town_hall",
                   text=f"The Clerk opens an election for governor ({why}). Anyone may stand at the "
-                  f"Town Hall; voting closes {village_time.label(round_no + hours)}.",
+                  f"Government Hall; voting closes {village_time.label(round_no + hours)}.",
                   data={"reach": "village", "public_record": True})  # fmt: skip
 
 
@@ -124,7 +125,7 @@ def todo(slug: str, round_no: int) -> list[str]:
         return []
     names = ", ".join(agents.name_of(c) for c in found["candidates"]) or "nobody yet"
     return [f"ELECTION for governor, closes {village_time.label(found['closes'])}. Candidates: "
-            f"{names}. Stand or vote at the Town Hall."]  # fmt: skip
+            f"{names}. Stand or vote at the Government Hall."]  # fmt: skip
 
 
 TOOLS = (
