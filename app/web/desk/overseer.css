@@ -39,8 +39,14 @@ body.theme-overseer .os-page { border-radius: 0; box-shadow: none; padding: 14px
 /* The header: a serif title in gold over a Greek key border. */
 .os-top { flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 10px;
   background: repeating-linear-gradient(90deg, var(--os-line) 0 10px, transparent 10px 14px) bottom / 100% 1px no-repeat; }
-.os-top h2 { margin: 0; letter-spacing: 6px; text-transform: uppercase; font: 600 20px Georgia, "Times New Roman", serif; color: var(--os-gold); }
-.os-sub { font: italic 13px Georgia, serif; color: var(--os-dim); margin-left: -6px; }
+.os-top h2 { margin: 0; letter-spacing: 1px; font: 700 22px Georgia, "Times New Roman", serif; color: var(--os-gold); }
+/* The page fades in, a part at a time, instead of a skeleton. */
+.os-top, .os-book, .os-cast, .os-side { animation: os-rise 0.45s ease-out both; }
+.os-book { animation-delay: 0.06s; }
+.os-cast { animation-delay: 0.12s; }
+.os-side { animation-delay: 0.18s; }
+@keyframes os-rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .os-top, .os-book, .os-cast, .os-side { animation: none; } }
 .os-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--os-dim); }
 .os-state i { width: 8px; height: 8px; border-radius: 50%; background: #6fd3a0; }
 .os-state.paused i { background: #f0a46c; }

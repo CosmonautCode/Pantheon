@@ -22,6 +22,8 @@
   };
 
   Desk.skeleton = (name) => {
+    // The Overseer has no grey shapes: its dark page waits, then the UI fades in (overseer.css).
+    if (name === "Overseer") return '<div class="os-page fit-page" aria-busy="true" aria-label="Loading Overseer"></div>';
     const body = (LAYOUTS[name] || (() => tiles(4) + table(8)))();
     return `<div class="skeleton" aria-busy="true" aria-label="Loading ${Desk.esc(name)}"><div class="sk sk-title"></div>${body}</div>`;
   };

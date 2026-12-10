@@ -83,7 +83,7 @@ Desk.register("Overseer", async (el) => {
   const seen = seenInbox, fresh = letters.filter((e) => (e.id || 0) > seen).length;
   const factors = Object.entries(eco.price_factors || {}).map(([k, v]) => `${k} x${v}`).join(", ") || "all normal";
   el.innerHTML = `<div class="os-page fit-page"><canvas class="os-statue" aria-hidden="true"></canvas>
-    <div class="os-top"><h2>Overseer</h2><span class="os-sub">the hand of Pantheon</span><span class="os-state ${world.paused ? "paused" : "live"}"><i></i>${world.paused ? "World paused" : "World running"}</span>
+    <div class="os-top"><h2>The hand of Pantheon</h2><span class="os-state ${world.paused ? "paused" : "live"}"><i></i>${world.paused ? "World paused" : "World running"}</span>
       <button id="pause-toggle" class="os-pause">${world.paused ? "Resume the world" : "Pause the world"}</button>
       <span class="os-stats">Treasury <b>£${eco.treasury}</b> | Prices <b>${esc(factors)}</b></span>
       ${fresh ? `<span class="os-new">${fresh} new message${fresh === 1 ? "" : "s"}</span>` : ""}</div>
