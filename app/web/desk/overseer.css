@@ -1,3 +1,22 @@
+/* The whole app in the Overseer's theme (desk.js sets body.theme-overseer on that page only).
+   The shared colour variables change, so the header, tabs and controls follow; every colour
+   fades over half a second, both ways. */
+body, .bar, .nav button, .bar button, .bar select, .page, .clock, .status, .title {
+  transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease; }
+body.theme-overseer { --bg: #0a1118; --panel: #0d161e; --soft: rgba(217, 181, 107, 0.08); --ink: #e9e2d2;
+  --dim: #a59c8a; --accent: #d9b56b; --accent-ink: #120d05; --line: rgba(217, 181, 107, 0.22); }
+body.theme-overseer .title { font-family: Georgia, "Times New Roman", serif; text-shadow: 0 0 14px rgba(217, 181, 107, 0.35); }
+body.theme-overseer .clock, body.theme-overseer .clock.dimmed { color: var(--ink); }
+body.theme-overseer .play { background: rgba(240, 164, 108, 0.12); border-color: rgba(240, 164, 108, 0.5); color: #f0a46c; }
+body.theme-overseer .play.running { background: rgba(111, 211, 160, 0.12); border-color: rgba(111, 211, 160, 0.5); color: #6fd3a0; }
+body.theme-overseer .play.busy { background: rgba(217, 181, 107, 0.12); }
+body.theme-overseer select option { background: #0d161e; color: var(--ink); }
+/* The page itself is the Overseer: no frame inside the app, the statue fills it. */
+body.theme-overseer .page:has(> .os-page) { padding: 0; }
+body.theme-overseer .os-page { border-radius: 0; box-shadow: none; padding: 14px 22px 16px; }
+.os-statue { animation: os-in 0.9s ease-out; }
+@keyframes os-in { from { opacity: 0; } }
+
 /* The Overseer (plans 20 and 21): a game's creative and effects menu in the Pantheon style.
    Lady Justice turns in ASCII behind glass panels; gold and marble for the frame, each group of
    effects in its own colour (--c); the chosen effect's cast panel; the inbox and pause list. */

@@ -25,6 +25,9 @@ const Desk = {
     Desk.current = name;
     Desk.arg = arg;
     document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.page === name));
+    // The Overseer takes the whole app into its theme (overseer.css); any other page brings back
+    // the normal one. The colours fade, so it feels like one app changing mood.
+    document.body.classList.toggle("theme-overseer", name === "Overseer");
     const world = name === "World";
     document.getElementById("world-view").classList.toggle("hidden", !world);
     const old = document.getElementById("page");
