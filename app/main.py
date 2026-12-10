@@ -19,7 +19,6 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.routes import (
@@ -107,7 +106,7 @@ def create_app(
         editor, pages,
     ):  # fmt: skip
         app.include_router(module.router)
-    app.mount("/static", StaticFiles(directory=pages.WEB_DIR), name="static")
+    app.mount("/static", pages.FreshStatic(directory=pages.WEB_DIR), name="static")
     app.add_exception_handler(DatabaseNotConfigured, _no_simulation)
     return app
 

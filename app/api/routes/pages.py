@@ -6,11 +6,24 @@ from pathlib import Path
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
 
-__all__ = ["WEB_DIR", "router"]
+__all__ = ["WEB_DIR", "FreshStatic", "router"]
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 router = APIRouter()
+# The browser must ask again each time (a 304 when nothing changed), so an update to the scripts
+# is never half-applied: new HTML with old cached scripts left pages such as Insights blank.
+NO_CACHE = {"Cache-Control": "no-cache"}
+
+
+class FreshStatic(StaticFiles):
+    """The scripts and styles, sent so the browser revalidates them on every load."""
+
+    def file_response(self, *args, **kwargs) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers.update(NO_CACHE)
+        return response
 
 
 def _page(request: Request, path: Path) -> Response:
@@ -21,7 +34,7 @@ def _page(request: Request, path: Path) -> Response:
         html = html.replace(
             "<title>Pantheon | Halden</title>", "<title>Pantheon | Halden (read-only)</title>", 1
         )
-    return Response(html, media_type="text/html")
+    return Response(html, media_type="text/html", headers=NO_CACHE)
 
 
 @router.get("/", include_in_schema=False)

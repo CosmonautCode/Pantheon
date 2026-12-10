@@ -54,3 +54,13 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     assert desk["errors"] == []
     assert all(size > 50 for name, size in desk["pages"].items() if name != "World")
     assert desk["pages"]["Insights"] > 300 and desk["pages"]["Overseer"] > 2000
+
+
+def test_scripts_and_pages_are_revalidated_so_an_update_is_never_half_applied(
+    settings, fake, monkeypatch
+):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with TestClient(create_app()) as client:
+        for path in ("/static/desk/insights.js", "/static/desk/ui.css", "/desk"):
+            assert client.get(path).headers["cache-control"] == "no-cache"
+    get_settings.cache_clear()
