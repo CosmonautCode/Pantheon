@@ -2,7 +2,7 @@
 // under the hood. Pages re-render live (debounced) as the village changes.
 (() => {
 "use strict";
-const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Town", "Economy", "Insights", "Events"]);
+const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Government", "Economy", "Insights", "Events"]);
 const FADE_MS = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
 const SKELETON_AFTER_MS = 120; // a page ready sooner fades straight in, with no skeleton between
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -46,7 +46,7 @@ function settle() {
 }
 
 const Desk = {
-  pages: {}, current: "World", arg: null, timer: null, seq: 0, busy: false,
+  pages: {}, current: "World", arg: null, timer: null, seq: 0, busy: false, tabbing: false,
   api: (path, opts) => fetch(path, opts).then((r) => (r.ok ? r.json() : r.json().then((b) => Promise.reject(b)))),
   post(path, body) {
     return Desk.api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -69,10 +69,13 @@ const Desk = {
     void el.offsetWidth; // restart the animation
     el.classList.add("fade-in");
   },
-  async show(name, arg, quiet = false) {
-    if (quiet && Desk.busy) return; // a page change is fading: the next live message refreshes
-    const seq = quiet ? Desk.seq : ++Desk.seq;
-    if (!quiet) settle();
+  // ``tab``: a sub-tab switch on the open page. It redraws in place at once (no crossfade), the
+  // page may reuse the data it last loaded (Desk.tabbing), and it cancels anything still drawing,
+  // so a quick run of clicks always ends on the last tab clicked.
+  async show(name, arg, quiet = false, tab = false) {
+    if (quiet && !tab && Desk.busy) return; // a page change is fading: the next live message refreshes
+    const seq = quiet && !tab ? Desk.seq : ++Desk.seq;
+    if (!quiet || tab) settle();
     Desk.current = name;
     Desk.arg = arg;
     document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.page === name));
@@ -89,25 +92,29 @@ const Desk = {
     // A page you open crossfades from the last one, through a skeleton if it is slow to load.
     // A live refresh swaps in at once (a fade every few seconds would distract).
     const el = quiet ? old.cloneNode(false) : ghost(old);
-    const kept = quiet ? Desk.keep?.snapshot(old) : null; // open sections, unsaved values
+    const kept = quiet && !tab ? Desk.keep?.snapshot(old) : null; // open sections, unsaved values
     if (quiet) {
       el.removeAttribute("id");
       el.classList.remove("fade-in"); // a live swap does not replay the fade
       el.style.cssText = `position:absolute; visibility:hidden; pointer-events:none; left:${old.offsetLeft}px; top:${old.offsetTop}px; width:${old.clientWidth}px; height:${old.clientHeight}px`;
       old.after(el);
     }
+    Desk.tabbing = tab; // read by the page before its first await
     const render = (async () => {
       try { await Desk.pages[name](el, arg); } catch (err) { el.innerHTML = `<p class="refused">Could not load: ${Desk.esc(err.detail || err.status || err)}</p>`; }
     })();
+    Desk.tabbing = false;
     if (!quiet) return Desk.open(name, old, el, render, wasShown, seq);
     await render;
-    if (Desk.current !== name || !old.isConnected) { el.remove(); return; } // you moved on meanwhile
-    const scroll = old.scrollTop;
+    // You moved on meanwhile (another page, or a later tab or page change), or a newer draw won.
+    if (Desk.current !== name || !old.isConnected || seq !== Desk.seq) { el.remove(); return; }
+    const scroll = tab ? 0 : old.scrollTop;
     Desk.keep?.restore(el, kept);
     el.style.cssText = "";
     old.remove(); // el already sits after it, and stays put
     el.id = "page";
     el.scrollTop = scroll;
+    if (tab) Desk.busy = false; // a tab switch may have cut short a page change that set it
   },
   // Old page -> skeleton (only if the page is slow) -> new page, each step a crossfade.
   async open(name, old, el, render, wasShown, seq) {

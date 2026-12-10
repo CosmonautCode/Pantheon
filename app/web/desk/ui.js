@@ -63,8 +63,9 @@
     const tab = e.target.closest?.("[data-st] [data-t]");
     if (tab) {
       const strip = tab.closest("[data-st]");
+      strip.querySelectorAll("[data-t]").forEach((b) => b.classList.toggle("on", b === tab)); // at once
       pickers[strip.dataset.st]?.(tab.dataset.t);
-      Desk.show(strip.dataset.page || strip.dataset.st, Desk.arg);
+      Desk.show(strip.dataset.page || strip.dataset.st, Desk.arg, true, true);
       return;
     }
     const edit = e.target.closest?.("[data-edit]");

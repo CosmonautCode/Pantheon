@@ -95,4 +95,11 @@ out.errorFadesIn = shown().html.includes("Could not load: no data");
 // A live refresh swaps at once.
 await Desk.show("Fast", null, true);
 out.liveSwap = shown().html === "Fast page" && all().length === 2;
+// Fast sub-tab clicks redraw in place from the data the page last loaded; the last tab wins.
+let tabNow = "a";
+Desk.register("Tabbed", async (el) => { if (!Desk.tabbing) await later(300); el.innerHTML = `tab ${tabNow}`; });
+await Desk.show("Tabbed");
+for (const t of ["b", "c", "d"]) { tabNow = t; Desk.show("Tabbed", null, true, true); await later(5); }
+await later(400);
+out.lastTabWins = shown().html === "tab d" && all().length === 2 && Desk.busy === false;
 console.log(JSON.stringify(out));

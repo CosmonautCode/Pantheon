@@ -116,7 +116,7 @@ if (which === "viewer") {
 } else {
   for (const cb of listeners.load || []) cb();
   await settle();
-  const pages = ["Overview", "Timeline", "Agents", "Relationships", "Town", "Economy", "Insights", "Events",
+  const pages = ["Overview", "Timeline", "Agents", "Relationships", "Government", "Economy", "Insights", "Events",
     "Overseer", "World"];
   result.pages = {};
   for (const name of pages) {

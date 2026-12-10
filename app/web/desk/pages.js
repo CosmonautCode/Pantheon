@@ -57,5 +57,5 @@ Desk.register("Overview", async (el) => {
     </div></div>`;
 });
 
-window.addEventListener("load", () => Desk.start(["Overview", "Timeline", "Agents", "Relationships", "Town", "Economy", "Events", "Insights", "Overseer"]));
+window.addEventListener("load", () => Desk.start(["Overview", "Timeline", "Agents", "Relationships", "Government", "Economy", "Events", "Insights", "Overseer"]));
 })();
