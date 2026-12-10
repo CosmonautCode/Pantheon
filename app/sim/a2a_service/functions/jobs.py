@@ -24,7 +24,7 @@ __all__ = [
 _SQUARE = frozenset({"square"})
 
 
-TREASURY = "treasury"  # public jobs, posted by the mayor and paid from the Treasury
+TREASURY = "treasury"  # public jobs, posted by the governor and paid from the Treasury
 
 
 def _first(slug: str | None) -> str:

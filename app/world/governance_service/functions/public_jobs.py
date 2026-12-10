@@ -1,4 +1,4 @@
-"""Public jobs (plan 14 E9): the mayor pins paid work on the Square board, paid from the
+"""Public jobs (plan 14 E9): the governor pins paid work on the Square board, paid from the
 Treasury. The pay is held when the job is posted, so a public job never goes unpaid."""
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ _MAYOR = frozenset({"office:mayor"})
 
 
 async def post_public_job(ctx: RunContext[TurnRun], task: str, pay: int) -> str:
-    """As mayor: pin a paid public job on the Square board (for example, repair the Market).
+    """As governor: pin a paid public job on the Square board (for example, repair the Market).
     The pay comes out of the Treasury now and goes to whoever finishes the job.
 
     Args:
@@ -36,7 +36,7 @@ async def post_public_job(ctx: RunContext[TurnRun], task: str, pay: int) -> str:
     events.record(
         run,
         "job_posted",
-        f"Mayor {agents.name_of(run.slug)} posted a public job: "
+        f"Governor {agents.name_of(run.slug)} posted a public job: "
         f"{task.strip()} (€{pay}, paid by the Treasury).",
         data={"reach": "village", "job": job, "public_record": True},
     )

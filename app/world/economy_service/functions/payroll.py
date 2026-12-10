@@ -106,10 +106,10 @@ def _servants(workplaces: dict[str, str]) -> list[tuple[str, int, str]]:
 
 def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> None:
     rules = econ_rules.get()
-    mayor = town.holder("mayor")
+    governor = town.holder("mayor")
     council = json.loads(world_state.get("council") or "[]")
-    # The mayor and council are paid with the same priority as the servants (in this order).
-    officials = [(mayor, int(rules["mayor_salary"]))] if mayor else []
+    # The governor and council are paid with the same priority as the servants (in this order).
+    officials = [(governor, int(rules["mayor_salary"]))] if governor else []
     officials += [(c, int(rules["councillor_salary"])) for c in council]
     unpaid = []
     for slug, full in [(m, s) for m, s in officials] + [
@@ -127,12 +127,12 @@ def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> 
         ledger.treasury_add(-pay)
         ledger.earn(slug, pay)
     if unpaid:
-        who = agents.name_of(mayor) if mayor else "nobody (there is no mayor)"
+        who = agents.name_of(governor) if governor else "nobody (there is no governor)"
         _clerk(
             round_no,
             "salary_unpaid",
             f"The Clerk announces: the Treasury cannot pay "
-            f"{', '.join(unpaid)} today. The mayor is {who}.",
+            f"{', '.join(unpaid)} today. The governor is {who}.",
             unpaid=unpaid,
         )
 

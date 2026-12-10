@@ -26,6 +26,7 @@ from app.world.item_service import get_item_manager
 from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
+from app.world.work_service import get_work_manager
 
 __all__ = ["days", "economy", "export_lines", "matrix", "timeline", "town_view"]
 
@@ -59,7 +60,17 @@ def town_view() -> dict[str, Any]:
         "vote_rules": get_governance_manager().vote_rules(),
         "politics": get_governance_manager().politics(world_state.get_int("round", 0)),
         "sleep_rules": get_needs_manager().sleep_rules(),
+        "watchman": _watchman(),
     }  # fmt: skip
+
+
+def _watchman() -> str | None:
+    """The living villager whose workplace is the Watch House (there is no watchman office)."""
+    for slug, place in get_work_manager().workplaces().items():
+        body = bodies.get(slug)
+        if place == "watch_house" and body is not None and not body.is_dead:
+            return slug
+    return None
 
 
 def _buildings() -> list[dict[str, Any]]:

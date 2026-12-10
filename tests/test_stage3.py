@@ -75,7 +75,7 @@ def test_weather_forecast_and_override(world):
     assert maps.weather(7, get_village_manager().current_round()) == "storm"
 
 
-async def test_the_mayor_changes_small_things_alone(world):
+async def test_the_governor_changes_small_things_alone(world):
     town.set_office("mayor", "cyrus", 0)
     await _turn(world, "cyrus", call("set_tax", percent=5, reason="roads"),
                 call("set_tax", percent=30, reason="greed"))  # fmt: skip

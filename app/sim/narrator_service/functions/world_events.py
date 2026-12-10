@@ -77,7 +77,7 @@ def trigger(kind: str, round_no: int, text: str | None = None) -> int:
             "world_festival",
             actor="overseer",
             place="square",
-            text=text or "Bunting appears overnight: Halden is in a festive mood.",
+            text=text or "Bunting appears overnight: the village is in a festive mood.",
             data={"reach": "village"},
         )
     if kind == "bounty":

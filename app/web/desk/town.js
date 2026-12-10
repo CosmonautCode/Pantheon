@@ -1,9 +1,10 @@
-// The Town page as a town hall (plan 16 polish, fitted in plan 20): sub-tabs Hall (the ballot
-// and laws beside the government), Civic life (four cards) and Rules. Only the panels scroll.
+// The Town page as a town hall (plan 16 polish, fitted in plan 20): sub-tabs Chamber (the
+// government as a hierarchy, chamber.js), Hall (the ballot and laws beside the government),
+// Civic life (four cards) and Rules. Only the panels scroll.
 "use strict";
 (() => {
   const { esc } = Desk;
-  let tab = "Hall";
+  let tab = "Chamber";
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 
   function tally(votes) {
@@ -50,17 +51,17 @@
     const meter = (label, spent, cap) => `<div class="meter"><span>${label}</span><div class="meter-bar"><i style="width:${Math.min(100, pct(spent, cap))}%"></i></div><b>€${spent} / €${cap}</b></div>`;
     return `<div class="card2 gov">
       <h3>Government</h3>
-      <div class="seat"><span class="seat-role">Mayor</span><span class="seat-who">${(n.leader ? Desk.who(n.leader, true) : "vacant")}</span>
+      <div class="seat"><span class="seat-role">${p.regime === "dictatorship" ? "Ruler" : "Governor"}</span><span class="seat-who">${(n.leader ? Desk.who(n.leader, true) : "vacant")}</span>
         ${p.term_end != null ? `<span class="muted">term ends ${esc(Desk.time(p.term_end))}</span>` : ""}</div>
       ${offices.length ? offices.map(([o, h]) => `<div class="seat"><span class="seat-role">${esc(o.replace(/_/g, " "))}</span><span class="seat-who">${(h ? Desk.who(h) : "vacant")}</span></div>`).join("") : ""}
       <div class="seat"><span class="seat-role">Council</span><span class="seat-who">${p.council.length ? p.council.map((c) => `<span class="pill">${Desk.who(c)}</span>`).join("") : '<span class="muted">none</span>'}</span></div>
       ${p.council_items.length ? `<p class="muted">${p.council_items.length} matter${p.council_items.length === 1 ? "" : "s"} before the council: ${p.council_items.map((i) => esc(i.action.replace(/_/g, " "))).join(", ")}</p>` : ""}
     </div>
-    ${e ? `<div class="card2 election"><h3>Election for mayor <span class="tag live">open</span></h3>
+    ${e ? `<div class="card2 election"><h3>Election for governor <span class="tag live">open</span></h3>
       <p class="muted">${esc(e.why || "")} Voting closes ${esc(Desk.time(e.closes))}.</p>
       ${e.candidates.length ? e.candidates.map((c) => `<div class="meter"><span>${Desk.who(c)}</span><div class="meter-bar"><i style="width:${pct(ev[c] || 0, evTotal)}%"></i></div><b>${ev[c] || 0}</b></div>`).join("")
         : '<p class="muted">No candidates yet. Anyone may stand at the Town Hall.</p>'}</div>` : ""}
-    <div class="card2"><h3 title="The mayor's weekly spending limits">Budget this week</h3>
+    <div class="card2"><h3 title="The governor's weekly spending limits">Budget this week</h3>
       ${b ? meter("Aid", b.spent.aid, b.caps.aid) + meter("Repairs", b.spent.repairs, b.caps.repairs) : '<p class="muted">No budget set yet.</p>'}
       <p class="muted">Wage tax <b>${n.tax_rate ?? 0}%</b>, paid to the Treasury.</p></div>`;
   }
@@ -95,18 +96,19 @@
     const n = t.nation || {}, rules = t.vote_rules || { pass_share: 0.5 };
     const open = t.proposals.filter((x) => x.status === "open");
     const democracy = p.regime === "democracy";
-    const body = tab === "Civic life" ? civic(t) : tab === "Rules"
+    const body = tab === "Chamber" ? Chamber.render(t, p, people) : tab === "Civic life" ? civic(t) : tab === "Rules"
       ? `<div class="card2 fit-scroll town-rules ${ed.cls}"><div class="m-head"><h3>Rules of government (voting, elections, sleep)</h3>${ed.button}</div>${Desk.townRules(t)}</div>`
       : hall(t, p, rules, people);
     el.innerHTML = `<div class="town-page fit-page"><header class="hall" style="--flag:${esc(n.flag || "#2b8fd6")}">
-        <div class="flag"></div><div><h2>${esc(n.name || "Town")} Town Hall</h2><p class="muted">${esc(n.kind || "")}</p></div>
+        <div class="flag"></div><div><h2>${esc(n.name || "Town")}</h2><p class="muted">${esc(n.kind || "")}</p></div>
         <span class="regime ${democracy ? "dem" : "dict"}" title="How the island is governed">${esc(p.regime)}</span></header>
-      <div class="tiles town-tiles">
-        <div class="tile"><div class="v">${(n.leader ? Desk.who(n.leader, true) : "vacant")}</div><div class="l">mayor</div></div>
+      ${tab === "Chamber" ? "" : `<div class="tiles town-tiles">
+        <div class="tile"><div class="v">${(n.leader ? Desk.who(n.leader, true) : "vacant")}</div><div class="l">governor</div></div>
         <div class="tile"><div class="v">${open.length}</div><div class="l">open proposals</div></div>
         <div class="tile"><div class="v">${t.laws.length}</div><div class="l">laws in force</div></div>
         <div class="tile"><div class="v">${p.council.length}</div><div class="l">council members</div></div>
-        <div class="tile"><div class="v">${n.tax_rate ?? 0}%</div><div class="l">wage tax</div></div></div>
-      ${Desk.subtabs(["Hall", "Civic life", "Rules"], tab, "Town", (x) => (tab = x))}<div class="town-body">${body}</div></div>`;
+        <div class="tile"><div class="v">${n.tax_rate ?? 0}%</div><div class="l">wage tax</div></div></div>`}
+      ${Desk.subtabs(["Chamber", "Hall", "Civic life", "Rules"], tab, "Town", (x) => (tab = x))}<div class="town-body">${body}</div></div>`;
+    el.querySelector(".ch-ribbon")?.addEventListener("click", () => el.querySelector('.subtabs [data-t="Hall"]')?.click());
   });
 })();

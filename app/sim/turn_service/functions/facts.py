@@ -1,5 +1,5 @@
 """Grounding (plan 14 E22): the facts a villager can rely on, every turn. The real Treasury,
-rates, regime and mayor; their own money and standing; what this place really sells; and the
+rates, regime and governor; their own money and standing; what this place really sells; and the
 list of things that exist, so nobody invents copper, seals or a €1,240 Treasury."""
 
 from __future__ import annotations
@@ -52,13 +52,14 @@ def facts(me: Body) -> str:
     rules = economy.rules()
     saved = economy.bank_view()["savings"].get(me.slug, 0)
     owed = sum(x["amount"] - x["repaid"] for x in economy.bank_loans(me.slug))
-    mayor = n.get("leader")
+    governor = n.get("leader")
     standing = get_relationship_manager().standing(me.slug)
     lines = [
         "Facts you can rely on (anything else you hear may be wrong): "
         f"the Treasury holds €{economy.treasury()}; wage tax {n.get('tax_rate', 0)}%; upkeep "
         f"€{rules['upkeep']} a day; customs {rules['import_duty']}% on imports; regime "
-        f"{n.get('regime', 'democracy')}; mayor {agents.name_of(mayor) if mayor else 'nobody'}. "
+        f"{n.get('regime', 'democracy')}; governor "
+        f"{agents.name_of(governor) if governor else 'nobody'}. "
         f"You carry €{me.credits}, have €{saved} saved and owe the Bank €{owed}. Your standing "
         f"in the village is {standing} of 100.",
     ]

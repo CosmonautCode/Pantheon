@@ -1,4 +1,4 @@
-"""The mayor's own powers (decision D): small changes alone, bigger ones by vote."""
+"""The governor's own powers (decision D): small changes alone, bigger ones by vote."""
 
 from __future__ import annotations
 
@@ -11,10 +11,14 @@ from app.foundation.database_service.repositories import events, town
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import budget, council, nation
 
-__all__ = ["MAX_CUSTOMS", "TOOLS", "appoint", "set_customs", "set_tax", "spend_treasury"]
+__all__ = [
+    "MAX_CUSTOMS", "NAME_MAX", "TOOLS", "appoint", "rename_nation", "set_customs", "set_tax",
+    "spend_treasury",
+]  # fmt: skip
 
 _MAYOR = frozenset({"office:mayor"})
 MAX_CUSTOMS = 20
+NAME_MAX = 40
 
 
 def _me(run: TurnRun) -> str:
@@ -22,7 +26,7 @@ def _me(run: TurnRun) -> str:
 
 
 async def set_tax(ctx: RunContext[TurnRun], percent: int, reason: str) -> str:
-    """As mayor: set the tax on wages, 0 to 10%. More than 10% needs a vote (a law proposal).
+    """As governor: set the tax on wages, 0 to 10%. More than 10% needs a vote (a law proposal).
 
     Args:
         percent: The new tax rate, 0 to 10.
@@ -35,14 +39,14 @@ async def set_tax(ctx: RunContext[TurnRun], percent: int, reason: str) -> str:
     events.record(
         run,
         "tax_set",
-        f"Mayor {_me(run)} set the wage tax to {percent}%: {reason}",
+        f"Governor {_me(run)} set the wage tax to {percent}%: {reason}",
         data={"reach": "village", "public_record": True},
     )
     return f"The wage tax is now {percent}%."
 
 
 async def set_customs(ctx: RunContext[TurnRun], imports: int, exports: int, reason: str) -> str:
-    """As mayor: set customs duty on the boat's trade, 0 to 20% each. More needs a vote.
+    """As governor: set customs duty on the boat's trade, 0 to 20% each. More needs a vote.
 
     Args:
         imports: Percent on goods bought from the boat.
@@ -56,7 +60,7 @@ async def set_customs(ctx: RunContext[TurnRun], imports: int, exports: int, reas
     events.record(
         run,
         "tax_set",
-        f"Mayor {_me(run)} set customs to {imports}% on imports and "
+        f"Governor {_me(run)} set customs to {imports}% on imports and "
         f"{exports}% on exports: {reason}",
         data={"reach": "village", "public_record": True},
     )
@@ -64,7 +68,7 @@ async def set_customs(ctx: RunContext[TurnRun], imports: int, exports: int, reas
 
 
 async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, reason: str) -> str:
-    """As mayor: pay up to €20 from the Treasury to a villager or cause. More needs a vote.
+    """As governor: pay up to €20 from the Treasury to a villager or cause. More needs a vote.
 
     Args:
         villager: Who is paid.
@@ -84,7 +88,7 @@ async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, r
     events.record(
         run,
         "treasury_spent",
-        f"Mayor {_me(run)} paid {agents.name_of(slug)} €{amount} from the Treasury: {reason}",
+        f"Governor {_me(run)} paid {agents.name_of(slug)} €{amount} from the Treasury: {reason}",
         target=slug,
         data={"reach": "village", "public_record": True},
     )
@@ -92,7 +96,7 @@ async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, r
 
 
 async def appoint(ctx: RunContext[TurnRun], office: str, villager: str) -> str:
-    """As mayor: appoint the constable or the treasurer.
+    """As governor: appoint the constable or the treasurer.
 
     Args:
         office: constable or treasurer.
@@ -107,11 +111,32 @@ async def appoint(ctx: RunContext[TurnRun], office: str, villager: str) -> str:
     events.record(
         run,
         "appointed",
-        f"Mayor {_me(run)} appointed {agents.name_of(slug)} as {office}.",
+        f"Governor {_me(run)} appointed {agents.name_of(slug)} as {office}.",
         target=slug,
         data={"reach": "village", "public_record": True},
     )
     return f"{agents.name_of(slug)} is now {office}."
+
+
+async def rename_nation(ctx: RunContext[TurnRun], name: str, reason: str) -> str:
+    """As governor: give the nation a new name (for example "Kingdom of Lemonos").
+
+    Args:
+        name: The new name, 3 to 40 letters.
+        reason: Why, in a sentence the village will read.
+    """
+    run, new = ctx.deps, " ".join(name.split())
+    if not 3 <= len(new) <= NAME_MAX:
+        raise Refused(f"A nation's name has 3 to {NAME_MAX} letters.")
+    old = nation.get()["name"]
+    nation.set_value("name", new)
+    events.record(
+        run,
+        "nation_renamed",
+        f"Governor {_me(run)} renamed the {old} to the {new}: {reason}",
+        data={"reach": "village", "public_record": True, "old": old, "new": new},
+    )
+    return f"The nation is now the {new}."
 
 
 TOOLS = (
@@ -119,4 +144,5 @@ TOOLS = (
     ToolDef(spend_treasury, tier="situational", needs=_MAYOR, minutes=5),
     ToolDef(set_customs, tier="situational", needs=_MAYOR, minutes=5),
     ToolDef(appoint, tier="situational", needs=_MAYOR, minutes=5),
+    ToolDef(rename_nation, tier="situational", needs=_MAYOR, minutes=5),
 )

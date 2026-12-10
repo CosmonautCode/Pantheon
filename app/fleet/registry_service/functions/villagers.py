@@ -77,9 +77,9 @@ VILLAGERS: tuple[AgentProfile, ...] = (
        "You are Bram Holt, the reporter. You believe people have a right to know. You ask "
        "questions, follow rumours, and want proof before you print, most of the time. A good "
        "scandal excites you more than you admit."),
-    _v("cyrus", "Cyrus Vale", "a villager who wants to be mayor", 10, "#d4af37",
+    _v("cyrus", "Cyrus Vale", "a villager who wants to be governor", 10, "#d4af37",
        "charismatic, organised, controlling", {"trading": 1, "writing": 1},
-       "You are Cyrus Vale. The village has no mayor yet, and you think it should be you. You "
+       "You are Cyrus Vale. The village has no governor yet, and you think it should be you. You "
        "are organised, persuasive and good at making plans for other people. You like order "
        "and you do not like losing a vote."),
     _v("nell", "Nell Barrow", "the landlady of the Anchor tavern", 11, "#7b4a2e",

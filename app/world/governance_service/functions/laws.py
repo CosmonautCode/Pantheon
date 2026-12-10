@@ -6,7 +6,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import town
 from app.world.economy_service import get_economy_manager
-from app.world.governance_service.functions import elections, regime
+from app.world.governance_service.functions import elections, regime, votes
 from app.world.justice_service import get_justice_manager
 
 __all__ = ["banned", "closed_places", "enact", "laws_text", "offices_of"]
@@ -30,8 +30,8 @@ def enact(proposal: dict, round_no: int) -> str:
         return get_justice_manager().overturn(int(details["complaint"]), round_no)
     if kind == "recall":
         town.set_office("mayor", None, round_no)
-        elections.open_election(round_no, "the mayor was recalled")
-        return "The mayor is removed from office and an election is open."
+        elections.open_election(round_no, "the governor was recalled")
+        return "The governor is removed from office and an election is open."
     if kind == "suspend_elections":
         regime.set_regime("emergency rule")
         return "Elections are suspended: emergency rule."
@@ -50,7 +50,8 @@ def laws_text() -> list[str]:
     lines = [law["text"] for law in town.active_laws()]
     for office, holder in sorted(town.offices().items()):
         if holder:
-            lines.append(f"The {office} is {agents.name_of(holder)}.")
+            name = votes.OFFICE_NAMES.get(office, office)
+            lines.append(f"The {name} is {agents.name_of(holder)}.")
     return lines
 
 

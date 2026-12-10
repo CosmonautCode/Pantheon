@@ -1,4 +1,4 @@
-"""A council of up to two (plan 14 E12). The mayor appoints, dismisses or dissolves it. With a
+"""A council of up to two (plan 14 E12). The governor appoints, dismisses or dissolves it. With a
 council, bigger spending (€21 to €100), a tax of 11 to 20% and the weekly budget need one
 councillor's yes; when every councillor says no, the item fails."""
 
@@ -32,7 +32,7 @@ def _set_members(found: list[str]) -> None:
 
 
 def seat(slugs: list[str]) -> None:
-    """The council a world starts with (founding.py); the mayor changes it after that."""
+    """The council a world starts with (founding.py); the governor changes it after that."""
     _set_members(slugs[:MAX_COUNCIL])
 
 
@@ -50,7 +50,7 @@ def _announce(run: TurnRun, kind: str, text: str) -> None:
 
 
 async def appoint_councillor(ctx: RunContext[TurnRun], villager: str) -> str:
-    """As mayor: appoint a councillor (at most two; each is paid from the Treasury).
+    """As governor: appoint a councillor (at most two; each is paid from the Treasury).
 
     Args:
         villager: Who.
@@ -62,13 +62,13 @@ async def appoint_councillor(ctx: RunContext[TurnRun], villager: str) -> str:
     if len(found) >= MAX_COUNCIL:
         raise Refused("The council is full. Dismiss someone first.")
     _set_members([*found, slug])
-    _announce(run, "council_appointed", f"Mayor {agents.name_of(run.slug)} appointed "
+    _announce(run, "council_appointed", f"Governor {agents.name_of(run.slug)} appointed "
               f"{agents.name_of(slug)} to the council.")  # fmt: skip
     return f"{agents.name_of(slug)} sits on the council."
 
 
 async def dismiss_councillor(ctx: RunContext[TurnRun], villager: str) -> str:
-    """As mayor: remove a councillor.
+    """As governor: remove a councillor.
 
     Args:
         villager: Who.
@@ -84,10 +84,10 @@ async def dismiss_councillor(ctx: RunContext[TurnRun], villager: str) -> str:
 
 
 async def dissolve_council(ctx: RunContext[TurnRun]) -> str:
-    """As mayor: dissolve the council. You decide alone again, within the solo limits."""
+    """As governor: dissolve the council. You decide alone again, within the solo limits."""
     _set_members([])
     _save_items([])
-    _announce(ctx.deps, "council_dissolved", f"Mayor {agents.name_of(ctx.deps.slug)} dissolved "
+    _announce(ctx.deps, "council_dissolved", f"Governor {agents.name_of(ctx.deps.slug)} dissolved "
               "the council.")  # fmt: skip
     return "The council is dissolved."
 
@@ -96,7 +96,7 @@ async def propose_to_council(
     ctx: RunContext[TurnRun], action: str, amount: int, reason: str,
     villager: str | None = None, repairs: int | None = None,
 ) -> str:  # fmt: skip
-    """As mayor, with a council: ask it to approve spending, a tax, or the weekly budget.
+    """As governor, with a council: ask it to approve spending, a tax, or the weekly budget.
 
     Args:
         action: spend (pay a villager €21 to €100), tax (11 to 20%), or budget (this week's caps).
@@ -123,7 +123,7 @@ async def propose_to_council(
     item = {"id": len(found) + 1, "action": action, "details": details, "votes": {},
             "round": run.round, "status": "open"}  # fmt: skip
     _save_items([*found, item])
-    _announce(run, "council_item", f"Mayor {agents.name_of(run.slug)} asks the council: "
+    _announce(run, "council_item", f"Governor {agents.name_of(run.slug)} asks the council: "
               f"{action} {amount} ({reason.strip()}).")  # fmt: skip
     return f"Council item #{item['id']} waits for a councillor's vote."
 
@@ -142,7 +142,7 @@ def _carry_out(item: dict, round_no: int) -> str:
 
 
 async def council_vote(ctx: RunContext[TurnRun], item_id: int, choice: str) -> str:
-    """As a councillor: vote yes or no on what the mayor asks.
+    """As a councillor: vote yes or no on what the governor asks.
 
     Args:
         item_id: The council item's number.
@@ -171,7 +171,7 @@ async def council_vote(ctx: RunContext[TurnRun], item_id: int, choice: str) -> s
 def todo(slug: str) -> list[str]:
     if slug not in members():
         return []
-    return [f"Council item #{i['id']}: the mayor asks to {i['action']} {i['details']['amount']} "
+    return [f"Council item #{i['id']}: the governor asks to {i['action']} {i['details']['amount']} "
             f"({i['details']['reason']}). Vote with council_vote." for i in pending()
             if slug not in i["votes"]]  # fmt: skip
 

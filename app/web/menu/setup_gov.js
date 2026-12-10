@@ -1,6 +1,6 @@
-// The starting government on the New simulation screen (plan 21): a mayor, a treasurer, up to
+// The starting government on the New simulation screen (plan 21): a governor, a treasurer, up to
 // two councillors and the laws in force on day one. Left as they are, the village starts as
-// before: no mayor until one is elected, Waffles as treasurer. Only the agents you picked can
+// before: no governor until one is elected, Waffles as treasurer. Only the agents you picked can
 // hold a seat; the lists follow the roster.
 "use strict";
 (() => {
@@ -11,7 +11,7 @@
 
   function html() {
     return `<div class="section-head"><h3>Government</h3><span class="muted">day one; empty seats work as normal</span></div>
-      <div class="gov-grid">${pick("gov-mayor", "Elected later", "Mayor")}${pick("gov-treasurer", "Nobody", "Treasurer")}
+      <div class="gov-grid">${pick("gov-mayor", "Elected later", "Governor")}${pick("gov-treasurer", "Nobody", "Treasurer")}
         ${pick("gov-c1", "Nobody", "Councillor")}${pick("gov-c2", "Nobody", "Councillor")}</div>
       <label class="gov-laws"><span>Starting laws <small class="muted">one per line, up to 10</small></span>
         <textarea id="gov-laws" rows="3" maxlength="3000" placeholder="e.g. No fishing after dark."></textarea></label>`;

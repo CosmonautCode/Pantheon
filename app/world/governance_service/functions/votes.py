@@ -13,6 +13,7 @@ __all__ = [
     "ALL_KINDS",
     "KINDS",
     "OFFICES",
+    "OFFICE_NAMES",
     "OPEN_ROUNDS",
     "PASS_SHARE",
     "needed",
@@ -32,7 +33,8 @@ KINDS = (
     "restore_elections",
 )  # at the Hall
 ALL_KINDS = (*KINDS, "appeal")
-OFFICES = ("mayor", "treasurer", "constable")
+OFFICES = ("mayor", "treasurer", "constable")  # "mayor" is the governor (the stored key)
+OFFICE_NAMES = {"mayor": "governor"}  # what villagers and pages call an office
 OPEN_ROUNDS, PASS_SHARE = 24, 0.5  # the defaults; vote_rules holds the live values
 
 

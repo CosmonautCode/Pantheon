@@ -21,8 +21,8 @@
         ${tick("mandatory", "Compulsory voting", v.mandatory !== false, "Everyone must vote yes, no or abstain")}
         ${num("absence_fine", "Fine for not voting", v.absence_fine ?? 2, "€", "Paid to the Treasury at the close", 0, 50)}
         ${tick("reminders", "Extra reminders", v.reminders, "The Clerk calls for votes at 13:00 and 18:00")}
-        ${num("term_days", "Mayor's term", v.term_days ?? 7, "days", "Before an election opens (democracy only)", 1, 60)}
-        ${tick("decrees_allowed", "Decrees allowed", v.decrees_allowed !== false, "The mayor may declare a dictatorship alone")}
+        ${num("term_days", "Governor's term", v.term_days ?? 7, "days", "Before an election opens (democracy only)", 1, 60)}
+        ${tick("decrees_allowed", "Decrees allowed", v.decrees_allowed !== false, "The governor may declare a dictatorship alone")}
         ${num("petition_share", "Petition restores democracy", Math.round((v.petition_share ?? 0.5) * 100), "%", "Share of the living who must sign", 10, 95)}
       </div>${save("vr-note")}</form>
       <form class="r-group" id="sleep-rules"><legend>Sleep</legend><div class="r-fields">

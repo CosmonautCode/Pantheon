@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import bodies, events, town, world_state
 from app.world.economy_service import get_economy_manager
-from app.world.governance_service.functions import laws, vote_rules, votes
+from app.world.governance_service.functions import laws, nation, vote_rules, votes
 
 __all__ = ["announce", "open_votes", "settle"]
 
@@ -56,7 +56,7 @@ def open_votes(slug: str, round_no: int | None = None) -> list[str]:
 
 def announce(round_no: int) -> None:
     """The Clerk reminds everyone of open votes at 08:00, 13:00 and 18:00 (when reminders are
-    on); at 08:00 on day 1, opens the mayor election."""
+    on); at 08:00 on day 1, opens the governor election."""
     hour = village_time.hour_of(round_no)
     if hour in (13, 18) and vote_rules.get()["reminders"]:
         _remind(round_no)
@@ -80,9 +80,9 @@ def announce(round_no: int) -> None:
             "clerk_notice",
             actor="clerk",
             place="town_hall",
-            text="The Clerk announces: Halden has no mayor. Anyone may stand: go to the Town "
-            "Hall and submit an office proposal naming yourself as mayor. A majority of the "
-            "votes cast decides.",
+            text=f"The Clerk announces: the {nation.get()['name']} has no governor. Anyone may "
+            "stand: go to the Town Hall and submit an office proposal naming yourself as "
+            "governor. A majority of the votes cast decides.",
             data={"reach": "village"},
         )
 

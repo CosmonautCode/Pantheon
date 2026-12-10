@@ -1,4 +1,4 @@
-"""The weekly budget (plan 14 E13). With a council sitting, the mayor proposes each week how
+"""The weekly budget (plan 14 E13). With a council sitting, the governor proposes each week how
 much may go to aid (Treasury payments to villagers) and to repairs (public jobs); the council
 approves it. Spending past a cap is refused. Without a council there is no budget."""
 

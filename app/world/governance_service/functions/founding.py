@@ -1,6 +1,6 @@
 """The government a world starts with (plan 21), set once on day one from the New simulation
-screen: the offices (mayor, treasurer), up to two councillors and any starting laws. Left empty,
-the village starts as before: no mayor until one is elected, Waffles as treasurer."""
+screen: the offices (governor, treasurer), up to two councillors and any starting laws. Left empty,
+the village starts as before: no governor until one is elected, Waffles as treasurer."""
 
 from __future__ import annotations
 

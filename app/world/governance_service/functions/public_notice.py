@@ -1,5 +1,5 @@
 """The morning Treasury notice (plan 14 E20): the real public accounts, on the Square board
-and in the paper, so villagers argue from facts and judge the mayor on them."""
+and in the paper, so villagers argue from facts and judge the governor on them."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ __all__ = ["NOTICE_HOUR", "post", "treasury_notice"]
 
 NOTICE_HOUR = 7
 _MAYOR_ACTS = {"tax_set", "treasury_spent", "appointed", "job_posted", "council_appointed",
-               "council_dissolved", "budget_proposed", "decree"}  # fmt: skip
+               "council_dissolved", "budget_proposed", "decree", "nation_renamed"}  # fmt: skip
 _IN, _OUT = ("tax", "upkeep"), ("salary", "public job")
 
 
@@ -24,7 +24,7 @@ def _yesterday(round_no: int) -> list[dict]:
 def treasury_notice(round_no: int) -> str:
     economy, n = get_economy_manager(), nation.get()
     rules = economy.rules()
-    mayor = n.get("leader")
+    governor = n.get("leader")
     acts = [e["text"] for e in _yesterday(round_no) if e["kind"] in _MAYOR_ACTS]
     bank = economy.bank_view()
     lines = [
@@ -32,9 +32,9 @@ def treasury_notice(round_no: int) -> str:
         f"The Treasury holds €{economy.treasury()}. Wage tax {n.get('tax_rate', 0)}%, house "
         f"upkeep €{rules['upkeep']} a day, public salaries €{rules['salary']} a day.",
         f"The Bank holds €{bank['reserve']} in reserve, with €{bank['outstanding']} out on loan.",
-        f"Regime: {n.get('regime', 'democracy')}. Mayor: "
-        f"{agents.name_of(mayor) if mayor else 'nobody'}.",
-        "What the mayor did yesterday: " + ("; ".join(acts) if acts else "nothing."),
+        f"Regime: {n.get('regime', 'democracy')}. Governor: "
+        f"{agents.name_of(governor) if governor else 'nobody'}.",
+        "What the governor did yesterday: " + ("; ".join(acts) if acts else "nothing."),
     ]
     return "\n".join(lines)
 

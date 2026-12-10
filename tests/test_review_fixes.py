@@ -56,7 +56,7 @@ def test_a_new_world_starts_with_the_defaults(world):
     assert town.holder("treasurer") is None or town.holder("treasurer") == "waffles"
 
 
-async def test_public_roles_are_paid_and_the_mayor_with_them(world):
+async def test_public_roles_are_paid_and_the_governor_with_them(world):
     town.set_office("mayor", "cyrus", 0)
     bodies.update("kodi", place="workshop", credits=0, energy=80)
     for r in (3, 4, 5, 7):  # four shifts: half of Kodi's €8

@@ -60,7 +60,7 @@ def _role_line(slug: str) -> str:
             f"run down now: {where}."
         )
     if slug == "waffles":
-        return " Keep the accounts, read the Treasury notice and advise the mayor and council."
+        return " Keep the accounts, read the Treasury notice and advise the governor and council."
     if slug == "moba":
         return " Keep the Park tidy, and give golf lessons there (give_golf_lesson) for a fee."
     return ""

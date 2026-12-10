@@ -1,7 +1,8 @@
-"""Halden as an island nation (point 14): one city-state, led by its mayor.
+"""The island as a nation (point 14): one republic (the Lemonos Republic at the start, the
+governor may rename it), led by its governor. The stored office key stays "mayor".
 
 Shaped for more islands later: ``nations`` is a mapping by id; today there is one, "halden".
-The mayor may make small changes alone (decision D): tax up to 10%, spending up to €20 at a
+The governor may make small changes alone (decision D): tax up to 10%, spending up to €20 at a
 time, appointing the constable and the treasurer. Anything bigger goes to a vote.
 """
 
@@ -34,6 +35,6 @@ def set_value(key: str, value: object, nation: str = "halden") -> dict:
 
 def laws_lines() -> list[str]:
     n = get()
-    leader = n["leader"] or "nobody yet (elect a mayor at the Town Hall)"
-    return [f"{n['name']} is an {n['kind']}. Its leader is the mayor: {leader}. "
+    leader = n["leader"] or "nobody yet (elect a governor at the Town Hall)"
+    return [f"{n['name']} is an {n['kind']}. Its leader is the governor: {leader}. "
             f"Tax on wages: {n['tax_rate']}%, paid into the Treasury."]  # fmt: skip

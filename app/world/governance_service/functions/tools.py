@@ -50,8 +50,10 @@ def _details(kind: str, villager: str | None, amount: int | None, place: str | N
         raise Refused(f"A {kind} proposal must name a villager.")
     if kind == "fund" and not amount:
         raise Refused("Say how much (in euros).")
+    office = "mayor" if office and office.strip().lower() == "governor" else office
     if kind == "office" and office not in votes.OFFICES:
-        raise Refused(f"Offices are: {', '.join(votes.OFFICES)}.")
+        names = (votes.OFFICE_NAMES.get(o, o) for o in votes.OFFICES)
+        raise Refused(f"Offices are: {', '.join(names)}.")
     if kind == "close_place" and not place:
         raise Refused("Name the place to close.")
     if kind == "ban" and not tool:
@@ -68,9 +70,9 @@ async def submit_proposal(
     """Put a proposal to the village vote (see the voting rules: a majority of votes cast).
 
     Args:
-        kind: law, fund (Treasury pays someone), office (mayor, treasurer, constable),
+        kind: law, fund (Treasury pays someone), office (governor, treasurer, constable),
             close_place, ban (an action for someone),
-            recipe (a new crafting recipe), recall (remove the mayor), suspend_elections
+            recipe (a new crafting recipe), recall (remove the governor), suspend_elections
             or restore_elections.
         text: The proposal in one or two sentences, as it would read in the constitution.
         villager: For fund, office and ban: who it is about.

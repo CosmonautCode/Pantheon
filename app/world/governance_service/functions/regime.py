@@ -1,6 +1,6 @@
 """The regime (plan 14 E16): democracy, emergency rule (elections suspended by a vote) or
-dictatorship (declared by the mayor alone). A petition signed by more than the set share of
-the living forces an election and restores democracy, whatever the mayor wants."""
+dictatorship (declared by the governor alone). A petition signed by more than the set share of
+the living forces an election and restores democracy, whatever the governor wants."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def _hall_all_hours(on: bool) -> None:
 
 
 async def declare_emergency(ctx: RunContext[TurnRun], reason: str) -> str:
-    """As mayor: declare a state of emergency. The Town Hall stays open day and night until
+    """As governor: declare a state of emergency. The Town Hall stays open day and night until
     you end it. Elections are not affected.
 
     Args:
@@ -65,7 +65,7 @@ async def declare_emergency(ctx: RunContext[TurnRun], reason: str) -> str:
     events.record(
         run,
         "decree",
-        f"Mayor {agents.name_of(run.slug)} declared a state of "
+        f"Governor {agents.name_of(run.slug)} declared a state of "
         f"emergency: {reason.strip()} The Town Hall is open day and night.",
         data={"reach": "village", "public_record": True},
     )
@@ -73,14 +73,14 @@ async def declare_emergency(ctx: RunContext[TurnRun], reason: str) -> str:
 
 
 async def end_emergency(ctx: RunContext[TurnRun]) -> str:
-    """As mayor: end the state of emergency. The Town Hall returns to its usual hours."""
+    """As governor: end the state of emergency. The Town Hall returns to its usual hours."""
     run = ctx.deps
     nation.set_value("emergency", None)
     _hall_all_hours(get() != "democracy")
     events.record(
         run,
         "decree",
-        f"Mayor {agents.name_of(run.slug)} ended the state of emergency.",
+        f"Governor {agents.name_of(run.slug)} ended the state of emergency.",
         data={"reach": "village", "public_record": True},
     )
     return "The emergency is over."
@@ -95,7 +95,7 @@ def _everyone_trusts_less(slug: str, amount: int, why: str, round_no: int) -> No
 
 
 async def declare_dictatorship(ctx: RunContext[TurnRun], reason: str) -> str:
-    """As mayor: rule by decree. Elections stop; the village trusts you much less; a petition
+    """As governor: rule by decree. Elections stop; the village trusts you much less; a petition
     of more than half the village can still force an election.
 
     Args:
@@ -111,7 +111,7 @@ async def declare_dictatorship(ctx: RunContext[TurnRun], reason: str) -> str:
     events.record(
         run,
         "decree",
-        f"Mayor {agents.name_of(run.slug)} declared a dictatorship: "
+        f"Governor {agents.name_of(run.slug)} declared a dictatorship: "
         f"{reason.strip()} Elections are suspended.",
         data={"reach": "village", "public_record": True},
     )
@@ -139,7 +139,8 @@ async def arrest(ctx: RunContext[TurnRun], villager: str, reason: str) -> str:
     events.record(
         run,
         "arrested",
-        f"Mayor {agents.name_of(run.slug)} had {agents.name_of(slug)} detained: {reason.strip()}",
+        f"Governor {agents.name_of(run.slug)} had {agents.name_of(slug)} detained: "
+        f"{reason.strip()}",
         target=slug,
         data={"reach": "village", "public_record": True},
     )

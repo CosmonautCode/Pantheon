@@ -1,0 +1,49 @@
+/* The Chamber (doc 25, chamber.js): a dark stone council hall with columns at each side, the
+   nation's banner behind the Governor, plaques for the seats in rank order, and two plinths. */
+.chamber { --stone: #10161d; --stone-2: #1a232c; --gold: #c9a45c; --gold-2: #e8d29a; --plaque: #1d2731;
+  flex: 1 1 auto; min-height: 0; display: flex; border-radius: 12px; overflow: hidden; }
+.ch-hall { position: relative; flex: 1; overflow: auto; padding: 18px 150px 22px; display: flex; flex-direction: column;
+  align-items: center; gap: 16px; color: #e6edf2;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 0%, rgba(255, 236, 190, 0.10), transparent 70%),
+    linear-gradient(180deg, var(--stone-2), var(--stone)); }
+/* Fluted columns along both walls. */
+.ch-hall::before, .ch-hall::after { content: ""; position: absolute; top: 0; bottom: 0; width: 46px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #2a3540 0 6px, #222c36 6px 9px, #303c48 9px 14px);
+  box-shadow: inset 0 14px 0 #3a4652, inset 0 -18px 0 #3a4652; }
+.ch-hall::before { left: 22px; } .ch-hall::after { right: 22px; }
+
+.ch-side { position: absolute; top: 0; width: 64px; height: 108px; }
+.ch-side.left { left: 82px; } .ch-side.right { right: 82px; }
+.ch-crest { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: -6px; }
+.ch-banner { width: 108px; height: 180px; }
+.chamber .pole { fill: #8a6f3a; }
+.chamber .cloth { fill: var(--flag); }
+.chamber .trim { fill: none; stroke: var(--gold); stroke-width: 3; }
+.chamber .emblem { fill: var(--gold-2); }
+.chamber h2.ch-name { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 22px;
+  letter-spacing: 4px; text-transform: uppercase; color: var(--gold-2); text-align: center; }
+
+.ch-tier { display: flex; justify-content: center; gap: 18px; width: 100%; flex-wrap: wrap; }
+.ch-tier.ch-wide { justify-content: space-between; max-width: 760px; }
+.ch-seat { min-width: 200px; padding: 10px 16px; border-radius: 8px; text-align: center; display: flex; flex-direction: column;
+  gap: 4px; align-items: center; background: linear-gradient(180deg, var(--plaque), #151d25);
+  border: 1px solid rgba(201, 164, 92, 0.55); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.ch-seat.ch-head { min-width: 280px; padding: 14px 22px; border-color: var(--gold); }
+.ch-seat.ch-head .ch-who { font-size: 18px; }
+.ch-role { font-family: Georgia, "Times New Roman", serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); }
+.ch-who { font-size: 15px; font-weight: 600; }
+.ch-who .who { color: #f1f5f8; }
+.ch-vacant { color: #8d9aa6; font-style: italic; font-weight: 400; }
+.ch-note { font-size: 11px; color: #9fb0bd; display: flex; gap: 8px; align-items: center; }
+.ch-ribbon { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: rgba(201, 164, 92, 0.18);
+  color: var(--gold-2); border: 1px solid rgba(201, 164, 92, 0.6); cursor: pointer; }
+.ch-dissolved { opacity: 0.75; }
+
+.ch-floor { display: flex; justify-content: center; gap: 40px; margin-top: auto; padding-top: 6px; width: 100%; }
+.ch-plinth { min-width: 220px; padding: 10px 18px 12px; text-align: center; display: flex; flex-direction: column; gap: 2px;
+  background: linear-gradient(180deg, #2b3641, #1b232b); border-top: 4px solid #3d4a57; border-radius: 4px 4px 0 0;
+  box-shadow: 0 8px 0 #121920; }
+.ch-plinth b { font-family: Georgia, "Times New Roman", serif; font-size: 18px; text-transform: capitalize; color: #f1f5f8; }
+
+@media (max-width: 1100px) { .ch-hall { padding: 18px 90px 22px; } .ch-side { display: none; } }

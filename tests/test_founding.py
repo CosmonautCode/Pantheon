@@ -14,7 +14,7 @@ def _fresh_world() -> None:
         town.set_office(office, None, 0)
 
 
-async def test_a_chosen_mayor_council_treasurer_and_laws_are_in_place_on_day_one(world):
+async def test_a_chosen_governor_council_treasurer_and_laws_are_in_place_on_day_one(world):
     _fresh_world()
     get_sim_settings_manager().set_values(
         {

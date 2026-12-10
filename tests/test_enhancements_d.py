@@ -20,15 +20,15 @@ async def _turn(world, slug: str, *steps, round_no: int = 4) -> None:
     await get_turn_manager().run_turn(slug, "regular", round_no)
 
 
-def test_the_mayors_desk_shows_the_real_treasury_and_its_runway(world):
+def test_the_governors_desk_shows_the_real_treasury_and_its_runway(world):
     town.set_office("mayor", "cyrus", 0)
     world_state.set_value("treasury", 120)
-    desk = [line for line in extras.todo("cyrus") if line.startswith("MAYOR'S DESK")]
+    desk = [line for line in extras.todo("cyrus") if line.startswith("GOVERNOR'S DESK")]
     assert desk and "€120" in desk[0]
-    assert not any(line.startswith("MAYOR'S DESK") for line in extras.todo("rex"))
+    assert not any(line.startswith("GOVERNOR'S DESK") for line in extras.todo("rex"))
 
 
-async def test_the_clerk_reports_a_mayor_who_did_nothing(world):
+async def test_the_clerk_reports_a_governor_who_did_nothing(world):
     town.set_office("mayor", "cyrus", 0)
     await get_governance_manager().on_round(H18)
     report = [e for e in events.latest(30) if e["kind"] == "mayor_report"]
@@ -69,11 +69,11 @@ async def test_an_election_opens_when_the_term_ends_and_the_most_votes_win(world
     assert elections.current()
     for slug in ("hugo", "cyrus"):
         bodies.update(slug, place="town_hall")
-        await _turn(world, slug, call("stand_for_mayor", pitch="I will do better"),
+        await _turn(world, slug, call("stand_for_governor", pitch="I will do better"),
                     round_no=start + 1)  # fmt: skip
     for voter in ("mira", "rex"):
         bodies.update(voter, place="town_hall")
-        await _turn(world, voter, call("vote_for_mayor", candidate="Hugo"), round_no=start + 2)
+        await _turn(world, voter, call("vote_for_governor", candidate="Hugo"), round_no=start + 2)
     await get_governance_manager().on_round(start + 24)
     assert town.holder("mayor") == "hugo"
 

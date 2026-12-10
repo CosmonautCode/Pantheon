@@ -40,7 +40,7 @@ __all__ = [
 # --- A new world -----------------------------------------------------------------------------
 
 TREASURY_START = 1000  # the Treasury's cash when the world begins
-NATION = {"id": "halden", "name": "Halden", "kind": "island city-state", "tax_rate": 10,
+NATION = {"id": "halden", "name": "Lemonos Republic", "kind": "island republic", "tax_rate": 10,
           "flag": "#2b8fd6"}  # fmt: skip
 # Every villager's body when they arrive (Body model defaults).
 BODY = {"health": 100, "energy": 80, "fullness": 70, "mood": 60, "social": 60, "credits": 20}
@@ -106,14 +106,14 @@ KETTLE_LOW = 8  # when the Kettle's shelf holds fewer items, the cook is told to
 SELL_HINT_AT = 3  # holding this many of a sellable good prompts a "where to sell" line
 VOTE_RULES = {
     "open_hours": 24, "pass_share": 0.5, "reminders": True,
-    "term_days": 7,  # the mayor's term; an election opens when it ends (democracy only)
-    "decrees_allowed": True,  # the mayor may declare a dictatorship alone
+    "term_days": 7,  # the governor's term; an election opens when it ends (democracy only)
+    "decrees_allowed": True,  # the governor may declare a dictatorship alone
     "petition_share": 0.5,  # more than this share of the living signing restores democracy
     "mandatory": True,  # everyone must vote yes, no or abstain
     "absence_fine": 2,  # euros to the Treasury for not voting by the close
 }  # fmt: skip
 SLEEP_RULES = {"bed_from": 22, "bed_to": 5, "faint_wake": 40}
-MAX_SOLO_TAX, MAX_SOLO_SPEND = 10, 20  # what the mayor may do alone
+MAX_SOLO_TAX, MAX_SOLO_SPEND = 10, 20  # what the governor may do alone
 
 # --- Work and pay ----------------------------------------------------------------------------
 
@@ -156,7 +156,7 @@ CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim
 
 CALENDAR = {  # weekday: (name, place, from hour, to hour, what it gives)
     "Wednesday": ("Town meeting", "town_hall", 18, 20,
-                  "the mayor reports and proposals are read out; social +3 for those there"),
+                  "the governor reports and proposals are read out; social +3 for those there"),
     "Friday": ("Tavern night", "tavern", 19, 22, "drinks half price, songs; social +5"),
     "Saturday": ("Market day", "market", 9, 14, "full stalls and prices 20% lower"),
     "Sunday": ("Remembrance", "graveyard", 11, 12, "a gathering for the dead; mood +5, social +5"),

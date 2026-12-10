@@ -67,7 +67,7 @@
         + field("upkeep", "House upkeep", r.upkeep, "€/day", "Paid to the Treasury at 07:00"))}
       ${group("Public pay", "Paid from the Treasury at 18:00",
         field("salary", "Public servant", r.salary, "€/day", "If they worked that day")
-        + field("mayor_salary", "Mayor", r.mayor_salary, "€/day", "Only after public servants are paid")
+        + field("mayor_salary", "Governor", r.mayor_salary, "€/day", "Only after public servants are paid")
         + field("councillor_salary", "Councillor", r.councillor_salary, "€/day", "Each councillor"))}
       ${group("Trade", "The boat, the Market and customs",
         field("import_duty", "Import duty", r.import_duty, "%", "On goods bought from the boat")
