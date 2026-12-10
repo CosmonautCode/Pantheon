@@ -1,8 +1,9 @@
-// The Esc menu over a running simulation (plan 16): Resume, Save, Settings, Back to the main
-// menu. The clock pauses while it is open and resumes on close if it was running (P7).
+// The Esc menu over a running simulation (plan 16): Resume, Save, Load (escload.js), Settings,
+// Back to the main menu. The clock pauses while it is open and resumes on close if it was running (P7).
 "use strict";
 (() => {
   if (document.documentElement.dataset.readOnly === "1") return;  // watchers have no menu
+  Music.start("sim");  // quieter than on the main menu; set on the Settings page
   const call = async (url, body) => {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
     const out = await r.json().catch(() => ({}));
@@ -29,12 +30,14 @@
     box.innerHTML = `<h2>PAUSED</h2><div class="menu-buttons">
       <button id="esc-resume" title="Back to the island (Esc)">Resume</button>
       <button id="esc-save" title="Save this simulation under a name">Save simulation</button>
+      <button id="esc-load" title="Load a save of this simulation, or another simulation">Load simulation</button>
       <button id="esc-settings" title="Model keys, pace and sharing">Settings</button>
       <button id="esc-menu" title="Save, close this simulation and go to the main menu">Back to main menu</button></div>
       <p id="esc-note" class="muted"></p>`;
     box.querySelector("#esc-resume").onclick = close;
     box.querySelector("#esc-settings").onclick = () => AppSettings.show(box, home);
     box.querySelector("#esc-save").onclick = () => save(false);
+    box.querySelector("#esc-load").onclick = () => EscLoad.show(box, home);
     box.querySelector("#esc-menu").onclick = () => leave();
   }
 
@@ -60,7 +63,7 @@
 
   async function exit() {
     await call("/api/sims/close");
-    location.href = "/";
+    Music.fadeOut(450, () => { location.href = "/"; });
   }
 
   async function close() {

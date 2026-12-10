@@ -40,6 +40,7 @@
   function enterSim() {
     sessionStorage.setItem("pantheon-fade-in", "1");
     document.body.classList.add("leaving");
+    Music.fadeOut();
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     setTimeout(() => { location.href = "/sim"; }, calm ? 0 : 450);
   }
@@ -120,4 +121,5 @@
 
   backdrop();
   home();
+  Music.start("menu");
 })();

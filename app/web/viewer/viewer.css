@@ -12,7 +12,8 @@ body > .bar { flex: none; }
 .hidden { display: none !important; }
 .bar { display: flex; align-items: center; gap: 16px; padding: 8px 14px; height: 46px;
   border-bottom: 1px solid var(--line); background: var(--panel); }
-.title { color: var(--accent); letter-spacing: 4px; font-weight: bold; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+/* The name in the Overseer's look on every tab: the Roman serif and the ice blue. */
+.title { color: #5ec8e8; font-family: Georgia, "Times New Roman", serif; letter-spacing: 4px; font-weight: bold; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 .title .logo { width: 22px; height: 22px; flex: none; }
 .title .sub { color: var(--dim); letter-spacing: 1px; font-weight: normal; margin-left: 8px; }
 .controls { display: flex; gap: 8px; align-items: center; }

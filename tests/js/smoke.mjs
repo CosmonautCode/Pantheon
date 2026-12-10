@@ -56,17 +56,20 @@ let source = null;
 const frames = [];
 const listeners = {};
 const context = {
-  console, document, setTimeout, clearTimeout, setInterval: () => 0, Date, Math, JSON, String, Number, Object, Promise,
+  console, document, setTimeout, clearTimeout, setInterval: () => 0, clearInterval: () => {}, Date, Math, JSON, String, Number, Object, Promise,
   performance, devicePixelRatio: 1, Set, Map, Array, RegExp, Event: class { constructor(t) { this.type = t; } },
   dispatchEvent: () => true, location: { pathname: which === "desk" ? "/desk" : "/" },
   requestAnimationFrame: (cb) => frames.push(cb),
   addEventListener: (name, cb) => ((listeners[name] ||= []).push(cb)),
+  removeEventListener: () => {},
   fetch: async (url) => {
     const key = fixtures[url] !== undefined ? url : url.split("?")[0];
     if (fixtures[key] === undefined) errors.push(`no fixture for ${url}`);
     return { ok: true, json: async () => fixtures[key] ?? {} };
   },
   EventSource: class { constructor() { source = this; } },
+  // The theme music (menu/music.js): an element that plays at once and is silent.
+  Audio: class { constructor() { this.paused = true; this.volume = 0; } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } },
 };
 context.window = context;
 vm.createContext(context);

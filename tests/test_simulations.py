@@ -74,6 +74,16 @@ def test_the_menu_is_the_front_page_and_the_island_is_at_sim(settings, fake, mon
     with _client(settings) as client:
         assert "menu.js" in client.get("/").text
         assert "viewer.js" in client.get("/sim").text and "escmenu.js" in client.get("/sim").text
+        assert "escload.js" in client.get("/sim").text  # Load from the Esc menu
         assert "step" not in client.get("/sim").text.split("<main")[0]  # no Step button
         assert client.post("/api/overseer/step", json={"rounds": 1}).status_code in (404, 405)
+    get_settings.cache_clear()
+
+
+def test_the_menu_and_the_simulation_play_the_theme_music(settings, fake, monkeypatch):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with _client(settings) as client:
+        assert "music.js" in client.get("/").text and "music.js" in client.get("/sim").text
+        theme = client.get("/static/music/main_theme.mp3")
+        assert theme.status_code == 200 and theme.headers["content-type"] == "audio/mpeg"
     get_settings.cache_clear()

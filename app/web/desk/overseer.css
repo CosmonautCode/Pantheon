@@ -6,7 +6,6 @@ body, .bar, .nav button, .bar button, .bar select, .page, .clock, .status, .titl
 /* The main menu's palette (menu.css): near-black and ice blue. */
 body.theme-overseer { --bg: #04080b; --panel: #08121a; --soft: rgba(120, 190, 220, 0.07); --ink: #d8e7ef;
   --dim: #87a1b0; --accent: #5ec8e8; --accent-ink: #03131b; --line: rgba(120, 190, 220, 0.2); }
-body.theme-overseer .title { font-family: Georgia, "Times New Roman", serif; }
 body.theme-overseer .clock, body.theme-overseer .clock.dimmed { color: var(--ink); }
 body.theme-overseer .play { background: rgba(240, 164, 108, 0.12); border-color: rgba(240, 164, 108, 0.5); color: #f0a46c; }
 body.theme-overseer .play.running { background: rgba(111, 211, 160, 0.12); border-color: rgba(111, 211, 160, 0.5); color: #6fd3a0; }

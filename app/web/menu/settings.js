@@ -1,6 +1,7 @@
 // The Settings page (plan 16, restyled), shared by the main menu and the Esc menu: NVIDIA keys
 // (added, tested, removed; shown masked), then the model, its pace and the read-only server,
-// each field with a line of help. Unsaved changes are flagged until you save.
+// each field with a line of help. Unsaved changes are flagged until you save. The Music card
+// (on or off, and the volume) applies at once and needs no Save.
 "use strict";
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -38,6 +39,13 @@
     <div class="control">${kind === "switch" ? `<input data-k="${k}" type="checkbox" ${s[k] ? "checked" : ""}>`
       : `<input data-k="${k}" type="${kind}" step="any" value="${esc(s[k])}">`}</div></div>`;
 
+  // The music card: kept in this browser, not on the server, so it applies at once with no Save.
+  const musicCard = (m) => `<section class="card2 settings-form full"><h3>Music</h3>
+    <div class="setting"><div class="lbl"><b>Music</b><small>The theme on the main menu, and quieter in a simulation</small></div>
+      <div class="control"><input id="music-on" type="checkbox" ${m.on ? "checked" : ""}></div></div>
+    <div class="setting"><div class="lbl"><b>Volume</b><small>Applies at once</small></div>
+      <div class="control"><input id="music-volume" type="range" min="0" max="100" step="1" value="${Math.round(m.volume * 100)}" ${m.on ? "" : "disabled"}></div></div></section>`;
+
   async function show(el, back) {
     el.innerHTML = skeleton();
     const s = await call("/api/settings");
@@ -48,6 +56,7 @@
           || '<li class="muted">No key yet. Add one to start a simulation.</li>'}</ul>
         <div class="add-key"><input id="new-key" type="password" placeholder="Paste a key: nvapi-..." autocomplete="off"><button id="add-key" class="primary">Add key</button></div>
         <div class="key-test"><button id="test-key" title="Send one small request to check the key and model">Test the connection</button><span id="key-note"></span></div></section>
+      ${musicCard(Music.read())}
       ${CARDS.map(([title, fields]) => `<section class="card2 settings-form${title === "Model" ? " full" : ""}"><h3>${title}</h3>${fields.map((f) => input(s, f)).join("")}</section>`).join("")}</div>
       <div class="settings-save"><span id="save-note" class="muted"></span><button id="save-settings" class="primary">Save settings</button>${back ? '<button class="back" id="back">Back</button>' : ""}</div></div>`;
     let dirty = false; // Back asks first when there are unsaved changes
@@ -69,6 +78,9 @@
         rate_limited: "Rate limited: try again shortly", unreachable: "Could not reach the provider", unconfigured: "No key to test" };
       keyNote(r.state === "ready" ? "ok" : "error", `${words[r.state] || r.state}${r.detail && r.state !== "ready" ? `: ${r.detail}` : ""}`);
     };
+    const vol = el.querySelector("#music-volume");
+    el.querySelector("#music-on").onchange = (e) => { Music.set({ on: e.target.checked }); vol.disabled = !e.target.checked; };
+    vol.oninput = () => Music.set({ volume: Number(vol.value) / 100 });
     const note = el.querySelector("#save-note");
     el.querySelectorAll("[data-k]").forEach((i) => i.addEventListener(i.type === "checkbox" ? "change" : "input", () => { dirty = true; note.textContent = "Unsaved changes"; }));
     el.querySelector("#save-settings").onclick = async () => {

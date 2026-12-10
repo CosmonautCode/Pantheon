@@ -1,10 +1,12 @@
 /* The main menu, Load, New simulation and Settings: dark glass panels over the ASCII statue
-   (statue.js), with one cyan accent. The colours are variables on the menu page only, so the
-   Settings page inside the Esc menu keeps the light simulation look. */
-body.menu-page {
+   (statue.js), with one cyan accent. The colours are variables on the menu page and on the
+   Esc menu, so the Esc menu and its Settings page look the same as on the main menu. */
+body.menu-page, .esc-veil {
   --bg: #04080b; --panel: rgba(8, 16, 22, 0.82); --soft: rgba(120, 190, 220, 0.07);
   --ink: #d8e7ef; --dim: #87a1b0; --accent: #5ec8e8; --accent-ink: #03131b;
   --line: rgba(120, 190, 220, 0.2); --warn: #f0a46c; --ok: #6fd3a0;
+}
+body.menu-page {
   overflow: hidden; height: 100vh; display: block; background: var(--bg); color: var(--ink);
 }
 #menu-backdrop { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
@@ -15,13 +17,13 @@ body.menu-page::before { content: ""; position: fixed; inset: 0; z-index: 1; poi
 .menu-panel { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
 .menu-panel > .page-head, .menu-panel > .panel-foot, .menu-panel > .settings-save, .menu-panel > .action-bar { flex: none; }
 .scroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; padding-right: 4px; }
-.menu-page .scroll, .menu-page .esc-box { scrollbar-width: thin; scrollbar-color: rgba(120, 190, 220, 0.35) transparent; }
-.menu-page ::-webkit-scrollbar { width: 8px; } .menu-page ::-webkit-scrollbar-thumb { background: rgba(120, 190, 220, 0.3); border-radius: 4px; }
-.menu-page input, .menu-page select, .menu-page textarea { background: rgba(0, 0, 0, 0.35); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
-.menu-page input:focus, .menu-page select:focus, .menu-page textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(94, 200, 232, 0.18); }
-.menu-page input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; padding: 0; }
-.menu-page button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.menu-page .sk { background: rgba(255, 255, 255, 0.06); }
+.menu-page .scroll, .esc-box { scrollbar-width: thin; scrollbar-color: rgba(120, 190, 220, 0.35) transparent; }
+.menu-page ::-webkit-scrollbar, .esc-veil ::-webkit-scrollbar { width: 8px; } .menu-page ::-webkit-scrollbar-thumb, .esc-veil ::-webkit-scrollbar-thumb { background: rgba(120, 190, 220, 0.3); border-radius: 4px; }
+.menu-page input, .menu-page select, .menu-page textarea, .esc-veil input, .esc-veil select, .esc-veil textarea { background: rgba(0, 0, 0, 0.35); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
+.menu-page input:focus, .menu-page select:focus, .menu-page textarea:focus, .esc-veil input:focus, .esc-veil textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(94, 200, 232, 0.18); }
+.menu-page input[type=checkbox], .esc-veil input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; padding: 0; }
+.menu-page button:focus-visible, .esc-veil button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.menu-page .sk, .esc-veil .sk { background: rgba(255, 255, 255, 0.06); }
 .menu-page .muted, .muted { color: var(--dim); }
 .error { color: var(--warn); }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
@@ -110,6 +112,7 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
 .setting .undo { visibility: hidden; padding: 0 6px; }
 .setting.changed .undo { visibility: visible; }
 .setting input[type=number] { width: 110px; }
+.setting input[type=range] { width: 180px; padding: 0; border: none; background: none; accent-color: var(--accent); }
 .setting input[type=text] { width: 200px; }
 .setting textarea { width: 100%; font-family: Consolas, monospace; font-size: 12px; }
 .sub-fields { display: flex; flex-wrap: wrap; gap: 6px 14px; }
@@ -141,13 +144,15 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
 .settings-save { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; }
 
 /* The Esc menu over a running simulation. */
-.esc-veil { position: fixed; inset: 0; background: rgba(22, 50, 74, 0.45); z-index: 50; display: flex; align-items: center; justify-content: center; }
-.esc-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; width: min(640px, 92vw); max-height: 86vh; overflow: auto; }
+.esc-veil { position: fixed; inset: 0; background: rgba(2, 6, 9, 0.62); backdrop-filter: blur(3px); z-index: 50; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.esc-box { background: var(--panel); backdrop-filter: blur(8px); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: min(640px, 92vw); max-height: 86vh; overflow: auto; }
 .esc-box h2 { margin: 0 0 12px; color: var(--accent); letter-spacing: 3px; }
 .esc-box .menu-buttons { gap: 10px; }
 .esc-box .menu-buttons button { font-size: 15px; padding: 10px 16px; text-align: left; }
 .esc-box .back { margin-bottom: 10px; }
 .esc-box .card2 { margin: 0 0 14px; }
+.esc-box .sim { grid-template-columns: minmax(0, 1fr) auto; } .esc-box h3 { margin: 16px 0 8px; font-size: 14px; color: var(--dim); font-weight: 500; }
+.esc-box .page-head h2 { margin: 0; color: var(--ink); letter-spacing: normal; font-size: 22px; font-weight: 600; }
 
 /* Loading while a simulation is created or opened (it takes a few seconds). */
 .loading-veil { position: fixed; inset: 0; background: rgba(4, 8, 11, 0.9); z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: var(--ink); }
