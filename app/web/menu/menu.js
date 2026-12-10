@@ -52,7 +52,7 @@
 
   async function home() {
     el.innerHTML = `<div class="menu-home skeleton" aria-busy="true"><div class="sk" style="height:44px;width:75%"></div>
-      <div class="brand-rule"></div>${skButtons(4)}</div>`;
+      <div class="brand-rule"></div>${skButtons(5)}</div>`;
     const [{ simulations, last }, app] = await Promise.all([api("/api/sims"), api("/api/settings").catch(() => null)]);
     const lastSim = simulations.find((s) => s.id === last);
     const noKey = app && !app.nvidia_keys.length;
@@ -64,11 +64,13 @@
       <nav class="menu-buttons">${cont}
         ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}
         ${item("m-load", "Load simulation", n ? `${n} saved` : "Nothing saved yet", { off: !n })}
+        ${item("m-editor", "Editor", "Make and change maps and agents")}
         ${item("m-settings", "Settings", "Model keys, pace and sharing")}</nav></div>`;
     el.querySelector(".menu-item")?.focus();
     document.getElementById("m-new").onclick = () => Setup.show(el, home);
     document.getElementById("m-load").onclick = load;
     document.getElementById("m-settings").onclick = () => AppSettings.show(el, home);
+    document.getElementById("m-editor").onclick = () => Editor.show(el, home);
     const c = document.getElementById("m-continue");
     if (c) c.onclick = () => launch(() => post("/api/sims/continue"), `Opening ${lastSim.name}`);
   }
