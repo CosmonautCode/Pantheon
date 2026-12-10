@@ -1,5 +1,6 @@
-// Desk pages, part 1: the Overview (headline tiles, a card per villager, and the finished days
-// with their key events). Agents is in agents.js and Events in events.js.
+// Desk pages, part 1: the Overview (headline tiles; then two panes that scroll inside: a card
+// per villager, and the finished days with their key events). The page itself never scrolls.
+// Agents is in agents.js and Events in events.js.
 (() => {
 "use strict";
 const { esc } = Desk;
@@ -17,11 +18,11 @@ function dayTable(bodies) {
 function villagerCard(a) {
   const b = a.body;
   if (!b) return "";
-  return `<div class="villager ${b.status === "faded" ? "faded" : ""}">
+  // Compact: the intention is a tooltip, so 19 cards fit in the pane.
+  return `<div class="villager ${b.status === "faded" ? "faded" : ""}" title="${esc(b.intention ? `Intends: ${b.intention}` : "")}">
     <div class="v-head">${Desk.who(a.slug, true)}<span class="v-cash">£${b.credits}</span></div>
     <div class="v-where">${esc(Desk.words(b.place))} <span class="tag st-${esc(b.status)}">${esc(b.status)}</span>${b.sick ? ' <span class="tag cat-health">sick</span>' : ""}</div>
-    ${Desk.needs(b)}
-    ${b.intention ? `<p class="v-intent">${esc(b.intention)}</p>` : ""}</div>`;
+    ${Desk.needs(b)}</div>`;
 }
 
 function pastDay(d) {
@@ -43,15 +44,17 @@ Desk.register("Overview", async (el) => {
   const open = (town.proposals || []).filter((p) => p.status === "open").length;
   const tile = (v, l, cls = "") => `<div class="tile ${cls}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   const sick = bodies.filter((b) => b.sick).length;
-  el.innerHTML = `<h2>${esc(w.time)} | ${esc(w.weather)}${w.paused ? ' <span class="tag cat-crime">paused</span>' : ""}</h2>
-    <div class="tiles">${tile(bodies.length, "villagers living")}${tile(sick, "villagers sick", sick ? "warn" : "")}
+  el.innerHTML = `<div class="overview fit-page"><h2>${esc(w.time)} | ${esc(w.weather)}${w.paused ? ' <span class="tag cat-crime">paused</span>' : ""}</h2>
+    <div class="tiles ov-tiles">${tile(bodies.length, "villagers living")}${tile(sick, "villagers sick", sick ? "warn" : "")}
       ${tile(Desk.bar(avg("mood"), "average mood"), "average mood")}${tile(Desk.bar(avg("health"), "average health"), "average health")}
       ${tile(`£${eco.treasury ?? 0}`, "Treasury")}${tile(open, "open proposals")}</div>
-    <h3 class="section">Now</h3>
-    <div class="villagers">${agents.map(villagerCard).join("") || Desk.empty("No villagers yet.")}</div>
-    <h3 class="section">Past days</h3>
-    ${days.length ? days.map(pastDay).join("")
-      : Desk.empty(`Day ${w.time.split(",")[0].replace("Day ", "")} is still under way. Each day appears here once it ends, with its summary and key events.`)}`;
+    <div class="ov-panes">
+      <section class="card2 pane"><div class="pane-head"><h3>Now</h3><span class="muted">${bodies.length} living</span></div>
+        <div class="villagers fit-scroll">${agents.map(villagerCard).join("") || Desk.empty("No villagers yet.")}</div></section>
+      <section class="card2 pane"><div class="pane-head"><h3>Past days</h3><span class="muted">${days.length}</span></div>
+        <div class="fit-scroll">${days.length ? days.map(pastDay).join("")
+          : Desk.empty(`Day ${w.time.split(",")[0].replace("Day ", "")} is still under way. Each day appears here once it ends, with its summary and key events.`)}</div></section>
+    </div></div>`;
 });
 
 window.addEventListener("load", () => Desk.start(["Overview", "Timeline", "Agents", "Relationships", "Town", "Economy", "Events", "Overseer", "Insights"]));
