@@ -7,15 +7,17 @@ a.who:hover { text-decoration: underline; }
 .sw.big { width: 18px; height: 18px; border-radius: 5px; }
 
 /* A need from 0 to 100. */
-.need { display: inline-flex; align-items: center; gap: 6px; min-width: 90px; }
+.need { display: inline-flex; align-items: center; gap: 6px; width: 100%; min-width: 60px; max-width: 150px; }
 .need { --c: #2e8b57; } .need.mid { --c: #e0a526; } .need.low { --c: #c0392b; }
 .need .track { flex: 1; max-width: 110px; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
 .need .track i { display: block; height: 100%; background: var(--c); }
 .need b { font-weight: 600; font-size: 12px; min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
-.needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
-.need-row { display: grid; grid-template-columns: 58px 1fr; align-items: center; font-size: 12px; }
+/* Two columns only when each bar has room; otherwise one under the other. */
+.needs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 14px; min-width: 0; }
+.need-row { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; font-size: 12px; min-width: 0; }
+.need-row .need { max-width: none; min-width: 0; } .need-row .need .track { max-width: none; }
 .need-row .nl { color: var(--dim); text-transform: capitalize; }
-.tile .need { width: 100%; } .tile .need .track { max-width: none; }
+.tile .need { width: 100%; max-width: none; } .tile .need .track { max-width: none; }
 .tile .need b { font-size: 22px; min-width: 34px; }
 .tile.warn .v { color: #c0392b; }
 .tile .l2 { color: var(--dim); font-size: 11px; opacity: 0.85; }
@@ -38,11 +40,12 @@ a.who:hover { text-decoration: underline; }
 .r-edit { display: flex; justify-content: flex-end; margin: 6px 0 0; }
 
 /* Overview: a card per villager. */
-.villagers { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-bottom: 22px; }
-.villager { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.villagers { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.villager { min-width: 0; overflow: hidden; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .villager.faded { opacity: 0.55; }
-.v-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
-.v-cash { font-weight: 600; color: var(--ink); }
+.v-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
+.v-head a.who { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.v-cash { font-weight: 600; color: var(--ink); flex: 0 0 auto; }
 .v-where { font-size: 12px; color: var(--dim); text-transform: capitalize; }
 .v-intent { margin: 2px 0 0; font-size: 12px; font-style: italic; color: var(--ink); }
 
@@ -52,7 +55,7 @@ a.who:hover { text-decoration: underline; }
 .p-head h2 { margin: 0; }
 .p-head p { margin: 2px 0 0; text-transform: capitalize; }
 .p-tiles { margin: 0 0 0 auto; grid-template-columns: repeat(3, 110px); }
-.p-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 12px; }
+.p-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; gap: 18px; margin-top: 12px; }
 .p-inv p { margin: 2px 0 6px; }
 .turnrow summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .t-id { font-weight: 700; } .t-when { color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -105,6 +108,6 @@ a.who:hover { text-decoration: underline; }
 .cond-box > .card2 .cd-more .form-row:first-of-type { margin-top: 8px; }
 
 @media (max-width: 900px) {
-  .p-body, .needs { grid-template-columns: 1fr; }
+  .p-body { grid-template-columns: 1fr; }
   .ev-rows li { grid-template-columns: 44px 1fr; }
 }
