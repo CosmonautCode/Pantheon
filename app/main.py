@@ -39,7 +39,7 @@ from app.fleet.runtime_service import get_runtime_manager
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.database_service.errors import DatabaseNotConfigured
 
-__all__ = ["READ_ONLY_PATHS", "create_app", "main", "read_only_allows"]
+__all__ = ["READ_ONLY_PATHS", "build_servers", "create_app", "main", "read_only_allows", "serve"]
 
 
 # The only reads the read-only server allows: the world, the public tabs and the live stream.
@@ -116,10 +116,9 @@ async def _no_simulation(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse({"detail": "no simulation is open"}, status_code=409)
 
 
-def main() -> None:
-    normal_settings = get_settings()
-    _logging(normal_settings)
-    # The read-only (watch) server runs only when switched on in Settings (plan 16, P5).
+def build_servers(normal_settings: Settings) -> list[uvicorn.Server]:
+    """The servers to run: the app, and the read-only (watch) server when it is switched on in
+    Settings (plan 16, P5)."""
     app_settings = get_app_settings_manager()
     app_settings.open(normal_settings.APP_PATH)
     saved = app_settings.values()
@@ -132,27 +131,34 @@ def main() -> None:
             (create_app(settings=readonly_settings, read_only=True, owns_world=False),
              readonly_settings)
         )  # fmt: skip
-    servers = [
+    return [
         uvicorn.Server(uvicorn.Config(app, host=cfg.WEB_HOST, port=cfg.WEB_PORT, log_level="info"))
         for app, cfg in pairs
     ]
 
-    async def _run() -> None:
-        # Plan 16: the app opens on the main menu with no simulation open. The old single
-        # world (from before simulations were folders) is removed once (decision P6).
-        runtime = get_runtime_manager()
-        removed = runtime.wipe_legacy(normal_settings)
-        if removed:
-            logging.getLogger(__name__).warning("Removed the old world: %s", ", ".join(removed))
-        runtime.reconfigure_model(normal_settings)
-        try:
-            await asyncio.gather(*(server.serve() for server in servers))
-        finally:
-            await runtime.close_simulation()
-            await runtime.close()
 
+async def serve(normal_settings: Settings, servers: list[uvicorn.Server]) -> None:
+    """Run the servers until they stop. Plan 16: the app opens on the main menu with no
+    simulation open; the old single world (from before simulations were folders) is removed
+    once (decision P6)."""
+    runtime = get_runtime_manager()
+    removed = runtime.wipe_legacy(normal_settings)
+    if removed:
+        logging.getLogger(__name__).warning("Removed the old world: %s", ", ".join(removed))
+    runtime.reconfigure_model(normal_settings)
     try:
-        asyncio.run(_run())
+        await asyncio.gather(*(server.serve() for server in servers))
+    finally:
+        await runtime.close_simulation()
+        await runtime.close()
+
+
+def main() -> None:
+    normal_settings = get_settings()
+    _logging(normal_settings)
+    servers = build_servers(normal_settings)
+    try:
+        asyncio.run(serve(normal_settings, servers))
     except KeyboardInterrupt:
         pass
 
