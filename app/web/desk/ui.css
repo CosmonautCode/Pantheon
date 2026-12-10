@@ -162,7 +162,7 @@ a.who:hover { text-decoration: underline; }
 .ov-tiles .tile { padding: 6px 10px; }
 .ov-tiles .tile .v { font-size: 18px; }
 .ov-panes { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 14px; }
-.overview .villagers { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 0; align-content: start; padding-right: 4px; }
+.overview .villagers { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: max-content; gap: 8px; margin: 0; align-content: start; padding-right: 4px; }
 .overview .villager { padding: 7px 10px; gap: 4px; }
 .overview .needs { grid-template-columns: 1fr 1fr; gap: 2px 10px; }
 .overview .need-row { grid-template-columns: 46px minmax(0, 1fr); font-size: 11px; }
@@ -203,3 +203,19 @@ a.who:hover { text-decoration: underline; }
 .eco-body .rules-card > .r-group { margin-top: 10px; }
 .eco-body .rules-card .r-footer { margin-top: 10px; padding-top: 10px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 @media (max-width: 1100px) { .eco-body .rules-card .r-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Agents (plan 20): the list of agents on the left; the profile and tabs on the right, where only
+   the tab's content scrolls. */
+.ag-layout { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 14px; }
+.ag-list { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.ag-pick { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border-color: transparent; background: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-pick:hover { background: var(--soft); }
+.ag-pick.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.ag-main { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+.ag-main > .profile { margin: 0; flex: none; padding: 10px 14px; }
+.ag-main > .subtabs { margin: 0; flex: none; }
+.ag-main .p-body { margin-top: 8px; gap: 12px; }
+.ag-main .p-tiles .tile { padding: 4px 10px; }
+.ag-main .p-tiles .tile .v { font-size: 18px; }
+#a-body { padding-right: 4px; }
+@media (max-width: 900px) { .ag-layout { grid-template-columns: 1fr; grid-template-rows: 120px minmax(0, 1fr); } }

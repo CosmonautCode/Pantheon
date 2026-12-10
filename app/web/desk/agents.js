@@ -1,5 +1,6 @@
-// The Agents page (plan 17): a profile header (who, where, needs, cash, what they carry), then
-// sub-tabs: Turns (each opens in place), Mind, Relationships, and Edit (persona and model).
+// The Agents page (plans 17 and 20): the agents listed down the left; on the right a profile
+// header (who, where, needs, cash, what they carry), then sub-tabs: Turns (each opens in place),
+// Mind, Relationships, and Edit (persona and model). Only the lists scroll, not the page.
 (() => {
 "use strict";
 const { esc } = Desk;
@@ -72,9 +73,10 @@ Desk.register("Agents", async (el, slug) => {
   const d = await Desk.api(`/api/agents/${slug}`);
   const labels = READ_ONLY ? ["Turns", "Mind", "Relationships"] : ["Turns", "Mind", "Relationships", "Edit"];
   if (!labels.includes(tab)) tab = "Turns";
-  const pick = agents.map((a) => `<button data-s="${a.slug}" ${a.slug === slug ? "class='on'" : ""} title="Open ${esc(a.name)}"><i class="sw" style="background:${a.colour}"></i>${esc(a.name.split(" ")[0])}</button>`).join(" ");
+  const pick = agents.map((a) => `<button data-s="${a.slug}" class="ag-pick ${a.slug === slug ? "on" : ""}" title="Open ${esc(a.name)}"><i class="sw" style="background:${a.colour}"></i>${esc(a.name)}</button>`).join("");
   const body = { Turns: turnsTab, Mind: mindTab, Relationships: relationsTab, Edit: editTab }[tab](d);
-  el.innerHTML = `<div class="tabs">${pick}</div>${profile(d)}${Desk.subtabs(labels, tab, "Agents", (t) => (tab = t))}<div id="a-body">${body}</div>`;
+  el.innerHTML = `<div class="agents-page fit-page"><div class="ag-layout"><nav class="card2 ag-list fit-scroll">${pick}</nav>
+    <section class="ag-main">${profile(d)}${Desk.subtabs(labels, tab, "Agents", (t) => (tab = t))}<div id="a-body" class="fit-scroll">${body}</div></section></div></div>`;
   el.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => Desk.show("Agents", b.dataset.s)));
   const saveBtn = tab === "Edit" ? el.querySelector("#save") : null;
   if (saveBtn) {
