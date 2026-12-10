@@ -1,5 +1,5 @@
 """The places of the current island, as data. The island is chosen per simulation
-(``select``): Halden or the Lemnos shape. ``PLACES`` is updated in place, so every
+(``select``): Halden, the Lemnos shape or Mancia. ``PLACES`` is updated in place, so every
 module that holds it sees the current map.
 """
 
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from app.world.map_service.functions.map_halden import HALDEN
 from app.world.map_service.functions.map_lemnos import LEMNOS
+from app.world.map_service.functions.map_mancia import MANCIA
 from app.world.map_service.models.mapspec import MapSpec
 from app.world.map_service.models.place import Place
 
@@ -16,7 +17,7 @@ __all__ = [
 ]  # fmt: skip
 
 ISLAND = "Halden"
-MAPS: dict[str, MapSpec] = {m.key: m for m in (HALDEN, LEMNOS)}
+MAPS: dict[str, MapSpec] = {m.key: m for m in (HALDEN, LEMNOS, MANCIA)}
 PLACES: dict[str, Place] = {}
 _current: list[MapSpec] = [HALDEN]
 

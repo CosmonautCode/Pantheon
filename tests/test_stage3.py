@@ -99,7 +99,7 @@ def test_maps_save_load_and_new_simulation(settings, fake, monkeypatch):
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with TestClient(create_app()) as client:
         assert {m["key"] for m in client.get("/api/overseer/sims").json()["maps"]} == {
-            "halden", "lemnos"}  # fmt: skip
+            "halden", "lemnos", "mancia"}  # fmt: skip
         assert client.post("/api/overseer/sims/save", json={"name": "first"}).is_success
         bodies.update("mira", credits=99)
         assert client.post("/api/overseer/sims/load", json={"name": "first"}).is_success
