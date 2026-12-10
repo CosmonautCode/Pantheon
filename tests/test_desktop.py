@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-desktop = pytest.importorskip("desktop", reason="the desktop group (pywebview) is not installed")
+desktop = pytest.importorskip("app.desktop", reason="needs the desktop group (pywebview)")
 
 
 def test_the_preferred_port_is_used_when_free_and_another_when_taken():

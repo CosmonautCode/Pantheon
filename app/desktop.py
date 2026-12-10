@@ -1,7 +1,7 @@
 """Pantheon as a desktop app (plan 21): the same servers as ``app.main``, shown in a window of
 its own (pywebview, on Windows the Edge WebView2 runtime) instead of a browser tab.
 
-Run it with ``uv run --group desktop python desktop.py``. Built into an exe
+Run it with ``uv run --group desktop python -m app.desktop``. Built into an exe
 (``pantheon.spec``), it keeps its data in ``%LOCALAPPDATA%\\Pantheon`` rather than next to the
 program, and the model keys are entered in Settings, never shipped inside it.
 """

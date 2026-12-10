@@ -2,7 +2,7 @@
 # Build:  uv run --group desktop --group dev pyinstaller pantheon.spec --noconfirm
 # Run:    dist/pantheon/pantheon.exe  ->  opens its own window (pywebview), not a browser tab.
 #
-# The entry point is desktop.py: it starts the same servers as app/main.py on a free local port
+# The entry point is app/desktop.py: it starts the same servers as app/main.py on a free local port
 # and shows them in a window. A built app keeps its data in %LOCALAPPDATA%\Pantheon.
 # No .env is bundled: testers enter their own model keys in Settings, so no key ships in the exe.
 # Testers need the Microsoft Edge WebView2 runtime (part of Windows 11; a free install on 10).
@@ -12,7 +12,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 block_cipher = None
 
 a = Analysis(
-    ["desktop.py"],
+    ["app/desktop.py"],
     pathex=["."],
     binaries=[],
     datas=[

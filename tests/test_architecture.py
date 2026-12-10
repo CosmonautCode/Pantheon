@@ -9,7 +9,8 @@ APP = Path(__file__).resolve().parent.parent / "app"
 MODULES = sorted(APP.rglob("*.py"))
 DATA_LAYER = ("app.foundation.database_service", "app.foundation.common_service", "app.config")
 SHARED = {"database_service", "common_service"}  # any service may import these, functions too
-ROOT_FILES = {"__init__.py", "config.py", "defaults.py", "main.py"}  # defaults: world balance
+# defaults: world balance; main: the server; desktop: the same servers in a window (plan 21)
+ROOT_FILES = {"__init__.py", "config.py", "defaults.py", "desktop.py", "main.py"}
 GROUPS = {"foundation", "agent", "mind", "world", "sim", "fleet", "insight"}
 # A group may import services of its own group and of the groups listed (downward only).
 ALLOWED = {
