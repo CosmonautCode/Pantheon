@@ -9,7 +9,7 @@ import struct
 import zlib
 from pathlib import Path
 
-__all__ = ["SHAPES", "SIZES", "ico", "inside", "main", "png", "svg"]
+__all__ = ["SHAPES", "SIZES", "bmp", "ico", "inside", "main", "png", "svg"]
 
 GRID = 64  # the shapes use a 64 x 64 grid
 TILE = (10, 17, 24)  # the Overseer night blue
@@ -92,9 +92,25 @@ def png(size: int) -> bytes:
     )
 
 
+def bmp(size: int) -> bytes:
+    """Return the logo as an icon bitmap (32-bit BGRA, bottom-up, with an empty AND mask).
+
+    The small icon sizes must be bitmaps: Explorer and the .NET window icon may not read PNG there.
+    """
+    head = struct.pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, 0, 0, 0, 0, 0)
+    rows = []
+    for py in reversed(range(size)):
+        row = b"".join(_pixel(px, py, size) for px in range(size))
+        rows.append(
+            b"".join(row[i : i + 4][2::-1] + row[i + 3 : i + 4] for i in range(0, len(row), 4))
+        )
+    mask = bytes(((size + 31) // 32) * 4 * size)
+    return head + b"".join(rows) + mask
+
+
 def ico() -> bytes:
-    """Return a Windows .ico that holds one PNG for each size in SIZES."""
-    images = [png(s) for s in SIZES]
+    """Return a Windows .ico: a bitmap for each size under 256, and a PNG for 256."""
+    images = [png(s) if s >= 256 else bmp(s) for s in SIZES]
     out = struct.pack("<HHH", 0, 1, len(images))
     offset = 6 + 16 * len(images)
     for size, data in zip(SIZES, images, strict=True):

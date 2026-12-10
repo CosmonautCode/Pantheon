@@ -35,10 +35,12 @@ def configure_model(settings: Settings) -> None:
     api_keys = [key.get_secret_value() for key in settings.NVIDIA_API_KEYS] or app.api_keys()
     if not api_keys:
         registry = get_registry_manager()
+        # The older registry keys exist only once a simulation is open; a first start has none.
+        old = registry.get_setting if registry.is_open() else (lambda key: None)
         key_a = settings.NVIDIA_API_KEY.get_secret_value() if settings.NVIDIA_API_KEY else None
-        key_a = key_a or registry.get_setting("nvidia_api_key")
+        key_a = key_a or old("nvidia_api_key")
         key_b = settings.NVIDIA_API_KEY_2.get_secret_value() if settings.NVIDIA_API_KEY_2 else None
-        key_b = key_b or registry.get_setting("nvidia_api_key_2")
+        key_b = key_b or old("nvidia_api_key_2")
         api_keys = [key for key in (key_a, key_b) if key]
     get_llm_manager().configure(
         api_keys=api_keys,

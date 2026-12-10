@@ -35,6 +35,9 @@ class RegistryManager:
         return [{"slug": v.slug, "name": v.name, "role": v.role, "colour": v.colour,
                  "home": v.home} for v in registry_villagers.VILLAGERS]  # fmt: skip
 
+    def is_open(self) -> bool:
+        return registry_store.is_open()
+
     def get_setting(self, key: str, default: str | None = None) -> str | None:
         return registry_store.get_setting(key, default)
 

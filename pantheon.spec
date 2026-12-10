@@ -7,7 +7,22 @@
 # No .env is bundled: testers enter their own model keys in Settings, so no key ships in the exe.
 # Testers need the Microsoft Edge WebView2 runtime (part of Windows 11; a free install on 10).
 
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+import os
+import sys
+
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
+
+# collect_submodules("app") imports the app to list its modules: the repo must be on the path.
+sys.path.insert(0, os.path.abspath(SPECPATH))
+
+# Some packages read their own installed metadata when imported (genai_prices asks for its
+# version). PyInstaller copies that metadata only when asked, so copy it for every runtime
+# dependency and everything they need.
+RUNTIME = [
+    "pydantic-ai-slim", "openai", "genai-prices", "transformers", "torch", "fastapi", "uvicorn",
+    "pydantic", "pydantic-settings", "httpx", "numpy", "jinja2", "pywebview",
+]  # fmt: skip
+METADATA = [item for name in RUNTIME for item in copy_metadata(name, recursive=True)]
 
 block_cipher = None
 
@@ -21,8 +36,10 @@ a = Analysis(
         ("app/foundation/database_service/migrations", "app/foundation/database_service/migrations"),
         ("app/world/map_service/data", "app/world/map_service/data"),  # the built-in maps
         *collect_data_files("webview"),  # pywebview's own scripts
+        *METADATA,
     ],
     hiddenimports=[
+        "app.main",  # the launcher loads it after the window opens, so name it here
         *collect_submodules("app"),  # services are found by name at run time
         *collect_submodules("webview"),
         "clr",  # pythonnet, for the Windows WebView2 window

@@ -15,7 +15,7 @@ from app.foundation.common_service.agents import AgentProfile
 from app.foundation.database_service.functions import sqlite
 
 __all__ = [
-    "add_agent", "agents", "configure", "get_setting", "path", "reset", "set_setting",
+    "add_agent", "agents", "configure", "get_setting", "is_open", "path", "reset", "set_setting",
     "update_agent",
 ]  # fmt: skip
 
@@ -79,6 +79,11 @@ ROSTER_VERSION = 7  # 2: five villagers; 3: Vince a criminal; 4: Moba; 5: Finch,
 def reset() -> None:
     global _path
     _path = None
+
+
+def is_open() -> bool:
+    """True once a simulation's registry is set. At the main menu no simulation is open."""
+    return _path is not None
 
 
 def path() -> Path:
