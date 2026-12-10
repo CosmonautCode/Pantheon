@@ -32,7 +32,7 @@ __all__ = [
     "PUBLIC_ROLES", "SALARY_HOUR", "SHIFT_ENERGY", "SICK_LEAVE_HOURS", "SICK_LEAVE_PENALTY",
     "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
     "STARTING_TIES", "STARTING_CONTRACTS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
-    "STARTING_OFFICES", "GOLF_LESSON_FEE", "KETTLE_LOW",
+    "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "GOLF_LESSON_FEE", "KETTLE_LOW",
     "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "UPKEEP_HOUR", "VOTE_RULES",
     "WAGE_FALLBACK", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
 ]  # fmt: skip
@@ -98,7 +98,9 @@ PUBLIC_ROLES = {
 }
 # Jobs that exist when a world starts: (employer, worker, place, daily wage, days).
 STARTING_CONTRACTS = (("tilly", "finch", "cafe", 6, 14),)
-STARTING_OFFICES = {"treasurer": "waffles"}  # filled once, when vacant
+STARTING_OFFICES = {"mayor": "", "treasurer": "waffles"}  # filled once, when vacant ("" none)
+STARTING_COUNCIL: list[str] = []  # up to two councillors on day one
+STARTING_LAWS: list[str] = []  # laws in force on day one, one text each
 GOLF_LESSON_FEE = 3  # what a pupil pays Moba for a lesson in the Park
 KETTLE_LOW = 8  # when the Kettle's shelf holds fewer items, the cook is told to restock
 SELL_HINT_AT = 3  # holding this many of a sellable good prompts a "where to sell" line

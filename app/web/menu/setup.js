@@ -108,6 +108,10 @@
       <section class="card2 preview"><div class="sk" style="height:46px"></div><div class="sk" style="flex:1;margin-top:12px"></div></section>
       <section class="card2 options">${'<div class="sk sk-row" style="height:34px;margin:8px 0"></div>'.repeat(10)}</section></div></div>`;
     const setup = await Menu.api("/api/sims/setup");
+    // The starting government has its own section (setup_gov.js), not rows among the rules.
+    const offices = setup.settings.find((s) => s.key === "STARTING_OFFICES")?.factory || {};
+    const gov = { offices, mayor: offices.mayor, treasurer: offices.treasurer };
+    setup.settings = setup.settings.filter((s) => !SetupGov.KEYS.includes(s.key));
     const groups = [...new Set(setup.settings.map((s) => s.group))];
     let map = setup.maps.some((m) => m.key === "lemnos") ? "lemnos" : setup.maps[0].key;
     const split = (label) => { const m = label.match(/^(.*?)\s*\((.*)\)$/); return m ? [m[1], m[2]] : [label, ""]; };
@@ -123,6 +127,7 @@
         <div class="section-head"><h3>Name</h3></div><input id="sim-name" class="name-input" type="text" maxlength="40" value="My world">
         <div class="section-head"><h3>Agents <span id="n-agents"></span></h3><span><button class="linkish" id="all">All</button><button class="linkish" id="none">None</button></span></div>
         <div class="roster">${setup.roster.map((v) => `<label class="agent-chip" title="${esc(v.role)}"><input type="checkbox" data-villager="${v.slug}" checked><i style="background:${esc(v.colour)}"></i>${esc(v.name)}</label>`).join("")}</div>
+        ${SetupGov.html()}
         <div class="section-head"><h3>Rules</h3><span class="muted">* sets day one only</span></div>
         <input id="find" class="find" type="search" placeholder="Find a setting, e.g. wage or sleep">
         ${groups.map((g) => `<details class="group" data-group="${esc(g)}"><summary><span>${esc(g)}</span><span class="n-changed"></span></summary>
@@ -142,6 +147,7 @@
     const agents = () => {
       const all = el.querySelectorAll("[data-villager]"), on = el.querySelectorAll("[data-villager]:checked");
       el.querySelector("#n-agents").textContent = `${on.length} of ${all.length}`;
+      SetupGov.sync(el, setup.roster, gov);
     };
     el.querySelectorAll("[data-map]").forEach((b) => (b.onclick = () => { map = b.dataset.map; preview(); }));
     el.querySelector("#dice").onclick = () => (el.querySelector("#seed").value = Math.floor(Math.random() * 100000));
@@ -174,7 +180,7 @@
         const villagers = [...el.querySelectorAll("[data-villager]:checked")].map((i) => i.dataset.villager);
         if (!villagers.length) throw new Error("choose at least one agent");
         body = { name: el.querySelector("#sim-name").value, map, seed: Number(el.querySelector("#seed").value),
-          values: read(el, setup.settings), villagers };
+          values: { ...read(el, setup.settings), ...SetupGov.read(el, gov) }, villagers };
       } catch (e) { err.textContent = `Check the settings: ${e.message || e}`; return; } // e.g. a table that is not valid JSON
       el.querySelector("#start").disabled = true; // one click makes one simulation
       Menu.launch(() => Menu.post("/api/sims", body), `Building ${body.name}`);

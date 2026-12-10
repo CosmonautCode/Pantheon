@@ -16,7 +16,7 @@ from app.world.governance_service.functions import budget, nation
 
 __all__ = [
     "MAX_COUNCIL", "TOOLS", "appoint_councillor", "council_vote", "dismiss_councillor",
-    "dissolve_council", "members", "pending", "propose_to_council", "todo",
+    "dissolve_council", "members", "pending", "propose_to_council", "seat", "todo",
 ]  # fmt: skip
 
 MAX_COUNCIL, MAX_SPEND, MAX_TAX = 2, 100, 20
@@ -29,6 +29,11 @@ def members() -> list[str]:
 
 def _set_members(found: list[str]) -> None:
     world_state.set_value("council", json.dumps(found))
+
+
+def seat(slugs: list[str]) -> None:
+    """The council a world starts with (founding.py); the mayor changes it after that."""
+    _set_members(slugs[:MAX_COUNCIL])
 
 
 def pending() -> list[dict]:

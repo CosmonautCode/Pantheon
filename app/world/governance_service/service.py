@@ -8,6 +8,7 @@ from app.world.governance_service.functions import budget as gov_budget
 from app.world.governance_service.functions import clerk as gov_clerk
 from app.world.governance_service.functions import council as gov_council
 from app.world.governance_service.functions import elections as gov_elections
+from app.world.governance_service.functions import founding as gov_founding
 from app.world.governance_service.functions import laws as gov_laws
 from app.world.governance_service.functions import mayor as gov_mayor
 from app.world.governance_service.functions import mayor_desk as gov_mayor_desk
@@ -31,7 +32,7 @@ class GovernanceManager:
         gov_clerk.settle(round_no)
         gov_clerk.announce(round_no)
         gov_public_notice.post(round_no)
-        gov_nation.seed_offices(round_no)
+        gov_founding.seed(round_no)
         gov_elections.on_round(round_no, gov_regime.get())
         gov_mayor_desk.on_round(round_no, gov_regime.get())
 
