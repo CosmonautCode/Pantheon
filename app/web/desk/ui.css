@@ -83,7 +83,9 @@ a.who:hover { text-decoration: underline; }
 .up { color: #c0392b; font-size: 10px; } .down { color: #2e8b57; font-size: 10px; }
 
 /* Events. */
-.ev-filters { margin-bottom: 14px; }
+.ev-filters { margin-bottom: 0; flex: none; }
+#ev-list { padding-right: 4px; }
+.ev-day:first-child { margin-top: 0; }
 .ev-filters .chips button.tag { border: 1px solid transparent; cursor: pointer; padding: 3px 10px; font-size: 12px; }
 .ev-filters .chips button.tag.on { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
 .ev-filters .form-row select { flex: 0 0 200px; } .ev-filters #ev-count { flex: 0 0 auto; }
@@ -144,3 +146,9 @@ a.who:hover { text-decoration: underline; }
 .chart.fit svg { width: 100%; height: 100%; }
 .fit-scroll { flex: 1; min-height: 0; overflow: auto; }
 .ins-tiles { flex: none; margin: 0; }
+
+/* A Desk page that fits the window (plans 19 and 20): the page never scrolls; one part inside
+   it (a list, a table) scrolls instead. */
+.page:has(> .fit-page) { overflow: hidden; }
+.fit-page { height: 100%; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.fit-page > h2 { margin: 0; flex: none; }

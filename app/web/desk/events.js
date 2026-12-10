@@ -1,5 +1,6 @@
 // The Events page (plan 17): the event log grouped by day, newest first, with category chips,
-// a villager filter and a text search. Filtering redraws the list only; no new request.
+// a villager filter and a text search. Filtering redraws the list only; no new request. The
+// heading and filters stay put; only the list scrolls, so the page itself never does.
 (() => {
 "use strict";
 const { esc } = Desk;
@@ -44,13 +45,13 @@ Desk.register("Events", async (el) => {
   Desk.people(agents);
   const events = raw.reverse().map((e) => ({ ...e, cat: category(e.kind) }));
   const counts = events.reduce((m, e) => ((m[e.cat] = (m[e.cat] || 0) + 1), m), {});
-  el.innerHTML = `<h2>Event log <span class="muted">(newest first, live)</span></h2>
+  el.innerHTML = `<div class="events fit-page"><h2>Event log <span class="muted">(newest first, live)</span></h2>
     <div class="card2 ev-filters"><div class="chips">${ORDER.filter((c) => counts[c]).map((c) => `<button class="tag cat-${c} ${filt.cats.has(c) ? "on" : ""}" data-cat="${c}">${c} ${counts[c]}</button>`).join("")}
       ${filt.cats.size ? '<button class="small" data-cat="">show all</button>' : ""}</div>
       <div class="form-row"><select id="ev-who" title="Only events this villager did or had done to them"><option value="">everyone</option>
         ${agents.map((a) => `<option value="${esc(a.slug)}" ${a.slug === filt.who ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>
       <input id="ev-q" placeholder="search the text, e.g. fish" value="${esc(filt.q)}"><span id="ev-count" class="muted"></span></div></div>
-    <div id="ev-list"></div>`;
+    <div id="ev-list" class="fit-scroll"></div></div>`;
   draw(el, events);
   el.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => {
     const c = b.dataset.cat;
