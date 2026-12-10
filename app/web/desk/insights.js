@@ -53,18 +53,42 @@
       numbers: (m) => [["proposals passed", `${m["M3 governance"].passed} of ${m["M3 governance"].proposals}`], ["laws in force", m["M9 constitution"].laws], ["harsh lines spoken", m["M10 soft violations"].harsh_lines]] },
   };
 
-  function village(body, m, hist, names, health) {
+  // The lower section: the topic tabs, the topic's numbers and its charts. Switching topic
+  // redraws only this, so Society health above stays as it is.
+  function topicArea(area, m, hist, names) {
     const t = TOPICS[topic], draw = chartsOf(hist, names);
     const nums = t.numbers(m).map(([l, v]) => `<span class="ins-num"><b>${esc(v)}</b> ${esc(l)}</span>`).join("");
-    body.innerHTML = `${Desk.scorecard(health)}
-      ${Desk.subtabs(Object.keys(TOPICS), topic, "Insights", (x) => (topic = x), "ins-topic")}
-      ${nums ? `<div class="ins-nums">${nums}</div>` : ""}
+    area.innerHTML = `${tabs()}${nums ? `<div class="ins-nums">${nums}</div>` : ""}
       <div class="ins-grid" style="--cols:${t.cols}">${t.charts.map((id) => `<div class="card2 ins-card${id === t.tall ? " tall" : ""}" data-chart="${id}"></div>`).join("")}</div>`;
     // Drawn after the cards are on the page, so each chart can measure its card.
-    body.querySelectorAll("[data-chart]").forEach((el) => draw[el.dataset.chart](el, m));
-    body.querySelectorAll("[data-topic]").forEach((chip) => (chip.onclick = () => {
-      if (chip.dataset.topic) { topic = chip.dataset.topic; Desk.show("Insights"); }
-    }));
+    area.querySelectorAll("[data-chart]").forEach((el) => draw[el.dataset.chart](el, m));
+  }
+
+  const tabs = () => `<div class="subtabs ins-topics">${Object.keys(TOPICS).map((x) =>
+    `<button data-topic-tab="${esc(x)}" class="${x === topic ? "on" : ""}">${esc(x)}</button>`).join("")}</div>`;
+
+  // Grey shapes of the chosen topic while its numbers and charts load.
+  function skeleton(area) {
+    const t = TOPICS[topic];
+    area.innerHTML = `${tabs()}<div class="ins-nums"><span class="sk sk-line" style="width:220px;margin:4px 0"></span></div>
+      <div class="ins-grid skeleton" aria-busy="true" style="--cols:${t.cols}">${t.charts.map((id) =>
+        `<div class="card2 ins-card${id === t.tall ? " tall" : ""}"><div class="sk sk-h3"></div><div class="sk" style="flex:1"></div></div>`).join("")}</div>`;
+  }
+
+  async function openTopic(area, name, names) {
+    topic = name;
+    skeleton(area);
+    const [m, hist] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400")]);
+    if (topic === name && area.isConnected !== false) topicArea(area, m, hist, names); // not if you moved on
+  }
+
+  function village(body, m, hist, names, health) {
+    body.innerHTML = `${Desk.scorecard(health)}<div class="ins-topic"></div>`;
+    const area = body.querySelector(".ins-topic");
+    topicArea(area, m, hist, names);
+    const go = (name) => { if (name && TOPICS[name]) openTopic(area, name, names); };
+    area.addEventListener("click", (e) => { const b = e.target.closest?.("[data-topic-tab]"); if (b) go(b.dataset.topicTab); });
+    body.querySelectorAll(".sc-chip[data-topic]").forEach((chip) => (chip.onclick = () => go(chip.dataset.topic)));
   }
 
   function system(body, s) {
