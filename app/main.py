@@ -37,6 +37,7 @@ from app.config import Settings, get_settings
 from app.fleet.library_service import get_library_manager
 from app.fleet.runtime_service import get_runtime_manager
 from app.foundation.app_settings_service import get_app_settings_manager
+from app.foundation.common_service import ports
 from app.foundation.database_service.errors import DatabaseNotConfigured
 
 __all__ = ["READ_ONLY_PATHS", "build_servers", "create_app", "main", "read_only_allows", "serve"]
@@ -118,7 +119,7 @@ async def _no_simulation(request: Request, exc: Exception) -> JSONResponse:
 
 def build_servers(normal_settings: Settings) -> list[uvicorn.Server]:
     """The servers to run: the app, and the read-only (watch) server when it is switched on in
-    Settings (plan 16, P5)."""
+    Settings (plan 16, P5). A program that listens on one of their ports is stopped first."""
     app_settings = get_app_settings_manager()
     app_settings.open(normal_settings.APP_PATH)
     saved = app_settings.values()
@@ -131,6 +132,11 @@ def build_servers(normal_settings: Settings) -> list[uvicorn.Server]:
             (create_app(settings=readonly_settings, read_only=True, owns_world=False),
              readonly_settings)
         )  # fmt: skip
+    for _app, cfg in pairs:  # a program left on a port (often an old copy) is stopped
+        for stopped in ports.free(cfg.WEB_HOST, cfg.WEB_PORT):
+            logging.getLogger(__name__).warning(
+                "Port %s was in use: stopped %s", cfg.WEB_PORT, stopped
+            )
     return [
         uvicorn.Server(uvicorn.Config(app, host=cfg.WEB_HOST, port=cfg.WEB_PORT, log_level="info"))
         for app, cfg in pairs

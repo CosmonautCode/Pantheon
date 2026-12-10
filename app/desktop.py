@@ -28,7 +28,7 @@ from pathlib import Path
 import webview
 
 from app import config
-from app.foundation.common_service import unpacked
+from app.foundation.common_service import ports, unpacked
 
 # Only the one-file exe has this module: its splash shows while it unpacks
 # (pantheon_self_contained.spec). Any other run has none.
@@ -74,7 +74,8 @@ def data_home() -> Path | None:
 
 
 def free_port(host: str, preferred: int) -> int:
-    """The preferred port if it is free, otherwise any free one (a second copy may be open)."""
+    """The preferred port if it is free, otherwise any free one (when the program on it could
+    not be stopped)."""
     for port in (preferred, 0):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             try:
@@ -188,11 +189,16 @@ def run() -> None:
         os.environ.setdefault("PANTHEON_DATA_DIR", str(home))
         os.environ.setdefault("PANTHEON_APP_DATA_DIR", str(home))
     defaults = config.Settings()
+    stopped = ports.free(defaults.WEB_HOST, defaults.WEB_PORT)  # e.g. an old copy left running
     os.environ["PANTHEON_WEB_PORT"] = str(free_port(defaults.WEB_HOST, defaults.WEB_PORT))
     config.get_settings.cache_clear()
     settings = config.get_settings()
     log = _log_file(settings.APP_PATH.parent)
     logging.basicConfig(level=settings.LOG_LEVEL, format="%(asctime)s %(levelname)s %(message)s")
+    for name in stopped:
+        logging.getLogger(__name__).warning(
+            "Port %s was in use: stopped %s", defaults.WEB_PORT, name
+        )
     sys.excepthook = lambda *exc: traceback.print_exception(*exc)  # into the log, not lost
     threading.Thread(target=_clear_unpacked, name="clear-unpacked", daemon=True).start()
     logo = (WEB / "pantheon.svg").read_text(encoding="utf-8")
