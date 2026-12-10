@@ -23,7 +23,7 @@ const chips = (list) => Object.entries(list.reduce((m, k) => ((m[k] = (m[k] || 0
 function profile(d) {
   const b = d.body || {};
   const tile = (v, l, title = "") => `<div class="tile" title="${esc(title)}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  return `<div class="card2 profile" style="--who:${esc(d.colour)}">
+  return `<div class="card2 profile">
     <div class="p-head"><i class="sw big" style="background:${esc(d.colour)}"></i><div><h2>${esc(d.name)}</h2>
       <p class="muted">${esc(d.role || "")} | at ${esc(Desk.words(b.place))} <span class="tag st-${esc(b.status)}">${esc(b.status || "")}</span>${b.sick ? ' <span class="tag cat-health">sick</span>' : ""}</p></div>
       <div class="tiles p-tiles">${tile(`£${b.credits ?? 0}`, "cash")}

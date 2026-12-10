@@ -150,7 +150,7 @@ details.card2 summary { cursor: pointer; }
 .hall-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; margin-bottom: 20px; }
 .hall-main, .hall-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 @media (max-width: 1000px) { .hall-grid { grid-template-columns: 1fr; } }
-.bill { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; }
+.bill { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; }
 .bill header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; }
 .bill-no { font-weight: 700; color: var(--ink); }
 .bill-text { font-size: 14px; margin: 8px 0 10px; color: var(--ink); }

@@ -50,7 +50,7 @@ a.who:hover { text-decoration: underline; }
 .v-intent { margin: 2px 0 0; font-size: 12px; font-style: italic; color: var(--ink); }
 
 /* Agents: profile header, turns, relationships. */
-.profile { margin-bottom: 14px; border-top: 4px solid var(--who); }
+.profile { margin-bottom: 14px; }
 .p-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .p-head h2 { margin: 0; }
 .p-head p { margin: 2px 0 0; text-transform: capitalize; }
