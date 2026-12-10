@@ -1,4 +1,5 @@
-// The main menu (plan 16): New simulation, Load simulation, Continue last, Settings.
+// The main menu (plan 16, restyled): Continue, New simulation, Load simulation, Settings; and
+// the Load screen.
 "use strict";
 (() => {
   const el = document.getElementById("menu");
@@ -35,55 +36,75 @@
     fail("This is taking too long. Check the server window for errors.");
   }
 
-  window.Menu = { api, post, esc, home, launch };
+  window.Menu = { api, post, esc, home, launch, load };
 
-  const skButtons = (n) => `<div class="menu-buttons">${'<div class="sk" style="height:46px"></div>'.repeat(n)}</div>`;
+  const skButtons = (n) => `<div class="menu-buttons">${'<div class="sk" style="height:58px;border-radius:10px"></div>'.repeat(n)}</div>`;
+  const ago = (t) => {
+    if (!t) return "never played";
+    const m = Math.round((Date.now() / 1000 - t) / 60);
+    if (m < 1) return "played just now";
+    if (m < 60) return `played ${m} min ago`;
+    if (m < 60 * 24) return `played ${Math.round(m / 60)} h ago`;
+    return `played ${when(t)}`;
+  };
+  const item = (id, title, note, { primary = false, off = false, tip = "" } = {}) =>
+    `<button id="${id}" class="menu-item${primary ? " primary" : ""}" ${off ? "disabled" : ""} title="${esc(tip)}"><b>${esc(title)}</b><small>${esc(note)}</small></button>`;
 
   async function home() {
-    el.innerHTML = `<div class="menu-home skeleton" aria-busy="true"><div class="sk" style="height:38px;width:70%;margin:10px 0 12px"></div>
-      <div class="sk sk-line" style="width:85%;margin-bottom:26px"></div>${skButtons(4)}</div>`;
+    el.innerHTML = `<div class="menu-home skeleton" aria-busy="true"><div class="sk" style="height:44px;width:75%"></div>
+      <div class="brand-rule"></div>${skButtons(4)}</div>`;
     const [{ simulations, last }, app] = await Promise.all([api("/api/sims"), api("/api/settings").catch(() => null)]);
     const lastSim = simulations.find((s) => s.id === last);
     const noKey = app && !app.nvidia_keys.length;
-    el.innerHTML = `<div class="menu-home"><h1>PANTHEON</h1><p class="tagline">An island of villagers who think for themselves.</p>
+    const n = simulations.length;
+    // With something to continue, Continue leads; otherwise New simulation does.
+    const cont = lastSim ? item("m-continue", "Continue", `${lastSim.name}, day ${lastSim.day}`, { primary: true, tip: "Open it where it left off" }) : "";
+    el.innerHTML = `<div class="menu-home"><h1>PANTHEON</h1><div class="brand-rule"></div>
       ${noKey ? '<p class="menu-hint">No NVIDIA key saved yet. Add one in <b>Settings</b> before you start (a key in .env also works).</p>' : ""}
-      <div class="menu-buttons">
-        <button id="m-new" class="primary" title="Choose a map, name the simulation and set its rules">New simulation</button>
-        <button id="m-load" ${simulations.length ? "" : "disabled"} title="Open a simulation you made before">Load simulation</button>
-        <button id="m-continue" ${lastSim ? "" : "disabled"} title="${lastSim ? `Open ${esc(lastSim.name)}, day ${lastSim.day}` : "Nothing to continue yet"}">Continue last${lastSim ? `: ${esc(lastSim.name)}` : ""}</button>
-        <button id="m-settings" title="Model keys, pace and sharing">Settings</button>
-      </div>
-      <p class="menu-foot">${simulations.length} saved simulation${simulations.length === 1 ? "" : "s"}</p></div>`;
+      <nav class="menu-buttons">${cont}
+        ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}
+        ${item("m-load", "Load simulation", n ? `${n} saved` : "Nothing saved yet", { off: !n })}
+        ${item("m-settings", "Settings", "Model keys, pace and sharing")}</nav></div>`;
+    el.querySelector(".menu-item")?.focus();
     document.getElementById("m-new").onclick = () => Setup.show(el, home);
     document.getElementById("m-load").onclick = load;
-    document.getElementById("m-continue").onclick = () => launch(() => post("/api/sims/continue"), `Opening ${lastSim?.name || ""}`);
     document.getElementById("m-settings").onclick = () => AppSettings.show(el, home);
+    const c = document.getElementById("m-continue");
+    if (c) c.onclick = () => launch(() => post("/api/sims/continue"), `Opening ${lastSim.name}`);
   }
 
   async function load() {
-    el.innerHTML = `<div class="menu-panel skeleton" aria-busy="true"><div class="sk sk-title"></div>${
-      '<div class="card2 sim"><div class="who"><div class="sk sk-h3" style="width:40%"></div><div class="sk sk-line" style="width:65%"></div></div></div>'.repeat(3)}</div>`;
+    el.innerHTML = `<div class="menu-panel skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="sim-list">${
+      '<div class="sk" style="height:86px;border-radius:10px"></div>'.repeat(3)}</div></div>`;
     const { simulations } = await api("/api/sims");
-    el.innerHTML = `<div class="menu-panel"><button class="back" id="back">&larr; Back</button><h2>Load simulation</h2><div class="sim-list">${
-      simulations.map((s) => `<div class="card2 sim"><div class="who"><b>${esc(s.name)}</b><div class="muted">${esc(s.map)}, day ${s.day}, last played ${when(s.last_played)}</div></div>
-        <button data-open="${esc(s.id)}" title="Open it where it left off">Open</button>
-        <button class="danger" data-del="${esc(s.id)}" title="Delete this simulation and its saves for good">Delete</button></div>`).join("") || "<p class='muted'>None yet.</p>"
-    }</div></div>`;
+    const sims = [...simulations].sort((a, b) => (b.last_played || 0) - (a.last_played || 0));
+    el.innerHTML = `<div class="menu-panel"><div class="page-head"><h2>Load simulation</h2><span class="count">${sims.length} saved</span></div>
+      ${sims.length ? `<div class="sim-list scroll">${sims.map((s) => `<div class="sim"><canvas data-map="${esc(s.map)}" aria-hidden="true"></canvas>
+        <div><div class="name">${esc(s.name)}</div><div class="meta">${esc(s.map)} | day ${s.day} | ${ago(s.last_played)}</div></div>
+        <button class="primary" data-open="${esc(s.id)}" title="Open it where it left off">Open</button>
+        <button class="danger" data-del="${esc(s.id)}" title="Delete this simulation and its saves for good">Delete</button></div>`).join("")}</div>`
+        : '<div class="empty-state"><p>No saved simulations yet.</p><button class="primary" id="first">New simulation</button></div>'}
+      <div class="panel-foot"><button class="back" id="back">Back</button></div></div>`;
     document.getElementById("back").onclick = home;
+    document.getElementById("first")?.addEventListener("click", () => Setup.show(el, home));
     el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => launch(() => post(`/api/sims/${b.dataset.open}/open`), "Opening the simulation")));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-      if (b.textContent !== "Sure?") { b.textContent = "Sure?"; return; }  // a second click deletes
+      if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Delete for good?"; return; } // a second click deletes
       await api(`/api/sims/${b.dataset.del}`, { method: "DELETE" });
       load();
     }));
+    // A small picture of each world (one request per map).
+    const maps = {};
+    for (const c of el.querySelectorAll("canvas[data-map]")) {
+      maps[c.dataset.map] ||= api(`/api/sims/maps/${c.dataset.map}`).catch(() => null);
+      maps[c.dataset.map].then((m) => m && Setup.drawPreview(c, m, 64, false));
+    }
   }
 
-  // The large island (Lemnos) fills the background behind every menu screen.
-  async function backdrop() {
+  // The marble figure in ASCII (statue.js) turns slowly behind every menu screen.
+  function backdrop() {
     const canvas = document.getElementById("menu-backdrop");
-    if (!canvas) return;
-    const map = await api("/api/sims/maps/lemnos").catch(() => null);
-    if (map) Setup.drawPreview(canvas, map);
+    if (canvas && window.Statue) Statue.start(canvas);
   }
 
   backdrop();
