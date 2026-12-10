@@ -16,6 +16,7 @@ a = Analysis(
     pathex=["."],
     binaries=[],
     datas=[
+        ("LICENSE", "."),  # the licence ships with every copy
         ("app/web", "app/web"),  # the pages, scripts and styles
         ("app/foundation/database_service/migrations", "app/foundation/database_service/migrations"),
         ("app/world/map_service/data", "app/world/map_service/data"),  # the built-in maps

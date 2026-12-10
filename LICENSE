@@ -1,0 +1,58 @@
+Pantheon - Proprietary Software Licence
+
+Copyright (c) 2026 CosmonautCode. All rights reserved.
+
+1. Ownership
+
+Pantheon (the "Software") includes its source code, object code, executables, designs, artwork,
+logos, documents, data files and every copy or part of them. The Software is the property of the
+copyright holder named above. It is protected by copyright law and by international treaties.
+The Software is licensed, not sold.
+
+2. No rights granted without written permission
+
+You may not do any of the following without the prior written permission of the copyright holder:
+
+  a. copy, reproduce or install the Software, except as section 3 allows;
+  b. modify, translate, adapt or make derivative works of the Software;
+  c. distribute, publish, sell, rent, lease, sublicense, share, upload or otherwise make the
+     Software available to any other person;
+  d. reverse engineer, decompile or disassemble the Software, except where applicable law
+     expressly permits it despite this restriction;
+  e. remove or change any copyright notice, licence text, logo or other mark of ownership;
+  f. use the Software, its design, its systems or any part of it to build, train or offer a
+     competing product or service.
+
+3. Testers
+
+A person who receives a copy directly from the copyright holder for testing may install and use
+that copy only for the testing the copyright holder asked for, and only for the period allowed.
+That person may not pass the copy, or any access to it, to anyone else. This permission ends
+when the copyright holder says so, or when the testing ends. On that date the person must delete
+every copy.
+
+4. Feedback
+
+If you send ideas, reports or suggestions about the Software, the copyright holder may use them
+freely and with no obligation to you.
+
+5. Third-party components
+
+The Software uses third-party open-source components (for example Python, FastAPI, Uvicorn,
+pywebview and their dependencies). Each of those components stays under its own licence. This
+licence does not change those licences, and it does not restrict the rights they give you over
+those components alone.
+
+6. No warranty
+
+The Software is provided "as is", without warranty of any kind, express or implied, including
+the warranties of merchantability, fitness for a particular purpose and non-infringement. The
+copyright holder is not liable for any claim, damage or other liability that comes from the
+Software or its use, to the full extent the law permits.
+
+7. Termination
+
+Any use that breaks this licence ends your permission to use the Software at once. You must then
+stop all use and delete every copy.
+
+For permission requests, contact the copyright holder.
