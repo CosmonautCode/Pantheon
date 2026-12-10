@@ -108,6 +108,15 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 .clock.dimmed { color: #000; }
 .play { min-width: 84px; font-weight: 600; background: #fde8d8; border-color: #e8b089; color: #8a3d0a; }
 .play.running { background: #dff3e4; border-color: #8cc79c; color: #1d6b34; }
+/* Pause and Run while they take effect (busy.js): the button says so and a bar runs under the header. */
+.play.busy { position: relative; overflow: hidden; color: transparent; background: #e6f1fa; border-color: var(--accent); cursor: progress; }
+.play.busy::before { content: attr(data-label); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.play.busy::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 40%; background: var(--accent); animation: busy-run 1.1s ease-in-out infinite; }
+header.bar { position: relative; }
+.busy-bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; overflow: hidden; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 5; }
+.busy-bar.on { opacity: 1; }
+.busy-bar i { position: absolute; top: 0; bottom: 0; width: 30%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: busy-run 1.3s ease-in-out infinite; }
+@keyframes busy-run { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 .stat { display: inline-block; margin-right: 10px; cursor: help; border-bottom: 1px dotted var(--dim); }
 
 #live { overflow-anchor: none; }

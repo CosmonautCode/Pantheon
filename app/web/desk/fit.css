@@ -102,3 +102,6 @@
 .os-people li { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid var(--os-line); }
 .os-page .os-people button.held { border-color: #f0a46c; color: #f0a46c; }
 .os-page .sw { border-color: rgba(255, 255, 255, 0.45); }
+.os-page .os-pause.busy { position: relative; overflow: hidden; color: transparent; }
+.os-page .os-pause.busy::before { content: attr(data-label); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--os-ink); }
+.os-page .os-pause.busy::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 40%; background: #5ec8e8; animation: busy-run 1.1s ease-in-out infinite; }

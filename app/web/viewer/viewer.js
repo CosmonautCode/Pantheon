@@ -140,6 +140,7 @@ function onWorldEvent(e) {
 
 function onMessage(msg) {
   window.Desk?.live(msg);
+  Busy.seen(msg);
   if (msg.type === "world.event") return onWorldEvent(msg.event);
   if (msg.type === "system.status") {
     const waiting = ["rate_limit", "backoff", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
@@ -403,7 +404,11 @@ $("tab-feed").onclick = () => showTab("feed");
 $("tab-me").onclick = () => showTab("me");
 $("replay").onclick = toggleReplay;
 $("replay-round").oninput = (e) => showReplay(Number(e.target.value));
-$("play").onclick = () => { if (READ_ONLY) return; post(state.world.paused ? "/api/overseer/resume" : "/api/overseer/pause").then(() => refresh(false)); };
+$("play").onclick = () => {
+  if (READ_ONLY) return;
+  const resume = !!state.world.paused;
+  Busy.press($("play"), resume, () => post(`/api/overseer/${resume ? "resume" : "pause"}`).then(() => refresh(false)));
+};
 $("speed").onchange = (e) => { if (READ_ONLY) return; post("/api/overseer/speed", { seconds_per_round: Number(e.target.value) }); };
 $("feed-filter").onchange = () => { Panels.refilter(state); showTab("feed"); };
 $("badges").onclick = (e) => {

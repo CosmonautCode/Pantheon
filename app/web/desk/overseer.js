@@ -115,7 +115,8 @@ Desk.register("Overseer", async (el) => {
     el.querySelector(".os-inbox").hidden = side !== "Inbox";
     el.querySelector(".os-people").hidden = side !== "Villagers";
   }));
-  el.querySelector("#pause-toggle").onclick = async () => { await Desk.post(`/api/overseer/${world.paused ? "resume" : "pause"}`); Desk.show("Overseer"); };
+  el.querySelector("#pause-toggle").onclick = (e) => Busy.press(e.currentTarget, world.paused,
+    () => Desk.post(`/api/overseer/${world.paused ? "resume" : "pause"}`).then(() => Desk.show("Overseer")));
   el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => {
     await Desk.post(`/api/overseer/agents/${b.dataset.a}/${b.dataset.held === "1" ? "resume" : "pause"}`);
     Desk.show("Overseer");
