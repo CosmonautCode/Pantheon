@@ -1,5 +1,6 @@
 """Plan 18: the map editor's working parts, run in Node on a real map: painting with a brush,
-undo and redo, keeping a building inside the map, adding and removing houses, and resizing."""
+undo and redo, keeping a building inside the map, adding and removing houses, resizing, and
+the placing rules (dry land, no overlap, the Harbour on the coast)."""
 
 from __future__ import annotations
 
@@ -26,4 +27,4 @@ def test_the_map_editor_paints_moves_and_undoes_on_a_real_map(tmp_path):
     )  # fmt: skip
     assert out.returncode == 0, out.stderr
     found = json.loads(out.stdout.strip().splitlines()[-1])
-    assert found == {key: True for key in found} and len(found) == 10, found
+    assert found == {key: True for key in found} and len(found) == 15, found

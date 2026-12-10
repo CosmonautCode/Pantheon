@@ -41,7 +41,8 @@ def test_built_in_maps_are_read_only_and_copies_are_saved_as_files(settings, mon
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with _client(settings) as client:
         listed = {m["key"]: m for m in client.get("/api/editor/maps").json()}
-        assert all(listed[k]["builtin"] for k in ("halden", "lemnos", "mancia"))
+        assert all(listed[k]["builtin"] for k in ("lemnos", "mancia"))
+        assert "halden" not in listed  # retired: no longer offered
         lemnos = client.get("/api/editor/maps/lemnos").json()
         assert client.put("/api/editor/maps/lemnos", json=lemnos).status_code == 422
         copy = client.post("/api/editor/maps/lemnos/copy", json={"name": "My Lemnos"}).json()
@@ -57,9 +58,9 @@ def test_built_in_maps_are_read_only_and_copies_are_saved_as_files(settings, mon
 def test_the_checks_name_a_place_standing_in_the_sea(settings, monkeypatch):
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with _client(settings) as client:
-        halden = client.get("/api/editor/maps/halden").json()
-        halden["places"]["square"] = [1, 1, 4, 3]  # the corner of the map is open sea
-        found = client.post("/api/editor/maps/check", json=halden).json()
+        mancia = client.get("/api/editor/maps/mancia").json()
+        mancia["places"]["square"] = [1, 1, 4, 3]  # the corner of the map is open sea
+        found = client.post("/api/editor/maps/check", json=mancia).json()
         assert any(p["place"] == "square" and "water" in p["text"] for p in found)
     get_settings.cache_clear()
 
@@ -89,7 +90,7 @@ def test_agents_share_houses_when_a_map_has_too_few():
 def test_a_new_simulation_keeps_its_own_map_and_takes_library_agents(settings, fake, monkeypatch):
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with _client(settings) as client:
-        client.post("/api/editor/maps/halden/copy", json={"name": "Small"})
+        client.post("/api/editor/maps/mancia/copy", json={"name": "Small"})
         client.post("/api/editor/agents/jonas/copy", json={"name": "Jonas Two"})
         assert client.post("/api/sims", json={
             "name": "Copy Isle", "map": "small", "seed": 3, "villagers": ["mira", "jonas_two"],
@@ -105,4 +106,20 @@ def test_a_new_simulation_keeps_its_own_map_and_takes_library_agents(settings, f
         assert client.put("/api/editor/maps/small", json=edited).is_success
         assert get_map_manager().current_map() == own["key"]  # the open world kept its copy
         client.post("/api/sims/close")
+    get_settings.cache_clear()
+
+
+def test_a_new_map_starts_blank_and_stays_a_draft_until_complete(settings, monkeypatch):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with _client(settings) as client:
+        made = client.post("/api/editor/maps", json={"name": "Fresh", "width": 40, "height": 30})
+        draft = made.json()
+        assert set("".join(draft["rows"])) == {"~"} and draft["places"] == {}
+        listed = {m["key"]: m for m in client.get("/api/editor/maps").json()}
+        assert listed["fresh"]["playable"] is False
+        assert "fresh" not in {m["key"] for m in client.get("/api/sims/setup").json()["maps"]}
+        found = client.post("/api/editor/maps/check", json=draft).json()
+        assert {p.get("need") for p in found} >= {"square", "port", "home"}
+        kinds = client.get("/api/editor/places").json()
+        assert len(kinds) == 17 and {"key", "name", "w", "h"} <= set(kinds[0])
     get_settings.cache_clear()

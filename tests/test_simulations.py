@@ -40,7 +40,7 @@ def test_a_new_simulation_keeps_its_own_settings_and_roster(settings, fake, monk
         assert setup["settings"] and setup["roster"] and setup["maps"]
         assert client.get("/api/sims/maps/lemnos").json()["grid"]
         assert client.post("/api/sims", json={
-            "name": "Test Isle", "map": "halden", "seed": 3,
+            "name": "Test Isle", "map": "mancia", "seed": 3,
             "values": {"TREASURY_START": 333},
             "villagers": ["mira", "jonas", "rex", "tilly"],
         }).is_success  # fmt: skip

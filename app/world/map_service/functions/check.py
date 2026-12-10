@@ -1,6 +1,7 @@
 """Can a map be played? (plan 18) The map editor's checks, made with the game's own tile code:
 every place on dry land, none overlapping, every door walkable from the Square, and the
-Harbour's pier out over open water. The open world's map is put back afterwards.
+Harbour's pier out over open water. A draft lists the places it still lacks. The open world's
+map is put back afterwards.
 """
 
 from __future__ import annotations
@@ -8,6 +9,7 @@ from __future__ import annotations
 from collections import deque
 
 from app.world.map_service.functions import custom, places, tiles
+from app.world.map_service.functions.map_common import describe
 from app.world.map_service.models.mapdata import MapData
 
 __all__ = ["problems"]
@@ -51,6 +53,13 @@ def problems(data: MapData) -> list[dict]:
     found: list[dict] = []
     rects = _rects(data)
     _dry(data, found, rects)
+    lacking = custom.missing(data)
+    found += [{"place": None, "need": k, "text": f"{describe(k)['name']} is not placed yet"}
+              for k in lacking]  # fmt: skip
+    if not data.homes:
+        found.append({"place": None, "need": "home", "text": "no houses yet"})
+    if lacking or not data.homes:
+        return found  # the walking checks need every place
     try:
         spec = custom.spec_of(data.model_copy(update={"key": _PROBE}))
     except ValueError as err:

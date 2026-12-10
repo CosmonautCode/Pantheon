@@ -60,7 +60,7 @@ async def create(body: NewSimulation, request: Request) -> dict[str, Any]:
     if body.map not in {m["key"] for m in get_map_manager().maps()}:
         raise HTTPException(422, f"no map called {body.map}")
     library = get_library_manager()
-    problems = library.check_map(library.map(body.map))
+    problems = library.check_map(library.map(request.app.state.settings.LIBRARY_DIR, body.map))
     if problems:  # a map from the editor that cannot be played yet
         found = "; ".join(f"{p['place'] or 'map'}: {p['text']}" for p in problems[:5])
         raise HTTPException(422, f"This map cannot be played yet. {found}")

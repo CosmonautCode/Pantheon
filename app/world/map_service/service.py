@@ -31,10 +31,12 @@ class MapManager:
         return map_preview.preview(key)
 
     def maps(self) -> list[dict]:
-        """The maps you can start on (not a simulation's private copy, ``key@sim``)."""
+        """The maps you can start on: not a simulation's private copy (``key@sim``), and not a
+        retired map (Halden)."""
         return [{"key": m.key, "label": m.label, "width": m.width, "height": m.height,
                  "builtin": m.key in map_custom.BUILT_IN}
-                for m in map_places.MAPS.values() if "@" not in m.key]  # fmt: skip
+                for m in map_places.MAPS.values()
+                if "@" not in m.key and m.key not in map_custom.RETIRED]  # fmt: skip
 
     def map_data(self, key: str) -> MapData:
         return map_custom.to_data(key)
@@ -47,6 +49,15 @@ class MapManager:
 
     def check_map(self, data: MapData) -> list[dict]:
         return map_check.problems(data)
+
+    def place_kinds(self) -> list[dict]:
+        return map_custom.kinds()
+
+    def blank_map(self, key: str, label: str, width: int, height: int) -> MapData:
+        return map_custom.blank(key, label, width, height)
+
+    def is_complete(self, data: MapData) -> bool:
+        return not map_custom.missing(data) and bool(data.homes)
 
     def places(self) -> list[Place]:
         return list(map_places.PLACES.values())

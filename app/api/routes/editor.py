@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.fleet.library_service import AgentData, MapData, get_library_manager
+from app.world.map_service.models.mapdata import MAX_SIZE, MIN_SIZE
 
 __all__ = ["router"]
 
@@ -34,14 +35,31 @@ def _call(work, *args):
         raise HTTPException(422, str(err)) from err
 
 
+class NewMap(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    width: int = Field(96, ge=MIN_SIZE, le=MAX_SIZE)
+    height: int = Field(72, ge=MIN_SIZE, le=MAX_SIZE)
+
+
 @router.get("/maps")
-async def maps() -> list[dict[str, Any]]:
-    return get_library_manager().maps()
+async def maps(request: Request) -> list[dict[str, Any]]:
+    return get_library_manager().maps(_root(request))
+
+
+@router.post("/maps")
+async def new_map(body: NewMap, request: Request) -> MapData:
+    return _call(get_library_manager().new_map, _root(request), body.name, body.width, body.height)
+
+
+@router.get("/places")
+async def place_kinds() -> list[dict[str, Any]]:
+    """Every kind of building a map needs, with its name, purpose and usual size."""
+    return get_library_manager().place_kinds()
 
 
 @router.get("/maps/{key}")
-async def map_data(key: str) -> MapData:
-    return _call(get_library_manager().map, key)
+async def map_data(key: str, request: Request) -> MapData:
+    return _call(get_library_manager().map, _root(request), key)
 
 
 @router.post("/maps/{key}/copy")

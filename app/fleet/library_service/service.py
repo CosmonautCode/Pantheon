@@ -24,23 +24,34 @@ class LibraryManager:
         self._registry = registry
         self._work = work
 
-    # Maps.
+    # Maps. A map being drawn (a draft) is saved as a file but is only playable, and offered
+    # for new simulations, once it has every place and at least one house.
     def load_maps(self, root: Path) -> int:
-        """Make every map in the library playable (at start-up)."""
-        found = library_maps.read_all(root)
+        """Make every complete map in the library playable (at start-up)."""
+        found = [m for m in library_maps.read_all(root) if self._maps.is_complete(m)]
         for data in found:
             self._maps.register_map(data)
         return len(found)
 
-    def maps(self) -> list[dict]:
-        return self._maps.maps()
+    def maps(self, root: Path) -> list[dict]:
+        """For the map editor: the built-in maps, then yours (drafts too)."""
+        built_in = [m for m in self._maps.maps() if m["builtin"]]
+        mine = [{"key": m.key, "label": m.label, "width": m.width, "height": m.height,
+                 "builtin": False, "playable": self._maps.is_complete(m)}
+                for m in library_maps.read_all(root)]  # fmt: skip
+        return [{**m, "playable": True} for m in built_in] + mine
 
-    def map(self, key: str) -> MapData:
-        return self._maps.map_data(key)
+    def map(self, root: Path, key: str) -> MapData:
+        return library_maps.read_one(root, key) or self._maps.map_data(key)
 
     def save_map(self, root: Path, data: MapData) -> MapData:
+        if data.key in {m["key"] for m in self._maps.maps() if m["builtin"]}:
+            raise ValueError(f"{data.key} is a built-in map; duplicate it to edit it")
         data = data.model_copy(update={"builtin": False})
-        self._maps.register_map(data)  # refuses a built-in key, or missing places
+        if self._maps.is_complete(data):
+            self._maps.register_map(data)  # refuses a built-in key
+        else:
+            self._maps.unregister_map(data.key)  # a draft cannot be played yet
         library_maps.write(root, data)
         return data
 
@@ -48,12 +59,23 @@ class LibraryManager:
         self._maps.unregister_map(key)
         return library_maps.delete(root, key)
 
+    def _free_key(self, root: Path, label: str) -> str:
+        taken = {m["key"] for m in self.maps(root)}
+        return library_maps.copy_key(label, taken)
+
     def copy_map(self, root: Path, key: str, label: str) -> MapData:
-        taken = {m["key"] for m in self._maps.maps()}
-        source = self._maps.map_data(key)
-        copy = source.model_copy(update={"key": library_maps.copy_key(label, taken),
-                                         "label": label, "based_on": key})  # fmt: skip
+        source = self.map(root, key)
+        copy = source.model_copy(update={"key": self._free_key(root, label), "label": label,
+                                         "based_on": key})  # fmt: skip
         return self.save_map(root, copy)
+
+    def new_map(self, root: Path, label: str, width: int, height: int) -> MapData:
+        """A blank map (all sea) to draw from scratch."""
+        return self.save_map(root, self._maps.blank_map(self._free_key(root, label), label,
+                                                        width, height))  # fmt: skip
+
+    def place_kinds(self) -> list[dict]:
+        return self._maps.place_kinds()
 
     def check_map(self, data: MapData) -> list[dict]:
         return self._maps.check_map(data)

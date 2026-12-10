@@ -1,6 +1,6 @@
 // The map editor's working parts (plan 18), without any page: the map being edited, painting
-// with a round brush, finding the place under the pointer, moving and resizing places, houses,
-// resizing the map, undo, and drawing. The tiles live in a one-pixel-per-tile image that is
+// with a round brush, finding the place under the pointer, placing, moving and resizing
+// buildings (with the checks a building must pass), resizing the map, undo, and drawing. The tiles live in a one-pixel-per-tile image that is
 // scaled up when drawn, so even a 200 x 200 map redraws quickly.
 "use strict";
 (() => {
@@ -74,8 +74,33 @@
     if (id.startsWith("home_")) { const i = Number(id.slice(5)) - 1; [ed.homes[i][0], ed.homes[i][1]] = fit(ed, x, y, ...HOUSE); return; }
     ed.places[id] = fit(ed, x, y, Math.max(1, Math.min(20, w)), Math.max(1, Math.min(20, h)));
   }
-  function addHome(ed, x, y) { ed.homes.push(fit(ed, x - 1, y - 1, ...HOUSE).slice(0, 2)); return `home_${ed.homes.length}`; }
-  function removeHome(ed, id) { if (ed.homes.length > 1) ed.homes.splice(Number(id.slice(5)) - 1, 1); }
+  function addHome(ed, x, y) { ed.homes.push(fit(ed, x, y, ...HOUSE).slice(0, 2)); return `home_${ed.homes.length}`; }
+  function addPlace(ed, key, x, y, w, h) { ed.places[key] = fit(ed, x, y, w, h); return key; }
+  function remove(ed, id) {
+    if (id.startsWith("home_")) ed.homes.splice(Number(id.slice(5)) - 1, 1);
+    else delete ed.places[id];
+  }
+
+  // Why a building cannot go at (x, y), or "" if it can: inside the map, on dry land with its
+  // door on land, and not on another building.
+  function canPlace(ed, x, y, w, h, ignore = null) {
+    if (x < 0 || y < 1 || x + w > ed.width || y + h + 1 > ed.height) return "Too close to the edge of the map";
+    for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) if ("~w".includes(ed.cells[ty][tx])) return "It must stand on dry land";
+    if ("~w".includes(ed.cells[y + h][x + Math.floor(w / 2)])) return "Its door (below the middle) would open onto water";
+    const other = rects(ed).find((r) => r.id !== ignore && x < r.x + r.w && r.x < x + w && y < r.y + r.h && r.y < y + h);
+    return other ? `It would overlap ${other.label}` : "";
+  }
+
+  // Which way the Harbour's pier can point from its door to reach the sea within a pier's
+  // length (down, left or right, nearest first), or null if the Harbour is not on the coast.
+  // The game lays a pier pointing down a little longer, so that way reaches two tiles further.
+  function pierFor(ed, x, y, w, h) {
+    const dx = x + Math.floor(w / 2), dy = y + h, reach = ed.pier_length || 6;
+    const far = (sx, sy, n) => { for (let i = 1; i <= n; i++) if (ed.cells[dy + sy * i]?.[dx + sx * i] === "~") return i; return Infinity; };
+    const found = [["down", far(0, 1, reach + 2)], ["left", far(-1, 0, reach)], ["right", far(1, 0, reach)]]
+      .filter(([, d]) => d < Infinity).sort((a, b) => a[1] - b[1]);
+    return found.length ? found[0][0] : null;
+  }
 
   // Grow (with sea) or crop the map. Refuses a crop that would cut off a place.
   function resize(ed, w, h) {
@@ -114,11 +139,15 @@
       ctx.strokeRect(ox + chosen.x * s - 2, oy + chosen.y * s - 2, chosen.w * s + 4, chosen.h * s + 4);
       if (!chosen.house) { ctx.fillStyle = "#5ec8e8"; ctx.fillRect(ox + (chosen.x + chosen.w) * s - Math.max(6, s / 2), oy + (chosen.y + chosen.h) * s - Math.max(6, s / 2), Math.max(6, s / 2), Math.max(6, s / 2)); }
     }
-    if (cursor) {
+    if (cursor?.ghost) { // where a new building would go: green if it can, red if not
+      const g = cursor.ghost;
+      ctx.fillStyle = g.ok ? "rgba(111,211,160,0.35)" : "rgba(240,100,80,0.35)"; ctx.fillRect(ox + g.x * s, oy + g.y * s, g.w * s, g.h * s);
+      ctx.strokeStyle = g.ok ? "#6fd3a0" : "#f06450"; ctx.lineWidth = 2; ctx.strokeRect(ox + g.x * s, oy + g.y * s, g.w * s, g.h * s);
+    } else if (cursor) {
       ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1; ctx.beginPath();
       ctx.arc(ox + (cursor.x + 0.5) * s, oy + (cursor.y + 0.5) * s, Math.max(2, (cursor.size / 2) * s), 0, Math.PI * 2); ctx.stroke();
     }
   }
 
-  window.MapTools = { open, data, repaint, remember, undo, redo, paint, stroke, rects, hit, grip, place, addHome, removeHome, resize, draw, words };
+  window.MapTools = { open, data, repaint, remember, undo, redo, paint, stroke, rects, hit, grip, place, addHome, addPlace, remove, canPlace, pierFor, resize, draw, words };
 })();

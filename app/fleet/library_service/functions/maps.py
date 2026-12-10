@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from app.fleet.library_service.functions import files
 from app.world.map_service import MapData
 
-__all__ = ["copy_key", "delete", "folder", "read_all", "snapshot", "write"]
+__all__ = ["copy_key", "delete", "folder", "read_all", "read_one", "snapshot", "write"]
 
 
 def folder(root: Path) -> Path:
@@ -25,6 +25,10 @@ def read_all(root: Path) -> list[MapData]:
         except ValidationError as err:
             files.log.warning("skipping map %s: %s", raw.get("key"), err)
     return found
+
+
+def read_one(root: Path, key: str) -> MapData | None:
+    return next((m for m in read_all(root) if m.key == key), None)
 
 
 def write(root: Path, data: MapData) -> None:

@@ -2,8 +2,8 @@
 
 ``rows`` is the mask, one string per row: ``~`` sea, ``#`` land, ``w`` lake, ``.`` road.
 ``places`` gives each named place as ``[x, y, w, h]``; ``homes`` gives each house's top-left
-corner (a house is 3 x 2). The shape is checked here; which places a map must have, and
-whether it can be walked, are checked by the map domain's functions.
+corner (a house is 3 x 2). A map being drawn (a draft) may lack places and houses. The shape
+is checked here; whether a map is complete and can be walked is checked by the map domain.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ class MapData(BaseModel):
     height: int = Field(ge=MIN_SIZE, le=MAX_SIZE)
     rows: list[str]
     places: dict[str, tuple[int, int, int, int]]
-    homes: list[tuple[int, int]] = Field(min_length=1, max_length=80)
+    homes: list[tuple[int, int]] = Field([], max_length=80)
     pier_dir: Literal["down", "left", "up", "right"] = "down"
     pier_length: int = Field(6, ge=2, le=20)
     tiles_per_minute: int = Field(4, ge=1, le=8)

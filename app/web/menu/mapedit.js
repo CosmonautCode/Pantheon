@@ -1,135 +1,113 @@
-// The map editor screen (plan 18): the maps on the left; a toolbar, the map and an inspector
-// in the middle; Save, Duplicate, Delete and Back at the bottom. Paint land, sea, lakes and
-// roads; select a building to drag it (its corner resizes it); add or remove houses. The checks
-// run on the server as you work and list what would stop the map being played.
+// The map editor screen (plan 18). Across the top: the map you are editing (pick another to
+// open it), its name, whether it can be played yet, and New map, Duplicate, Delete, Save and
+// Back. Below: the map, as large as the window allows, and on the right the Terrain, Entities
+// and Map tabs with the checks. The page is drawn once per map; after that only the canvas,
+// the panel and the status line change, so nothing flashes.
 "use strict";
 (() => {
-  const { call, esc } = window.Editor, T = window.MapTools;
-  const TOOLS = [["select", "Select", "v", "Click a building to select it; drag to move it; drag its corner to resize it"],
-    ["#", "Land", "l", "Paint land"], ["~", "Sea", "s", "Paint sea"], ["w", "Lake", "k", "Paint fresh water"],
-    [".", "Road", "r", "Paint roads"], ["house", "House", "h", "Click on land to add a house"]];
-  let st = null; // the open editor: { el, back, maps, ed, tool, size, sel, view, problems, dirty, ... }
+  const { call, esc } = window.Editor, T = window.MapTools, Side = window.MapEditSide;
+  let st = null; // { el, back, maps, kinds, ed, tool, size, tab, sel, view, problems, dirty, ... }
 
-  const list = () => {
-    const row = (m) => `<button class="ed-item ${m.key === st.ed?.key ? "on" : ""}" data-pick="${esc(m.key)}"><span>${esc(m.label)}</span>
-      <small>${m.width}x${m.height}</small>${m.builtin ? '<small title="Built-in: read-only">&#128274;</small>' : ""}</button>`;
-    const mine = st.maps.filter((m) => !m.builtin), base = st.maps.filter((m) => m.builtin);
-    return `<div class="section-head"><h3>Yours</h3><span class="muted">${mine.length}</span></div>${mine.map(row).join("") || '<p class="muted small">None yet. Duplicate a built-in map to start.</p>'}
-      <div class="section-head"><h3>Built-in</h3></div>${base.map(row).join("")}`;
+  const options = () => {
+    const opt = (m) => `<option value="${esc(m.key)}" ${m.key === st.ed.key ? "selected" : ""}>${esc(m.label)}${m.playable ? "" : " (draft)"}</option>`;
+    const mine = st.maps.filter((m) => !m.builtin);
+    return `${mine.length ? `<optgroup label="Yours">${mine.map(opt).join("")}</optgroup>` : ""}<optgroup label="Built-in (read-only)">${st.maps.filter((m) => m.builtin).map(opt).join("")}</optgroup>`;
   };
 
-  function inspector() {
-    const ed = st.ed, off = ed.builtin ? "disabled" : "", r = st.sel && T.rects(ed).find((x) => x.id === st.sel);
-    const num = (f, v, min, max, dis = "") => `<label>${f}<input data-i="${f}" type="number" min="${min}" max="${max}" value="${v}" ${off} ${dis}></label>`;
-    const body = r ? `<h4>${esc(r.label)}</h4><div class="grid4">${num("x", r.x, 0, ed.width)}${num("y", r.y, 1, ed.height)}
-        ${num("w", r.w, 1, 20, r.house ? "disabled" : "")}${num("h", r.h, 1, 20, r.house ? "disabled" : "")}</div>
-        ${r.house && !ed.builtin ? '<button id="me-unhouse" class="danger">Remove house</button>' : ""}<p class="muted small">The orange mark is its door.</p>`
-      : `<h4>Map</h4><label>Name<input id="me-label" value="${esc(ed.label)}" maxlength="60" ${off}></label>
-        <div class="grid2s"><label>Width<input id="me-w" type="number" min="16" max="200" value="${ed.width}" ${off}></label>
-        <label>Height<input id="me-h" type="number" min="16" max="200" value="${ed.height}" ${off}></label></div>
-        ${ed.builtin ? "" : '<button id="me-resize">Resize map</button>'}
-        <label>Pier points<select id="me-pier" ${off}>${["down", "left", "up", "right"].map((d) => `<option ${d === ed.pier_dir ? "selected" : ""}>${d}</option>`).join("")}</select></label>
-        <label title="Tiles a villager walks in a minute">Walking speed<input id="me-speed" type="number" min="1" max="8" value="${ed.tiles_per_minute}" ${off}></label>`;
-    const probs = st.problems == null ? '<p class="muted small">Checking...</p>' : st.problems.length
-      ? `<ul class="problems">${st.problems.map((p) => `<li data-go="${esc(p.place || "")}"><b>${esc(p.place ? T.words(p.place) : "Map")}</b> ${esc(p.text)}</li>`).join("")}</ul>`
-      : '<p class="ok-line">Ready to play</p>';
-    return `${body}<div class="section-head"><h3>Checks</h3></div>${probs}`;
+  function status() {
+    const p = st.problems, s = st.el.querySelector("#me-status");
+    if (!s) return;
+    s.className = `state ${p == null ? "wait" : p.length ? "error" : "ok"}`;
+    s.textContent = st.ed.builtin ? "Built-in, read-only" : p == null ? "Checking..." : p.length ? `Draft: ${p.length} to fix` : "Ready to play";
   }
 
-  function draw(note = "") {
-    const ed = st.ed;
-    st.el.innerHTML = `<div class="menu-panel wide editor"><div class="page-head"><h2>Map editor</h2><span class="count">${esc(ed.label)}</span></div>
-      <div class="ed-layout"><aside class="card2 ed-list scroll"><button class="primary ed-new" id="me-new">+ New map</button>${list()}</aside>
-      <section class="card2 map-work">
-        ${ed.builtin ? '<p class="menu-hint">A built-in map is read-only. Press <b>Duplicate</b> to make your own copy to change.</p>' : ""}
-        <div class="map-tools">${TOOLS.map(([k, label, key, tip]) => `<button data-tool="${k}" class="${st.tool === k ? "on" : ""}" title="${tip} (${key.toUpperCase()})" ${ed.builtin && k !== "select" ? "disabled" : ""}>${label}</button>`).join("")}
-          <label class="brush">Brush <input id="me-size" type="range" min="1" max="9" value="${st.size}"><b id="me-size-n">${st.size}</b></label>
-          <button id="me-undo" title="Undo (Ctrl+Z)">&#8630;</button><button id="me-redo" title="Redo (Ctrl+Y)">&#8631;</button>
-          <button id="me-fit" title="Fit the map in view">Fit</button></div>
-        <div class="map-stage"><div class="map-canvas"><canvas id="me-canvas"></canvas></div><aside class="map-inspect scroll" id="me-inspect">${inspector()}</aside></div>
-        <p class="muted small map-help">Wheel: zoom. Right-drag or Space-drag: pan. [ and ]: brush size. Arrows: nudge. Delete: remove a house.</p></section></div>
-      <div class="action-bar"><span class="grow" id="me-note">${esc(note)}</span>
-        ${ed.builtin ? "" : '<button class="danger" id="me-delete">Delete</button>'}
-        <button id="me-copy" class="${ed.builtin ? "primary" : ""}">Duplicate</button>
-        ${ed.builtin ? "" : '<button class="primary" id="me-save">Save</button>'}
-        <button class="back" id="back">Back</button></div></div>`;
-    bindPage();
-    window.MapEditInput.bind(st, { render, changed, inspect });
+  function draw(message = "") {
+    const ed = st.ed, off = ed.builtin;
+    st.el.innerHTML = `<div class="menu-panel wide editor map-editor">
+      <div class="me-top"><h2>Map editor</h2>
+        <select id="me-open" title="Open another map">${options()}</select>
+        <input id="me-label" class="me-name" value="${esc(ed.label)}" maxlength="60" ${off ? "disabled" : ""} title="The map's name">
+        <span id="me-status" class="state"></span><span class="grow" id="me-note">${esc(message)}</span>
+        <button id="me-new">New map</button><button id="me-copy" class="${off ? "primary" : ""}">Duplicate</button>
+        ${off ? "" : '<button class="danger" id="me-delete">Delete</button><button class="primary" id="me-save">Save</button>'}
+        <button class="back" id="back">Back</button></div>
+      ${off ? '<p class="menu-hint">A built-in map is read-only. Press <b>Duplicate</b> to make your own copy to change, or <b>New map</b> to start from empty sea.</p>' : ""}
+      <div class="me-main"><div class="map-canvas"><canvas id="me-canvas"></canvas>
+          <div class="me-float"><button id="me-undo" title="Undo (Ctrl+Z)">&#8630;</button><button id="me-redo" title="Redo (Ctrl+Y)">&#8631;</button><button id="me-fit" title="Fit the map in view">Fit</button></div>
+          <div class="me-hint">Wheel: zoom &middot; Right-drag or Space-drag: pan &middot; Esc: stop placing &middot; Delete: remove the selected building</div></div>
+        <aside class="me-side"><div class="me-tabs"><button data-tab="terrain">Terrain</button><button data-tab="entities">Entities</button><button data-tab="map">Map</button></div>
+          <div class="me-tab scroll" id="me-tab"></div><div class="me-checks scroll" id="me-checks"></div></aside></div>
+      <div class="me-dialog hidden" id="me-dialog"><div class="card2"><h3>New map</h3><p class="muted small">It starts as open sea. Paint land on the Terrain tab, then place the buildings on the Entities tab.</p>
+        <label>Name<input id="nm-name" value="My map" maxlength="60"></label>
+        <div class="grid2s"><label>Width<input id="nm-w" type="number" min="16" max="200" value="96"></label><label>Height<input id="nm-h" type="number" min="16" max="200" value="72"></label></div>
+        <div class="settings-save"><button id="nm-cancel" class="back">Cancel</button><button id="nm-make" class="primary">Create</button></div></div></div></div>`;
+    Side.draw(st); status();
+    Side.bind(st.el.querySelector(".me-side"), st, hooks);
+    window.MapEditInput.bind(st, hooks);
+    bindTop();
   }
 
   const note = (t) => { const n = st.el.querySelector("#me-note"); if (n) n.textContent = t; };
-  function render() {
-    const c = st.el.querySelector("#me-canvas");
-    if (c && st.view) T.draw(c.getContext("2d"), st.ed, st.view, st.sel, st.cursor, new Set((st.problems || []).map((p) => p.place)));
-  }
-  function inspect() { st.el.querySelector("#me-inspect").innerHTML = inspector(); bindInspector(); }
+  const hooks = {
+    note,
+    render() {
+      const c = st.el.querySelector("#me-canvas");
+      if (c && st.view) T.draw(c.getContext("2d"), st.ed, st.view, st.sel, st.cursor, new Set((st.problems || []).map((p) => p.place)));
+    },
+    side() { Side.draw(st); },
+    changed() { // after any edit: unsaved, redraw the canvas and panel, check again on a pause
+      st.dirty = true; st.warned = false; note("Unsaved changes");
+      hooks.render(); Side.draw(st);
+      clearTimeout(st.timer); st.timer = setTimeout(check, 450);
+    },
+    tool(t) {
+      st.tool = t;
+      if (["#", "~", "w", "."].includes(t)) st.tab = "terrain";
+      else st.tab = "entities";
+      st.cursor = null; Side.draw(st); hooks.render();
+    },
+    size(n) { st.size = Math.max(1, Math.min(9, n)); const r = st.el.querySelector("#me-size"); if (r) { r.value = st.size; st.el.querySelector("#me-size-n").textContent = st.size; } },
+    find(id) { // select a building and bring it to the middle of the view
+      const r = T.rects(st.ed).find((x) => x.id === id), c = st.el.querySelector("#me-canvas");
+      if (!r || !st.view) return;
+      st.sel = id; st.tool = "select"; st.tab = "entities";
+      st.view.ox = c.width / 2 - (r.x + r.w / 2) * st.view.s; st.view.oy = c.height / 2 - (r.y + r.h / 2) * st.view.s;
+      hooks.render(); Side.draw(st);
+    },
+  };
 
-  // After any edit: mark unsaved, redraw, and check again once you pause.
-  function changed() {
-    st.dirty = true; note("Unsaved changes");
-    render(); inspect();
-    clearTimeout(st.timer);
-    st.timer = setTimeout(check, 500);
-  }
   async function check() {
     try { st.problems = await call("/api/editor/maps/check", "POST", T.data(st.ed)); }
     catch (e) { st.problems = [{ place: null, text: e.message }]; }
-    if (st.alive) { render(); inspect(); }
-  }
-
-  function bindInspector() {
-    const q = (s) => st.el.querySelector(s), ed = st.ed;
-    st.el.querySelectorAll("[data-i]").forEach((i) => (i.onchange = () => {
-      const r = T.rects(ed).find((x) => x.id === st.sel), v = (f) => Number(q(`[data-i="${f}"]`).value);
-      T.remember(ed); T.place(ed, r.id, v("x"), v("y"), v("w"), v("h")); changed();
-    }));
-    q("#me-unhouse")?.addEventListener("click", () => { T.remember(ed); T.removeHome(ed, st.sel); st.sel = null; changed(); });
-    q("#me-label")?.addEventListener("input", (e) => { ed.label = e.target.value; st.dirty = true; note("Unsaved changes"); });
-    q("#me-pier")?.addEventListener("change", (e) => { ed.pier_dir = e.target.value; changed(); });
-    q("#me-speed")?.addEventListener("change", (e) => { ed.tiles_per_minute = Number(e.target.value); changed(); });
-    q("#me-resize")?.addEventListener("click", () => {
-      T.remember(ed);
-      const why = T.resize(ed, Math.max(16, Math.min(200, Number(q("#me-w").value))), Math.max(16, Math.min(200, Number(q("#me-h").value))));
-      if (why) { ed.undo.pop(); note(why); return; }
-      changed(); window.MapEditInput.fit(st); render();
-    });
-    st.el.querySelectorAll("[data-go]").forEach((li) => (li.onclick = () => {
-      const r = T.rects(ed).find((x) => x.id === li.dataset.go);
-      if (!r) return;
-      st.sel = r.id; st.tool = "select";
-      const c = st.el.querySelector("#me-canvas");
-      st.view.ox = c.width / 2 - (r.x + r.w / 2) * st.view.s; st.view.oy = c.height / 2 - (r.y + r.h / 2) * st.view.s;
-      render(); inspect();
-    }));
+    if (st.alive) { hooks.render(); Side.draw(st); status(); }
   }
 
   // Leaving or switching with unsaved changes takes a second click.
   function mayLeave() {
     if (!st.dirty || st.warned) return true;
-    st.warned = true; note("Unsaved changes: click again to discard them, or Save first");
+    st.warned = true; note("Unsaved changes: do that again to discard them, or Save first");
     return false;
   }
 
-  function bindPage() {
+  function bindTop() {
     const q = (s) => st.el.querySelector(s), ed = st.ed;
-    bindInspector();
-    st.el.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = () => mayLeave() && open(b.dataset.pick)));
-    st.el.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => { st.tool = b.dataset.tool; draw(); }));
-    q("#me-size").oninput = (e) => { st.size = Number(e.target.value); q("#me-size-n").textContent = st.size; };
-    q("#me-undo").onclick = () => T.undo(ed) && changed();
-    q("#me-redo").onclick = () => T.redo(ed) && changed();
-    q("#me-fit").onclick = () => { window.MapEditInput.fit(st); render(); };
+    q("#me-open").onchange = (e) => { if (mayLeave()) open(e.target.value); else e.target.value = ed.key; };
+    q("#me-label").oninput = (e) => { ed.label = e.target.value; st.dirty = true; note("Unsaved changes"); };
+    q("#me-undo").onclick = () => T.undo(ed) && hooks.changed();
+    q("#me-redo").onclick = () => T.redo(ed) && hooks.changed();
+    q("#me-fit").onclick = () => { window.MapEditInput.fit(st); st.moved = true; hooks.render(); };
     q("#back").onclick = () => { if (mayLeave()) { st.alive = false; st.back(); } };
-    q("#me-new").onclick = () => mayLeave() && copy("halden", "New map");
-    q("#me-copy").onclick = () => mayLeave() && copy(ed.key, `${ed.label} (copy)`);
+    q("#me-copy").onclick = () => mayLeave() && made(call(`/api/editor/maps/${ed.key}/copy`, "POST", { name: `${ed.label} (copy)` }));
+    q("#me-new").onclick = () => { if (mayLeave()) q("#me-dialog").classList.remove("hidden"); };
+    q("#nm-cancel").onclick = () => q("#me-dialog").classList.add("hidden");
+    q("#nm-make").onclick = () => made(call("/api/editor/maps", "POST", { name: q("#nm-name").value || "My map", width: Number(q("#nm-w").value), height: Number(q("#nm-h").value) }), "terrain");
     q("#me-save")?.addEventListener("click", async () => {
       try {
         await call(`/api/editor/maps/${ed.key}`, "PUT", T.data(ed));
         st.dirty = false; st.warned = false;
         st.maps = await call("/api/editor/maps");
-        q(".ed-list").innerHTML = `<button class="primary ed-new" id="me-new">+ New map</button>${list()}`;
-        bindPage();
-        note(st.problems?.length ? `Saved. ${st.problems.length} problem(s) left: it cannot be played until they are fixed.` : "Saved");
+        q("#me-open").innerHTML = options();
+        note(st.problems?.length ? "Saved as a draft. Fix the checks to play it." : "Saved. It is ready to play.");
       } catch (e) { note(`Not saved: ${e.message}`); }
     });
     q("#me-delete")?.addEventListener("click", async (e) => {
@@ -140,27 +118,30 @@
     });
   }
 
-  async function copy(key, name) {
+  async function made(request, tab = null) {
     try {
-      const made = await call(`/api/editor/maps/${key}/copy`, "POST", { name });
+      const map = await request;
       st.maps = await call("/api/editor/maps");
-      open(made.key, `Made ${made.label}`);
+      await open(map.key, `Made ${map.label}`, tab);
     } catch (e) { note(e.message); }
   }
 
-  async function open(key, message = "") {
+  async function open(key, message = "", tab = null) {
     const data = await call(`/api/editor/maps/${key}`);
-    Object.assign(st, { ed: T.open(data), sel: null, problems: null, dirty: false, warned: false, cursor: null,
-      tool: data.builtin ? "select" : st.tool, view: null });
+    const fresh = !Object.keys(data.places).length;
+    Object.assign(st, { ed: T.open(data), sel: null, problems: null, dirty: false, warned: false, cursor: null, view: null,
+      moved: false, startClose: fresh,
+      tool: data.builtin ? "select" : fresh ? "#" : "select", tab: tab || (fresh ? "terrain" : "entities") });
     draw(message);
     check();
   }
 
   async function show(el, back) {
-    el.innerHTML = `<div class="menu-panel wide skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="ed-layout">
-      <div class="card2">${'<div class="sk sk-line"></div>'.repeat(6)}</div><div class="card2"><div class="sk" style="height:100%"></div></div></div></div>`;
-    st = { el, back, maps: await call("/api/editor/maps"), tool: "select", size: 3, alive: true };
-    open((st.maps.find((m) => !m.builtin) || st.maps.find((m) => m.key === "lemnos") || st.maps[0]).key);
+    el.innerHTML = `<div class="menu-panel wide editor map-editor skeleton" aria-busy="true"><div class="sk sk-title"></div>
+      <div class="me-main"><div class="sk" style="height:100%"></div><div class="sk" style="height:100%"></div></div></div>`;
+    const [maps, kinds] = await Promise.all([call("/api/editor/maps"), call("/api/editor/places")]);
+    st = { el, back, maps, kinds, size: 3, alive: true };
+    open((maps.find((m) => m.key === "lemnos") || maps[0]).key); // always opens on Lemnos
   }
 
   window.MapEdit = { show };

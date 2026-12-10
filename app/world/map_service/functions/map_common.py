@@ -6,7 +6,7 @@ import math
 
 from app.world.map_service.models.place import Place
 
-__all__ = ["PLACE_KEYS", "build", "hash01", "wobble"]
+__all__ = ["PLACE_KEYS", "build", "describe", "hash01", "wobble"]
 
 # key: (name, kind, indoor, hours, capacity, blurb). Most businesses close at 22:00; the Watch
 # House, the Clinic (emergency care) and the open spaces never close.
@@ -75,6 +75,12 @@ _SPEC = {
 
 # Every map has each of these places, once (the game's tools, jobs and rules name them).
 PLACE_KEYS: tuple[str, ...] = tuple(_SPEC)
+
+
+def describe(key: str) -> dict:
+    """A place kind's name, what it is for, and whether it is indoors."""
+    name, indoor, hours, _capacity, blurb = _SPEC[key]
+    return {"name": name, "blurb": blurb, "indoor": indoor, "hours": hours}
 
 
 def build(homes: list[tuple[int, int]], spots: dict[str, tuple[int, int, int, int]]) -> tuple:

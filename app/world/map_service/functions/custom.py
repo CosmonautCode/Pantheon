@@ -6,13 +6,20 @@ built-in ones. Saving a map again under the same key clears the drawn grid and t
 from __future__ import annotations
 
 from app.world.map_service.functions import paths, places, tiles
-from app.world.map_service.functions.map_common import PLACE_KEYS, build
+from app.world.map_service.functions.map_common import PLACE_KEYS, build, describe
+from app.world.map_service.functions.map_halden import HALDEN
 from app.world.map_service.models.mapdata import MapData
 from app.world.map_service.models.mapspec import MapSpec
 
-__all__ = ["BUILT_IN", "register", "spec_of", "to_data", "unregister"]
+__all__ = [
+    "BUILT_IN", "RETIRED", "blank", "kinds", "missing", "register", "spec_of", "to_data",
+    "unregister",
+]  # fmt: skip
 
 BUILT_IN = frozenset(places.MAPS)  # the maps that ship with the game; read-only
+# Maps no longer offered for new simulations or in the editor. They stay registered so that
+# worlds made on them still open (and tests can keep using the small one).
+RETIRED = frozenset({"halden"})
 
 
 def _mask(spec: MapSpec) -> list[str]:
@@ -43,12 +50,29 @@ def to_data(key: str) -> MapData:
     )  # fmt: skip
 
 
+def kinds() -> list[dict]:
+    """Every kind of building a map needs, with its usual size (as on Halden), for the editor."""
+    sizes = {p.key: (p.w, p.h) for p in HALDEN.places if p.kind != "home"}
+    return [{"key": k, **describe(k), "w": sizes[k][0], "h": sizes[k][1]} for k in PLACE_KEYS]
+
+
+def missing(data: MapData) -> list[str]:
+    """The places a map still lacks (a draft); empty when it is complete."""
+    return [k for k in PLACE_KEYS if k not in data.places]
+
+
+def blank(key: str, label: str, width: int, height: int) -> MapData:
+    """A new map: all sea, no places yet."""
+    return MapData(key=key, label=label, width=width, height=height,
+                   rows=["~" * width] * height, places={}, homes=[])  # fmt: skip
+
+
 def spec_of(data: MapData) -> MapSpec:
     """A playable map from data. Raises ``ValueError`` if a required place is missing."""
-    missing = [k for k in PLACE_KEYS if k not in data.places]
-    extra = [k for k in data.places if k not in PLACE_KEYS]
-    if missing or extra:
-        raise ValueError(f"places missing: {missing or 'none'}; unknown: {extra or 'none'}")
+    lacking, extra = missing(data), [k for k in data.places if k not in PLACE_KEYS]
+    if lacking or extra or not data.homes:
+        raise ValueError(f"places missing: {lacking or 'none'}; unknown: {extra or 'none'}; "
+                         f"houses: {len(data.homes)}")  # fmt: skip
     rows = tuple(data.rows)
 
     def at(x: int, y: int) -> str:
