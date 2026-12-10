@@ -181,3 +181,25 @@ a.who:hover { text-decoration: underline; }
 .rel-page .matrix thead th { position: sticky; top: 0; background: var(--panel); z-index: 2; }
 .rel-page .matrix tbody th { position: sticky; left: 0; background: var(--panel); z-index: 1; text-align: left; white-space: nowrap; }
 .rel-page .matrix thead th:first-child { left: 0; z-index: 3; color: var(--dim); font-weight: 500; }
+
+/* Economy (plan 20): the tab's content fills the window; tables scroll inside their cards; the
+   Rules tab shows the groups side by side, one line per field, the help in each label's tooltip. */
+.eco-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.eco-tiles .tile { padding: 6px 10px; }
+.eco-tiles .tile .v { font-size: 18px; }
+.eco-page > .subtabs { margin: 0; flex: none; }
+.eco-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.eco-body > .card2, .eco-body > .money-card, .eco-body > .rules-card { margin: 0; }
+.eco-body > .eco-table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.eco-body > details.card2 { flex: none; max-height: 45%; overflow: auto; }
+.eco-fill { flex: 1 1 auto; min-height: 0; margin: 0; grid-template-rows: minmax(0, 1fr); }
+.eco-fill > .card2 { overflow: auto; min-height: 0; margin: 0; }
+.eco-body > .rules-card { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 14px; }
+.eco-body .rules-card .r-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.eco-body .rules-card .r-help { display: none; }
+.eco-body .rules-card .r-field { grid-template-areas: "label input"; }
+.eco-body .rules-card .r-label { text-decoration: underline dotted var(--line); text-underline-offset: 3px; cursor: help; font-size: 12px; }
+.eco-body .rules-card .r-fields { gap: 4px; }
+.eco-body .rules-card > .r-group { margin-top: 10px; }
+.eco-body .rules-card .r-footer { margin-top: 10px; padding-top: 10px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+@media (max-width: 1100px) { .eco-body .rules-card .r-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
