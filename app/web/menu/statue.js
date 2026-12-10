@@ -147,7 +147,7 @@
       const loop = (now) => {
         if (!t0) t0 = now - FADE * 1000; // open on the first shot, already faded in
         if (fit === "box" && !canvas.isConnected) return; // its page was redrawn or left
-        if (now - last >= 1000 / (o.fps || 20) && canvas.offsetParent !== null) { last = now; draw(now - t0); }
+        if (now - last >= 1000 / (o.fps || 20) && canvas.getClientRects().length) { last = now; draw(now - t0); } // not while hidden (display: none)
         if (!still && live) requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);
