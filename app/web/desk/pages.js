@@ -22,7 +22,7 @@ Desk.register("Overview", async (el) => {
   el.innerHTML = `<h2>${esc(w.time)} | ${esc(w.weather)}${w.paused ? " | paused" : ""}</h2>
     <div class="card2"><h3>Now</h3>${dayTable(now)}</div>
     <h3 class="section">Past days</h3>
-    ${days.length ? days.map((d) => `<details class="card2 day">
+    ${days.length ? days.map((d) => ({ ...d, highlights: d.highlights || [] })).map((d) => `<details class="card2 day">
       <summary><b>Day ${d.day}</b> <span class="muted">${d.highlights.length} key event${d.highlights.length === 1 ? "" : "s"}${d.summary ? "" : ", summary at 06:00"}</span></summary>
       ${d.summary ? `<p class="day-brief">${esc(d.summary).replace(/\n+/g, "<br>")}</p>` : ""}
       ${d.highlights.length ? `<ul class="highlights">${d.highlights.map((e) => `<li><span class="when">${esc(Desk.time(e.round).slice(-5))}</span><span class="tag cat-${esc(e.category)}">${esc(e.category)}</span><span>${esc(e.text)}</span></li>`).join("")}</ul>`
