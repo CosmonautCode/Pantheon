@@ -1,4 +1,5 @@
-"""Draw the Pantheon logo (a Greek temple) as app/web/pantheon.svg and app/web/pantheon.ico.
+"""Draw the Pantheon logo (a Greek temple) as app/web/pantheon.svg and app/web/pantheon.ico,
+and the one-file exe's unpacking splash as app/web/splash.png.
 
 Run:  uv run python -m scripts.make_icon
 One shape list feeds both files, so the page logo and the .exe icon stay the same.
@@ -9,7 +10,7 @@ import struct
 import zlib
 from pathlib import Path
 
-__all__ = ["SHAPES", "SIZES", "bmp", "ico", "inside", "main", "png", "svg"]
+__all__ = ["SHAPES", "SIZES", "bmp", "ico", "inside", "main", "png", "splash", "svg"]
 
 GRID = 64  # the shapes use a 64 x 64 grid
 TILE = (10, 17, 24)  # the Overseer night blue
@@ -17,6 +18,9 @@ GOLD = (217, 180, 90)
 TILE_RADIUS = 13
 SIZES = (16, 24, 32, 48, 64, 128, 256)
 SAMPLES = 4  # 4 x 4 samples a pixel smooth the edges
+SPLASH = (360, 220)  # the splash: the logo on the main menu's near-black, text drawn under it
+SPLASH_BG = (4, 8, 11)
+SPLASH_LOGO = 112
 OUT = Path(__file__).resolve().parent.parent / "app" / "web"
 
 # (kind, values): "tri" is three points; "rect" is x, y, width, height. All are gold.
@@ -73,23 +77,47 @@ def _pixel(px: int, py: int, size: int) -> bytes:
     return bytes([*rgb, round(255 * cover / SAMPLES**2)])
 
 
-def png(size: int) -> bytes:
-    """Return the logo as a PNG of size x size pixels."""
-    rows = b"".join(
-        b"\x00" + b"".join(_pixel(px, py, size) for px in range(size)) for py in range(size)
-    )
+def _encode(width: int, height: int, rows: bytes) -> bytes:
+    """A PNG from RGBA rows, each row led by its filter byte."""
 
     def chunk(tag: bytes, data: bytes) -> bytes:
         body = tag + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
-    head = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)  # 8-bit RGBA
+    head = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)  # 8-bit RGBA
     return (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", head)
         + chunk(b"IDAT", zlib.compress(rows, 9))
         + chunk(b"IEND", b"")
     )
+
+
+def png(size: int) -> bytes:
+    """Return the logo as a PNG of size x size pixels."""
+    rows = b"".join(
+        b"\x00" + b"".join(_pixel(px, py, size) for px in range(size)) for py in range(size)
+    )
+    return _encode(size, size, rows)
+
+
+def splash() -> bytes:
+    """Return the splash the one-file exe shows while it unpacks: the logo on near-black."""
+    width, height = SPLASH
+    left, top = (width - SPLASH_LOGO) // 2, 34
+    rows = []
+    for y in range(height):
+        row = bytearray(b"\x00")
+        for x in range(width):
+            r, g, b, a = SPLASH_BG + (255,)
+            lx, ly = x - left, y - top
+            if 0 <= lx < SPLASH_LOGO and 0 <= ly < SPLASH_LOGO:
+                pr, pg, pb, pa = _pixel(lx, ly, SPLASH_LOGO)
+                r, g, b = (round((c * pa + bg * (255 - pa)) / 255) for c, bg in
+                           zip((pr, pg, pb), SPLASH_BG, strict=True))  # fmt: skip
+            row += bytes((r, g, b, a))
+        rows.append(bytes(row))
+    return _encode(width, height, b"".join(rows))
 
 
 def bmp(size: int) -> bytes:
@@ -140,9 +168,10 @@ def svg() -> str:
 
 
 def main() -> None:
-    (OUT / "pantheon.svg").write_text(svg(), encoding="utf-8")
+    (OUT / "pantheon.svg").write_text(svg(), encoding="utf-8", newline="\n")
     (OUT / "pantheon.ico").write_bytes(ico())
-    print(f"wrote {OUT / 'pantheon.svg'} and {OUT / 'pantheon.ico'}")
+    (OUT / "splash.png").write_bytes(splash())
+    print(f"wrote pantheon.svg, pantheon.ico and splash.png in {OUT}")
 
 
 if __name__ == "__main__":

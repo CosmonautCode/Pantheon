@@ -1,6 +1,11 @@
-# Pantheon -> a desktop app (.exe) via PyInstaller (plan 21).
-# Build:  uv run --group desktop --group dev pyinstaller pantheon.spec --noconfirm
-# Run:    dist/pantheon/pantheon.exe  ->  opens its own window (pywebview), not a browser tab.
+# Pantheon -> ONE self-contained .exe via PyInstaller (plan 21). No folder ships beside it.
+# Build:  uv run --group desktop --group dev pyinstaller pantheon_self_contained.spec --noconfirm
+# Run:    dist/Pantheon.exe  ->  opens its own window (pywebview), not a browser tab.
+#
+# The folder build (pantheon.spec) starts faster. This one unpacks itself into a temporary
+# folder (%TEMP%\_MEI...) on every start, which takes some seconds; a splash with the logo
+# (app/web/splash.png, drawn by scripts/make_icon.py) shows meanwhile, and app/desktop.py
+# closes it when the window with its loading bar is up. Windows removes the folder on exit.
 #
 # The entry point is app/desktop.py: it starts the same servers as app/main.py on a free local port
 # and shows them in a window. A built app keeps its data in %LOCALAPPDATA%\Pantheon.
@@ -40,6 +45,7 @@ a = Analysis(
     ],
     hiddenimports=[
         "app.main",  # the launcher loads it after the window opens, so name it here
+        "pyi_splash",  # desktop.py closes the splash with it, found by name (no import line)
         *collect_submodules("app"),  # services are found by name at run time
         *collect_submodules("webview"),
         "clr",  # pythonnet, for the Windows WebView2 window
@@ -69,13 +75,29 @@ a = Analysis(
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
+# Shown by the bootloader while it unpacks, before Python starts; the text line under the logo
+# names each part as it is unpacked, so the start never looks stuck.
+splash = Splash(
+    "app/web/splash.png",
+    binaries=a.binaries,
+    datas=a.datas,
+    text_pos=(18, 196),
+    text_size=10,
+    text_color="#87a1b0",
+    text_default="Unpacking Pantheon...",
+    minify_script=True,
+    always_on_top=False,
+)
+
 exe = EXE(
     pyz,
     a.scripts,
+    splash,
+    splash.binaries,
     a.binaries,
     a.datas,
     [],
-    name="pantheon",
+    name="Pantheon",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

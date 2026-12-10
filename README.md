@@ -18,8 +18,12 @@ Phase 7, the 3-day and 15-day runs with tuning, is what remains.
 
 ### Testers: the desktop app
 
-1. Unzip the `pantheon` folder you were sent. Keep every file in it together.
-2. Double-click `pantheon.exe`. Pantheon opens in its own window, not in a web browser.
+1. You get Pantheon in one of two forms (see [Build the desktop app](#build-the-desktop-app-exe)):
+   - **One file, `Pantheon.exe`:** put it anywhere, for example on the Desktop.
+   - **A folder, `pantheon`:** unzip it and keep every file in it together.
+2. Double-click `Pantheon.exe` (the one file) or `pantheon\pantheon.exe` (in the folder).
+   Pantheon opens in its own window, not in a web browser. The one file first shows the temple
+   logo for some seconds while it unpacks itself.
    If Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**
    (the app is not code-signed yet). On Windows 10 you may need the free Microsoft Edge
    WebView2 runtime. Windows 11 already has it.
@@ -56,13 +60,29 @@ simulation starts from is in `app/defaults.py`.
 
 ### Build the desktop app (.exe)
 
-```
-uv run --group desktop --group dev pyinstaller pantheon.spec --noconfirm
-```
+There are two builds. Both run the same app, keep their data in `%LOCALAPPDATA%\Pantheon`, need
+no Python on the tester's computer, and carry no `.env` and no keys.
 
-The app is built in `dist\pantheon\`. Zip that whole folder to send it to a tester.
-`pantheon.exe` needs the `_internal` folder next to it. No `.env` and no keys go into the build.
-To change the logo, edit `scripts/make_icon.py` and run `uv run python -m scripts.make_icon`.
+| | Folder build | One-file build |
+|---|---|---|
+| Spec | `pantheon.spec` | `pantheon_self_contained.spec` |
+| Build | `uv run --group desktop --group dev pyinstaller pantheon.spec --noconfirm` | `uv run --group desktop --group dev pyinstaller pantheon_self_contained.spec --noconfirm` |
+| Output | the folder `dist\pantheon\` | the file `dist\Pantheon.exe` (about 230 MB) |
+| Run | double-click `dist\pantheon\pantheon.exe` | double-click `dist\Pantheon.exe` |
+| Send to a tester | zip the whole `dist\pantheon\` folder | send the one file |
+| Start | fastest | about 30 s: it unpacks itself first, with a logo splash |
+
+**Folder build.** `pantheon.exe` needs the `_internal` folder next to it. Do not move the exe out
+of the folder. Make a shortcut to it instead.
+
+**One-file build.** Each start unpacks about 500 MB to `%TEMP%\_MEI...`, and closing the window
+removes it. A crash or a forced stop leaves that folder behind. The next start of Pantheon
+removes the folders it left (`app/foundation/common_service/unpacked.py`): only Pantheon's own
+folders, only ones older than 10 minutes, and never one a running copy uses. Other programs'
+`_MEI` folders are never touched.
+
+To change the logo, or the splash of the one-file build, edit `scripts/make_icon.py` and run
+`uv run python -m scripts.make_icon`.
 
 ## Licence
 
@@ -90,3 +110,18 @@ components that Pantheon uses stay under their own licences.
                  │   memory + trust update (HyenaBot systems, one store per agent)   │
                  └───────────────────────────────────────────────────────────────────┘
 ```
+1. Folder build: pantheon.exe plus its supporting files
+
+uv run --group desktop --group dev pyinstaller pantheon.spec --noconfirm
+
+- Output: the folder dist\pantheon\, holding pantheon.exe and its _internal folder.
+- To run it: double-click dist\pantheon\pantheon.exe.
+- To send it: zip the whole dist\pantheon\ folder. The exe needs _internal next to it.
+
+2. Self-contained build: one .exe, nothing beside it
+
+uv run --group desktop --group dev pyinstaller pantheon_self_contained.spec --noconfirm
+
+- Output: the single file dist\Pantheon.exe, about 230 MB.
+- To run it: double-click dist\Pantheon.exe. The temple splash shows for about 30 seconds while it unpacks, then the window opens.
+- To send it: just that one file.

@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import ctypes
 import importlib
+import importlib.util
 import json
 import logging
 import os
@@ -27,6 +28,14 @@ from pathlib import Path
 import webview
 
 from app import config
+from app.foundation.common_service import unpacked
+
+# Only the one-file exe has this module: its splash shows while it unpacks
+# (pantheon_self_contained.spec). Any other run has none.
+_SPLASH_MODULE = "pyi_splash"
+pyi_splash = (
+    importlib.import_module(_SPLASH_MODULE) if importlib.util.find_spec(_SPLASH_MODULE) else None
+)
 
 __all__ = ["ICON", "SPLASH", "data_home", "free_port", "progress", "run"]
 
@@ -117,6 +126,8 @@ def _load_app(window: webview.Window, record: Path):
 def _boot(window: webview.Window, settings: config.Settings, log: Path, state: dict) -> None:
     """Load the app, start the servers, then show the app in the window."""
     window.events.loaded.wait()
+    if pyi_splash is not None:
+        pyi_splash.close()  # the window with its loading bar is up: the unpacking splash goes
     try:
         app_main = _load_app(window, settings.APP_PATH.parent / "startup.json")
         _show(window, LOAD_SHARE, "Starting the servers")
@@ -164,6 +175,13 @@ def _log_file(folder: Path) -> Path:
     return log
 
 
+def _clear_unpacked() -> None:
+    """The one-file exe: remove old copies of itself that a crash left in %TEMP%."""
+    own = unpacked.own_folder(getattr(sys, "_MEIPASS", None))
+    for name in unpacked.clear_orphans(own):
+        logging.getLogger(__name__).info("Removed an old unpacked copy: %s", name)
+
+
 def run() -> None:
     home = data_home()
     if home is not None:  # before the settings are first read
@@ -176,6 +194,7 @@ def run() -> None:
     log = _log_file(settings.APP_PATH.parent)
     logging.basicConfig(level=settings.LOG_LEVEL, format="%(asctime)s %(levelname)s %(message)s")
     sys.excepthook = lambda *exc: traceback.print_exception(*exc)  # into the log, not lost
+    threading.Thread(target=_clear_unpacked, name="clear-unpacked", daemon=True).start()
     logo = (WEB / "pantheon.svg").read_text(encoding="utf-8")
     window = webview.create_window(
         "Pantheon", html=SPLASH.replace("@LOGO@", logo), width=1440, height=900,
