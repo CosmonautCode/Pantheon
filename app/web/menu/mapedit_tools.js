@@ -6,6 +6,7 @@
 (() => {
   const TILE = { "~": [15, 58, 87], "#": [95, 143, 74], w: [47, 127, 174], ".": [168, 152, 122] };
   const HOUSE = [3, 2];
+  const FILL = Object.fromEntries(Object.entries(TILE).map(([k, c]) => [k, `rgb(${c.join(",")})`])); // made once
   const words = (k) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
   // The map as the editor holds it: the mask as a grid of characters, plus a tile image.
@@ -42,7 +43,8 @@
 
   // Paint a round brush of ``size`` tiles at (x, y); returns whether anything changed.
   function paint(ed, x, y, ch, size) {
-    const r = (size - 1) / 2, ctx = ed.image.getContext("2d");
+    const r = (size - 1) / 2, ctx = ed.ctx || (ed.ctx = ed.image.getContext("2d"));
+    ctx.fillStyle = FILL[ch];
     let changed = false;
     for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
       for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
@@ -50,7 +52,7 @@
         if (dx * dx + dy * dy > r * r + 0.5 || tx < 0 || ty < 0 || tx >= ed.width || ty >= ed.height) continue;
         if (ed.cells[ty][tx] === ch) continue;
         ed.cells[ty][tx] = ch; changed = true;
-        ctx.fillStyle = `rgb(${TILE[ch].join(",")})`; ctx.fillRect(tx, ty, 1, 1);
+        ctx.fillRect(tx, ty, 1, 1);
       }
     }
     return changed;

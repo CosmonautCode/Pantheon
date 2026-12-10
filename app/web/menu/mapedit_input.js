@@ -43,7 +43,13 @@
       const r = canvas.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
       return [Math.floor((px - st.view.ox) / st.view.s), Math.floor((py - st.view.oy) / st.view.s), px, py];
     };
-    let drag = null;
+    let drag = null, queued = false;
+    // At most one redraw per screen frame, however fast the pointer moves.
+    const frame = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; hooks.render(); });
+    };
     canvas.oncontextmenu = (e) => e.preventDefault();
     canvas.onpointerdown = (e) => {
       if (!st.view) return;
@@ -80,27 +86,35 @@
       const g = !st.ed.builtin && ghost(st, x, y);
       st.cursor = g ? { ghost: g } : PAINT.has(st.tool) && !st.ed.builtin ? { x, y, size: st.size } : null;
       if (drag?.pan) { st.view.ox = drag.ox + px - drag.px; st.view.oy = drag.oy + py - drag.py; }
-      else if (drag?.paint) { T.stroke(st.ed, drag.last, [x, y], drag.paint, st.size); drag.last = [x, y]; drag.changed = true; }
+      else if (drag?.paint) {
+        // Every point the browser saw since the last event, so a fast stroke has no gaps.
+        for (const ev of e.getCoalescedEvents?.() || [e]) {
+          const [cx, cy] = tile(ev);
+          if (cx === drag.last[0] && cy === drag.last[1]) continue;
+          T.stroke(st.ed, drag.last, [cx, cy], drag.paint, st.size);
+          drag.last = [cx, cy]; drag.changed = true;
+        }
+      }
       else if (drag?.id) {
         const r = drag.r;
         if (drag.grip) T.place(st.ed, r.id, r.x, r.y, x - r.x + 1, y - r.y + 1);
         else T.place(st.ed, r.id, x - drag.dx, y - drag.dy, r.w, r.h);
       }
-      hooks.render();
+      frame();
     };
     canvas.onpointerup = () => {
       if (drag?.paint) { if (drag.changed) hooks.changed(); else st.ed.undo.pop(); } // a click that changed nothing
       if (drag?.id) { if (JSON.stringify([st.ed.places, st.ed.homes]) !== drag.before) hooks.changed(); else st.ed.undo.pop(); }
       drag = null;
     };
-    canvas.onpointerleave = () => { st.cursor = null; hooks.render(); };
+    canvas.onpointerleave = () => { st.cursor = null; frame(); };
     canvas.onwheel = (e) => {
       e.preventDefault();
       if (!st.view) return;
       st.moved = true;
       const [, , px, py] = tile(e), k = e.deltaY < 0 ? 1.15 : 1 / 1.15, s = Math.max(1, Math.min(48, st.view.s * k));
       st.view.ox = px - ((px - st.view.ox) * s) / st.view.s; st.view.oy = py - ((py - st.view.oy) * s) / st.view.s; st.view.s = s;
-      hooks.render();
+      frame();
     };
   }
 
