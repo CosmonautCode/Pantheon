@@ -1,7 +1,7 @@
-// The Overseer page (plan 20): a game-style effects menu. Left, the effects as tiles grouped by
-// kind; centre, the chosen effect: pick a target, set the strength, cast; right, the inbox and the
-// pause list. The page fits the window; each panel scrolls inside. Each cast says what happened,
-// or why it was refused.
+// The Overseer page (plans 20 and 21): a game-style effects menu over an ASCII Lady Justice
+// whose camera swings slowly right and left. Left, the effects as tiles grouped by kind; centre,
+// the chosen effect: pick a target, set the strength, cast (she flares); right, the inbox and the
+// pause list. The page fits the window. Each cast says what happened, or why it was refused.
 (() => {
 "use strict";
 const { esc } = Desk;
@@ -9,6 +9,20 @@ const { esc } = Desk;
 let seenInbox = 0; // the newest message shown so far; later ones are marked new
 let chosen = "announce", side = "Inbox";
 const casts = []; // this session's casts, newest first
+let justice = null; // the backdrop, made on first use (Statue.engine, menu/statue.js)
+
+// She turns from her right to her left and back over 50 s, never round behind her.
+function backdrop() {
+  if (!justice && window.Statue?.engine && window.JusticeModel) {
+    justice = Statue.engine(JusticeModel, {
+      path: (t) => ({ at: [0, 0.8, 0], dist: 1.75, fl: 2.35, fade: 1, angle: 34 * Math.sin((t / 50) * 2 * Math.PI),
+        lift: 7 + 3 * Math.sin((t / 37) * 2 * Math.PI) }),
+      centre: [0, 0.68, 0], radius: 0.78, floor: null, key: [0.45, 0.55, 0.7], haze: 0.05, fps: 15,
+      background: "#0a1118", colours: [[46, 36, 22], [255, 242, 214]], warm: true,
+    });
+  }
+  return justice;
+}
 
 const SEND = {
   announce: (f) => ["/api/overseer/god", { action: "announce", message: f.message, style: f.style }],
@@ -44,7 +58,7 @@ function castPanel(fx, ctx) {
     <div class="os-cast-head">${fx.icon(e.id, 40)}<div><span class="os-kicker">${esc(e.group)}</span><h3>${esc(e.name)}</h3><p>${esc(e.about)}</p></div></div>
     <div class="fit-scroll os-fields">${e.fields.map((x) => fx.field(x, ctx)).join("")}
       ${log ? `<div class="os-log"><div class="os-label"><span>Recent casts</span></div><ul>${log}</ul></div>` : ""}</div>
-    <div class="os-foot"><span class="done"></span><button type="submit" class="os-go">${esc(e.cast)}</button></div></form>`;
+    <div class="os-foot"><span class="done"></span><button type="submit" class="os-go">${esc(fx.castWord(e))}</button></div></form>`;
 }
 
 function sidePanel(agents, letters, held, seen) {
@@ -68,8 +82,8 @@ Desk.register("Overseer", async (el) => {
   const letters = [...inbox].sort((x, y) => (y.id || 0) - (x.id || 0)); // newest first
   const seen = seenInbox, fresh = letters.filter((e) => (e.id || 0) > seen).length;
   const factors = Object.entries(eco.price_factors || {}).map(([k, v]) => `${k} x${v}`).join(", ") || "all normal";
-  el.innerHTML = `<div class="os-page fit-page">
-    <div class="os-top"><h2>Overseer</h2><span class="os-state ${world.paused ? "paused" : "live"}"><i></i>${world.paused ? "World paused" : "World running"}</span>
+  el.innerHTML = `<div class="os-page fit-page"><canvas class="os-statue" aria-hidden="true"></canvas>
+    <div class="os-top"><h2>Overseer</h2><span class="os-sub">the hand of Pantheon</span><span class="os-state ${world.paused ? "paused" : "live"}"><i></i>${world.paused ? "World paused" : "World running"}</span>
       <button id="pause-toggle" class="os-pause">${world.paused ? "Resume the world" : "Pause the world"}</button>
       <span class="os-stats">Treasury <b>£${eco.treasury}</b> | Prices <b>${esc(factors)}</b></span>
       ${fresh ? `<span class="os-new">${fresh} new message${fresh === 1 ? "" : "s"}</span>` : ""}</div>
@@ -80,10 +94,13 @@ Desk.register("Overseer", async (el) => {
   const cast = el.querySelector(".os-cast");
   const bindCast = () => {
     const form = cast.querySelector("form");
-    form.oninput = (e) => { // a slider shows its value as you drag
-      if (!e.target.matches(".os-slider")) return;
-      const out = e.target.parentElement.querySelector(".os-val"), u = out.dataset.unit;
-      out.textContent = `${u === "£" ? "£" : ""}${e.target.value}${u === "x" ? "x" : ""}`;
+    const effect = () => fx.EFFECTS.find((x) => x.id === form.dataset.form);
+    form.oninput = (e) => { // a slider shows its value as you drag; the cast word follows the form
+      if (e.target.matches(".os-slider")) {
+        const out = e.target.parentElement.querySelector(".os-val"), u = out.dataset.unit;
+        out.textContent = `${u === "£" ? "£" : ""}${e.target.value}${u === "x" ? "x" : ""}`;
+      }
+      form.querySelector(".os-go").textContent = fx.castWord(effect(), Object.fromEntries(new FormData(form).entries()));
     };
     form.onsubmit = async (e) => {
       e.preventDefault();
@@ -94,12 +111,14 @@ Desk.register("Overseer", async (el) => {
         await Desk.post(path, body);
         note.textContent = "Cast"; note.className = "done ok"; casts.unshift({ name, note: "done", ok: true, when });
         form.classList.remove("cast"); void form.offsetWidth; form.classList.add("cast"); // the burst plays again
+        backdrop()?.pulse(0.9); // and she flares
       } catch (err) {
         note.textContent = String(err.detail || "refused"); note.className = "done bad"; casts.unshift({ name, note: String(err.detail || "refused"), ok: false, when });
       }
     };
   };
   bindCast();
+  backdrop()?.start(el.querySelector(".os-statue"), { fit: "box", cx: 0.5, lines: 90 });
   // Picking an effect redraws only the centre panel, so nothing else flickers.
   el.querySelector(".os-book").onclick = (e) => {
     const t = e.target.closest("[data-fx]");

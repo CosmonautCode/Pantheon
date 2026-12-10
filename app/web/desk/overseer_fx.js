@@ -11,10 +11,10 @@ const PLACES = ["market", "cafe", "clinic", "library", "workshop", "press", "tow
 const WEATHER = ["clear", "cloudy", "fog", "rain", "storm", "heatwave"];
 
 const GROUPS = {
-  Speak: { colour: "#5fb4ff", about: "Words reach the villagers" },
-  People: { colour: "#ff86b8", about: "Change what villagers have and feel" },
-  World: { colour: "#ffc65c", about: "Change the island itself" },
-  You: { colour: "#b49cff", about: "Walk among them" },
+  Voice: { colour: "#7cc4ff", about: "Words from above" },
+  Mortals: { colour: "#ff8fbf", about: "What they have and feel" },
+  Fate: { colour: "#f2c464", about: "The island itself" },
+  Avatar: { colour: "#c2a8ff", about: "Walk among them" },
 };
 
 // 24 x 24 line icons, drawn with the group's colour.
@@ -45,27 +45,27 @@ const f = {
 };
 
 const EFFECTS = [
-  { id: "announce", group: "Speak", name: "Announce", cast: "Announce", about: "Everyone hears it: as the Overseer, a notice on the board, or a late edition of the paper.",
+  { id: "announce", group: "Voice", name: "Proclaim", cast: "Proclaim", about: "Everyone hears it: as the Overseer, a notice on the board, or a late edition of the paper.",
     fields: [f.choice("style", "Voice", ["overseer", "notice", "newspaper"], ["as the Overseer", "notice on the board", "late newspaper"]), f.text("what everyone reads")] },
-  { id: "tell", group: "Speak", name: "Whisper", cast: "Speak", about: "Speak through the Terminal to one villager, or to everyone.", fields: [f.who(), f.text("what you say")] },
-  { id: "thought", group: "Speak", name: "Plant a thought", cast: "Plant", about: "A clear thought arrives in their mind, as their own. Use it gently.", fields: [f.who(), f.text("the thought")] },
-  { id: "money", group: "People", name: "Money", cast: "Send money", about: "Pump cash into the economy or take it out, through the Treasury or from nothing.",
+  { id: "tell", group: "Voice", name: "Whisper", cast: "Whisper", about: "Speak through the Terminal to one villager, or to everyone.", fields: [f.who(), f.text("what you say")] },
+  { id: "thought", group: "Voice", name: "Inspire", cast: "Inspire", about: "A clear thought arrives in their mind, as their own. Use it gently.", fields: [f.who(), f.text("the thought")] },
+  { id: "money", group: "Mortals", name: "Fortune", cast: (f) => (f.dir === "take" ? "Exact tribute" : "Grant fortune"), about: "Pump cash into the economy or take it out, through the Treasury or from nothing.",
     fields: [f.choice("dir", "Direction", ["give", "take"]), f.slider("amount", "Amount", 1, 500, 5, 1, "£"), f.who(), f.toggle("treasury", "via the Treasury"), f.text()] },
-  { id: "influence", group: "People", name: "Influence", cast: "Influence", about: "Raise or lower a need or the mood of one villager or everyone.",
+  { id: "influence", group: "Mortals", name: "Bless or curse", cast: (f) => (Number(f.amount) < 0 ? "Curse" : "Bless"), about: "Raise or lower a need or the mood of one villager or everyone.",
     fields: [f.choice("stat", "Need", STATS), f.slider("amount", "Strength", -100, 100, 10), f.who(), f.text()] },
-  { id: "gift", group: "People", name: "Gifts", cast: "Send gifts", about: "Items appear with the villagers.",
+  { id: "gift", group: "Mortals", name: "Offerings", cast: "Bestow", about: "Items appear with the villagers.",
     fields: [f.choice("item", "Item", ITEMS, ITEMS.map((i) => i.replace(/_/g, " "))), f.slider("count", "How many", 1, 10, 1), f.who(), f.text()] },
-  { id: "weather", group: "World", name: "Weather", cast: "Change the sky", about: "Override the weather for some hours. It changes mood, energy, walking, the boat and wear on buildings.",
+  { id: "weather", group: "Fate", name: "The sky", cast: "Command the sky", about: "Override the weather for some hours. It changes mood, energy, walking, the boat and wear on buildings.",
     fields: [f.choice("kind", "Weather", WEATHER), f.slider("hours", "Hours", 1, 72, 6), f.text()] },
-  { id: "event", group: "World", name: "World event", cast: "Unleash", about: "Something happens to the island, with real effects.",
+  { id: "event", group: "Fate", name: "Omen", cast: "Unleash", about: "Something happens to the island, with real effects.",
     fields: [{ kind: "choice", name: "kind", label: "Event", values: "kinds" }, f.text("what everyone hears (optional)")] },
-  { id: "price", group: "World", name: "Prices", cast: "Set prices", about: "1 is normal, 2 doubles, 0.5 halves. 'all' scales every price; 'wage' scales pay.",
+  { id: "price", group: "Fate", name: "Prices", cast: "Decree", about: "1 is normal, 2 doubles, 0.5 halves. 'all' scales every price; 'wage' scales pay.",
     fields: [f.choice("key", "Price", PRICE_KEYS), f.slider("factor", "Factor", 0, 10, 1.5, 0.1, "x"), f.text()] },
-  { id: "close", group: "World", name: "Close a place", cast: "Close", about: "Shut a place for some hours. 0 opens it again.",
+  { id: "close", group: "Fate", name: "Seal a place", cast: (f) => (Number(f.hours) === 0 ? "Unseal" : "Seal"), about: "Shut a place for some hours. 0 opens it again.",
     fields: [f.place(), f.slider("hours", "Hours", 0, 240, 6), f.text()] },
-  { id: "condition", group: "World", name: "Wear and repair", cast: "Set condition", about: "0 is broken (it closes), 100 is perfect. Villagers see the real state and can repair it with parts.",
+  { id: "condition", group: "Fate", name: "Ruin or restore", cast: (f) => (Number(f.value) < 50 ? "Ruin" : "Restore"), about: "0 is broken (it closes), 100 is perfect. Villagers see the real state and can repair it with parts.",
     fields: [f.place("Building"), f.slider("value", "Condition", 0, 100, 40), f.text()] },
-  { id: "appear", group: "You", name: "Appear", cast: "Appear", about: "You appear at a place and stay until you leave. Walk, speak and give from the World tab's You panel.",
+  { id: "appear", group: "Avatar", name: "Descend", cast: "Descend", about: "You appear at a place and stay until you leave. Walk, speak and give from the World tab's You panel.",
     fields: [f.place(), f.text("what you say there (optional)")] },
 ];
 
@@ -73,7 +73,7 @@ const chip = (name, value, label, on, extra = "") => `<label class="os-chip"${ex
 
 function field(x, ctx) {
   const head = (right = "") => `<div class="os-label"><span>${esc(x.label)}</span>${right}</div>`;
-  if (x.kind === "text") return `<div class="os-field">${head()}<textarea name="message" rows="2" maxlength="600" placeholder="${esc(x.ph)}"></textarea></div>`;
+  if (x.kind === "text") return `<div class="os-field">${head()}<textarea name="message" rows="1" maxlength="600" placeholder="${esc(x.ph)}"></textarea></div>`;
   if (x.kind === "toggle") return `<label class="os-toggle"><input type="checkbox" name="${x.name}"><i></i>${esc(x.label)}</label>`;
   if (x.kind === "slider") {
     return `<div class="os-field">${head(`<b class="os-val" data-unit="${esc(x.unit)}">${x.unit === "£" ? "£" : ""}${x.value}${x.unit === "x" ? "x" : ""}</b>`)}
@@ -88,5 +88,8 @@ function field(x, ctx) {
   return `<div class="os-field">${head()}<div class="os-chips">${values.map((v, i) => chip(x.name, v, esc(x.labels ? x.labels[i] : String(v).replace(/_/g, " ")), !i)).join("")}</div></div>`;
 }
 
-Desk.overseerFx = { GROUPS, EFFECTS, icon, field };
+// The cast button's word: fixed, or chosen by the form's values (bless or curse, seal or unseal).
+const castWord = (e, fields = {}) => (typeof e.cast === "function" ? e.cast(fields) : e.cast);
+
+Desk.overseerFx = { GROUPS, EFFECTS, icon, field, castWord };
 })();
