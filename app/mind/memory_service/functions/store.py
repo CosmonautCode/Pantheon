@@ -10,7 +10,10 @@ from app.foundation.common_service import agents
 from app.mind.memory_service.errors import MemoryStoreNotConfigured
 from app.mind.memory_service.models.memory import MemoryRecord
 
-__all__ = ["FIELDS", "add", "all_memories", "archive", "configure", "count", "reset"]
+__all__ = [
+    "FIELDS", "add", "after", "all_memories", "archive", "configure", "count", "newest", "path",
+    "reset", "signature",
+]  # fmt: skip
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS memories (
@@ -27,6 +30,7 @@ CREATE TABLE IF NOT EXISTS memories (
     archived INTEGER NOT NULL DEFAULT 0
 )
 """
+_INDEX = "CREATE INDEX IF NOT EXISTS memories_active ON memories(archived, id)"
 FIELDS = frozenset({"round", "kind", "source_agent", "chain", "about", "confidence", "secret"})
 _path: agents.PerAgent[Path | None] = agents.PerAgent(lambda: None)
 
@@ -37,17 +41,22 @@ def configure(db_path: Path) -> None:
     _path.set(db_path)
     with closing(_connect()) as conn, conn:
         conn.execute(_SCHEMA)
+        conn.execute(_INDEX)
 
 
 def reset() -> None:
     _path.reset()
 
 
-def _connect() -> sqlite3.Connection:
-    path = _path.get()
-    if path is None:
+def path() -> Path:
+    found = _path.get()
+    if found is None:
         raise MemoryStoreNotConfigured(f"no memory store is configured for '{agents.current()}'")
-    conn = sqlite3.connect(str(path))
+    return found
+
+
+def _connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(str(path()))
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -68,7 +77,39 @@ def all_memories(include_archived: bool = False) -> list[MemoryRecord]:
     sql = "SELECT * FROM memories" + ("" if include_archived else " WHERE archived = 0")
     with closing(_connect()) as conn:
         rows = conn.execute(sql + " ORDER BY id").fetchall()
+    return _records(rows)
+
+
+def _records(rows: list[sqlite3.Row]) -> list[MemoryRecord]:
     return [MemoryRecord.model_validate(dict(row)) for row in rows]
+
+
+def newest(limit: int) -> list[MemoryRecord]:
+    """The newest ``limit`` active memories, oldest first."""
+    with closing(_connect()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM memories WHERE archived = 0 ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return _records(list(reversed(rows)))
+
+
+def after(memory_id: int) -> list[MemoryRecord]:
+    """The active memories saved after ``memory_id``, oldest first."""
+    with closing(_connect()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM memories WHERE archived = 0 AND id > ? ORDER BY id", (memory_id,)
+        ).fetchall()
+    return _records(rows)
+
+
+def signature() -> tuple[int, int, int]:
+    """(newest id, active count, archived count): changes with any add or archive."""
+    with closing(_connect()) as conn:
+        last = conn.execute("SELECT COALESCE(MAX(id), 0) FROM memories").fetchone()[0]
+        counts = dict(
+            conn.execute("SELECT archived, COUNT(*) FROM memories GROUP BY archived").fetchall()
+        )
+    return int(last), int(counts.get(0, 0)), int(counts.get(1, 0))
 
 
 def count() -> int:

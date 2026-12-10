@@ -12,7 +12,16 @@ const calls = { fillRect: 0, fillText: 0, fill: 0 };
 function element(id) {
   const el = {
     id, innerHTML: "", textContent: "", value: "", dataset: {}, children: [], style: {},
-    classList: { add() {}, remove() {}, toggle() {} },
+    classes: new Set(),
+    classList: {
+      add: (...n) => n.forEach((c) => el.classes.add(c)), remove: (...n) => n.forEach((c) => el.classes.delete(c)),
+      toggle: (c, on = !el.classes.has(c)) => (on ? el.classes.add(c) : el.classes.delete(c)), contains: (c) => el.classes.has(c),
+    },
+    get childElementCount() { return el.innerHTML ? 1 : 0; },
+    isConnected: true, offsetWidth: 768,
+    removeAttribute(name) { if (name === "id") el.id = ""; },
+    cloneNode: () => element(""), after() {},
+    replaceWith(other) { if (el.id) elements[el.id] = other; },
     insertAdjacentHTML(_, html) { el.innerHTML += html; },
     prepend(child) { el.children.unshift(child); },
     appendChild(child) { el.children.push(child); return child; },
@@ -23,6 +32,8 @@ function element(id) {
     addEventListener: (name, cb) => ((el.listeners ||= {})[name] = cb),
     width: 0, height: 0,
   };
+  let own = id; // setting an id registers the node, so getElementById finds the new #page
+  Object.defineProperty(el, "id", { get: () => own, set: (v) => { own = v; if (v) elements[v] = el; } });
   return el;
 }
 const ctx = new Proxy({}, {

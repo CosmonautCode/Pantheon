@@ -87,8 +87,9 @@ def of_round(round_no: int) -> list[dict]:
 
 
 def count_by_kind() -> dict[str, int]:
+    """Kept by a trigger on each insert, so the cost does not grow with the log."""
     with world_db.connect() as conn:
-        rows = conn.execute("SELECT kind, COUNT(*) AS n FROM events GROUP BY kind").fetchall()
+        rows = conn.execute("SELECT kind, n FROM event_counts").fetchall()
     return {row["kind"]: row["n"] for row in rows}
 
 

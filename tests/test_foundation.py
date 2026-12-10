@@ -50,12 +50,13 @@ def test_world_and_agent_databases_migrate_once(settings):
         "0008",
         "0009",
         "0010",
+        "0011",
     ]
     assert db.open_world(settings.WORLD_PATH) == []
     bodies.insert(Body(slug="mira", name="Mira Vance", role="doctor", home=1, place="home_1"))
     assert bodies.add_stats("mira", health=50).health == 100
     with agents.use("mira"):
-        assert db.open_agent(settings.agent_dir("mira") / "agent.db") == ["0001", "0002"]
+        assert db.open_agent(settings.agent_dir("mira") / "agent.db") == ["0001", "0002", "0003"]
         observations.add(0, "heard", "Jonas said hello")
         assert [o["text"] for o in observations.unseen()] == ["Jonas said hello"]
 

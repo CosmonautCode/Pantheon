@@ -8,6 +8,8 @@ const post = (path, body) => api(path, { method: "POST", headers: { "Content-Typ
 const $ = (id) => document.getElementById(id);
 const first = (state, slug) => (state.agents[slug]?.body?.name || slug || "").split(" ")[0];
 const KEEP_TURNS = 8;
+const KEEP_SEEN = 2000; // event ids remembered for the feed's duplicate check
+const KEEP_GONE = 200; // turn ids whose panel was dropped: late messages for them are ignored
 const STATS = [
   ["health", "&#9829;", "Health, 0 to 100. Falls when starving, sick or hurt. Sleep, meals and the Clinic restore it. At 0 they collapse."],
   ["energy", "&#9889;", "Energy, 0 to 100. Falls each waking hour, faster at night and when working. Sleep, rest, meals and drinks restore it. At 0 they faint."],
@@ -22,6 +24,7 @@ function addFeed(state, e, fresh = false) {
   state.seen.add(e.id);
   state.feed.push(e);
   if (state.feed.length > 500) state.feed.shift();
+  if (state.seen.size > KEEP_SEEN) state.seen = new Set(state.feed.map((f) => f.id)); // a long run must not grow it
   const filter = $("feed-filter").value;
   if (filter && e.actor !== filter && e.target !== filter) return;
   const li = document.createElement("li");
@@ -45,8 +48,10 @@ function turnBox(state, msg) {
   const id = msg.turn_id + ":" + msg.agent;
   let box = state.turns.get(id);
   if (box) return box;
+  if (state.gone.has(id)) return null; // its panel was dropped: a late message draws nothing
   const el = document.createElement("div");
   el.className = "turn running";
+  el.dataset.turn = id;
   el.innerHTML = `<h4><span><i class="sw" style="background:${state.agents[msg.agent]?.colour || "#ccc"}"></i>${esc(first(state, msg.agent))}</span><span class="k">${esc(msg.kind || "")} ${msg.place ? "at " + esc(state.places[msg.place]?.name || msg.place) : ""}</span></h4>
     <div class="think hidden"></div><div class="calls"></div><div class="t"></div>`;
   box = { el, think: "", parts: { think: el.querySelector(".think"), calls: el.querySelector(".calls"), status: el.querySelector(".t") } };
@@ -54,8 +59,17 @@ function turnBox(state, msg) {
   const live = $("live"), keepAt = live.scrollTop > 4 ? live.scrollTop : null;
   live.prepend(el);
   if (keepAt !== null) live.scrollTop = keepAt + el.offsetHeight; // reading further down: stay put
-  while (live.children.length > KEEP_TURNS) live.lastChild.remove();
+  while (live.children.length > KEEP_TURNS) drop(state, live.lastChild);
   return box;
+}
+
+// A dropped panel also leaves the map, so a run of many days keeps only KEEP_TURNS boxes.
+function drop(state, el) {
+  const id = el.dataset.turn;
+  el.remove();
+  state.turns.delete(id);
+  state.gone.add(id);
+  if (state.gone.size > KEEP_GONE) state.gone.delete(state.gone.values().next().value);
 }
 
 function addCall(box, c) {
@@ -67,6 +81,7 @@ function addCall(box, c) {
 
 function onTurn(state, msg) {
   const box = turnBox(state, msg);
+  if (!box) return;
   if (msg.type === "turn.delta") {
     box.think += msg.text;
     if (!box.pending) {

@@ -89,9 +89,11 @@ Desk.register("Agents", async (el, slug) => {
   el.querySelectorAll("details.turnrow").forEach((row) => row.addEventListener("toggle", async () => {
     if (!row.open || row.dataset.loaded) return;
     row.dataset.loaded = "1";
-    row.querySelector(".body").innerHTML = READ_ONLY
+    const body = row.querySelector(".body");
+    body.innerHTML = READ_ONLY
       ? "<p class='muted'>Turn details (prompt and reasoning) are not shown on the read-only view.</p>"
       : await turnDetail(slug, row.dataset.id);
+    Desk.fadeIn(body);
   }));
 });
 })();

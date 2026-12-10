@@ -86,7 +86,10 @@
     skeleton(area);
     try {
       const [m, hist] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400")]);
-      if (topic === name && area.isConnected !== false) topicArea(area, m, hist, names); // not if you moved on
+      if (topic === name && area.isConnected !== false) { // not if you moved on
+        topicArea(area, m, hist, names);
+        [...area.children].filter((c) => !c.matches(".ins-topics")).forEach(Desk.fadeIn); // not the tabs
+      }
     } catch (err) { // never leave the skeleton up for good
       if (topic === name) area.innerHTML = `${tabs()}<p class="refused">Could not load ${esc(name)}: ${esc(err.detail || err.status || err)}. It tries again on the next update.</p>`;
     }

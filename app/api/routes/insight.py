@@ -12,49 +12,52 @@ __all__ = ["router"]
 
 router = APIRouter(prefix="/api")
 
+# The read models do blocking SQLite work over long logs. Plain ``def`` routes run in the
+# thread pool, so a Desk page never pauses the village clock on the event loop.
+
 
 @router.get("/metrics")
-async def metrics() -> dict:
+def metrics() -> dict:
     return get_analytics_manager().metrics()
 
 
 @router.get("/metrics/history")
-async def metrics_history(limit: int = 500) -> list[dict]:
+def metrics_history(limit: int = 500) -> list[dict]:
     return get_analytics_manager().history(min(max(1, limit), 2000))
 
 
 @router.get("/days")
-async def days() -> list[dict]:
+def days() -> list[dict]:
     return get_inspect_manager().days()
 
 
 @router.get("/timeline")
-async def timeline() -> dict:
+def timeline() -> dict:
     return get_inspect_manager().timeline()
 
 
 @router.get("/society")
-async def society() -> list[dict]:
+def society() -> list[dict]:
     return get_analytics_manager().society()
 
 
 @router.get("/system")
-async def system() -> dict:
+def system() -> dict:
     return get_analytics_manager().system()
 
 
 @router.get("/relationships/matrix")
-async def matrix() -> dict:
+def matrix() -> dict:
     return get_inspect_manager().matrix()
 
 
 @router.get("/town")
-async def town() -> dict:
+def town() -> dict:
     return get_inspect_manager().town()
 
 
 @router.get("/economy")
-async def economy() -> dict:
+def economy() -> dict:
     return get_inspect_manager().economy()
 
 
@@ -67,7 +70,7 @@ async def export() -> StreamingResponse:
 
 
 @router.get("/places/{key}")
-async def place(key: str) -> dict:
+def place(key: str) -> dict:
     found = get_inspect_manager().place(key)
     if found is None:
         raise HTTPException(404, f"no place called {key}")

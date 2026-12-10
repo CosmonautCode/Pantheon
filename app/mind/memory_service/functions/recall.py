@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import asyncio
 
+import numpy as np
+
 from app.foundation.common_service import agents
-from app.mind.memory_service.functions import embeddings, store
+from app.mind.memory_service.functions import embeddings, store, vectors
 from app.mind.memory_service.models.memory import MemoryRecord
 
 __all__ = ["describe", "recall", "remember"]
@@ -38,16 +40,18 @@ def describe(record: MemoryRecord) -> str:
 
 
 def _recall_sync(query: str, limit: int, now_round: int) -> list[MemoryRecord]:
-    records = store.all_memories()
+    records, matrix = vectors.load()
     if not records:
         return []
     vector = embeddings.embed(query)
+    if matrix.shape[1] != vector.shape[0]:
+        return []  # stored with another embedding model: no similarity (as before)
+    similar = matrix @ vector
+    keep = np.flatnonzero(similar > 0)
     scored = []
-    for record in records:
-        score = embeddings.similarity(vector, record.embedding)
-        if score <= 0:
-            continue
-        score *= 0.5 + 0.5 * record.confidence
+    for i in keep:
+        record = records[i]
+        score = float(similar[i]) * (0.5 + 0.5 * record.confidence)
         if now_round - record.round <= _RECENT_ROUNDS:
             score += 0.05
         scored.append((score, record.id, record))

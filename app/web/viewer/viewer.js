@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $("map"), ctx = canvas.getContext("2d"), stage = $("stage");
 const { Cam } = Iso;
 const state = {
-  world: null, places: {}, agents: {}, feed: [], seen: new Set(), turns: new Map(), selected: null,
+  world: null, places: {}, agents: {}, feed: [], seen: new Set(), turns: new Map(), gone: new Set(), selected: null,
   detail: null, replay: null, replayWorld: null, overseer: null, trees: [], lamps: [], view: { w: 0, h: 0, dpr: 1 },
 };
 const SPEECH = { said: "line", asked: "line", announced: "line", told: "line", whispered: null };

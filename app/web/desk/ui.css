@@ -225,3 +225,13 @@ a.who:hover { text-decoration: underline; }
 .ag-main .p-tiles .tile .v { font-size: 18px; }
 #a-body { padding-right: 4px; }
 @media (max-width: 900px) { .ag-layout { grid-template-columns: 1fr; grid-template-rows: 120px minmax(0, 1fr); } }
+
+/* Page changes crossfade (desk.js): the shown page fades out as the next fades in over it.
+   Content that replaces a skeleton inside a page fades in. */
+.page.page-ghost, .page.page-fading { transition: opacity 0.22s ease; }
+.fade-in { animation: desk-fade-in 0.25s ease-out both; }
+@keyframes desk-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .page.page-ghost, .page.page-fading { transition: none; }
+  .fade-in { animation: none; }
+}

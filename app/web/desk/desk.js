@@ -3,8 +3,50 @@
 (() => {
 "use strict";
 const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Town", "Economy", "Insights", "Events"]);
+const FADE_MS = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
+const SKELETON_AFTER_MS = 120; // a page ready sooner fades straight in, with no skeleton between
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// A copy of the page box, laid exactly over the shown page, where the next page is drawn out of
+// sight. It becomes #page when it has faded in.
+function ghost(old) {
+  const el = old.cloneNode(false);
+  el.removeAttribute("id");
+  el.classList.remove("fade-in");
+  el.classList.add("page-ghost");
+  el.style.cssText = `position:absolute; visibility:hidden; pointer-events:none; left:${old.offsetLeft}px; top:${old.offsetTop}px; width:${old.clientWidth}px; height:${old.clientHeight}px`;
+  old.after(el);
+  return el;
+}
+
+// The shown page fades out while the ghost fades in over it; then the ghost takes its place.
+// False if you opened another page meanwhile (that page's settle() clears this one).
+async function crossfade(old, el, seq) {
+  el.style.opacity = "0";
+  el.style.visibility = "";
+  old.classList.add("page-fading");
+  el.getBoundingClientRect(); // both start from where they are now
+  el.style.opacity = "1";
+  old.style.opacity = "0";
+  await wait(FADE_MS);
+  if (seq !== Desk.seq || !old.isConnected) return false;
+  el.style.cssText = "";
+  el.classList.remove("page-ghost");
+  old.remove(); // not replaceWith: moving el would restart its animations (the Overseer's rise)
+  el.id = "page";
+  return true;
+}
+
+// Clear a page change that was still fading when you clicked again.
+function settle() {
+  document.querySelectorAll(".page-ghost").forEach((g) => g.remove());
+  const page = document.getElementById("page");
+  page.classList.remove("page-fading");
+  page.style.opacity = "";
+}
+
 const Desk = {
-  pages: {}, current: "World", arg: null, timer: null,
+  pages: {}, current: "World", arg: null, timer: null, seq: 0, busy: false,
   api: (path, opts) => fetch(path, opts).then((r) => (r.ok ? r.json() : r.json().then((b) => Promise.reject(b)))),
   post(path, body) {
     return Desk.api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -21,7 +63,16 @@ const Desk = {
     el.querySelectorAll("tr.click").forEach((tr) => (tr.onclick = () => onclick(rows[Number(tr.dataset.i)])));
   },
   register(name, render) { Desk.pages[name] = render; },
+  // Content that replaces a skeleton inside a page fades in.
+  fadeIn(el) {
+    el.classList.remove("fade-in");
+    void el.offsetWidth; // restart the animation
+    el.classList.add("fade-in");
+  },
   async show(name, arg, quiet = false) {
+    if (quiet && Desk.busy) return; // a page change is fading: the next live message refreshes
+    const seq = quiet ? Desk.seq : ++Desk.seq;
+    if (!quiet) settle();
     Desk.current = name;
     Desk.arg = arg;
     document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.page === name));
@@ -31,26 +82,54 @@ const Desk = {
     const world = name === "World";
     document.getElementById("world-view").classList.toggle("hidden", !world);
     const old = document.getElementById("page");
+    const wasShown = !old.classList.contains("hidden") && old.childElementCount > 0;
     old.classList.toggle("hidden", world);
-    if (world) { window.dispatchEvent(new Event("resize")); return; }
-    // A live refresh draws the new page out of sight, charts and all, then swaps it in whole,
-    // so nothing blanks or flashes. A page you open shows a skeleton of its layout while it loads.
-    const el = quiet ? old.cloneNode(false) : old;
+    if (world) { Desk.busy = false; window.dispatchEvent(new Event("resize")); return; }
+    // Every page is drawn out of sight, charts and all, then shown whole, so nothing blanks.
+    // A page you open crossfades from the last one, through a skeleton if it is slow to load.
+    // A live refresh swaps in at once (a fade every few seconds would distract).
+    const el = quiet ? old.cloneNode(false) : ghost(old);
     const kept = quiet ? Desk.keep?.snapshot(old) : null; // open sections, unsaved values
     if (quiet) {
       el.removeAttribute("id");
+      el.classList.remove("fade-in"); // a live swap does not replay the fade
       el.style.cssText = `position:absolute; visibility:hidden; pointer-events:none; left:${old.offsetLeft}px; top:${old.offsetTop}px; width:${old.clientWidth}px; height:${old.clientHeight}px`;
       old.after(el);
-    } else el.innerHTML = Desk.skeleton ? Desk.skeleton(name) : "";
-    try { await Desk.pages[name](el, arg); } catch (err) { el.innerHTML = `<p class="refused">Could not load: ${Desk.esc(err.detail || err.status || err)}</p>`; }
-    if (!quiet) return;
+    }
+    const render = (async () => {
+      try { await Desk.pages[name](el, arg); } catch (err) { el.innerHTML = `<p class="refused">Could not load: ${Desk.esc(err.detail || err.status || err)}</p>`; }
+    })();
+    if (!quiet) return Desk.open(name, old, el, render, wasShown, seq);
+    await render;
     if (Desk.current !== name || !old.isConnected) { el.remove(); return; } // you moved on meanwhile
     const scroll = old.scrollTop;
     Desk.keep?.restore(el, kept);
     el.style.cssText = "";
-    old.replaceWith(el);
+    old.remove(); // el already sits after it, and stays put
     el.id = "page";
     el.scrollTop = scroll;
+  },
+  // Old page -> skeleton (only if the page is slow) -> new page, each step a crossfade.
+  async open(name, old, el, render, wasShown, seq) {
+    Desk.busy = true;
+    try {
+      const skeleton = Desk.skeleton ? Desk.skeleton(name) : "";
+      let from = old;
+      if (!wasShown) { // from the World: the skeleton fades in on its own
+        old.innerHTML = skeleton;
+        Desk.fadeIn(old);
+      } else if (!(await Promise.race([render.then(() => true), wait(SKELETON_AFTER_MS).then(() => false)]))) {
+        if (seq !== Desk.seq) return;
+        const sk = ghost(old);
+        sk.innerHTML = skeleton;
+        if (!(await crossfade(old, sk, seq))) return;
+        from = sk;
+      }
+      await render;
+      if (seq === Desk.seq) await crossfade(from, el, seq);
+    } finally {
+      if (seq === Desk.seq) Desk.busy = false;
+    }
   },
   // Called for every live message: refresh the open page a moment after the village changes.
   live(msg) {
