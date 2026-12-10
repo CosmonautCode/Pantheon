@@ -1,22 +1,14 @@
-// The Overseer page: god tools. Each form says what happened, or why it was refused.
+// The Overseer page (plan 20): a game-style effects menu. Left, the effects as tiles grouped by
+// kind; centre, the chosen effect: pick a target, set the strength, cast; right, the inbox and the
+// pause list. The page fits the window; each panel scrolls inside. Each cast says what happened,
+// or why it was refused.
 (() => {
 "use strict";
 const { esc } = Desk;
-const STATS = ["health", "energy", "fullness", "mood", "social"];
-const PRICE_KEYS = ["all", "wage", "meal", "drink", "treatment", "bread", "apple", "fish", "tea", "medicine", "parts", "book", "lantern", "toolkit", "flowers"];
-const ITEMS = ["bread", "apple", "fish", "stew", "tea", "medicine", "flowers", "book", "parts", "lantern", "toolkit", "gift_box", "painting", "chair"];
-const PLACES = ["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "pond", "terminal"];
 
 let seenInbox = 0; // the newest message shown so far; later ones are marked new
-
-const opts = (values, labels) => values.map((v, i) => `<option value="${esc(v)}">${esc(labels ? labels[i] : v)}</option>`).join("");
-const who = (agents, everyone = true) => `<select name="agent">${everyone ? '<option value="">everyone</option>' : ""}${agents.map((a) => `<option value="${a.slug}">${esc(a.name)}</option>`).join("")}</select>`;
-const msg = (ph = "message they read (optional: a plain default is used)") => `<textarea name="message" rows="2" maxlength="600" placeholder="${ph}"></textarea>`;
-
-function card(id, title, help, body) {
-  return `<form class="card2" data-form="${id}"><h3>${title}</h3><p class="muted">${help}</p>${body}
-    <div class="form-row"><span class="done"></span><button type="submit">${title.split(" ")[0]}</button></div></form>`;
-}
+let chosen = "announce", side = "Inbox";
+const casts = []; // this session's casts, newest first
 
 const SEND = {
   announce: (f) => ["/api/overseer/god", { action: "announce", message: f.message, style: f.style }],
@@ -32,76 +24,98 @@ const SEND = {
   weather: (f) => ["/api/overseer/god", { action: "set_weather", key: f.kind, hours: Number(f.hours), message: f.message }],
   condition: (f) => ["/api/overseer/god", { action: "set_condition", place: f.place, amount: Number(f.value), message: f.message }],
   item: (f) => {
-    const pick = (prefix) => Object.fromEntries(STATS.map((s) => [s, Number(f[prefix + s] || 0)]).filter(([, v]) => v));
+    const pick = (prefix) => Object.fromEntries(["health", "energy", "fullness", "mood", "social"].map((s) => [s, Number(f[prefix + s] || 0)]).filter(([, v]) => v));
     return ["/api/overseer/god", { action: "create_item", name: f.name, price: Number(f.price), about: f.about,
       effects: pick("e_"), target_effects: pick("t_"), consumed: f.consumed === "on", boat: f.boat === "on", message: f.message }];
   },
 };
+
+function grimoire(fx) {
+  return Object.entries(fx.GROUPS).map(([g, info]) => `<div class="os-group" style="--c:${info.colour}">
+    <div class="os-group-head"><b>${g}</b><span>${esc(info.about)}</span></div><div class="os-tiles">
+    ${fx.EFFECTS.filter((e) => e.group === g).map((e) => `<button class="os-tile${e.id === chosen ? " on" : ""}" data-fx="${e.id}" title="${esc(e.about)}">
+      ${fx.icon(e.id)}<span>${esc(e.name)}</span></button>`).join("")}</div></div>`).join("");
+}
+
+function castPanel(fx, ctx) {
+  const e = fx.EFFECTS.find((x) => x.id === chosen), c = fx.GROUPS[e.group].colour;
+  const log = casts.slice(0, 6).map((k) => `<li class="${k.ok ? "ok" : "bad"}"><b>${esc(k.name)}</b> ${esc(k.note)}<span>${esc(k.when)}</span></li>`).join("");
+  return `<form class="os-form" data-form="${e.id}" style="--c:${c}">
+    <div class="os-cast-head">${fx.icon(e.id, 40)}<div><span class="os-kicker">${esc(e.group)}</span><h3>${esc(e.name)}</h3><p>${esc(e.about)}</p></div></div>
+    <div class="fit-scroll os-fields">${e.fields.map((x) => fx.field(x, ctx)).join("")}
+      ${log ? `<div class="os-log"><div class="os-label"><span>Recent casts</span></div><ul>${log}</ul></div>` : ""}</div>
+    <div class="os-foot"><span class="done"></span><button type="submit" class="os-go">${esc(e.cast)}</button></div></form>`;
+}
+
+function sidePanel(agents, letters, held, seen) {
+  const inbox = letters.length ? letters.map((e) => `<li class="${e.id > seen ? "new" : ""}"><div><b>${Desk.who(e.actor)}</b><span>${esc(Desk.time(e.round))}</span></div>
+    ${esc(e.data?.line || e.text)}</li>`).join("") : Desk.empty("No messages yet. Villagers write to you at the Terminal.");
+  const people = agents.map((a) => `<li><span>${Desk.who(a.slug, true)}</span><button class="small${held.has(a.slug) ? " held" : ""}" data-a="${a.slug}" data-held="${held.has(a.slug) ? 1 : 0}">
+    ${held.has(a.slug) ? "resume" : "pause"}</button></li>`).join("");
+  return `<div class="os-side-tabs">${["Inbox", "Villagers"].map((t) => `<button data-side="${t}" class="${t === side ? "on" : ""}">${t}</button>`).join("")}</div>
+    <ul class="fit-scroll os-inbox"${side === "Inbox" ? "" : " hidden"}>${inbox}</ul>
+    <ul class="fit-scroll os-people"${side === "Villagers" ? "" : " hidden"}>${people}</ul>`;
+}
 
 Desk.register("Overseer", async (el) => {
   const [agents, inbox, world, kinds, eco] = await Promise.all([
     Desk.api("/api/agents"), Desk.api("/api/overseer/inbox"), Desk.api("/api/world?include_map=false"),
     Desk.api("/api/overseer/world_event_kinds"), Desk.api("/api/economy"),
   ]);
+  const fx = Desk.overseerFx, ctx = { agents, kinds };
   const held = new Set(world.paused_agents || []);
   Desk.people(agents);
   const letters = [...inbox].sort((x, y) => (y.id || 0) - (x.id || 0)); // newest first
   const seen = seenInbox, fresh = letters.filter((e) => (e.id || 0) > seen).length;
   const factors = Object.entries(eco.price_factors || {}).map(([k, v]) => `${k} x${v}`).join(", ") || "all normal";
-  el.innerHTML = `<h2>Overseer</h2>
-    <div class="o-head"><span class="badge ${world.paused ? "fail" : "pass"}">${world.paused ? "World paused" : "World running"}</span>
-      <button id="pause-toggle" class="primary">${world.paused ? "Resume the world" : "Pause the world"}</button>
-      <span class="muted">Treasury £${eco.treasury} | Prices: ${esc(factors)}</span></div>
-    <p class="muted">Shape the island from above. Saving and loading are in the Esc menu.</p>
-    <h3 class="section">Speak <span class="muted">Words reach the villagers.</span></h3>
-    <div class="grid3">
-    ${card("announce", "Announce to the island", "Everyone hears it: as the Overseer, a notice on the board, or a late edition of the paper.",
-      `<div class="form-row"><select name="style">${opts(["overseer", "notice", "newspaper"], ["as the Overseer", "a notice on the board", "a late newspaper edition"])}</select></div>${msg("what everyone reads")}`)}
-    ${card("tell", "Speak to one villager", "Through the Terminal, to one villager (or everyone).", `<div class="form-row">${who(agents)}</div>${msg("what you say")}`)}
-    ${card("thought", "Plant a thought", "A clear thought arrives in their mind, as their own. Use it gently.", `<div class="form-row">${who(agents)}</div>${msg("the thought")}`)}
-    </div>
-    <h3 class="section">People <span class="muted">Change what villagers have and feel.</span></h3>
-    <div class="grid3">
-    ${card("money", "Money in or out", "Pump cash into the economy or take them out, for everyone or one villager. Through the Treasury, or from nothing.",
-      `<div class="form-row"><select name="dir">${opts(["give", "take"])}</select><input name="amount" type="number" min="1" max="1000" value="5" title="Amount in pounds"></div>
-       <div class="form-row">${who(agents)}<label><input type="checkbox" name="treasury" style="width:auto"> via the Treasury</label></div>${msg()}`)}
-    ${card("influence", "Influence people", "Raise or lower a need or the mood of everyone or one villager.",
-      `<div class="form-row">${who(agents)}<select name="stat">${opts(STATS)}</select><input name="amount" type="number" min="-100" max="100" value="10"></div>${msg()}`)}
-    ${card("gift", "Send gifts", "Items appear with the villagers.",
-      `<div class="form-row">${who(agents)}<select name="item">${opts(ITEMS)}</select><input name="count" type="number" min="1" max="10" value="1"></div>${msg()}`)}
-    </div>
-    <h3 class="section">World <span class="muted">Change the island itself.</span></h3>
-    <div class="grid3">
-    ${card("weather", "Set the weather", "Override the natural weather for some hours. It has real effects: mood, energy, walking, the boat, wear on buildings.",
-      `<div class="form-row"><select name="kind">${opts(["clear", "cloudy", "fog", "rain", "storm", "heatwave"])}</select><input name="hours" type="number" min="1" max="72" value="6" title="Hours"></div>${msg()}`)}
-    ${card("event", "World event", "Something happens to the island, with real effects.",
-      `<div class="form-row"><select name="kind">${opts(kinds)}</select></div>${msg("what everyone hears (optional)")}`)}
-    ${card("price", "Change prices", "1 is normal, 2 doubles, 0.5 halves. 'all' scales every price; 'wage' scales pay.",
-      `<div class="form-row"><select name="key">${opts(PRICE_KEYS)}</select><input name="factor" type="number" step="0.1" min="0" max="20" value="1.5"></div>${msg()}`)}
-    ${card("close", "Close or open a place", "Shut a place for some hours (0 opens it again).",
-      `<div class="form-row"><select name="place">${opts(PLACES)}</select><input name="hours" type="number" min="0" max="240" value="6"></div>${msg()}`)}
-    ${card("condition", "Set a building's condition", "0 is broken (it closes), 100 is perfect. Villagers see the real state and can repair with parts.",
-      `<div class="form-row"><select name="place">${opts(PLACES)}</select><input name="value" type="number" min="0" max="100" value="40" title="Condition 0 to 100"></div>${msg()}`)}
-    </div>
-    <h3 class="section">You <span class="muted">Walk among them.</span></h3>
-    <div class="grid3">
-    ${card("appear", "Appear in the village", "You appear at a place and stay until you leave. Walk, speak and give from the World tab's 'You' panel.",
-      `<div class="form-row"><select name="place">${opts(PLACES)}</select></div>${msg("what you say there (optional)")}`)}
-
-    </div>
-    <div class="grid2"><div class="card2"><h3>Pause one villager</h3>${Desk.table(agents, [["Villager", (a) => Desk.who(a.slug, true)], ["", (a) => `<button data-a="${a.slug}" data-held="${held.has(a.slug) ? 1 : 0}">${held.has(a.slug) ? "resume" : "pause"}</button>`]])}</div>
-    <div class="card2"><h3>Inbox <span class="muted">(typed at the Terminal)</span>${fresh ? ` <span class="badge pass">${fresh} new</span>` : ""}</h3>
-      ${Desk.table(letters, [["When", (e) => Desk.time(e.round)], ["From", (e) => Desk.who(e.actor)], ["Message", (e) => `${e.id > seen ? '<span class="tag live">new</span> ' : ""}${esc(e.data?.line || e.text)}`]], null, "No messages yet.")}</div></div>`;
+  el.innerHTML = `<div class="os-page fit-page">
+    <div class="os-top"><h2>Overseer</h2><span class="os-state ${world.paused ? "paused" : "live"}"><i></i>${world.paused ? "World paused" : "World running"}</span>
+      <button id="pause-toggle" class="os-pause">${world.paused ? "Resume the world" : "Pause the world"}</button>
+      <span class="os-stats">Treasury <b>£${eco.treasury}</b> | Prices <b>${esc(factors)}</b></span>
+      ${fresh ? `<span class="os-new">${fresh} new message${fresh === 1 ? "" : "s"}</span>` : ""}</div>
+    <div class="os-body"><nav class="os-book fit-scroll">${grimoire(fx)}</nav>
+      <section class="os-cast">${castPanel(fx, ctx)}</section>
+      <aside class="os-side">${sidePanel(agents, letters, held, seen)}</aside></div></div>`;
   seenInbox = Math.max(seenInbox, ...letters.map((e) => e.id || 0));
-  el.querySelector("#pause-toggle").onclick = async () => { await Desk.post(`/api/overseer/${world.paused ? "resume" : "pause"}`); Desk.show("Overseer"); };
-  el.querySelectorAll("form[data-form]").forEach((form) => (form.onsubmit = async (e) => {
-    e.preventDefault();
-    const fields = Object.fromEntries(new FormData(form).entries());
-    const [path, body] = SEND[form.dataset.form](fields);
-    const note = form.querySelector(".done");
-    try { await Desk.post(path, body); note.textContent = "done"; note.style.color = ""; }
-    catch (err) { note.textContent = String(err.detail || "refused"); note.style.color = "var(--warn)"; }
+  const cast = el.querySelector(".os-cast");
+  const bindCast = () => {
+    const form = cast.querySelector("form");
+    form.oninput = (e) => { // a slider shows its value as you drag
+      if (!e.target.matches(".os-slider")) return;
+      const out = e.target.parentElement.querySelector(".os-val"), u = out.dataset.unit;
+      out.textContent = `${u === "£" ? "£" : ""}${e.target.value}${u === "x" ? "x" : ""}`;
+    };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const [path, body] = SEND[form.dataset.form](Object.fromEntries(new FormData(form).entries()));
+      const note = form.querySelector(".done"), name = fx.EFFECTS.find((x) => x.id === form.dataset.form).name;
+      const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      try {
+        await Desk.post(path, body);
+        note.textContent = "Cast"; note.className = "done ok"; casts.unshift({ name, note: "done", ok: true, when });
+        form.classList.remove("cast"); void form.offsetWidth; form.classList.add("cast"); // the burst plays again
+      } catch (err) {
+        note.textContent = String(err.detail || "refused"); note.className = "done bad"; casts.unshift({ name, note: String(err.detail || "refused"), ok: false, when });
+      }
+    };
+  };
+  bindCast();
+  // Picking an effect redraws only the centre panel, so nothing else flickers.
+  el.querySelector(".os-book").onclick = (e) => {
+    const t = e.target.closest("[data-fx]");
+    if (!t || t.dataset.fx === chosen) return;
+    chosen = t.dataset.fx;
+    el.querySelectorAll(".os-tile").forEach((b) => b.classList.toggle("on", b === t));
+    cast.innerHTML = castPanel(fx, ctx);
+    bindCast();
+  };
+  el.querySelectorAll("[data-side]").forEach((b) => (b.onclick = () => {
+    side = b.dataset.side;
+    el.querySelectorAll("[data-side]").forEach((x) => x.classList.toggle("on", x === b));
+    el.querySelector(".os-inbox").hidden = side !== "Inbox";
+    el.querySelector(".os-people").hidden = side !== "Villagers";
   }));
+  el.querySelector("#pause-toggle").onclick = async () => { await Desk.post(`/api/overseer/${world.paused ? "resume" : "pause"}`); Desk.show("Overseer"); };
   el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => {
     await Desk.post(`/api/overseer/agents/${b.dataset.a}/${b.dataset.held === "1" ? "resume" : "pause"}`);
     Desk.show("Overseer");
