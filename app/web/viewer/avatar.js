@@ -25,7 +25,7 @@ async function render(state) {
     ${where ? `<div class="form-row">${who}</div>
     <textarea id="av-text" rows="2" maxlength="400" placeholder="what you say"></textarea>
     <div class="form-row"><button id="av-say" title="Everyone here hears you; the one you address may answer">say</button></div>
-    <div class="form-row"><input id="av-cash" type="number" min="0" max="1000" value="0" title="Cash to give, in pounds">
+    <div class="form-row"><input id="av-cash" type="number" min="0" max="1000" value="0" title="Cash to give, in euros">
       <input id="av-item" placeholder="item (optional)" maxlength="30" title="An item to give"><button id="av-give" title="Give to the villager chosen above">give</button></div>
     <div class="form-row"><button data-act="bless" title="Mood +15, health +5">bless</button><button data-act="heal" title="Health +30, energy +10">heal</button>
       <button data-act="unsettle" title="Mood -15">unsettle</button></div>` : ""}

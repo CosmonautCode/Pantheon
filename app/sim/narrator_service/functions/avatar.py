@@ -119,7 +119,7 @@ def give(villager: str, item: str | None, cash: int) -> int:
     if item:
         items.add(item, target)
     what = " and ".join(
-        p for p in (f"£{cash}" if cash > 0 else "", f"a {item}" if item else "") if p
+        p for p in (f"€{cash}" if cash > 0 else "", f"a {item}" if item else "") if p
     )
     return events.append(
         _round(),

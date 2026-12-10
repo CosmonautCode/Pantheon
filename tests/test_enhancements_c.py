@@ -58,12 +58,12 @@ async def test_the_treasury_notice_tells_the_real_balance_and_is_pinned_at_seven
     world_state.set_value("treasury", 87)
     await get_governance_manager().on_round(1)
     notice = town.notices(1)[-1]["text"]
-    assert "£87" in notice and "TREASURY NOTICE" in notice
+    assert "€87" in notice and "TREASURY NOTICE" in notice
 
 
 async def test_a_want_ad_reaches_villagers_who_carry_the_item(world):
-    bodies.update("pia", place="square")
-    await _turn(world, "pia", call("post_want", text="Need fish, pay £4"))
+    bodies.update("nell", place="square")
+    await _turn(world, "nell", call("post_want", text="Need fish, pay £4"))
     items.add("fish", "rosa")
     assert any("Need fish" in line for line in extras.todo("rosa"))
     assert not any("Need fish" in line for line in extras.todo("mira"))
@@ -77,14 +77,14 @@ def test_society_health_judges_nine_measures(world):
 def test_speech_with_a_wrong_treasury_figure_or_invented_goods_is_corrected(world):
     world_state.set_value("treasury", 100)
     note = grounding.check("The Treasury holds £1,240. I need copper and pipe seals.")
-    assert "£100" in note and "copper" in note and "seals" in note
+    assert "€100" in note and "copper" in note and "seals" in note
     assert grounding.check("The Treasury holds £100.") == ""
 
 
 def test_every_turn_states_the_real_treasury_and_the_things_that_exist(world):
     world_state.set_value("treasury", 64)
     text = facts.facts(bodies.get("hugo"))
-    assert "£64" in text and "bread" in text and "no copper" in text
+    assert "€64" in text and "bread" in text and "no copper" in text
 
 
 async def test_a_heard_treasury_figure_is_saved_as_unverified(world):

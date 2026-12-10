@@ -30,19 +30,19 @@ async def test_a_shift_makes_goods_not_money_and_selling_them_pays(world):
 
 async def test_hired_and_public_workers_are_paid_at_six_for_the_share_of_the_day(world):
     economy = get_economy_manager()
-    bodies.update("ines", place="workshop", credits=30)
-    bodies.update("pia", place="workshop", credits=0, energy=80)
-    await _turn(world, "pia", call("work"))
-    assert not economy.shifts_today("pia", 4)  # not hired: refused
-    await _turn(world, "ines", call("hire", villager="Pia", daily_wage=8, days=2))
+    bodies.update("kodi", place="workshop", credits=30)
+    bodies.update("odette", place="workshop", credits=0, energy=80)
+    await _turn(world, "odette", call("work"))
+    assert not economy.shifts_today("odette", 4)  # not hired: refused
+    await _turn(world, "kodi", call("hire", villager="Odette", daily_wage=8, days=2))
     for r in (3, 4, 5, 7):  # four shifts (09:00 to 13:00, not the lunch hour): half a day
-        await _turn(world, "pia", call("work"), round_no=r)
-    assert bodies.get("pia").credits == 0  # nothing until payday
+        await _turn(world, "odette", call("work"), round_no=r)
+    assert bodies.get("odette").credits == 0  # nothing until payday
     bodies.update("rex", place="watch_house", credits=0, energy=80)
     for r in (9, 10):  # two shifts: a quarter of the salary
         await _turn(world, "rex", call("work"), round_no=r)
     await wiring._economy_round(12)  # 18:00, payday
-    assert bodies.get("pia").credits == 4 and bodies.get("ines").credits == 26
+    assert bodies.get("odette").credits == 4 and bodies.get("kodi").credits == 26
     assert bodies.get("rex").credits == round(15 * 2 / 8)
 
 

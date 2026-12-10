@@ -64,7 +64,7 @@ def money(round_no: int, amount: int, agent: str | None, message: str, treasury:
                     economy.pay(slug, "treasury", taken, "Themis")
                 else:
                     economy.pay(slug, "mainland", taken, "Themis")
-    verb = f"gains £{amount}" if amount > 0 else f"loses £{-amount}"
+    verb = f"gains €{amount}" if amount > 0 else f"loses €{-amount}"
     default = f"As if by the will of Themis, {'everyone' if len(slugs) > 1 else 'you'} {verb}."
     return _tell(round_no, "overseer_money", message or default, slugs, {"amount": amount})
 

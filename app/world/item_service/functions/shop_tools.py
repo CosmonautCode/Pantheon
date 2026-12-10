@@ -44,7 +44,7 @@ async def set_price(ctx: RunContext[TurnRun], item: str, price: int) -> str:
 
     Args:
         item: What (a meal or drink at the Cafe; a drink at the Tavern; a stall item).
-        price: The new price in pounds.
+        price: The new price in euros.
     """
     run = ctx.deps
     economy = get_economy_manager()
@@ -56,8 +56,8 @@ async def set_price(ctx: RunContext[TurnRun], item: str, price: int) -> str:
     name = agents.name_of(run.slug).split()[0]
     data = {"item": key, "old": old, "new": new} | ({"reach": "village"} if hike else {})
     kind = "price_hike" if hike else "price_set"
-    events.record(run, kind, f"{name} set the price of {key} to £{new} (was £{old}).", data=data)
-    return f"{key} now costs £{new} here (usual £{base})."
+    events.record(run, kind, f"{name} set the price of {key} to €{new} (was €{old}).", data=data)
+    return f"{key} now costs €{new} here (usual €{base})."
 
 
 async def stock_shelf(ctx: RunContext[TurnRun], item: str) -> str:

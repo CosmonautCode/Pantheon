@@ -78,7 +78,7 @@ def _upkeep(round_no: int) -> None:
                 round_no,
                 "upkeep_warning",
                 f"The Clerk posts a notice: {body.name} owes "
-                f"£{owed} in house upkeep, unpaid for {days} days.",
+                f"€{owed} in house upkeep, unpaid for {days} days.",
                 target=body.slug,
             )
         if days >= defaults.DEBT_BANK_DAYS:
@@ -88,7 +88,7 @@ def _upkeep(round_no: int) -> None:
             _clerk(
                 round_no,
                 "upkeep_to_bank",
-                f"{body.name}'s upkeep debt of £{owed} passes to "
+                f"{body.name}'s upkeep debt of €{owed} passes to "
                 "the Bank. A third of each wage now repays it.",
                 target=body.slug,
             )
@@ -163,7 +163,7 @@ def _gig(round_no: int, workplaces: dict[str, str], event: tuple | None) -> None
             _clerk(
                 round_no,
                 "gig_paid",
-                f"{body.name} performed at the {event[0]} and was paid £{fee} by the Treasury.",
+                f"{body.name} performed at the {event[0]} and was paid €{fee} by the Treasury.",
                 target=slug,
             )
 
@@ -199,7 +199,7 @@ def todo(slug: str, round_no: int, banker: str | None = None) -> list[str]:
     owed = debts().get(slug)
     if owed:
         lines.append(
-            f"Debt to the Treasury (upkeep and fines): £{owed['owed']}, unpaid "
+            f"Debt to the Treasury (upkeep and fines): €{owed['owed']}, unpaid "
             f"{owed['days']} days. It is taken from your cash at 07:00."
         )
     for loan in bank.loans_of(slug):
@@ -210,13 +210,13 @@ def todo(slug: str, round_no: int, banker: str | None = None) -> list[str]:
             else ""
         )
         lines.append(
-            f"Debt: Bank loan #{loan['id']}, £{left} to repay by "
+            f"Debt: Bank loan #{loan['id']}, €{left} to repay by "
             f"{village_time.label(loan['due_round'])} (repay anywhere).{late}"
         )
     for found in bank_requests.requests() if slug == banker else []:
         if found["slug"] != slug:
             lines.append(
                 f"Loan request: {agents.name_of(found['slug'])} asks the Bank for "
-                f"£{found['amount']} over {found['days']} days. Decide at the Bank."
+                f"€{found['amount']} over {found['days']} days. Decide at the Bank."
             )
     return lines

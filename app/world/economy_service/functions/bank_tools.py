@@ -50,37 +50,37 @@ async def check_savings(ctx: RunContext[TurnRun]) -> str:
     """See your savings at the Bank, and any Bank loan you owe. Savings cannot be stolen."""
     slug = ctx.deps.slug
     owed = sum(x["amount"] - x["repaid"] for x in bank.loans_of(slug))
-    debt = f" You owe the Bank £{owed}." if owed else ""
-    return f"You have £{bank.savings().get(slug, 0)} saved at the Bank.{debt}"
+    debt = f" You owe the Bank €{owed}." if owed else ""
+    return f"You have €{bank.savings().get(slug, 0)} saved at the Bank.{debt}"
 
 
 async def deposit(ctx: RunContext[TurnRun], amount: int) -> str:
     """Put cash into the Bank, where nobody can steal it. Savings earn a little interest.
 
     Args:
-        amount: How many pounds to save.
+        amount: How many euros to save.
     """
     run = ctx.deps
     saved = bank.deposit(run.slug, amount)
     events.record(run, "deposited", f"{_first(run.slug)} made a deposit at the Bank.")
-    return f"Saved. You have £{saved} at the Bank."
+    return f"Saved. You have €{saved} at the Bank."
 
 
 async def withdraw(ctx: RunContext[TurnRun], amount: int) -> str:
     """Take cash out of your Bank savings.
 
     Args:
-        amount: How many pounds to take out.
+        amount: How many euros to take out.
     """
     total = bank.withdraw(ctx.deps.slug, amount)
-    return f"You take out £{amount}. You carry £{total}."
+    return f"You take out €{amount}. You carry €{total}."
 
 
 async def apply_for_loan(ctx: RunContext[TurnRun], amount: int, days: int) -> str:
-    """Ask the Bank for a loan (£10 up to the Bank's limit, 1 to 7 days, interest added).
+    """Ask the Bank for a loan (€10 up to the Bank's limit, 1 to 7 days, interest added).
 
     Args:
-        amount: How many pounds you want.
+        amount: How many euros you want.
         days: How many days until you must repay.
     """
     run = ctx.deps
@@ -106,7 +106,7 @@ async def apply_for_loan(ctx: RunContext[TurnRun], amount: int, days: int) -> st
         data={"loan": loan, "amount": amount},
     )
     return (
-        f"Approved by rule. You receive £{amount} and owe £{round(amount * (1 + rate / 100))}"
+        f"Approved by rule. You receive €{amount} and owe €{round(amount * (1 + rate / 100))}"
         f" within {days} days (loan #{loan})."
     )
 
@@ -118,9 +118,9 @@ async def loan_requests(ctx: RunContext[TurnRun]) -> str:
         body = bodies.get(r["slug"])
         why = bank.rule_allows(r["slug"], r["amount"], ctx.deps.round)
         lines.append(
-            f"- {body.name if body else r['slug']}: £{r['amount']} for {r['days']} days."
-            f" Cash £{body.credits if body else 0}, saved "
-            f"£{bank.savings().get(r['slug'], 0)}. The rule says: "
+            f"- {body.name if body else r['slug']}: €{r['amount']} for {r['days']} days."
+            f" Cash €{body.credits if body else 0}, saved "
+            f"€{bank.savings().get(r['slug'], 0)}. The rule says: "
             f"{'yes' if why is None else 'no, ' + why}."
         )
     return "\n".join(lines) or "No loan requests are waiting."
@@ -144,7 +144,7 @@ async def approve_loan(ctx: RunContext[TurnRun], villager: str) -> str:
         data={"loan": loan, "deed": "helped"},
     )
     return (
-        f"Approved: {_first(slug)} receives £{found['amount']} (loan #{loan}). Fee £{BANKER_FEE}."
+        f"Approved: {_first(slug)} receives €{found['amount']} (loan #{loan}). Fee €{BANKER_FEE}."
     )
 
 

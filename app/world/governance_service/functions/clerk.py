@@ -115,4 +115,4 @@ def _fine_absent(proposal: dict, tally: dict) -> str:
             economy.add_debt(body.slug, fine - paid)
     if not absent:
         return ""
-    return f" Fined £{fine} for not voting: {', '.join(b.first_name for b in absent)}."
+    return f" Fined €{fine} for not voting: {', '.join(b.first_name for b in absent)}."

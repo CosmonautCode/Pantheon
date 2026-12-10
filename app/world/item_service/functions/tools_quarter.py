@@ -52,7 +52,7 @@ async def order_a_round(ctx: RunContext[TurnRun]) -> str:
     left = _pay_keeper(run.slug, "tavern", price, "A drink at the Tavern")
     bodies.add_stats(run.slug, mood=10, health=-2, energy=-2)
     events.record(run, "drank", f"{_name(run)} had a drink at the Tavern.")
-    return f"You drink. It warms you. You have £{left}."
+    return f"You drink. It warms you. You have €{left}."
 
 
 async def visit_grave(ctx: RunContext[TurnRun], villager: str) -> str:
@@ -90,7 +90,7 @@ async def list_contraband(ctx: RunContext[TurnRun]) -> str:
     found = _contraband()
     if not found:
         return "Nothing under the counter today."
-    return "\n".join(f"- {c['name']}: £{round(c['price'] * _CONTRABAND_MARKUP)} ({c['about']})"
+    return "\n".join(f"- {c['name']}: €{round(c['price'] * _CONTRABAND_MARKUP)} ({c['about']})"
                      for c in found)  # fmt: skip
 
 
@@ -110,7 +110,7 @@ async def buy_contraband(ctx: RunContext[TurnRun], item: str) -> str:
     inventory.grant(run.slug, kind)
     events.record(run, "contraband", f"{_name(run)} bought something in the back alley.",
                   data={"item": kind, "secret": True})  # fmt: skip
-    return f"You pocket the {found['name']}. You have £{left}."
+    return f"You pocket the {found['name']}. You have €{left}."
 
 
 async def fence_item(ctx: RunContext[TurnRun], item: str) -> str:
@@ -134,7 +134,7 @@ async def fence_item(ctx: RunContext[TurnRun], item: str) -> str:
             raise Refused("The fence has no cash for it today.") from err
     items.move(item_id, None, "gone")
     total = bodies.get(run.slug).credits
-    return f"Sold, no questions asked. You have £{total}."
+    return f"Sold, no questions asked. You have €{total}."
 
 
 _P = frozenset

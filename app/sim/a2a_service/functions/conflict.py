@@ -115,7 +115,7 @@ async def punch(ctx: RunContext[TurnRun], villager: str) -> str:
 
 
 async def steal(ctx: RunContext[TurnRun], villager: str, what: str = "credits") -> str:
-    """Try to steal from a villager here: up to £5, or one item. They may notice.
+    """Try to steal from a villager here: up to €5, or one item. They may notice.
 
     Args:
         villager: Who you steal from.
@@ -126,12 +126,13 @@ async def steal(ctx: RunContext[TurnRun], villager: str, what: str = "credits") 
     seed = world_state.get_int("seed", 7)
     noticed = seeded.chance(seed, run.round, 0.5, "steal", run.slug, body.slug)
     data: dict = {"victim": body.slug, "crime": True}
-    if what.strip().lower() in ("cash", "money", "credits", "credit", "pounds", "£"):
+    money = ("cash", "money", "credits", "credit", "euros", "€", "pounds", "£")
+    if what.strip().lower() in money:
         taken = min(5, body.credits)
         if taken <= 0:
             raise Refused(f"{body.first_name} has no cash.")
         get_economy_manager().transfer(body.slug, run.slug, taken, "Stolen cash")
-        data["credits"], loot = taken, f"£{taken}"
+        data["credits"], loot = taken, f"€{taken}"
     else:
         item_id = items.take_one(body.slug, what.strip().lower())
         if item_id is None:

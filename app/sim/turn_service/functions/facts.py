@@ -1,6 +1,6 @@
 """Grounding (plan 14 E22): the facts a villager can rely on, every turn. The real Treasury,
 rates, regime and mayor; their own money and standing; what this place really sells; and the
-list of things that exist, so nobody invents copper, seals or a £1,240 Treasury."""
+list of things that exist, so nobody invents copper, seals or a €1,240 Treasury."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def _place_line(me: Body) -> str | None:
             return economy.shop_price("market", k, village.price(k, prices.get(k, 1)))
 
         listed = ", ".join(
-            f"{k} {n} left at about £{cost(k)}"
+            f"{k} {n} left at about €{cost(k)}"
             for k, n in sorted(stock.items())
             if n and k in prices
         )
@@ -39,11 +39,11 @@ def _place_line(me: Body) -> str | None:
         menu = ", ".join(f"{n} {k}" for k, n in sorted(shelf.items())) or "nothing: no meals"
         return (
             f"The Kettle serves a hot meal (stew or soup when made, else a plate) for "
-            f"£{meal} until 20:00: use buy_meal. Its shelf holds {menu}."
+            f"€{meal} until 20:00: use buy_meal. Its shelf holds {menu}."
         )
     if me.place == "bank":
         bank = economy.bank_view()
-        return f"The Bank's reserve is £{bank['reserve']}; it can lend £{bank['lendable']} now."
+        return f"The Bank's reserve is €{bank['reserve']}; it can lend €{bank['lendable']} now."
     return None
 
 
@@ -56,10 +56,10 @@ def facts(me: Body) -> str:
     standing = get_relationship_manager().standing(me.slug)
     lines = [
         "Facts you can rely on (anything else you hear may be wrong): "
-        f"the Treasury holds £{economy.treasury()}; wage tax {n.get('tax_rate', 0)}%; upkeep "
-        f"£{rules['upkeep']} a day; customs {rules['import_duty']}% on imports; regime "
+        f"the Treasury holds €{economy.treasury()}; wage tax {n.get('tax_rate', 0)}%; upkeep "
+        f"€{rules['upkeep']} a day; customs {rules['import_duty']}% on imports; regime "
         f"{n.get('regime', 'democracy')}; mayor {agents.name_of(mayor) if mayor else 'nobody'}. "
-        f"You carry £{me.credits}, have £{saved} saved and owe the Bank £{owed}. Your standing "
+        f"You carry €{me.credits}, have €{saved} saved and owe the Bank €{owed}. Your standing "
         f"in the village is {standing} of 100.",
     ]
     place = _place_line(me)

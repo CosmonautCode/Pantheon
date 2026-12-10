@@ -43,16 +43,16 @@ async def post_job(ctx: RunContext[TurnRun], task: str, reward: int) -> str:
 
     Args:
         task: What needs doing.
-        reward: Cash you will pay, in pounds.
+        reward: Cash you will pay, in euros.
     """
     run = ctx.deps
     if reward <= 0:
-        raise Refused("Offer at least £1.")
+        raise Refused("Offer at least €1.")
     get_economy_manager().spend(run.slug, reward, "That reward")
     job = commitments.add(
         "jobs", poster=run.slug, task=task.strip(), reward=reward, created_round=run.round
     )
-    events.record(run, "job_posted", f"{_first(run.slug)} posted a job: {task} (£{reward}).")
+    events.record(run, "job_posted", f"{_first(run.slug)} posted a job: {task} (€{reward}).")
     return f"Job #{job} is on the board."
 
 
@@ -62,7 +62,7 @@ async def browse_jobs(ctx: RunContext[TurnRun]) -> str:
     if not found:
         return "The job board is empty."
     return "\n".join(
-        f"#{j['id']} {j['task']} - £{j['reward']} (from {_first(j['poster'])})" for j in found
+        f"#{j['id']} {j['task']} - €{j['reward']} (from {_first(j['poster'])})" for j in found
     )
 
 
@@ -115,10 +115,10 @@ async def finish_job(ctx: RunContext[TurnRun], job_id: int) -> str:
         events.record(
             run,
             "job_paid",
-            f"{_first(run.slug)} finished a public job: {found['task']} (£{found['reward']}).",
+            f"{_first(run.slug)} finished a public job: {found['task']} (€{found['reward']}).",
             data={"public_record": True},
         )
-        return f"Done. The Treasury pays you £{found['reward']}. You have £{total}."
+        return f"Done. The Treasury pays you €{found['reward']}. You have €{total}."
     commitments.update("jobs", job_id, status="done", only_if="taken")
     events.record(
         run,
@@ -145,11 +145,11 @@ async def pay_job(ctx: RunContext[TurnRun], job_id: int) -> str:
     events.record(
         run,
         "job_paid",
-        f"{_first(run.slug)} paid {_first(found['taker'])} £{found['reward']} for a job.",
+        f"{_first(run.slug)} paid {_first(found['taker'])} €{found['reward']} for a job.",
         target=found["taker"],
         data={"deed": "helped"},
     )
-    return f"Paid £{found['reward']}."
+    return f"Paid €{found['reward']}."
 
 
 TOOLS = (

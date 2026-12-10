@@ -35,7 +35,7 @@ def todo(slug: str, round_no: int) -> list[str]:
     village, maps = get_village_manager(), get_map_manager()
     worn = [p.name for p in maps.places() if p.kind != "home" and village.condition(p.key) < 50]
     lines = [
-        f"MAYOR'S DESK: Treasury £{treasury}; salaries cost £{bill} a day, so it lasts "
+        f"MAYOR'S DESK: Treasury €{treasury}; salaries cost €{bill} a day, so it lasts "
         f"{treasury // max(1, bill)} days without tax. Broke: {', '.join(broke) or 'nobody'}. "
         f"Unconscious: {', '.join(down) or 'nobody'}. Run down: {', '.join(worn) or 'nothing'}.",
         "Your levers: set_tax, spend_treasury (aid), post_public_job (repairs), appoint, "

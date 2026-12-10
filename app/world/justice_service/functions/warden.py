@@ -55,16 +55,16 @@ def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> 
     to_victim = min(damages, cash) if victim else 0
     if to_victim:
         economy.transfer(accused, victim, to_victim, "Damages")
-        parts.append(f"pays £{to_victim} damages to {agents.name_of(victim)}")
+        parts.append(f"pays €{to_victim} damages to {agents.name_of(victim)}")
     to_treasury = min(fine, cash - to_victim)
     if to_treasury:
         economy.spend(accused, to_treasury, "The fine")
         economy.treasury_add(to_treasury)
-        parts.append(f"pays a £{to_treasury} fine")
+        parts.append(f"pays a €{to_treasury} fine")
     unpaid = fine + (damages if victim else 0) - to_victim - to_treasury
     if unpaid > 0:
         economy.add_debt(accused, unpaid)
-        parts.append(f"owes £{unpaid} more")
+        parts.append(f"owes €{unpaid} more")
     paid["owed"] = to_victim
     paid["fine"] = to_treasury
     paid["victim"] = victim

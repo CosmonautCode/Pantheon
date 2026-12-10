@@ -47,7 +47,7 @@
     const ev = e ? Object.values(e.votes).reduce((m, c) => ((m[c] = (m[c] || 0) + 1), m), {}) : {};
     const evTotal = Object.values(ev).reduce((a, b) => a + b, 0);
     const b = p.budget;
-    const meter = (label, spent, cap) => `<div class="meter"><span>${label}</span><div class="meter-bar"><i style="width:${Math.min(100, pct(spent, cap))}%"></i></div><b>£${spent} / £${cap}</b></div>`;
+    const meter = (label, spent, cap) => `<div class="meter"><span>${label}</span><div class="meter-bar"><i style="width:${Math.min(100, pct(spent, cap))}%"></i></div><b>€${spent} / €${cap}</b></div>`;
     return `<div class="card2 gov">
       <h3>Government</h3>
       <div class="seat"><span class="seat-role">Mayor</span><span class="seat-who">${(n.leader ? Desk.who(n.leader, true) : "vacant")}</span>

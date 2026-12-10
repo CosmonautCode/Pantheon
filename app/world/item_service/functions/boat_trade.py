@@ -92,14 +92,14 @@ async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
         village.add_to_market(found.kind)
         bought += 1
     if not bought:
-        raise Refused(f"You cannot afford a {found.kind} at £{_wholesale_price(found.kind)}.")
+        raise Refused(f"You cannot afford a {found.kind} at €{_wholesale_price(found.kind)}.")
     events.record(
         run,
         "wholesale",
         f"{agents.name_of(run.slug)} bought {bought} {found.kind} off the boat for the Market.",
         data={"reach": "village"},
     )
-    return f"You bought {bought} {found.kind} for £{spent} (duty included). They are on your stall."
+    return f"You bought {bought} {found.kind} for €{spent} (duty included). They are on your stall."
 
 
 def trader_todo(slug: str, round_no: int) -> list[str]:
@@ -109,7 +109,7 @@ def trader_todo(slug: str, round_no: int) -> list[str]:
         return []
     cargo = (
         ", ".join(
-            f"{n} {k} at £{_wholesale_price(k)}" for k, n in village.boat_cargo().items() if n
+            f"{n} {k} at €{_wholesale_price(k)}" for k, n in village.boat_cargo().items() if n
         )
         or "nothing left"
     )
@@ -148,7 +148,7 @@ async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
     events.record(
         run, "bought", f"{agents.name_of(run.slug).split()[0]} bought a {found.kind} off the boat."
     )
-    return f"You bought a {found.kind} for £{paid}, customs included."
+    return f"You bought a {found.kind} for €{paid}, customs included."
 
 
 def _sold_today(round_no: int) -> int:
@@ -184,7 +184,7 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
     events.record(
         run, "exported", f"{agents.name_of(run.slug).split()[0]} sold a {found.kind} to the boat."
     )
-    return f"Sold to the Mainland. You keep £{kept} after export duty."
+    return f"Sold to the Mainland. You keep €{kept} after export duty."
 
 
 TOOLS = (

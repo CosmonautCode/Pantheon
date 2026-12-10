@@ -1,5 +1,5 @@
 """Prices set by shopkeepers (plan 14 E10). The owner of a shop sets prices at their own place,
-within half to three times the base price. Stored in ``world_state`` as {place: {item: £}}.
+within half to three times the base price. Stored in ``world_state`` as {place: {item: €}}.
 """
 
 from __future__ import annotations
@@ -42,8 +42,8 @@ def set_price(place: str, item: str, price: int, base: int) -> tuple[int, int]:
     """Set a price within the limits. Returns ``(old, new)``."""
     if not LOW * base <= price <= HIGH * base:
         raise Refused(
-            f"Keep the price between £{max(1, round(LOW * base))} and "
-            f"£{round(HIGH * base)} (the usual price is £{base})."
+            f"Keep the price between €{max(1, round(LOW * base))} and "
+            f"€{round(HIGH * base)} (the usual price is €{base})."
         )
     found = _load()
     old = int(found.get(place, {}).get(item, base))

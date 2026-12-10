@@ -24,8 +24,8 @@ def test_god_tools_move_money_nudge_people_and_tell_them(settings, fake, monkeyp
         assert god(action="money", amount=-10, agent="Silas", treasury=True).is_success
         assert bodies.get("silas").credits == 15
         assert client.get("/api/economy").json()["treasury"] == defaults.TREASURY_START + 10
-        assert god(action="influence", agent="Pia", stat="mood", amount=-30).is_success
-        assert bodies.get("pia").mood == 30
+        assert god(action="influence", agent="Tilly", stat="mood", amount=-30).is_success
+        assert bodies.get("tilly").mood == 30
         assert god(action="thought", agent="Rex", message="Check the harbour.").is_success
         assert god(action="announce", message="Be kind.", style="notice").is_success
         assert town.notices(1)[0]["text"] == "Be kind."
@@ -57,4 +57,4 @@ async def test_prices_follow_the_overseer_and_history_records_each_hour(world):
     assert bodies.get("jonas").credits == 1  # 3 credits times 3
     await get_turn_manager().run_round()
     rows = get_analytics_manager().history()
-    assert rows and rows[-1]["living"] == 19 and "avg_mood" in rows[-1]
+    assert rows and rows[-1]["living"] == 17 and "avg_mood" in rows[-1]

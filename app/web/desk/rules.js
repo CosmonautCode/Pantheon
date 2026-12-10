@@ -19,7 +19,7 @@
         ${num("open_hours", "Vote open for", v.open_hours ?? 24, "hours", "How long each proposal stays open", 1, 168)}
         ${num("pass_share", "Pass above", Math.round((v.pass_share ?? 0.5) * 100), "% yes", "Share of yes among yes and no votes; 50 is a simple majority", 0, 99)}
         ${tick("mandatory", "Compulsory voting", v.mandatory !== false, "Everyone must vote yes, no or abstain")}
-        ${num("absence_fine", "Fine for not voting", v.absence_fine ?? 2, "£", "Paid to the Treasury at the close", 0, 50)}
+        ${num("absence_fine", "Fine for not voting", v.absence_fine ?? 2, "€", "Paid to the Treasury at the close", 0, 50)}
         ${tick("reminders", "Extra reminders", v.reminders, "The Clerk calls for votes at 13:00 and 18:00")}
         ${num("term_days", "Mayor's term", v.term_days ?? 7, "days", "Before an election opens (democracy only)", 1, 60)}
         ${tick("decrees_allowed", "Decrees allowed", v.decrees_allowed !== false, "The mayor may declare a dictatorship alone")}

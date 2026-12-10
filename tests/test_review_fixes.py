@@ -59,23 +59,19 @@ def test_a_new_world_starts_with_the_defaults(world):
 async def test_public_roles_are_paid_and_the_mayor_with_them(world):
     town.set_office("mayor", "cyrus", 0)
     bodies.update("kodi", place="workshop", credits=0, energy=80)
-    for r in (3, 4, 5, 7):  # four shifts: half of Kodi's £8
+    for r in (3, 4, 5, 7):  # four shifts: half of Kodi's €8
         await _turn(world, "kodi", call("work"), round_no=r)
     await wiring._economy_round(12)  # 18:00, payday
     assert bodies.get("kodi").credits == 4
     assert bodies.get("cyrus").credits >= 20 + 10
 
 
-async def test_the_bank_pays_its_banker_and_performers_are_paid_at_events(world):
+async def test_the_bank_pays_its_banker(world):
     bodies.update("hugo", place="bank", credits=0, energy=80)
     for r in (3, 4, 5, 7):
         await _turn(world, "hugo", call("work"), round_no=r)
     await wiring._economy_round(12)
-    assert bodies.get("hugo").credits == 4  # half of the £8 banker's wage
-    sunday_11 = 24 * 6 + 5  # day 7 is a Sunday; Remembrance runs 11:00 to 12:00
-    bodies.update("pia", place="graveyard", credits=0)
-    await wiring._economy_round(sunday_11)
-    assert bodies.get("pia").credits == 5
+    assert bodies.get("hugo").credits == 4  # half of the €8 banker's wage
 
 
 async def test_readers_buy_the_morning_paper_from_the_press(world):
@@ -90,9 +86,9 @@ async def test_readers_buy_the_morning_paper_from_the_press(world):
 async def test_finch_starts_hired_at_the_kettle_and_moba_gives_golf_lessons(world):
     assert any("hired at the cafe" in line for line in extras.todo("finch"))
     bodies.update("moba", place="park", credits=0)
-    bodies.update("pia", place="park", credits=10)
-    await _turn(world, "moba", call("give_golf_lesson", villager="Pia"))
-    assert bodies.get("moba").credits >= 2 and bodies.get("pia").credits == 7
+    bodies.update("odette", place="park", credits=10)
+    await _turn(world, "moba", call("give_golf_lesson", villager="Odette"))
+    assert bodies.get("moba").credits >= 2 and bodies.get("odette").credits == 7
 
 
 def test_producers_are_told_where_to_sell_and_the_cook_when_to_restock(world):

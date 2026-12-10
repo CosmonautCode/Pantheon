@@ -66,11 +66,11 @@ def test_vince_is_written_as_a_criminal_willing_to_kill(world):
 
 async def test_construction_material_repairs_a_house_and_a_building(world):
     village = get_village_manager()
-    home = bodies.get("ines").home_place
+    home = bodies.get("moba").home_place
     village.set_condition(home, 40)
-    bodies.update("ines", place=home)
-    items.add("construction_material", "ines")
-    await _turn(world, "ines", call("repair_place"))
+    bodies.update("moba", place=home)
+    items.add("construction_material", "moba")
+    await _turn(world, "moba", call("repair_place"))
     assert village.condition(home) >= 70  # 30, plus Crafting skill
     assert get_village_manager().market_stock().get("construction_material", 0) > 0
 

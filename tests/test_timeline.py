@@ -15,7 +15,7 @@ def test_a_scripted_condition_applies_its_failure_effect(world):
     narrator = get_narrator_manager()
     sid = narrator.create_script(
         0, title="Fish quota", at_round=1, action="announce",
-        params={"message": "Sell 2 fish by tomorrow, or everyone loses £5.", "style": "notice"},
+        params={"message": "Sell 2 fish by tomorrow, or everyone loses €5.", "style": "notice"},
         condition={"metric": "events", "kind": "sold", "contains": "fish", "op": ">=", "value": 2},
         check_hours=24, on_success=None,
         on_failure={"action": "money", "params": {"amount": -5, "agent": None, "message": "",

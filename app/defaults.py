@@ -52,7 +52,7 @@ STARTING_KIT = {  # a villager's own things on arrival
 }
 # Ties that exist before the world starts: (a, b, trust, feeling, romance), both ways.
 STARTING_TIES = (("finch", "kodi", 85, 85, 90), ("waffles", "finch", 75, 75, 0),
-                 ("waffles", "kodi", 75, 75, 0))  # fmt: skip
+                 ("moba", "finch", 75, 75, 0), ("waffles", "kodi", 75, 75, 0))  # fmt: skip
 # The Market trader's stall on day one, and what the supply boat brings each morning.
 # Sized for 19 villagers (about half as much again as for 15).
 MARKET_STOCK = {"flour": 12, "vegetables": 12, "construction_material": 4, "bread": 12,
@@ -110,7 +110,7 @@ VOTE_RULES = {
     "decrees_allowed": True,  # the mayor may declare a dictatorship alone
     "petition_share": 0.5,  # more than this share of the living signing restores democracy
     "mandatory": True,  # everyone must vote yes, no or abstain
-    "absence_fine": 2,  # pounds to the Treasury for not voting by the close
+    "absence_fine": 2,  # euros to the Treasury for not voting by the close
 }  # fmt: skip
 SLEEP_RULES = {"bed_from": 22, "bed_to": 5, "faint_wake": 40}
 MAX_SOLO_TAX, MAX_SOLO_SPEND = 10, 20  # what the mayor may do alone

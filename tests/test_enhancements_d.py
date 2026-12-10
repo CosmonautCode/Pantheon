@@ -24,7 +24,7 @@ def test_the_mayors_desk_shows_the_real_treasury_and_its_runway(world):
     town.set_office("mayor", "cyrus", 0)
     world_state.set_value("treasury", 120)
     desk = [line for line in extras.todo("cyrus") if line.startswith("MAYOR'S DESK")]
-    assert desk and "£120" in desk[0]
+    assert desk and "€120" in desk[0]
     assert not any(line.startswith("MAYOR'S DESK") for line in extras.todo("rex"))
 
 
@@ -57,8 +57,8 @@ async def test_a_budget_caps_aid_while_a_council_sits(world):
                 call("propose_to_council", action="budget", amount=10, reason="lean week",
                      repairs=0))  # fmt: skip
     await _turn(world, "hugo", call("council_vote", item_id=1, choice="yes"))
-    await _turn(world, "cyrus", call("spend_treasury", villager="Pia", amount=15, reason="aid"))
-    assert get_economy_manager().treasury() == 200  # refused: over the £10 aid cap
+    await _turn(world, "cyrus", call("spend_treasury", villager="Moba", amount=15, reason="aid"))
+    assert get_economy_manager().treasury() == 200  # refused: over the €10 aid cap
 
 
 async def test_an_election_opens_when_the_term_ends_and_the_most_votes_win(world):
@@ -92,11 +92,11 @@ async def test_a_dictatorship_stops_elections_until_a_petition_restores_democrac
         "rex",
         "tilly",
         "silas",
-        "ines",
+        "kodi",
         "bram",
-        "pia",
+        "moba",
         "nell",
-    ]  # more than half of 19
+    ]  # more than half of 17
     for slug in signers:
         bodies.update(slug, place="square")
         await _turn(world, slug, call("sign_petition"), round_no=24 * 7 + 1)

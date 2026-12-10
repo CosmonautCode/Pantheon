@@ -27,20 +27,20 @@ __all__ = [
 # A full day of 8 shifts (2 energy each) plus 16 waking hours (3 an hour) costs 64 of 80.
 WORKPLACES = {
     "mira": "clinic", "jonas": "farm", "odette": "library", "rex": "watch_house",
-    "tilly": "cafe", "silas": "market", "ines": "workshop", "bram": "press", "pia": "park",
+    "tilly": "cafe", "silas": "market", "kodi": "workshop", "bram": "press",
     "cyrus": "town_hall", "nell": "tavern", "hugo": "bank", "agnes": "graveyard",
     "vince": "black_market", "rosa": "port",
 }  # fmt: skip
 _JOBS = {  # place: (what the work is, goods made, the villager whose own place it is)
     "farm": ("work the fields", "apple", "jonas"),
-    "workshop": ("work at the bench", "parts", "ines"),
+    "workshop": ("work at the bench", "parts", "kodi"),
     "cafe": ("help in the kitchen", "bread", "tilly"),
     "clinic": ("help the doctor", None, "mira"),
     "press": ("set type for the paper", None, "bram"),
     "watch_house": ("patrol the village", None, "rex"),
     "library": ("catalogue the archive", None, "odette"),
     "market": ("run a stall", None, "silas"),
-    "park": ("busk and perform", None, "pia"),
+    "park": ("busk and perform", None, None),  # nobody's own: Moba keeps it as a public role
     "town_hall": ("do clerk work", None, "cyrus"),
     "tavern": ("pull pints", None, "nell"),
     "bank": ("count the vault", None, "hugo"),
@@ -102,7 +102,7 @@ async def work(ctx: RunContext[TurnRun]) -> str:
                       "place.")  # fmt: skip
     pay, to_bank, note = 0, 0, ""
     # A hired worker is paid by the employer at 18:00 for the share of the day worked.
-    if run.place == "park" and own:  # busking: those listening tip a pound if they can
+    if run.place == "park" and own:  # busking: those listening tip a euro if they can
         for body in bodies.at_place("park"):
             if body.slug != run.slug and body.credits > 0:
                 pay += economy.sale(body.slug, run.slug, 1, "A tip")
@@ -138,15 +138,15 @@ async def work(ctx: RunContext[TurnRun]) -> str:
         note += " You should be resting: it costs you mood and health."
     if public:
         return f"You {what}. Your salary is paid from the Treasury at 18:00.{note}"
-    bank_note = f" £{to_bank} went to the Bank for your overdue loan." if to_bank else ""
+    bank_note = f" €{to_bank} went to the Bank for your overdue loan." if to_bank else ""
     total = bodies.get(run.slug).credits
     if hired:
         earned = f" {agents.name_of(hired['owner']).split()[0]} pays your day's wage at 18:00."
     else:
         earned = (
-            f" You earn £{pay}." if pay else " A shift pays nothing itself: you earn by selling."
+            f" You earn €{pay}." if pay else " A shift pays nothing itself: you earn by selling."
         )
-    return f"You {what}.{earned}{note}{bank_note} You have £{total}."
+    return f"You {what}.{earned}{note}{bank_note} You have €{total}."
 
 
 async def study_skill(ctx: RunContext[TurnRun], skill: str) -> str:

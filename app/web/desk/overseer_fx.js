@@ -50,7 +50,7 @@ const EFFECTS = [
   { id: "tell", group: "Voice", name: "Whisper", cast: "Whisper", about: "Speak in one villager's mind, or through the statue of Themis to everyone.", fields: [f.who(), f.text("what you say")] },
   { id: "thought", group: "Voice", name: "Inspire", cast: "Inspire", about: "A clear thought arrives in their mind, as their own. Use it gently.", fields: [f.who(), f.text("the thought")] },
   { id: "money", group: "Mortals", name: "Fortune", cast: (f) => (f.dir === "take" ? "Exact tribute" : "Grant fortune"), about: "Pump cash into the economy or take it out, through the Treasury or from nothing.",
-    fields: [f.choice("dir", "Direction", ["give", "take"]), f.slider("amount", "Amount", 1, 500, 5, 1, "£"), f.who(), f.toggle("treasury", "via the Treasury"), f.text()] },
+    fields: [f.choice("dir", "Direction", ["give", "take"]), f.slider("amount", "Amount", 1, 500, 5, 1, "€"), f.who(), f.toggle("treasury", "via the Treasury"), f.text()] },
   { id: "influence", group: "Mortals", name: "Bless or curse", cast: (f) => (Number(f.amount) < 0 ? "Curse" : "Bless"), about: "Raise or lower a need or the mood of one villager or everyone.",
     fields: [f.choice("stat", "Need", STATS), f.slider("amount", "Strength", -100, 100, 10), f.who(), f.text()] },
   { id: "gift", group: "Mortals", name: "Offerings", cast: "Bestow", about: "Items appear with the villagers.",
@@ -76,7 +76,7 @@ function field(x, ctx) {
   if (x.kind === "text") return `<div class="os-field">${head()}<textarea name="message" rows="1" maxlength="600" placeholder="${esc(x.ph)}"></textarea></div>`;
   if (x.kind === "toggle") return `<label class="os-toggle"><input type="checkbox" name="${x.name}"><i></i>${esc(x.label)}</label>`;
   if (x.kind === "slider") {
-    return `<div class="os-field">${head(`<b class="os-val" data-unit="${esc(x.unit)}">${x.unit === "£" ? "£" : ""}${x.value}${x.unit === "x" ? "x" : ""}</b>`)}
+    return `<div class="os-field">${head(`<b class="os-val" data-unit="${esc(x.unit)}">${x.unit === "€" ? "€" : ""}${x.value}${x.unit === "x" ? "x" : ""}</b>`)}
       <input class="os-slider" type="range" name="${x.name}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.value}"></div>`;
   }
   if (x.kind === "who") {

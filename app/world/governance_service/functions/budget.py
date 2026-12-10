@@ -47,7 +47,7 @@ def charge(category: str, amount: int, round_no: int, council_sits: bool) -> Non
         return
     left = found["caps"][category] - found["spent"][category]
     if amount > left:
-        raise Refused(f"This week's budget has £{left} left for {category}. Ask the council "
+        raise Refused(f"This week's budget has €{left} left for {category}. Ask the council "
                       "for a new budget.")  # fmt: skip
     found["spent"][category] += amount
     world_state.set_value("budget", json.dumps(found))

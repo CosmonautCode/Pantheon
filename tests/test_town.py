@@ -33,7 +33,7 @@ async def test_a_proposal_passes_at_seventy_percent_and_becomes_law(world):
                          place="market")  # fmt: skip
     await _votes(world, pid, {s: "yes" for s in ("mira", "jonas", "odette", "rex", "tilly")})
     assert get_governance_manager().settle(4) == []  # 8 of 15 needed
-    await _votes(world, pid, {s: "yes" for s in ("ines", "bram", "pia", "nell", "hugo", "agnes")})
+    await _votes(world, pid, {s: "yes" for s in ("kodi", "bram", "moba", "nell", "hugo", "agnes")})
     assert get_governance_manager().settle(4) == [pid]
     assert "market" in get_governance_manager().closed_places()
     bodies.update("silas", place="market")
@@ -58,12 +58,12 @@ async def test_a_proposal_fails_early_when_seventy_percent_is_out_of_reach(world
                 "rex",
                 "bram",
                 "tilly",
-                "ines",
-                "pia",
+                "kodi",
+                "moba",
                 "nell",
                 "hugo",
             )
-        },  # 10 of 19: a yes majority is out of reach
+        },  # 10 of 17: a yes majority is out of reach
     )
     assert get_governance_manager().settle(4) == [pid]
     assert town.get_proposal(pid)["status"] == "rejected"
@@ -79,8 +79,8 @@ async def test_a_banned_action_is_not_offered(world):
         "odette",
         "tilly",
         "silas",
-        "ines",
-        "pia",
+        "kodi",
+        "moba",
         "nell",
         "hugo",
         "agnes",
@@ -103,7 +103,7 @@ async def test_the_warden_upholds_from_the_log_and_detention_removes_turns(world
     bodies.update("bram", place="watch_house")
     world.script["bram"] = [
         [call("file_complaint", villager="Silas", what="he punched me")],
-        [call("file_complaint", villager="Pia", what="she looked at me")],
+        [call("file_complaint", villager="Moba", what="she looked at me")],
         END,
     ]
     await get_turn_manager().run_turn("bram", "regular", 3)
@@ -112,28 +112,28 @@ async def test_the_warden_upholds_from_the_log_and_detention_removes_turns(world
     assert any("Upheld" in r and "detained for 6 hours" in r for r in rulings)
     assert any("Dismissed" in r for r in rulings)
     assert bodies.get("silas").status == "detained" and bodies.get("silas").credits == 0
-    assert get_economy_manager().upkeep_debts()["silas"]["owed"] == 5  # £20 fine + £5 damages
+    assert get_economy_manager().upkeep_debts()["silas"]["owed"] == 5  # €20 fine + €5 damages
     outcomes = await get_turn_manager().run_round()
     assert all(o.slug != "silas" for o in outcomes)
 
 
 async def test_a_project_completes_when_the_parts_are_in(world):
-    bodies.update("ines", place="square")
+    bodies.update("kodi", place="square")
     for _ in range(5):
-        items.add("parts", "ines")
-    world.script["ines"] = [
+        items.add("parts", "kodi")
+    world.script["kodi"] = [
         [call("start_project", name="The Well", goal="clean water", parts_needed=5)],
         [call("contribute", project_id=1, parts=5)],
         END,
     ]
-    await get_turn_manager().run_turn("ines", "regular", 2)
+    await get_turn_manager().run_turn("kodi", "regular", 2)
     assert public.get_project(1)["status"] == "done"
     assert any(e["kind"] == "project_done" for e in events.latest(10))
 
 
 async def test_the_printer_sets_a_paper_at_seven(world):
     world.text = "VILLAGE BUILDS A WELL. Everyone helped."
-    events.append(20, "project_done", actor="ines", text='The village finished "The Well"!',
+    events.append(20, "project_done", actor="kodi", text='The village finished "The Well"!',
                   data={"reach": "village"})  # fmt: skip
     await get_narrator_manager().on_round(25)  # day 2, 07:00
     assert public.newspaper(2)["text"].startswith("VILLAGE BUILDS A WELL")
@@ -161,9 +161,9 @@ async def test_voting_is_compulsory_and_absent_voters_are_fined(world):
     pid = await _propose(world, "cyrus", kind="close_place", text="The Park closes.",
                          place="park")  # fmt: skip
     proposal = town.get_proposal(pid)
-    for slug in ("mira", "jonas", "odette", "rex", "tilly", "silas", "ines", "bram"):
+    for slug in ("mira", "jonas", "odette", "rex", "tilly", "silas", "kodi", "bram"):
         town.cast_vote(pid, slug, "yes")
     assert gov.settle(4) == []  # a majority, but not everyone has voted yet
-    bodies.update("pia", credits=10)
+    bodies.update("moba", credits=10)
     assert gov.settle(proposal["closes_round"]) == [pid]
-    assert bodies.get("pia").credits == 8  # £2 for not voting
+    assert bodies.get("moba").credits == 8  # €2 for not voting

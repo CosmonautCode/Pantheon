@@ -1,5 +1,5 @@
 """A council of up to two (plan 14 E12). The mayor appoints, dismisses or dissolves it. With a
-council, bigger spending (£21 to £100), a tax of 11 to 20% and the weekly budget need one
+council, bigger spending (€21 to €100), a tax of 11 to 20% and the weekly budget need one
 councillor's yes; when every councillor says no, the item fails."""
 
 from __future__ import annotations
@@ -99,11 +99,11 @@ async def propose_to_council(
     """As mayor, with a council: ask it to approve spending, a tax, or the weekly budget.
 
     Args:
-        action: spend (pay a villager £21 to £100), tax (11 to 20%), or budget (this week's caps).
-        amount: For spend: pounds. For tax: percent. For budget: the cap for aid, in pounds.
+        action: spend (pay a villager €21 to €100), tax (11 to 20%), or budget (this week's caps).
+        amount: For spend: euros. For tax: percent. For budget: the cap for aid, in euros.
         reason: Why, in a sentence.
         villager: For spend: who is paid.
-        repairs: For budget: the cap for repairs (public jobs), in pounds.
+        repairs: For budget: the cap for repairs (public jobs), in euros.
     """
     run = ctx.deps
     if not members():
@@ -112,7 +112,7 @@ async def propose_to_council(
     if action == "spend":
         details["villager"] = agents.slug_for(villager or "")
         if not details["villager"] or not 1 <= amount <= MAX_SPEND:
-            raise Refused(f"Name who is paid, £1 to £{MAX_SPEND}.")
+            raise Refused(f"Name who is paid, €1 to €{MAX_SPEND}.")
     elif action == "tax" and not 0 <= amount <= MAX_TAX:
         raise Refused(f"A tax of 0 to {MAX_TAX}%.")
     elif action == "budget":
@@ -133,12 +133,12 @@ def _carry_out(item: dict, round_no: int) -> str:
     if item["action"] == "spend":
         economy.treasury_add(-d["amount"])
         economy.earn(d["villager"], d["amount"])
-        return f"The Treasury pays {agents.name_of(d['villager'])} £{d['amount']}."
+        return f"The Treasury pays {agents.name_of(d['villager'])} €{d['amount']}."
     if item["action"] == "tax":
         nation.set_value("tax_rate", d["amount"])
         return f"The wage tax is now {d['amount']}%."
     budget.set_budget(d["amount"], d.get("repairs", 0), round_no)
-    return f"This week's budget: aid £{d['amount']}, repairs £{d.get('repairs', 0)}."
+    return f"This week's budget: aid €{d['amount']}, repairs €{d.get('repairs', 0)}."
 
 
 async def council_vote(ctx: RunContext[TurnRun], item_id: int, choice: str) -> str:

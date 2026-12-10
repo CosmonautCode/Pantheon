@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/economy")
 class MarketChange(BaseModel):
     stock: dict[str, int] | None = None  # kind: how many on the stalls
     manifest: dict[str, int] | None = None  # kind: how many the boat brings each docking
-    prices: dict[str, int] | None = None  # kind: price in pounds
+    prices: dict[str, int] | None = None  # kind: price in euros
 
 
 @router.post("/market")

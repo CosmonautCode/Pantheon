@@ -64,11 +64,11 @@ async def set_customs(ctx: RunContext[TurnRun], imports: int, exports: int, reas
 
 
 async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, reason: str) -> str:
-    """As mayor: pay up to £20 from the Treasury to a villager or cause. More needs a vote.
+    """As mayor: pay up to €20 from the Treasury to a villager or cause. More needs a vote.
 
     Args:
         villager: Who is paid.
-        amount: Pounds, 1 to 20.
+        amount: Euros, 1 to 20.
         reason: What it is for.
     """
     run = ctx.deps
@@ -76,7 +76,7 @@ async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, r
     if slug is None:
         raise Refused(f"There is nobody called {villager}.")
     if not 1 <= amount <= defaults.MAX_SOLO_SPEND:
-        raise Refused("Alone you may spend £1 to £20. For more, propose a fund at the Town Hall.")
+        raise Refused("Alone you may spend €1 to €20. For more, propose a fund at the Town Hall.")
     economy = get_economy_manager()
     budget.charge("aid", amount, run.round, bool(council.members()))
     economy.treasury_add(-amount)
@@ -84,11 +84,11 @@ async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, r
     events.record(
         run,
         "treasury_spent",
-        f"Mayor {_me(run)} paid {agents.name_of(slug)} £{amount} from the Treasury: {reason}",
+        f"Mayor {_me(run)} paid {agents.name_of(slug)} €{amount} from the Treasury: {reason}",
         target=slug,
         data={"reach": "village", "public_record": True},
     )
-    return f"Paid £{amount}. The Treasury holds £{economy.treasury()}."
+    return f"Paid €{amount}. The Treasury holds €{economy.treasury()}."
 
 
 async def appoint(ctx: RunContext[TurnRun], office: str, villager: str) -> str:

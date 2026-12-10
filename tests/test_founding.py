@@ -19,13 +19,13 @@ async def test_a_chosen_mayor_council_treasurer_and_laws_are_in_place_on_day_one
     get_sim_settings_manager().set_values(
         {
             "STARTING_OFFICES": {"mayor": "cyrus", "treasurer": "hugo"},
-            "STARTING_COUNCIL": ["pia", "rex", "nell"],
+            "STARTING_COUNCIL": ["odette", "rex", "nell"],
             "STARTING_LAWS": ["No fishing at night.", "  ", "Bread is shared on Sundays."],
         }
     )
     await get_governance_manager().on_round(1)
     assert town.holder("mayor") == "cyrus" and town.holder("treasurer") == "hugo"
-    assert council.members() == ["pia", "rex"]  # at most two
+    assert council.members() == ["odette", "rex"]  # at most two
     assert [law["text"] for law in town.active_laws()] == [
         "No fishing at night.",
         "Bread is shared on Sundays.",

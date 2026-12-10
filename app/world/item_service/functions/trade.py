@@ -56,11 +56,11 @@ async def check_prices(ctx: RunContext[TurnRun]) -> str:
         if item and count:
             buy, sell = (tools_places.stall_price(item, me, s) for s in (False, True))
             lines.append(
-                f"- {kind}: £{buy} at {_first(trader) if trader else 'the'} stall "
-                f"({count} left; the stall buys at £{sell})"
+                f"- {kind}: €{buy} at {_first(trader) if trader else 'the'} stall "
+                f"({count} left; the stall buys at €{sell})"
             )
     for x in listings():
-        lines.append(f"- {x['kind']}: £{x['price']} from {_first(x['seller'])} (listing)")
+        lines.append(f"- {x['kind']}: €{x['price']} from {_first(x['seller'])} (listing)")
     return "\n".join(lines) or "Nothing is for sale. Farmers, fishers and makers sell here."
 
 
@@ -91,7 +91,7 @@ async def buy_item(ctx: RunContext[TurnRun], item: str) -> str:
         target=seller,
         data={"price": price},
     )
-    return f"You bought a {found.kind} from {_first(seller)} for £{price}."
+    return f"You bought a {found.kind} from {_first(seller)} for €{price}."
 
 
 async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
@@ -115,7 +115,7 @@ async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
     items.move(item_id, None, "gone")
     get_village_manager().add_to_market(found.kind)
     events.record(run, "sold", f"{me.first_name} sold a {found.kind} to the stall.")
-    return f"Sold to the stall. You have £{bodies.get(run.slug).credits}."
+    return f"Sold to the stall. You have €{bodies.get(run.slug).credits}."
 
 
 async def list_for_sale(ctx: RunContext[TurnRun], item: str, price: int) -> str:
@@ -123,12 +123,12 @@ async def list_for_sale(ctx: RunContext[TurnRun], item: str, price: int) -> str:
 
     Args:
         item: What to sell.
-        price: Your price in pounds.
+        price: Your price in euros.
     """
     run = ctx.deps
     found, trader = catalogue.get(item), _trader()
     if found is None or price < 1:
-        raise Refused("Name a real item and a price of at least £1.")
+        raise Refused("Name a real item and a price of at least €1.")
     fee = int(get_economy_manager().rules()["stall_fee"])
     if trader and trader != run.slug and fee:
         get_economy_manager().sale(run.slug, trader, fee, "The stall fee")
@@ -148,10 +148,10 @@ async def list_for_sale(ctx: RunContext[TurnRun], item: str, price: int) -> str:
     events.record(
         run,
         "listed",
-        f"{_first(run.slug)} put {found.kind} on sale at £{price}.",
+        f"{_first(run.slug)} put {found.kind} on sale at €{price}.",
         data={"reach": "village"},
     )
-    return f"Your {found.kind} is on sale at £{price}. You are paid when someone buys it."
+    return f"Your {found.kind} is on sale at €{price}. You are paid when someone buys it."
 
 
 async def unlist(ctx: RunContext[TurnRun], item: str) -> str:

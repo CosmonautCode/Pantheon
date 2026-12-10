@@ -103,7 +103,7 @@ def payday(round_no: int, pay, share_at) -> list[str]:
                     target=c["worker"],
                     place=c["place"],
                     text=f"{agents.name_of(c['owner'])} could not "
-                    f"pay {agents.name_of(c['worker'])}'s wage of £{amount}.",
+                    f"pay {agents.name_of(c['worker'])}'s wage of €{amount}.",
                 )
         c["left"] -= 1
         if c["left"] > 0:
@@ -130,7 +130,7 @@ async def hire(ctx: RunContext[TurnRun], villager: str, daily_wage: int, days: i
 
     Args:
         villager: Who you hire.
-        daily_wage: Pounds for a full 8-shift day.
+        daily_wage: Euros for a full 8-shift day.
         days: How many days (1 to 14).
     """
     run = ctx.deps
@@ -138,7 +138,7 @@ async def hire(ctx: RunContext[TurnRun], villager: str, daily_wage: int, days: i
     if owner_of(run.place) != run.slug:
         raise Refused("You can only hire at your own workplace.")
     if slug is None or slug == run.slug or daily_wage < 1 or not 1 <= days <= 14:
-        raise Refused("Name someone else, a daily wage of at least £1 and 1 to 14 days.")
+        raise Refused("Name someone else, a daily wage of at least €1 and 1 to 14 days.")
     found = [c for c in _load() if not (c["worker"] == slug and c["place"] == run.place)]
     found.append(
         {
@@ -155,10 +155,10 @@ async def hire(ctx: RunContext[TurnRun], villager: str, daily_wage: int, days: i
         run,
         "hired",
         f"{agents.name_of(run.slug).split()[0]} hired "
-        f"{agents.name_of(slug)} for {days} days at £{daily_wage} a day.",
+        f"{agents.name_of(slug)} for {days} days at €{daily_wage} a day.",
         target=slug,
     )
-    return f"{agents.name_of(slug)} is hired here for {days} days at £{daily_wage} a full day."
+    return f"{agents.name_of(slug)} is hired here for {days} days at €{daily_wage} a full day."
 
 
 async def fire(ctx: RunContext[TurnRun], villager: str) -> str:
@@ -175,7 +175,7 @@ async def fire(ctx: RunContext[TurnRun], villager: str) -> str:
 def todo(slug: str) -> list[str]:
     return [
         f"You are hired at the {c['place'].replace('_', ' ')} by "
-        f"{agents.name_of(c['owner'])}: {c['left']} shifts left at £{c['wage']}."
+        f"{agents.name_of(c['owner'])}: {c['left']} shifts left at €{c['wage']}."
         for c in _load()
         if c["worker"] == slug
     ]
@@ -201,7 +201,7 @@ async def give_golf_lesson(ctx: RunContext[TurnRun], villager: str) -> str:
         f"{agents.name_of(run.slug)} gave {pupil.first_name} a golf lesson in the Park.",
         target=slug,
     )
-    return f"A lesson with {pupil.first_name}: you earn £{defaults.GOLF_LESSON_FEE}."
+    return f"A lesson with {pupil.first_name}: you earn €{defaults.GOLF_LESSON_FEE}."
 
 
 TOOLS = (

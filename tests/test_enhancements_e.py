@@ -46,14 +46,14 @@ async def test_breaking_a_law_files_a_complaint_and_the_fine_goes_to_the_treasur
     charged = [c for c in justice.complaints("open") if c["accused"] == "rex"]
     assert charged and f"event #{eid}" in charged[0]["what"]
     await justice_mgr.on_round(5)  # the Warden rules an hour later
-    assert bodies.get("rex").credits == 50 - 25  # £20 fine and £5 damages
+    assert bodies.get("rex").credits == 50 - 25  # €20 fine and €5 damages
     assert get_economy_manager().treasury() == 120
     assert bodies.get("rex").status == "detained"
 
 
 async def test_a_fine_the_guilty_cannot_pay_becomes_a_debt(world):
     bodies.update("vince", credits=10)
-    events.append(3, "killed", actor="vince", target="pia", place="park", text="killed", data={})
+    events.append(3, "killed", actor="vince", target="odette", place="park", text="killed", data={})
     await get_justice_manager().on_round(4)
     await get_justice_manager().on_round(5)
     assert get_economy_manager().upkeep_debts()["vince"]["owed"] == 90
@@ -82,14 +82,14 @@ async def test_friends_hear_when_the_other_faints(world):
 
 
 async def test_a_couple_can_marry_share_a_home_and_the_heir_inherits(world):
-    _close("pia", "bram", romance=90, trust=60, feeling=60)
+    _close("odette", "bram", romance=90, trust=60, feeling=60)
     bodies.update("bram", place="park")
-    bodies.update("pia", place="park")
-    await _turn(world, "pia", call("propose_marriage", villager="Bram"))
-    await _turn(world, "bram", call("accept_marriage", villager="Pia"))
-    assert family.spouse("bram") == "pia"
-    assert bodies.get("bram").home == bodies.get("pia").home
-    bodies.update("pia", status="dead", credits=30)
+    bodies.update("odette", place="park")
+    await _turn(world, "odette", call("propose_marriage", villager="Bram"))
+    await _turn(world, "bram", call("accept_marriage", villager="Odette"))
+    assert family.spouse("bram") == "odette"
+    assert bodies.get("bram").home == bodies.get("odette").home
+    bodies.update("odette", status="dead", credits=30)
     bram_cash = bodies.get("bram").credits
     family.inherit(6)
     assert bodies.get("bram").credits == bram_cash + 30

@@ -134,7 +134,7 @@ async def draw_from_purse(ctx: RunContext[TurnRun], amount: int) -> str:
     """Take cash from your spouse's purse (when you pooled them).
 
     Args:
-        amount: Pounds.
+        amount: Euros.
     """
     run = ctx.deps
     mine, partner = _mine(run.slug), spouse(run.slug)
@@ -144,7 +144,7 @@ async def draw_from_purse(ctx: RunContext[TurnRun], amount: int) -> str:
     if take:
         get_economy_manager().transfer(partner, run.slug, take, "A shared purse")
     after = bodies.get(run.slug)
-    return f"You take £{take} from the shared purse. You carry £{after.credits}."
+    return f"You take €{take} from the shared purse. You carry €{after.credits}."
 
 
 async def divorce(ctx: RunContext[TurnRun]) -> str:

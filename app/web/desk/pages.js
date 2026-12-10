@@ -11,7 +11,7 @@ function dayTable(bodies) {
     ["Villager", ([s]) => Desk.who(s)], ["Place", ([, b]) => esc(Desk.words(b.place))], ["Status", ([, b]) => esc(b.status)],
     ["Health", ([, b]) => Desk.bar(b.health, "health")], ["Energy", ([, b]) => Desk.bar(b.energy, "energy")],
     ["Fullness", ([, b]) => Desk.bar(b.fullness, "fullness")], ["Mood", ([, b]) => Desk.bar(b.mood, "mood")],
-    ["Cash", ([, b]) => `£${b.cash ?? b.credits ?? 0}`],
+    ["Cash", ([, b]) => `€${b.cash ?? b.credits ?? 0}`],
   ], null, "No record of this day.");
 }
 
@@ -20,7 +20,7 @@ function villagerCard(a) {
   if (!b) return "";
   // Compact: the intention is a tooltip, so 19 cards fit in the pane.
   return `<div class="villager ${b.status === "dead" ? "faded" : ""}" title="${esc(b.intention ? `Intends: ${b.intention}` : "")}">
-    <div class="v-head">${Desk.who(a.slug, true)}<span class="v-cash">£${b.credits}</span></div>
+    <div class="v-head">${Desk.who(a.slug, true)}<span class="v-cash">€${b.credits}</span></div>
     <div class="v-where">${esc(Desk.words(b.place))} <span class="tag st-${esc(b.status)}">${esc(b.status)}</span>${b.sick ? ' <span class="tag cat-health">sick</span>' : ""}</div>
     ${Desk.needs(b)}</div>`;
 }
@@ -47,7 +47,7 @@ Desk.register("Overview", async (el) => {
   el.innerHTML = `<div class="overview fit-page"><h2>${esc(w.time)} | ${esc(w.weather)}${w.paused ? ' <span class="tag cat-crime">paused</span>' : ""}</h2>
     <div class="tiles ov-tiles">${tile(bodies.length, "villagers living")}${tile(sick, "villagers sick", sick ? "warn" : "")}
       ${tile(Desk.bar(avg("mood"), "average mood"), "average mood")}${tile(Desk.bar(avg("health"), "average health"), "average health")}
-      ${tile(`£${eco.treasury ?? 0}`, "Treasury")}${tile(open, "open proposals")}</div>
+      ${tile(`€${eco.treasury ?? 0}`, "Treasury")}${tile(open, "open proposals")}</div>
     <div class="ov-panes">
       <section class="card2 pane"><div class="pane-head"><h3>Now</h3><span class="muted">${bodies.length} living</span></div>
         <div class="villagers fit-scroll">${agents.map(villagerCard).join("") || Desk.empty("No villagers yet.")}</div></section>

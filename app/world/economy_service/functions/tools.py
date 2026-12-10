@@ -63,7 +63,7 @@ async def give_cash(ctx: RunContext[TurnRun], villager: str, amount: int, why: s
 
     Args:
         villager: Who gets them.
-        amount: How much, in pounds.
+        amount: How much, in euros.
         why: What it is for (optional).
     """
     run = ctx.deps
@@ -73,9 +73,9 @@ async def give_cash(ctx: RunContext[TurnRun], villager: str, amount: int, why: s
         raise Refused(f"{villager} is not here.")
     left = ledger.transfer(run.slug, other.slug, amount, "That")
     note = f" for {why.strip()}" if why.strip() else ""
-    text = f"{_name(run.slug)} gave £{amount} to {other.first_name}{note}."
+    text = f"{_name(run.slug)} gave €{amount} to {other.first_name}{note}."
     events.record(run, "gave", text, target=other.slug, data={"credits": amount})
-    return f"You gave £{amount}. You have {left} left."
+    return f"You gave €{amount}. You have {left} left."
 
 
 async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) -> str:
@@ -98,30 +98,30 @@ async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) ->
     if eater == run.slug:
         metric_flows.add(run.round, food_consumed=1)
         events.record(run, "ate", f"{_name(run.slug)} had {dish} at the Cafe.")
-        return f"You eat {dish}. Fullness {after.fullness}. You have £{left}."
+        return f"You eat {dish}. Fullness {after.fullness}. You have €{left}."
     metric_flows.add(run.round, food_consumed=1)
     events.record(run, "treated", f"{_name(run.slug)} bought {_name(eater)} a meal.",
                   target=eater, data={"deed": "treated_to_food"})  # fmt: skip
-    return f"You treat {_name(eater)} to a meal. You have £{left}."
+    return f"You treat {_name(eater)} to a meal. You have €{left}."
 
 
 async def buy_drink(ctx: RunContext[TurnRun]) -> str:
-    """Buy a drink at the Cafe (£1): a little energy and cheer."""
+    """Buy a drink at the Cafe (€1): a little energy and cheer."""
     run = ctx.deps
     left = _pay_owner(run.slug, "cafe", _cost("drink"), "A drink")
     after = bodies.add_stats(run.slug, energy=5, mood=2)
     events.record(run, "drank", f"{_name(run.slug)} had a drink.")
-    return f"Refreshing. Energy {after.energy}. You have £{left}."
+    return f"Refreshing. Energy {after.energy}. You have €{left}."
 
 
 async def get_treatment(ctx: RunContext[TurnRun]) -> str:
-    """Get treated at the Clinic (£4): health +25, and sickness cured."""
+    """Get treated at the Clinic (€4): health +25, and sickness cured."""
     run = ctx.deps
     left = _pay_owner(run.slug, "clinic", _cost("treatment"), "Treatment")
     after = bodies.add_stats(run.slug, health=25)
     bodies.update(run.slug, sick=False)
     events.record(run, "treated_at_clinic", f"{_name(run.slug)} was treated at the Clinic.")
-    return f"You feel better. Health {after.health}. You have £{left}."
+    return f"You feel better. Health {after.health}. You have €{left}."
 
 
 TOOLS = (

@@ -19,9 +19,10 @@ _RULES = """\
   die, and death is final: nothing brings you back. Eat, rest and see the Clinic in time.
 - The dead lie where they fell until someone carries the body to the Graveyard and buries it
   there (carry_body, bury). Neither takes energy.
-- Money is cash, in pounds (£). Nobody is paid just for turning up: you earn by selling what
-  you make or own (at the Market, to a shop, or to the boat), by being hired and paid by an
-  employer, or as a public servant paid by the Treasury. What you spend goes to the seller.
+- Money is euros, written like €12 (12 euros). Nobody is paid just for turning up:
+  you earn by selling what you make or own (at the Market, to a shop, or to the boat), by
+  being hired and paid by an employer, or as a public servant paid by the Treasury. What you
+  spend goes to the seller.
 - Anything that takes someone's things, money or time needs their consent (an offer they
   accept). Crimes are possible but they are recorded, and the Warden judges them.
 - The village governs itself by vote. When a vote is open, it matters: weigh it, talk it over

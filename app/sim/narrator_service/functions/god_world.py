@@ -66,7 +66,7 @@ def create_item(
                       target_effects, consumed, boat)  # fmt: skip
     if not boat:
         return 0
-    default = f"The harbour trader now brings {name.strip()} ({about.strip()}), at £{price}."
+    default = f"The harbour trader now brings {name.strip()} ({about.strip()}), at €{price}."
     return events.append(
         round_no,
         "trader_stock",

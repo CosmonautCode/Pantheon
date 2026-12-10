@@ -85,7 +85,7 @@ Desk.register("Overseer", async (el) => {
   el.innerHTML = `<div class="os-page fit-page"><canvas class="os-statue" aria-hidden="true"></canvas>
     <div class="os-top"><h2>The hand of Pantheon</h2><span class="os-state ${world.paused ? "paused" : "live"}"><i></i>${world.paused ? "World paused" : "World running"}</span>
       <button id="pause-toggle" class="os-pause">${world.paused ? "Resume the world" : "Pause the world"}</button>
-      <span class="os-stats">Treasury <b>£${eco.treasury}</b> | Prices <b>${esc(factors)}</b></span>
+      <span class="os-stats">Treasury <b>€${eco.treasury}</b> | Prices <b>${esc(factors)}</b></span>
       ${fresh ? `<span class="os-new">${fresh} new message${fresh === 1 ? "" : "s"}</span>` : ""}</div>
     <div class="os-body"><nav class="os-book fit-scroll">${grimoire(fx)}</nav>
       <section class="os-cast">${castPanel(fx, ctx)}</section>
@@ -98,7 +98,7 @@ Desk.register("Overseer", async (el) => {
     form.oninput = (e) => { // a slider shows its value as you drag; the cast word follows the form
       if (e.target.matches(".os-slider")) {
         const out = e.target.parentElement.querySelector(".os-val"), u = out.dataset.unit;
-        out.textContent = `${u === "£" ? "£" : ""}${e.target.value}${u === "x" ? "x" : ""}`;
+        out.textContent = `${u === "€" ? "€" : ""}${e.target.value}${u === "x" ? "x" : ""}`;
       }
       form.querySelector(".os-go").textContent = fx.castWord(effect(), Object.fromEntries(new FormData(form).entries()));
     };

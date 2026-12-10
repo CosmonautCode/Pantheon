@@ -48,7 +48,7 @@ def todo(slug: str) -> list[str]:
             )
     public = jobs.open_public()[:3]
     if public:
-        listed = "; ".join(f"#{j['id']} {j['task']} (£{j['reward']})" for j in public)
+        listed = "; ".join(f"#{j['id']} {j['task']} (€{j['reward']})" for j in public)
         lines.append(f"Public jobs on the Square board, paid by the Treasury: {listed}.")
     for q in social_links.open_questions(slug)[-3:]:
         lines.append(f"{agents.name_of(q['from_slug']).split()[0]} asked you: {q['text']}")

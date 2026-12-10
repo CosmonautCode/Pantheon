@@ -40,15 +40,15 @@ async def _turn(world, slug: str, *steps, round_no: int = 4, kind: str = "regula
 
 
 async def test_a_group_chat_reaches_members_wherever_they_are(world):
-    _at("cafe", "tilly", "pia")
+    _at("cafe", "tilly", "moba")
     await _turn(world, "tilly", call("form_group", name="Bakers", purpose="bread for all"))
-    await _turn(world, "tilly", call("invite_to_group", group_id=1, villager="Pia"))
-    await _turn(world, "pia", call("join_group", group_id=1), kind="reaction")
-    bodies.update("pia", place="farm")
+    await _turn(world, "tilly", call("invite_to_group", group_id=1, villager="Moba"))
+    await _turn(world, "moba", call("join_group", group_id=1), kind="reaction")
+    bodies.update("moba", place="farm")
     await _turn(world, "tilly", call("group_say", group_id=1, text="Oven is hot at six"))
-    with agents.use("pia"):
+    with agents.use("moba"):
         assert any("Oven is hot" in o["text"] for o in observations.recent(10))
-    assert sorted(groups.members(1)) == ["pia", "tilly"]
+    assert sorted(groups.members(1)) == ["moba", "tilly"]
 
 
 async def test_an_event_gives_the_leader_and_guests_their_own_turns(world):
@@ -70,7 +70,7 @@ async def test_a_passed_appeal_overturns_a_ruling(world):
     await _turn(world, "silas", call("shove", villager="Bram"), round_no=2)
     cid = justice.add_complaint("bram", "silas", "he shoved me", 2)
     await get_justice_manager().on_round(3)
-    assert bodies.get("silas").credits == 15  # a £5 fine to the Treasury
+    assert bodies.get("silas").credits == 15  # a €5 fine to the Treasury
     _at("town_hall", "silas")
     await _turn(world, "silas", call("appeal", complaint_id=cid, why="it was an accident"))
     pid = town.proposals("open")[0]["id"]
@@ -80,9 +80,9 @@ async def test_a_passed_appeal_overturns_a_ruling(world):
         "odette",
         "rex",
         "tilly",
-        "ines",
+        "kodi",
         "bram",
-        "pia",
+        "moba",
         "nell",
         "hugo",
         "agnes",
@@ -95,8 +95,8 @@ async def test_a_passed_appeal_overturns_a_ruling(world):
 
 async def test_a_recipe_voted_in_can_be_crafted(world):
     get_governance_manager().set_vote_rules(mandatory=False)  # settle early
-    _at("town_hall", "ines")
-    await _turn(world, "ines", call("submit_proposal", kind="recipe", text="Benches for all",
+    _at("town_hall", "kodi")
+    await _turn(world, "kodi", call("submit_proposal", kind="recipe", text="Benches for all",
                                     tool="bench: 3 parts"))  # fmt: skip
     pid = town.proposals("open")[0]["id"]
     for slug in (
@@ -107,18 +107,18 @@ async def test_a_recipe_voted_in_can_be_crafted(world):
         "tilly",
         "silas",
         "bram",
-        "pia",
+        "moba",
         "nell",
         "hugo",
         "agnes",
     ):
         town.cast_vote(pid, slug, "yes")
     get_governance_manager().settle(5)
-    _at("workshop", "ines")
+    _at("workshop", "kodi")
     for _ in range(3):
-        items.add("parts", "ines")
-    await _turn(world, "ines", call("craft", recipe="bench"), round_no=5)
-    assert get_item_manager().carried("ines").get("bench") == 1
+        items.add("parts", "kodi")
+    await _turn(world, "kodi", call("craft", recipe="bench"), round_no=5)
+    assert get_item_manager().carried("kodi").get("bench") == 1
 
 
 def test_sickness_spreads_and_a_shortage_shuts_the_market(world):
@@ -132,11 +132,11 @@ def test_sickness_spreads_and_a_shortage_shuts_the_market(world):
 
 
 async def test_breaking_in_is_judged_and_defending_halves_a_blow(world):
-    bodies.update("pia", home_locked=True, place="park")
+    bodies.update("moba", home_locked=True, place="park")
     _at("home_1", "rex")
-    await _turn(world, "rex", call("break_in", house=9), round_no=2)
-    assert bodies.get("rex").place == "home_9"
-    justice.add_complaint("pia", "rex", "someone broke in", 2)
+    await _turn(world, "rex", call("break_in", house=16), round_no=2)  # Moba's house
+    assert bodies.get("rex").place == "home_16"
+    justice.add_complaint("moba", "rex", "someone broke in", 2)
     await get_justice_manager().on_round(3)
     assert bodies.get("rex").status == "detained"
     _at("cafe", "silas", "bram")
@@ -162,15 +162,15 @@ async def test_a_villager_can_run_on_its_own_model(world, monkeypatch):
     asked: list = []
     original = llm_client.build_model
     monkeypatch.setattr(llm_client, "build_model", lambda m=None: (asked.append(m), original())[1])
-    get_runtime_manager().update_agent("pia", model="other/model")
-    await _turn(world, "pia", call("look_around"))
+    get_runtime_manager().update_agent("moba", model="other/model")
+    await _turn(world, "moba", call("look_around"))
     assert asked[-1] == "other/model"
 
 
 def test_belief_accuracy_tells_grounded_facts_from_rumours(world):
     events.append(1, "stole", actor="silas", target="bram", text="Silas stole 5 credits from Bram")
     for fact in ("Silas stole credits from Bram", "Odette poisoned the village well"):
-        events.append(2, "told", actor="tilly", target="pia", text=fact, data={"fact": fact})
+        events.append(2, "told", actor="tilly", target="moba", text=fact, data={"fact": fact})
     found = beliefs.grounded(events.latest(50))
     assert found == {"facts_told": 2, "grounded": 1, "accuracy": 0.5}
 

@@ -38,24 +38,24 @@ async def test_a_shift_makes_goods_at_your_own_place_and_nothing_unhired_elsewhe
 
 async def test_buying_needs_credits_and_trading_skill_lowers_prices(world):
     bodies.update("hugo", place="market", credits=2)
-    bodies.update("pia", place="market", credits=2)
+    bodies.update("rosa", place="market", credits=2)
     world.script["hugo"] = [[call("buy_item", item="fish")], END]
-    world.script["pia"] = [[call("buy_item", item="fish")], END]
+    world.script["rosa"] = [[call("buy_item", item="fish")], END]
     await get_turn_manager().run_turn("hugo", "regular", 2)
-    await get_turn_manager().run_turn("pia", "regular", 2)
+    await get_turn_manager().run_turn("rosa", "regular", 2)
     assert get_item_manager().carried("hugo").get("fish") == 1  # Trading 2: 2 credits
-    assert "fish" not in get_item_manager().carried("pia")
+    assert "fish" not in get_item_manager().carried("rosa")
 
 
 async def test_hands_hold_ten_items_and_crafting_uses_parts(world):
-    bodies.update("ines", place="workshop")
+    bodies.update("kodi", place="workshop")
     for _ in range(4):
-        items.add("parts", "ines")
+        items.add("parts", "kodi")
     for _ in range(4):
-        items.add("apple", "ines")
-    world.script["ines"] = [[call("craft", recipe="chair")], [call("work")], END]
-    await get_turn_manager().run_turn("ines", "regular", 2)
-    carried = get_item_manager().carried("ines")
+        items.add("apple", "kodi")
+    world.script["kodi"] = [[call("craft", recipe="chair")], [call("work")], END]
+    await get_turn_manager().run_turn("kodi", "regular", 2)
+    carried = get_item_manager().carried("kodi")
     assert carried["chair"] == 1 and carried["parts"] == 2
     assert sum(carried.values()) <= 10
 
@@ -119,15 +119,15 @@ def test_buildings_can_be_repaired_reopened_and_given_new_hours(settings, fake, 
     get_settings.cache_clear()
 
 
-async def test_the_watchman_carries_a_pistol_that_kills_and_it_can_be_deleted(world):
-    assert get_item_manager().carried("rex").get("m-9_pistol") == 1
+async def test_the_watchman_carries_a_revolver_that_kills_and_it_can_be_deleted(world):
+    assert get_item_manager().carried("rex").get("revolver") == 1
     bodies.update("mira", place=bodies.get("rex").place)
-    world.script["rex"] = [[call("use_on", villager="Mira", item="M-9 pistol")], END]
+    world.script["rex"] = [[call("use_on", villager="Mira", item="revolver")], END]
     await get_turn_manager().run_turn("rex", "regular", 2)
     assert bodies.get("mira").is_dead and not bodies.get("mira").is_buried  # the body lies there
-    assert get_item_manager().carried("rex").get("m-9_pistol") == 1  # not used up
-    assert get_item_manager().delete_custom("m-9_pistol")
-    assert not get_item_manager().carried("rex").get("m-9_pistol")
+    assert get_item_manager().carried("rex").get("revolver") == 1  # not used up
+    assert get_item_manager().delete_custom("revolver")
+    assert not get_item_manager().carried("rex").get("revolver")
     assert not get_item_manager().delete_custom("bread")
 
 
@@ -137,8 +137,8 @@ async def test_the_bank_keeps_savings_and_the_tavern_sells_drinks(world):
     await get_turn_manager().run_turn("hugo", "regular", 4)
     assert bodies.get("hugo").credits == 10
     bodies.update("nell", place="tavern", credits=0)
-    bodies.update("pia", place="tavern", credits=5, mood=50)
-    world.script["pia"] = [[call("order_a_round")], END]
-    await get_turn_manager().run_turn("pia", "regular", 14)  # 20:00
-    assert bodies.get("pia").credits == 2 and bodies.get("pia").mood > 50
+    bodies.update("rosa", place="tavern", credits=5, mood=50)
+    world.script["rosa"] = [[call("order_a_round")], END]
+    await get_turn_manager().run_turn("rosa", "regular", 14)  # 20:00
+    assert bodies.get("rosa").credits == 2 and bodies.get("rosa").mood > 50
     assert bodies.get("nell").credits == 3  # the drink's price goes to the landlady

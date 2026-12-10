@@ -1,4 +1,4 @@
-"""Goods in offers: "2 apples, £3" as ``{"apple": 2, "credits": 3}``, and escrow.
+"""Goods in offers: "2 apples, €3" (3 euros) as ``{"apple": 2, "credits": 3}``, and escrow.
 
 Escrowed items stay owned by the giver with ``held_in='escrow'``; escrowed cash is taken
 from the giver at once. Settling moves them to the receiver; cancelling gives them back.
@@ -16,6 +16,7 @@ from app.world.item_service import get_item_manager
 __all__ = ["deliver", "describe", "hand_over", "hold", "parse", "release"]
 
 _PART = re.compile(r"^\s*(\d+)?\s*([a-z_ ]+?)\s*$")
+_EURO = re.compile(r"\s*(?:[€£]\s*(\d+)|(\d+)\s*(?:€|euros?))\s*")
 
 
 def parse(text: str | None) -> dict[str, int]:
@@ -23,16 +24,18 @@ def parse(text: str | None) -> dict[str, int]:
     for chunk in re.split(r",| and ", (text or "").lower()):
         if not chunk.strip() or chunk.strip() in ("nothing", "none"):
             continue
-        pounds = re.fullmatch(r"\s*£\s*(\d+)\s*", chunk)
-        if pounds:
-            found["credits"] = found.get("credits", 0) + int(pounds.group(1))
+        euro = _EURO.fullmatch(chunk)  # €3, 3€, 3 euros (and the old £3)
+        if euro:
+            found["credits"] = found.get("credits", 0) + int(euro.group(1) or euro.group(2))
             continue
         match = _PART.match(chunk)
         if not match:
-            hint = "Write e.g. '2 apples, £3'."
+            hint = "Write e.g. '2 apples, €3'."
             raise Refused(f"I do not understand '{chunk.strip()}'. {hint}")
         count, word = int(match.group(1) or 1), match.group(2).strip()
-        cash_words = ("credit", "credits", "cash", "pound", "pounds", "money")
+        cash_words = (
+            "credit", "credits", "cash", "euro", "euros", "pound", "pounds", "money",
+        )  # fmt: skip
         kind = "credits" if word in cash_words else get_item_manager().known(word)
         if kind is None:
             raise Refused(f"There is no such thing as '{word}'.")
@@ -51,7 +54,7 @@ def describe(goods: dict[str, int]) -> str:
 
     def part(kind: str, n: int) -> str:
         if kind == "credits":
-            return f"£{n}"
+            return f"€{n}"
         return f"{n} {kind}" if n > 1 else one(kind)
 
     return ", ".join(part(k, n) for k, n in goods.items())

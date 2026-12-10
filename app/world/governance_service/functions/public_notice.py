@@ -29,9 +29,9 @@ def treasury_notice(round_no: int) -> str:
     bank = economy.bank_view()
     lines = [
         f"TREASURY NOTICE, {village_time.label(round_no)}",
-        f"The Treasury holds £{economy.treasury()}. Wage tax {n.get('tax_rate', 0)}%, house "
-        f"upkeep £{rules['upkeep']} a day, public salaries £{rules['salary']} a day.",
-        f"The Bank holds £{bank['reserve']} in reserve, with £{bank['outstanding']} out on loan.",
+        f"The Treasury holds €{economy.treasury()}. Wage tax {n.get('tax_rate', 0)}%, house "
+        f"upkeep €{rules['upkeep']} a day, public salaries €{rules['salary']} a day.",
+        f"The Bank holds €{bank['reserve']} in reserve, with €{bank['outstanding']} out on loan.",
         f"Regime: {n.get('regime', 'democracy')}. Mayor: "
         f"{agents.name_of(mayor) if mayor else 'nobody'}.",
         "What the mayor did yesterday: " + ("; ".join(acts) if acts else "nothing."),

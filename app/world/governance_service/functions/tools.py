@@ -49,7 +49,7 @@ def _details(kind: str, villager: str | None, amount: int | None, place: str | N
     if kind in ("fund", "office", "ban") and slug is None:
         raise Refused(f"A {kind} proposal must name a villager.")
     if kind == "fund" and not amount:
-        raise Refused("Say how much (in pounds).")
+        raise Refused("Say how much (in euros).")
     if kind == "office" and office not in votes.OFFICES:
         raise Refused(f"Offices are: {', '.join(votes.OFFICES)}.")
     if kind == "close_place" and not place:
@@ -74,7 +74,7 @@ async def submit_proposal(
             or restore_elections.
         text: The proposal in one or two sentences, as it would read in the constitution.
         villager: For fund, office and ban: who it is about.
-        amount: For fund: how much, in pounds.
+        amount: For fund: how much, in euros.
         place: For close_place: which place (e.g. "market").
         tool: For ban: which action (e.g. "punch"). For recipe: "name: parts", e.g.
             "bench: 3 parts" (a new thing the Workshop can make, once passed).

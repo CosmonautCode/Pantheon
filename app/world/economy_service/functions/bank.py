@@ -63,7 +63,7 @@ def add_reserve(amount: int) -> int:
 
 def deposit(slug: str, amount: int) -> int:
     if amount <= 0:
-        raise Refused("Deposit at least £1.")
+        raise Refused("Deposit at least €1.")
     ledger.spend(slug, amount, "A deposit at the Bank")
     found = savings()
     found[slug] = found.get(slug, 0) + amount
@@ -75,9 +75,9 @@ def deposit(slug: str, amount: int) -> int:
 def withdraw(slug: str, amount: int) -> int:
     found = savings()
     if amount <= 0 or amount > found.get(slug, 0):
-        raise Refused(f"You have £{found.get(slug, 0)} saved.")
+        raise Refused(f"You have €{found.get(slug, 0)} saved.")
     if amount > reserve():
-        raise Refused(f"The Bank holds only £{reserve()} in cash today. Try a smaller sum.")
+        raise Refused(f"The Bank holds only €{reserve()} in cash today. Try a smaller sum.")
     found[slug] -= amount
     _save(found)
     add_reserve(-amount)
@@ -140,11 +140,11 @@ def rule_allows(slug: str, amount: int, round_no: int) -> str | None:
 
 def check(amount: int, days: int) -> None:
     if not 10 <= amount <= int(econ_rules.get()["max_loan"]):
-        raise Refused(f"The Bank lends £10 to £{econ_rules.get()['max_loan']}.")
+        raise Refused(f"The Bank lends €10 to €{econ_rules.get()['max_loan']}.")
     if not 1 <= days <= 7:
         raise Refused("Loans run 1 to 7 days.")
     if amount > lendable():
-        raise Refused(f"The Bank can lend only £{lendable()} today.")
+        raise Refused(f"The Bank can lend only €{lendable()} today.")
 
 
 def make_loan(slug: str, amount: int, days: int, round_no: int) -> int:

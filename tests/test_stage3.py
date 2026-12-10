@@ -34,12 +34,12 @@ async def _turn(world, slug: str, *steps, round_no: int = 4, kind: str = "regula
 
 def test_romance_grows_only_with_warm_feeling(world):
     rel = get_relationship_manager()
-    rel.apply_deed("pia", "bram", "flowers", round_no=1, reason="flowers")
-    with agents.use("pia"):
+    rel.apply_deed("odette", "bram", "flowers", round_no=1, reason="flowers")
+    with agents.use("odette"):
         assert relationships.get("bram")["romance"] == 0
         relationships.update("bram", feeling=50)
-    rel.apply_deed("pia", "bram", "flowers", round_no=2, reason="flowers")
-    with agents.use("pia"):
+    rel.apply_deed("odette", "bram", "flowers", round_no=2, reason="flowers")
+    with agents.use("odette"):
         assert relationships.get("bram")["romance"] == 7
 
 
@@ -62,9 +62,9 @@ async def test_conditions_are_real_and_can_be_repaired(world):
     village.set_condition("port", 0)
     assert "port" in village.closed_now()
     village.set_condition("port", 40)
-    bodies.update("ines", place="port")
-    items.add("parts", "ines")
-    await _turn(world, "ines", call("repair_place"), round_no=3)
+    bodies.update("kodi", place="port")
+    items.add("parts", "kodi")
+    await _turn(world, "kodi", call("repair_place"), round_no=3)
     assert village.condition("port") == 70  # 20 + 5 for each Crafting level (2)
 
 

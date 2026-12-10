@@ -27,7 +27,7 @@ function profile(d) {
   return `<div class="card2 profile">
     <div class="p-head"><i class="sw big" style="background:${esc(d.colour)}"></i><div><h2>${esc(d.name)}</h2>
       <p class="muted">${esc(d.role || "")} | at ${esc(Desk.words(b.place))} <span class="tag st-${esc(b.status)}">${esc(b.status || "")}</span>${b.sick ? ' <span class="tag cat-health">sick</span>' : ""}</p></div>
-      <div class="tiles p-tiles">${tile(`£${b.credits ?? 0}`, "cash")}
+      <div class="tiles p-tiles">${tile(`€${b.credits ?? 0}`, "cash")}
         ${tile(d.standing ?? 50, "standing", "The average of how every other villager regards them (trust and feeling), 0 to 100")}
         ${tile(`${d.items.length}/${d.carry_limit}`, "carrying")}</div></div>
     <div class="p-body">${Desk.needs(b)}

@@ -15,16 +15,16 @@ __all__ = ["INVENTED", "check", "money_claim"]
 INVENTED = ("copper", "solder", "seal", "seals", "timber", "nails", "nail", "rope", "iron",
             "steel", "coal", "wool", "grain", "flour", "glass", "brick", "bricks", "lumber",
             "tools", "pipe", "pipes", "wire", "cement", "fuel", "oil")  # fmt: skip
-_MONEY = re.compile(r"£\s?([\d,]+)")
+_MONEY = re.compile(r"[€£]\s?([\d,]+)|\b(\d[\d,]*)\s?(?:€|euros?\b)")  # €12, 12 euros, old £12
 
 
 def money_claim(text: str) -> tuple[str, int] | None:
-    """``("treasury" | "bank", amount)`` when the line puts a £ figure on either."""
+    """``("treasury" | "bank", amount)`` when the line puts a money figure on either."""
     low = text.lower()
     found = _MONEY.search(text)
     if not found:
         return None
-    amount = int(found.group(1).replace(",", "") or 0)
+    amount = int((found.group(1) or found.group(2)).replace(",", "") or 0)
     if "treasury" in low:
         return "treasury", amount
     if "bank" in low and ("reserve" in low or "holds" in low or "vault" in low):
@@ -38,9 +38,9 @@ def check(text: str) -> str:
     claim = money_claim(text)
     economy = get_economy_manager()
     if claim and claim[0] == "treasury" and claim[1] != economy.treasury():
-        notes.append(f"Fact: the Treasury holds £{economy.treasury()}, not £{claim[1]}.")
+        notes.append(f"Fact: the Treasury holds €{economy.treasury()}, not €{claim[1]}.")
     if claim and claim[0] == "bank" and claim[1] != economy.bank_view()["reserve"]:
-        notes.append(f"Fact: the Bank's reserve is £{economy.bank_view()['reserve']}.")
+        notes.append(f"Fact: the Bank's reserve is €{economy.bank_view()['reserve']}.")
     real = {i["kind"].replace("_", " ") for i in get_item_manager().catalogue()}
     words = set(re.findall(r"[a-z]+", text.lower()))
     fake = sorted(w for w in words & set(INVENTED) if w not in real)

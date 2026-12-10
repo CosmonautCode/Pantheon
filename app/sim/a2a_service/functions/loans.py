@@ -24,13 +24,13 @@ async def lend(ctx: RunContext[TurnRun], villager: str, amount: int, due_in_hour
 
     Args:
         villager: Who you lend to.
-        amount: How much, in pounds.
+        amount: How much, in euros.
         due_in_hours: When it must be paid back, in village hours.
     """
     run = ctx.deps
     body = common.here(run, villager)
     if amount <= 0:
-        raise Refused("Lend at least £1.")
+        raise Refused("Lend at least €1.")
     get_economy_manager().spend(run.slug, amount, "That loan")
     loan = commitments.add(
         "loans",
@@ -43,11 +43,11 @@ async def lend(ctx: RunContext[TurnRun], villager: str, amount: int, due_in_hour
     events.record(
         run,
         "lent",
-        f"{_first(run.slug)} offered {body.first_name} a loan of £{amount}.",
+        f"{_first(run.slug)} offered {body.first_name} a loan of €{amount}.",
         target=body.slug,
         data={"loan": loan},
     )
-    return f"Loan #{loan} is offered. The £{amount} is held until they accept."
+    return f"Loan #{loan} is offered. The €{amount} is held until they accept."
 
 
 async def accept_loan(ctx: RunContext[TurnRun], loan_id: int) -> str:
@@ -65,10 +65,10 @@ async def accept_loan(ctx: RunContext[TurnRun], loan_id: int) -> str:
     events.record(
         run,
         "borrowed",
-        f"{_first(run.slug)} accepted a loan of £{found['amount']} from {_first(found['lender'])}.",
+        f"{_first(run.slug)} accepted a loan of €{found['amount']} from {_first(found['lender'])}.",
         target=found["lender"],
     )
-    return f"You have the £{found['amount']}. Repay it on time."
+    return f"You have the €{found['amount']}. Repay it on time."
 
 
 async def repay(ctx: RunContext[TurnRun], loan_id: int, amount: int) -> str:
@@ -76,7 +76,7 @@ async def repay(ctx: RunContext[TurnRun], loan_id: int, amount: int) -> str:
 
     Args:
         loan_id: The loan's number.
-        amount: How much you pay now, in pounds.
+        amount: How much you pay now, in euros.
     """
     run = ctx.deps
     found = commitments.get("loans", loan_id)
@@ -87,7 +87,7 @@ async def repay(ctx: RunContext[TurnRun], loan_id: int, amount: int) -> str:
     if found["lender"] == "bank":
         get_economy_manager().spend(run.slug, pay, "That payment")
         done = get_economy_manager().repay_bank(found, pay)
-        events.record(run, "repaid", f"{_first(run.slug)} repaid £{pay} to the Bank.",
+        events.record(run, "repaid", f"{_first(run.slug)} repaid €{pay} to the Bank.",
                       data={"loan": loan_id, "public_record": done})  # fmt: skip
         return f"Paid {pay}. " + ("The loan is settled." if done else f"{owed - pay} still owed.")
     get_economy_manager().transfer(run.slug, found["lender"], pay, "That payment")
@@ -100,7 +100,7 @@ async def repay(ctx: RunContext[TurnRun], loan_id: int, amount: int) -> str:
     events.record(
         run,
         "repaid",
-        f"{_first(run.slug)} repaid £{pay} to {_first(found['lender'])}.",
+        f"{_first(run.slug)} repaid €{pay} to {_first(found['lender'])}.",
         target=found["lender"],
         data={"loan": loan_id, "public_record": done},
     )
@@ -138,9 +138,9 @@ def todo_lines(slug: str) -> list[str]:
         owed = loan["amount"] - loan["repaid"]
         if loan["borrower"] == slug:
             state = "offered to you" if loan["status"] == "offered" else "you owe"
-            lines.append(f"Loan #{loan['id']}: {state} £{owed} to {_first(loan['lender'])}")
+            lines.append(f"Loan #{loan['id']}: {state} €{owed} to {_first(loan['lender'])}")
         else:
-            lines.append(f"Loan #{loan['id']}: {_first(loan['borrower'])} owes you £{owed}")
+            lines.append(f"Loan #{loan['id']}: {_first(loan['borrower'])} owes you €{owed}")
     return lines
 
 

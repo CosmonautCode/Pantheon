@@ -14,7 +14,7 @@ from app.world.item_service.functions import boat_trade
 
 __all__ = ["todo"]
 
-_KEEP = {"backpack", "golf_club", "m-9_pistol", "medicine", "toolkit"}  # tools, not stock
+_KEEP = {"backpack", "golf_club", "m-9_pistol", "medicine", "revolver", "toolkit"}  # tools
 
 
 def _goods_line(slug: str) -> str | None:

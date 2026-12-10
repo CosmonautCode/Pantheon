@@ -9,15 +9,15 @@
   const STATS = ["health", "energy", "fullness", "mood", "social"];
   let tab = "Money";
 
-  const goods = (e) => Object.entries(e).map(([k, v]) => (k === "credits" ? `£${v}` : `${v} ${Desk.words(k)}`)).join(", ");
+  const goods = (e) => Object.entries(e).map(([k, v]) => (k === "credits" ? `€${v}` : `${v} ${Desk.words(k)}`)).join(", ");
   const both = (read, edit) => `<span class="read-only">${read}</span><span class="edit-only">${edit}</span>`;
 
   function market(e, now) {
     const ed = Desk.editable("goods");
     const rows = e.catalogue.map((i) => {
       const n = now(i), arrow = n > i.price ? '<span class="up">&#9650;</span>' : n < i.price ? '<span class="down">&#9660;</span>' : "";
-      return `<tr title="${esc(i.about)}"><td>${esc(Desk.words(i.kind))}${i.custom ? ' <span class="muted">(yours)</span>' : ""}</td><td class="num">£${i.price}</td>
-      <td class="num">${both(`£${n} ${arrow}`, `<input data-price="${esc(i.kind)}" type="number" min="0" max="10000" value="${n}" title="Price now, in pounds">`)}</td>
+      return `<tr title="${esc(i.about)}"><td>${esc(Desk.words(i.kind))}${i.custom ? ' <span class="muted">(yours)</span>' : ""}</td><td class="num">€${i.price}</td>
+      <td class="num">${both(`€${n} ${arrow}`, `<input data-price="${esc(i.kind)}" type="number" min="0" max="10000" value="${n}" title="Price now, in euros">`)}</td>
       <td class="num">${both(e.market_stock[i.kind] ?? 0, `<input data-stock="${esc(i.kind)}" type="number" min="0" max="999" value="${e.market_stock[i.kind] ?? 0}" title="How many are on the Market stalls now">`)}</td>
       <td class="num">${both(e.boat_manifest[i.kind] ?? 0, `<input data-boat="${esc(i.kind)}" type="number" min="0" max="99" value="${e.boat_manifest[i.kind] ?? 0}" title="How many the supply boat brings each morning it docks">`)}</td>
       <td class="edit-only">${i.custom ? `<button class="small" data-del="${esc(i.kind)}" title="Delete this item and every one of it in the world">delete</button>` : ""}</td></tr>`;
@@ -47,7 +47,7 @@
   const trade = (e) => `<div class="grid2 eco-fill"><div class="card2"><h3>Open offers</h3>${Desk.table(e.offers, [["#", (o) => o.id], ["From", (o) => Desk.who(o.from_slug)],
       ["To", (o) => (o.to_slug ? Desk.who(o.to_slug) : "the Market")], ["Gives", (o) => esc(goods(o.give))], ["Wants", (o) => esc(goods(o.want)) || "nothing"]], null, "No open offers.")}</div>
     <div class="card2"><h3>Loans</h3>${Desk.table(e.loans, [["#", (l) => l.id], ["Lender", (l) => Desk.who(l.lender)], ["Borrower", (l) => Desk.who(l.borrower)],
-      ["Amount", (l) => `£${l.amount}`], ["Repaid", (l) => `£${l.repaid}`], ["Status", (l) => `<span class="tag">${esc(l.status)}</span>`]], null, "No loans.")}</div></div>`;
+      ["Amount", (l) => `€${l.amount}`], ["Repaid", (l) => `€${l.repaid}`], ["Status", (l) => `<span class="tag">${esc(l.status)}</span>`]], null, "No loans.")}</div></div>`;
 
   Desk.register("Economy", async (el) => {
     const [e, people] = await Promise.all([Desk.api("/api/economy"), Desk.api("/api/agents")]);
@@ -61,12 +61,12 @@
       Rules: () => Desk.econCard(e),
       Market: () => market(e, now), Buildings: () => buildings(e), Trade: () => trade(e),
     }[tab]();
-    el.innerHTML = `<div class="eco-page fit-page"><h2>Economy</h2><div class="tiles eco-tiles">${tile(`£${e.treasury}`, "Treasury")}${tile(`£${sum(e.credits)}`, "cash held by villagers")}
+    el.innerHTML = `<div class="eco-page fit-page"><h2>Economy</h2><div class="tiles eco-tiles">${tile(`€${e.treasury}`, "Treasury")}${tile(`€${sum(e.credits)}`, "cash held by villagers")}
       ${tile(sum(e.market_stock), "goods on the Market stalls")}${tile(sum(e.boat_manifest), "goods the boat brings each morning")}
       ${tile(e.offers.length, "open offers")}${tile(e.loans.filter((l) => l.status !== "repaid").length, "loans not repaid")}</div>
       ${Desk.subtabs(["Money", "Rules", "Market", "Buildings", "Trade"], tab, "Economy", (t) => (tab = t))}<div class="eco-body">${body}</div></div>`;
     if (tab === "Money") {
-      Charts.pie(el.querySelector("#e-credits"), { title: "Cash by villager", prefix: "£", items: Object.entries(e.credits).map(([k, v]) => ({ label: Desk.nameOf(k), value: v })) });
+      Charts.pie(el.querySelector("#e-credits"), { title: "Cash by villager", prefix: "€", items: Object.entries(e.credits).map(([k, v]) => ({ label: Desk.nameOf(k), value: v })) });
     }
     if (READ_ONLY) return;
     const note = (id, text) => { const n = el.querySelector(id); if (n) n.textContent = text; };

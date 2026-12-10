@@ -13,7 +13,7 @@
     const kinds = [...new Set([...Object.keys(held), ...Object.keys(prices).filter((k) => !["hot meal", "drink"].includes(k))])].sort();
     const line = (k) => `<tr><td>${esc(k.replace(/_/g, " "))}</td>
       <td><input data-count="${esc(k)}" type="number" min="0" max="999" value="${held[k] ?? 0}" title="How many it holds"></td>
-      <td>${prices[k] !== undefined ? `<input data-price="${esc(k)}" type="number" min="0" max="9999" value="${prices[k]}" title="Price here, £">` : ""}</td></tr>`;
+      <td>${prices[k] !== undefined ? `<input data-price="${esc(k)}" type="number" min="0" max="9999" value="${prices[k]}" title="Price here, in euros">` : ""}</td></tr>`;
     const shopPrices = ["meal", "drink"].filter((k) => prices[k === "meal" ? "hot meal" : "drink"] !== undefined)
       .map((k) => `<tr><td>${k}</td><td></td><td><input data-price="${k}" type="number" min="0" max="9999" value="${prices[k === "meal" ? "hot meal" : "drink"]}"></td></tr>`).join("");
     const add = `<tr><td><select id="pc-add"><option value="">add an item...</option>${(p.items || []).map((k) => `<option>${esc(k)}</option>`).join("")}</select></td>
@@ -31,7 +31,7 @@
       <h3>${esc(p.name)}</h3><div class="row muted">${esc(p.blurb || "")}</div>
       <div class="row">${p.closed ? '<span class="refused">closed</span>' : "open"}${p.owner ? ` | run by ${esc(p.owner)}` : ""}${p.residents ? ` | lives here: ${p.residents.map(esc).join(", ") || "nobody"}` : ""}</div>
       <div class="row">Here now: ${(p.people || []).map((x) => esc(x.name) + (x.status === "awake" ? "" : ` (${x.status})`)).join(", ") || "nobody"}</div>
-      ${p.bank ? `<div class="row">Reserve £${p.bank.reserve} | on loan £${p.bank.outstanding} | can lend £${p.bank.lendable}</div>` : ""}
+      ${p.bank ? `<div class="row">Reserve €${p.bank.reserve} | on loan €${p.bank.outstanding} | can lend €${p.bank.lendable}</div>` : ""}
       ${editable ? rows(p) : ""}
       <div class="row pc-edit">condition <input id="pc-cond" type="number" min="0" max="100" value="${p.condition ?? 100}">
         ${p.residents ? "" : `opens <input id="pc-open" type="number" min="0" max="23" value="${hours[0]}"> closes <input id="pc-close" type="number" min="1" max="24" value="${hours[1]}">

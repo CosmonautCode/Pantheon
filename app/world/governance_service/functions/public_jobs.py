@@ -23,11 +23,11 @@ async def post_public_job(ctx: RunContext[TurnRun], task: str, pay: int) -> str:
 
     Args:
         task: What needs doing.
-        pay: Pounds, from the Treasury.
+        pay: Euros, from the Treasury.
     """
     run = ctx.deps
     if pay <= 0 or not task.strip():
-        raise Refused("Say what needs doing and pay at least £1.")
+        raise Refused("Say what needs doing and pay at least €1.")
     budget.charge("repairs", pay, run.round, bool(council.members()))
     get_economy_manager().treasury_add(-pay)
     job = commitments.add(
@@ -37,11 +37,11 @@ async def post_public_job(ctx: RunContext[TurnRun], task: str, pay: int) -> str:
         run,
         "job_posted",
         f"Mayor {agents.name_of(run.slug)} posted a public job: "
-        f"{task.strip()} (£{pay}, paid by the Treasury).",
+        f"{task.strip()} (€{pay}, paid by the Treasury).",
         data={"reach": "village", "job": job, "public_record": True},
     )
     left = get_economy_manager().treasury()
-    return f"Public job #{job} is on the board. The Treasury holds £{left}."
+    return f"Public job #{job} is on the board. The Treasury holds €{left}."
 
 
 TOOLS = (ToolDef(post_public_job, tier="situational", needs=_MAYOR, minutes=5),)

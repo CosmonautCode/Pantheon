@@ -16,7 +16,7 @@ const STATS = [
   ["fullness", "&#127838;", "Fullness (hunger), 0 to 100. Falls 4 an hour. Eating restores it. At 0 health falls."],
   ["mood", "&#9786;", "Mood, 0 to 100. Drifts to 50. Kindness, gifts, events and the Park raise it; insults, loneliness and staying put lower it."],
   ["social", "&#9775;", "Social need, 0 to 100. Falls 2 an hour awake. Talking, walks and events restore it. Below 20, mood falls."],
-  ["credits", "", "Cash in pounds. Earned by working and trading; spent on food, care and goods."],
+  ["credits", "", "Cash in euros. Earned by working and trading; spent on food, care and goods."],
 ];
 
 function addFeed(state, e, fresh = false) {
@@ -107,9 +107,9 @@ function onTurn(state, msg) {
 function renderBadges(state) {
   const html = Object.entries(state.agents).map(([slug, a]) => {
     const b = a.body;
-    return `<div class="badge${a.acting ? " acting" : ""}" data-slug="${slug}" title="${esc(b.name)}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash £${b.credits}. Click for the full card.">
+    return `<div class="badge${a.acting ? " acting" : ""}" data-slug="${slug}" title="${esc(b.name)}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash €${b.credits}. Click for the full card.">
       <span class="n"><i class="sw" style="background:${a.colour}"></i>${esc(b.name.split(" ")[0])}</span>
-      <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} £${b.credits} ${b.status === "awake" ? "" : b.status}</span></div>`;
+      <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} €${b.credits} ${b.status === "awake" ? "" : b.status}</span></div>`;
   }).join("");
   if (renderBadges.last === html) return; // unchanged: no reflow
   renderBadges.last = html;
@@ -127,7 +127,7 @@ function renderCard(state) {
     <h3><i class="sw" style="background:${d.colour}"></i>${esc(d.name)}</h3>
     <div class="row">${esc(d.role)} | ${esc(d.temperament)}</div>
     <div class="row">at ${esc(state.places[b.place]?.name || b.place)} | ${b.status}${b.mood_word ? " | feels " + esc(b.mood_word) : ""}</div>
-    <div class="stats">${STATS.map(([k, label, tip]) => `<span class="stat" title="${esc(tip)}">${label} ${k === "credits" ? "£" : ""}${b[k]}</span>`).join("")}<span class="stat" title="Standing: how the village regards them on average (trust and feeling), 0 to 100">&#9733;${d.standing ?? 50}</span></div>
+    <div class="stats">${STATS.map(([k, label, tip]) => `<span class="stat" title="${esc(tip)}">${label} ${k === "credits" ? "€" : ""}${b[k]}</span>`).join("")}<span class="stat" title="Standing: how the village regards them on average (trust and feeling), 0 to 100">&#9733;${d.standing ?? 50}</span></div>
     <div class="row">intends: ${esc(b.intention || "-")}</div>
     <div class="row">carries: ${esc(d.items.join(", ") || "nothing")}</div>
     <h4>People</h4><ul>${rels.map((r) => `<li>${esc(first(state, r.other))}: ${r.level}, trust ${r.trust}, feeling ${r.feeling}${r.opinion ? " - " + esc(r.opinion) : ""}</li>`).join("")}</ul>

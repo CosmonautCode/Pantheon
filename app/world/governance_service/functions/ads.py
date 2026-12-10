@@ -1,4 +1,4 @@
-"""Want ads on the Square board (plan 14 E20): "Need bread, pay £4", "Selling fish, £2".
+"""Want ads on the Square board (plan 14 E20): "Need bread, pay €4", "Selling fish, €2".
 An open ad shows in the to-do of villagers who could meet it: they carry the item named, or
 have the skill. Ads expire after a day."""
 
@@ -39,7 +39,7 @@ async def post_want(ctx: RunContext[TurnRun], text: str) -> str:
     """Pin a want ad on the Square board: what you need and what you will pay.
 
     Args:
-        text: For example "Need bread, pay £4".
+        text: For example "Need bread, pay €4".
     """
     return _post(ctx.deps, "want", text)
 
@@ -48,7 +48,7 @@ async def post_offer(ctx: RunContext[TurnRun], text: str) -> str:
     """Pin an offer on the Square board: what you sell or can do, and the price.
 
     Args:
-        text: For example "Selling fish, £2 each".
+        text: For example "Selling fish, €2 each".
     """
     return _post(ctx.deps, "offer", text)
 

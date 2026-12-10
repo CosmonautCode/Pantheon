@@ -12,7 +12,7 @@
     const inputs = (prefix, what) => STATS.map((st) => `<input name="${prefix}${st}" type="number" min="-100" max="100" placeholder="${st}" title="Change to ${what} ${st}">`).join("");
     return `<form id="new-item" class="eco-form">
       <p class="muted">Invent an item with a name, price and effects. Effects on the user apply when it is eaten or used; effects on a target apply when it is used on someone (negative effects count as an attack and are judged by the Warden). Tick "brought by the boat" and set how many arrive each morning.</p>
-      <div class="form-row"><input name="name" placeholder="name, e.g. lucky charm" maxlength="40" required><input name="price" type="number" min="0" max="10000" value="10" title="Price in pounds"><input name="boat_count" type="number" min="0" max="50" value="3" title="How many the boat brings each morning"></div>
+      <div class="form-row"><input name="name" placeholder="name, e.g. lucky charm" maxlength="40" required><input name="price" type="number" min="0" max="10000" value="10" title="Price in euros"><input name="boat_count" type="number" min="0" max="50" value="3" title="How many the boat brings each morning"></div>
       <div class="form-row"><input name="about" placeholder="what it is (villagers read this)" maxlength="200"></div>
       <p class="muted">Effect on the user:</p><div class="form-row">${inputs("e_", "the user's")}</div>
       <p class="muted">Effect on a target:</p><div class="form-row">${inputs("t_", "the target's")}</div>
@@ -24,7 +24,7 @@
 
   // Money and Money rules (plan 16 polish): figures as tiles, a bar of who holds the money, and
   // the rules in labelled groups, each field with its unit and a one-line help.
-  const gbp = (v) => `£${Number(v ?? 0).toLocaleString()}`;
+  const gbp = (v) => `€${Number(v ?? 0).toLocaleString()}`;
   const stat = (value, label, title, cls = "") => `<div class="m-stat ${cls}" title="${esc(title)}"><div class="v">${value}</div><div class="l">${label}</div></div>`;
 
   Desk.moneyCard = (m) => {
@@ -48,7 +48,7 @@
 
   const field = (name, label, value, unit, help, step = 1) => `<label class="r-field" title="${esc(help)}">
       <span class="r-label">${label}</span>
-      <span class="r-input"><span class="r-pre">${unit === "£" ? "£" : ""}</span><input name="${name}" type="number" step="${step}" min="0" value="${value ?? 0}"><span class="r-unit">${unit === "£" ? "" : unit}</span></span>
+      <span class="r-input"><span class="r-pre">${unit === "€" ? "€" : ""}</span><input name="${name}" type="number" step="${step}" min="0" value="${value ?? 0}"><span class="r-unit">${unit === "€" ? "" : unit}</span></span>
       <span class="r-help">${esc(help)}</span></label>`;
   const group = (title, help, body) => `<fieldset class="r-group"><legend title="${esc(help)}">${title}</legend><div class="r-fields">${body}</div></fieldset>`;
 
@@ -62,22 +62,22 @@
         <span>${READ_ONLY ? "" : `<span class="done" id="er-note"></span> <button type="submit" class="primary edit-only">Save rules</button> ${ed.button}`}</span></div>
       <div class="r-groups">
       ${group("Living costs", "What everyone pays and earns day to day",
-        field("wage", "Usual wage", r.wage, "£", "A guide for hiring; employers set their own")
-        + field("meal", "Meal", r.meal, "£", "A hot meal at the Cafe")
-        + field("upkeep", "House upkeep", r.upkeep, "£/day", "Paid to the Treasury at 07:00"))}
+        field("wage", "Usual wage", r.wage, "€", "A guide for hiring; employers set their own")
+        + field("meal", "Meal", r.meal, "€", "A hot meal at the Cafe")
+        + field("upkeep", "House upkeep", r.upkeep, "€/day", "Paid to the Treasury at 07:00"))}
       ${group("Public pay", "Paid from the Treasury at 18:00",
-        field("salary", "Public servant", r.salary, "£/day", "If they worked that day")
-        + field("mayor_salary", "Mayor", r.mayor_salary, "£/day", "Only after public servants are paid")
-        + field("councillor_salary", "Councillor", r.councillor_salary, "£/day", "Each councillor"))}
+        field("salary", "Public servant", r.salary, "€/day", "If they worked that day")
+        + field("mayor_salary", "Mayor", r.mayor_salary, "€/day", "Only after public servants are paid")
+        + field("councillor_salary", "Councillor", r.councillor_salary, "€/day", "Each councillor"))}
       ${group("Trade", "The boat, the Market and customs",
         field("import_duty", "Import duty", r.import_duty, "%", "On goods bought from the boat")
         + field("export_duty", "Export duty", r.export_duty, "%", "On goods sold to the boat")
-        + field("stall_fee", "Stall fee", r.stall_fee, "£", "Paid to list goods at the Market")
+        + field("stall_fee", "Stall fee", r.stall_fee, "€", "Paid to list goods at the Market")
         + field("boat_buys", "Boat buys", r.boat_buys, "items/day", "Most the boat takes each day"))}
       ${group("Bank", "The Bank lends from its reserve: its capital plus deposits",
-        field("bank_capital", "Starting capital", r.bank_capital, "£", "Used only before the reserve exists")
+        field("bank_capital", "Starting capital", r.bank_capital, "€", "Used only before the reserve exists")
         + field("loan_interest", "Loan interest", r.loan_interest, "%", "Added when a loan is made")
-        + field("max_loan", "Largest loan", r.max_loan, "£", "One loan at most")
+        + field("max_loan", "Largest loan", r.max_loan, "€", "One loan at most")
         + field("lend_share", "Lend share", r.lend_share, "0 to 1", "Most of the reserve out on loan", 0.05)
         + field("savings_rate", "Savings interest", r.savings_rate, "%/day", "Paid at midnight if affordable"))}
       </div>
@@ -89,7 +89,7 @@
           ${stat(gbp(b.lendable), "can still lend", "What the Bank may lend now")}
           ${stat((b.requests || []).length, "loan requests", "Waiting for the banker")}
         </div>
-        <div class="r-debts"><b>Upkeep debts</b> ${debts.length ? debts.map(([s, d]) => `<span class="debt">${Desk.who(s)} <b>£${d.owed}</b> <span class="muted">${d.days}d</span></span>`).join("") : '<span class="muted">none</span>'}</div>
+        <div class="r-debts"><b>Upkeep debts</b> ${debts.length ? debts.map(([s, d]) => `<span class="debt">${Desk.who(s)} <b>€${d.owed}</b> <span class="muted">${d.days}d</span></span>`).join("") : '<span class="muted">none</span>'}</div>
       </div></form>`;
   };
 

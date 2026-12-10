@@ -125,27 +125,27 @@ async def test_a_told_fact_keeps_its_teller_chain_and_confidence(world):
     with agents.use("silas"):
         relationships.update("tilly", trust=30)
     world.script["tilly"] = [
-        [call("tell", villager="Silas", fact="Bram is writing about the vote", heard_from="Pia")],
+        [call("tell", villager="Silas", fact="Bram is writing about the vote", heard_from="Rosa")],
         END,
     ]
     await get_turn_manager().run_turn("tilly", "regular", 2)
     with agents.use("silas"):
         told = [m for m in get_memory_manager().all() if m.kind == "told"][0]
         line = get_memory_manager().describe(told)
-    assert told.source_agent == "tilly" and told.chain == "Pia" and told.confidence == 0.3
+    assert told.source_agent == "tilly" and told.chain == "Rosa" and told.confidence == 0.3
     assert told.about == "bram" and "a claim by Tilly Moss" in line
 
 
 async def test_a_job_reward_is_held_and_paid_to_the_taker(world):
-    _together("cyrus", "pia", place="square")
+    _together("cyrus", "rosa", place="square")
     world.script["cyrus"] = [[call("post_job", task="paint a banner", reward=5)], END]
     await get_turn_manager().run_turn("cyrus", "regular", 2)
     job = commitments.involving("jobs", "cyrus", ("open",))[0]
-    world.script["pia"] = [[call("take_job", job_id=job["id"])], END]
-    await get_turn_manager().run_turn("pia", "regular", 2)
+    world.script["rosa"] = [[call("take_job", job_id=job["id"])], END]
+    await get_turn_manager().run_turn("rosa", "regular", 2)
     world.script["cyrus"] = [[call("pay_job", job_id=job["id"])], END]
     await get_turn_manager().run_turn("cyrus", "regular", 3)
-    assert bodies.get("cyrus").credits == 15 and bodies.get("pia").credits == 25
+    assert bodies.get("cyrus").credits == 15 and bodies.get("rosa").credits == 25
 
 
 def test_one_turn_wakes_at_most_three_reactors(world):

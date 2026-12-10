@@ -1,4 +1,4 @@
-"""The closed economy (plan 15): every pound moves between accounts. Only money that crosses
+"""The closed economy (plan 15): every euro moves between accounts. Only money that crosses
 the island's edge (imports, exports, the Overseer's gifts and fines) is recorded as a money
 flow; transfers inside the island are not. Accounts are villagers
 (their cash), the Treasury, the Bank's reserve and the Mainland, the one account outside the
@@ -32,7 +32,7 @@ def _out(account: str, amount: int, why: str) -> None:
         ledger.treasury_add(-amount)
     elif account == BANK:
         if bank.reserve() < amount:
-            raise Refused(f"The Bank holds only £{bank.reserve()}.")
+            raise Refused(f"The Bank holds only €{bank.reserve()}.")
         bank.add_reserve(-amount)
     else:
         ledger.spend(account, amount, why)

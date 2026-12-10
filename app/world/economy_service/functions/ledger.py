@@ -1,6 +1,6 @@
-"""Cash (£): the one currency (doc 04), stored as ``credits``. Agents' cash lives on their
-body; the Treasury in ``world_state``. Nothing here creates an event: the tools that move
-money do.
+"""Cash, in euros (written €12): the one currency (doc 04), stored as ``credits``.
+Agents' cash lives on their body; the Treasury in ``world_state``. Nothing here creates an
+event: the tools that move money do.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ def spend(slug: str, amount: int, what: str) -> int:
     if body is None or amount < 0:
         raise Refused("That cannot be paid.")
     if body.credits < amount:
-        raise Refused(f"{what} costs £{amount} and you have {body.credits}.")
+        raise Refused(f"{what} costs €{amount} and you have {body.credits}.")
     return bodies.add_stats(slug, credits=-amount).credits
 
 
@@ -28,7 +28,7 @@ def earn(slug: str, amount: int) -> int:
 
 def transfer(payer: str, payee: str, amount: int, what: str) -> int:
     if amount <= 0:
-        raise Refused("Give at least £1.")
+        raise Refused("Give at least €1.")
     left = spend(payer, amount, what)
     earn(payee, amount)
     return left
@@ -42,6 +42,6 @@ def treasury_add(amount: int) -> int:
     """Add (or with a negative amount, take) cash. Refuses to go below zero."""
     balance = treasury() + amount
     if balance < 0:
-        raise Refused(f"The Treasury holds only £{treasury()}.")
+        raise Refused(f"The Treasury holds only €{treasury()}.")
     world_state.set_value("treasury", balance)
     return balance

@@ -52,15 +52,15 @@ def test_an_empty_treasury_leaves_salaries_unpaid_and_says_so(world):
 
 def test_upkeep_is_paid_at_seven_and_unpaid_upkeep_passes_to_the_bank(world):
     economy = get_economy_manager()
-    bodies.update("pia", credits=0)
+    bodies.update("odette", credits=0)
     before = economy.treasury()
     for day in range(5):
         payroll.on_round(H07 + 24 * day, {})
         if day < 4:
-            assert payroll.debts()["pia"]["owed"] == 2 * (day + 1)
-    assert "pia" not in payroll.debts()
-    assert bank.loans_of("pia")[0]["amount"] == 10
-    assert economy.treasury() > before  # everyone else paid, and the Bank paid Pia's share
+            assert payroll.debts()["odette"]["owed"] == 2 * (day + 1)
+    assert "odette" not in payroll.debts()
+    assert bank.loans_of("odette")[0]["amount"] == 10
+    assert economy.treasury() > before  # everyone else paid, and the Bank paid Odette's share
 
 
 async def test_the_banker_decides_loans_and_overdue_wages_repay_a_third(world):
@@ -73,14 +73,14 @@ async def test_the_banker_decides_loans_and_overdue_wages_repay_a_third(world):
     loan = bank.loans_of("silas")[0]
     assert loan["amount"] == 44  # 10% interest
     taken = get_economy_manager().garnish("silas", 10, loan["due_round"] + 1)
-    assert taken == 3  # a third of a £10 wage goes to the Bank once overdue
+    assert taken == 3  # a third of a €10 wage goes to the Bank once overdue
 
 
 async def test_the_bank_rule_refuses_when_the_banker_is_away_and_wages_are_too_low(world):
     bodies.update("hugo", place="cafe")
-    bodies.update("pia", place="bank", credits=0)
-    await _turn(world, "pia", call("apply_for_loan", amount=50, days=2))
-    assert bodies.get("pia").credits == 0 and not bank.loans_of("pia")
+    bodies.update("odette", place="bank", credits=0)
+    await _turn(world, "odette", call("apply_for_loan", amount=50, days=2))
+    assert bodies.get("odette").credits == 0 and not bank.loans_of("odette")
 
 
 async def test_a_public_job_is_paid_from_the_treasury_when_finished(world):
