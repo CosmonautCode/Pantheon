@@ -1,0 +1,18 @@
+/* The "Are you sure?" popup (confirm.js): the same dark glass on the menu and in the simulation. */
+.confirm-back { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  background: rgba(2, 6, 9, 0.62); backdrop-filter: blur(3px); animation: confirm-fade 0.14s ease-out; }
+.confirm-back.closing { opacity: 0; transition: opacity 0.12s; }
+.confirm-box { width: min(420px, calc(100vw - 40px)); padding: 22px 24px 18px; border-radius: 14px; color: #d8e7ef;
+  background: #0b161d; border: 1px solid rgba(120, 190, 220, 0.28); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  animation: confirm-pop 0.16s ease-out; font-size: 14px; }
+.confirm-box h3 { margin: 0 0 8px; font-size: 17px; color: #fff; }
+.confirm-box p { margin: 0 0 18px; color: #9fb6c4; line-height: 1.45; }
+.confirm-row { display: flex; justify-content: flex-end; gap: 10px; }
+.confirm-row button { min-width: 110px; padding: 8px 14px; border-radius: 8px; font: inherit; cursor: pointer;
+  background: rgba(120, 190, 220, 0.08); color: #d8e7ef; border: 1px solid rgba(120, 190, 220, 0.28); }
+.confirm-row button:hover { border-color: #5ec8e8; }
+.confirm-row .confirm-yes { background: #5ec8e8; color: #03131b; border-color: #5ec8e8; font-weight: 600; }
+.confirm-row .confirm-yes.danger { background: #e0784a; border-color: #e0784a; color: #160700; }
+.confirm-row button:focus-visible { outline: 2px solid #5ec8e8; outline-offset: 2px; }
+@keyframes confirm-fade { from { opacity: 0; } }
+@keyframes confirm-pop { from { transform: scale(0.94); opacity: 0; } }

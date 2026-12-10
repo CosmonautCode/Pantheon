@@ -56,7 +56,7 @@
     },
     side() { Side.draw(st); },
     changed() { // after any edit: unsaved, redraw the canvas and panel, check again on a pause
-      st.dirty = true; st.warned = false; note("Unsaved changes");
+      st.dirty = true; note("Unsaved changes");
       hooks.render(); Side.draw(st);
       clearTimeout(st.timer); st.timer = setTimeout(check, 450);
     },
@@ -87,36 +87,37 @@
     if (st.alive) { hooks.render(); Side.draw(st); status(); }
   }
 
-  // Leaving or switching with unsaved changes takes a second click.
-  function mayLeave() {
-    if (!st.dirty || st.warned) return true;
-    st.warned = true; note("Unsaved changes: do that again to discard them, or Save first");
-    return false;
+  // Leaving or switching with unsaved changes asks first, in a popup.
+  async function mayLeave() {
+    if (!st.dirty) return true;
+    if (!(await Confirm.leave("your changes to this map"))) return false;
+    st.dirty = false;
+    return true;
   }
 
   function bindTop() {
     const q = (s) => st.el.querySelector(s), ed = st.ed;
-    q("#me-open").onchange = (e) => { if (mayLeave()) open(e.target.value); else e.target.value = ed.key; };
+    q("#me-open").onchange = async (e) => { const to = e.target.value; e.target.value = ed.key; if (await mayLeave()) open(to); };
     q("#me-label").oninput = (e) => { ed.label = e.target.value; st.dirty = true; note("Unsaved changes"); };
     q("#me-undo").onclick = () => T.undo(ed) && hooks.changed();
     q("#me-redo").onclick = () => T.redo(ed) && hooks.changed();
     q("#me-fit").onclick = () => { window.MapEditInput.fit(st); st.moved = true; hooks.render(); };
-    q("#back").onclick = () => { if (mayLeave()) { st.alive = false; st.back(); } };
-    q("#me-copy").onclick = () => mayLeave() && made(call(`/api/editor/maps/${ed.key}/copy`, "POST", { name: `${ed.label} (copy)` }));
-    q("#me-new").onclick = () => { if (mayLeave()) q("#me-dialog").classList.remove("hidden"); };
+    q("#back").onclick = async () => { if (await mayLeave()) { st.alive = false; st.back(); } };
+    q("#me-copy").onclick = async () => (await mayLeave()) && made(call(`/api/editor/maps/${ed.key}/copy`, "POST", { name: `${ed.label} (copy)` }));
+    q("#me-new").onclick = async () => { if (await mayLeave()) q("#me-dialog").classList.remove("hidden"); };
     q("#nm-cancel").onclick = () => q("#me-dialog").classList.add("hidden");
     q("#nm-make").onclick = () => made(call("/api/editor/maps", "POST", { name: q("#nm-name").value || "My map", width: Number(q("#nm-w").value), height: Number(q("#nm-h").value) }), "terrain");
     q("#me-save")?.addEventListener("click", async () => {
       try {
         await call(`/api/editor/maps/${ed.key}`, "PUT", T.data(ed));
-        st.dirty = false; st.warned = false;
+        st.dirty = false;
         st.maps = await call("/api/editor/maps");
         q("#me-open").innerHTML = options();
         note(st.problems?.length ? "Saved as a draft. Fix the checks to play it." : "Saved. It is ready to play.");
       } catch (e) { note(`Not saved: ${e.message}`); }
     });
     q("#me-delete")?.addEventListener("click", async (e) => {
-      if (!e.target.classList.contains("armed")) { e.target.classList.add("armed"); e.target.textContent = "Delete for good?"; return; }
+      if (!(await Confirm.ask({ title: `Delete ${ed.label}?`, text: "This map is removed from your library for good. Simulations that already use it keep their own copy.", yes: "Delete", danger: true }))) return;
       await call(`/api/editor/maps/${ed.key}`, "DELETE");
       st.maps = await call("/api/editor/maps"); st.dirty = false;
       open((st.maps.find((m) => !m.builtin) || st.maps[0]).key, `Deleted ${ed.label}`);
@@ -134,7 +135,7 @@
   async function open(key, message = "", tab = null) {
     const data = await call(`/api/editor/maps/${key}`);
     const fresh = !Object.keys(data.places).length;
-    Object.assign(st, { ed: T.open(data), sel: null, problems: null, dirty: false, warned: false, cursor: null, view: null,
+    Object.assign(st, { ed: T.open(data), sel: null, problems: null, dirty: false, cursor: null, view: null,
       moved: false, startClose: fresh,
       tool: data.builtin ? "select" : fresh ? "#" : "select", tab: tab || (fresh ? "terrain" : "entities") });
     draw(message);

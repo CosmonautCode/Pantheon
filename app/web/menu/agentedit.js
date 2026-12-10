@@ -64,9 +64,9 @@
     const { el } = state, note = (t) => (el.querySelector("#ae-note").textContent = t);
     const count = () => { const t = el.querySelector('[data-f="persona"]'); if (t) el.querySelector("#ae-count").textContent = `${t.value.length} / 2000`; };
     count();
-    el.querySelector("#back").onclick = () => (state.dirty && !confirmLeave(note) ? null : state.back());
-    el.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = () => {
-      if (state.dirty && !confirmLeave(note)) return;
+    el.querySelector("#back").onclick = async () => { if (await mayLeave()) state.back(); };
+    el.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = async () => {
+      if (!(await mayLeave())) return;
       state.slug = b.dataset.pick; state.dirty = false; draw();
     }));
     el.querySelector("#ae-form").addEventListener("input", () => {
@@ -86,18 +86,19 @@
     });
     el.querySelector("#ae-save")?.addEventListener("click", () => save(read(a), "Saved"));
     el.querySelector("#ae-delete")?.addEventListener("click", async (e) => {
-      if (!e.target.classList.contains("armed")) { e.target.classList.add("armed"); e.target.textContent = "Delete for good?"; return; }
+      if (!(await Confirm.ask({ title: `Delete ${a.name}?`, text: "This agent is removed from your library for good. Simulations that already use it keep their copy.", yes: "Delete", danger: true }))) return;
       await call(`/api/editor/agents/${a.slug}`, "DELETE");
       state.dirty = false;
       await reload(null, `Deleted ${a.name}`);
     });
   }
 
-  // Leaving with unsaved changes takes a second click (the note says so).
-  function confirmLeave(note) {
-    if (state.warned) { state.warned = false; state.dirty = false; return true; }
-    state.warned = true; note("Unsaved changes: click again to discard them, or Save first");
-    return false;
+  // Leaving with unsaved changes asks first, in a popup.
+  async function mayLeave() {
+    if (!state.dirty) return true;
+    if (!(await Confirm.leave("your changes to this agent"))) return false;
+    state.dirty = false;
+    return true;
   }
 
   async function save(agent, done) {
@@ -111,7 +112,6 @@
   async function reload(slug, note) {
     state.agents = await call("/api/editor/agents");
     state.slug = slug ?? state.agents.find((x) => !x.builtin)?.slug ?? state.agents[0]?.slug;
-    state.warned = false;
     draw(note);
   }
 
@@ -119,7 +119,7 @@
     el.innerHTML = `<div class="menu-panel wide skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="ed-layout">
       <div class="card2">${'<div class="sk sk-line"></div>'.repeat(8)}</div><div class="card2">${'<div class="sk sk-row" style="height:34px;margin:8px 0"></div>'.repeat(8)}</div></div></div>`;
     const [agents, skills] = await Promise.all([call("/api/editor/agents"), call("/api/editor/skills")]);
-    state = { el, back, agents, skills, slug: (agents.find((a) => !a.builtin) || agents[0])?.slug, dirty: false, warned: false };
+    state = { el, back, agents, skills, slug: (agents.find((a) => !a.builtin) || agents[0])?.slug, dirty: false };
     draw();
   }
 

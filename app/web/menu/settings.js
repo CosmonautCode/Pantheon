@@ -50,7 +50,8 @@
         <div class="key-test"><button id="test-key" title="Send one small request to check the key and model">Test the connection</button><span id="key-note"></span></div></section>
       ${CARDS.map(([title, fields]) => `<section class="card2 settings-form${title === "Model" ? " full" : ""}"><h3>${title}</h3>${fields.map((f) => input(s, f)).join("")}</section>`).join("")}</div>
       <div class="settings-save"><span id="save-note" class="muted"></span><button id="save-settings" class="primary">Save settings</button>${back ? '<button class="back" id="back">Back</button>' : ""}</div></div>`;
-    if (back) el.querySelector("#back").onclick = back;
+    let dirty = false; // Back asks first when there are unsaved changes
+    if (back) el.querySelector("#back").onclick = async () => { if (!dirty || (await Confirm.leave("your changes to the settings"))) back(); };
     const again = () => show(el, back);
     const keyNote = (state, text) => (el.querySelector("#key-note").innerHTML = `<span class="state ${state}">${esc(text)}</span>`);
     el.querySelector("#add-key").onclick = async () => {
@@ -58,7 +59,7 @@
       catch (e) { keyNote("error", String(e.detail || "refused")); }
     };
     el.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = async () => {
-      if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Remove for good?"; return; } // a second click removes
+      if (!(await Confirm.ask({ title: "Remove this key?", text: "The model key is removed from Pantheon. You can add it again later.", yes: "Remove", danger: true }))) return;
       await call(`/api/settings/keys/${b.dataset.remove}`, "DELETE"); again();
     }));
     el.querySelector("#test-key").onclick = async () => {
@@ -69,11 +70,11 @@
       keyNote(r.state === "ready" ? "ok" : "error", `${words[r.state] || r.state}${r.detail && r.state !== "ready" ? `: ${r.detail}` : ""}`);
     };
     const note = el.querySelector("#save-note");
-    el.querySelectorAll("[data-k]").forEach((i) => i.addEventListener(i.type === "checkbox" ? "change" : "input", () => (note.textContent = "Unsaved changes")));
+    el.querySelectorAll("[data-k]").forEach((i) => i.addEventListener(i.type === "checkbox" ? "change" : "input", () => { dirty = true; note.textContent = "Unsaved changes"; }));
     el.querySelector("#save-settings").onclick = async () => {
       const body = Object.fromEntries([...el.querySelectorAll("[data-k]")].map((i) =>
         [i.dataset.k, i.type === "checkbox" ? i.checked : i.type === "number" ? Number(i.value) : i.value]));
-      try { await call("/api/settings", "POST", body); note.textContent = "Saved"; }
+      try { await call("/api/settings", "POST", body); note.textContent = "Saved"; dirty = false; }
       catch (e) { note.textContent = String(e.detail?.[0]?.msg || e.detail || "refused"); }
     };
   }

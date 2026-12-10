@@ -27,7 +27,7 @@ body.menu-page::before { content: ""; position: fixed; inset: 0; z-index: 1; poi
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button.primary:hover { filter: brightness(1.08); }
 button.primary:disabled { opacity: 0.5; cursor: default; filter: none; }
-button.danger:hover, button.danger.armed { border-color: var(--warn); color: var(--warn); }
+button.danger:hover { border-color: var(--warn); color: var(--warn); }
 .linkish { background: none; border: none; color: var(--accent); padding: 0 4px; }
 
 /* Panels and headings. */

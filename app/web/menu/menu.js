@@ -91,7 +91,8 @@
     document.getElementById("first")?.addEventListener("click", () => Setup.show(el, home));
     el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => launch(() => post(`/api/sims/${b.dataset.open}/open`), "Opening the simulation")));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-      if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Delete for good?"; return; } // a second click deletes
+      const name = b.closest(".sim")?.querySelector(".name")?.textContent || "this simulation";
+      if (!(await Confirm.ask({ title: `Delete ${name}?`, text: "The simulation and all its saves are deleted for good. This cannot be undone.", yes: "Delete", danger: true }))) return;
       await api(`/api/sims/${b.dataset.del}`, { method: "DELETE" });
       load();
     }));
