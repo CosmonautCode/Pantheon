@@ -32,6 +32,9 @@ def routine(slug: str, round_no: int) -> list[str]:
         line += " It is the lunch break now: eat and rest, nobody works."
     elif 8 <= hour < 17 and body.place != place:
         line += f" It is working hours now and you are not at {name}."
+    if place == "farm" and get_map_manager().place("olive_grove"):
+        line += (" You also own the Olive Grove and Press: work there for olives and olive oil, "
+                 "which the boat buys.")  # fmt: skip
     if role:
         line += f" You are the island's {role['title']}, paid a salary by the Treasury."
         line += _role_line(slug)

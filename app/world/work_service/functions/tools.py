@@ -47,6 +47,7 @@ _JOBS = {  # place: (what the work is, goods made, the villager whose own place 
     "graveyard": ("dig and tend graves", "flowers", "agnes"),
     "black_market": ("run odd jobs", None, "vince"),
     "port": ("haul the nets", "fish", "rosa"),
+    "olive_grove": ("tend the olives and work the press", "olive_oil", "jonas"),
 }
 
 
@@ -74,9 +75,9 @@ def _other(run: TurnRun, name: str) -> Body:
 
 
 async def work(ctx: RunContext[TurnRun]) -> str:
-    """Work a shift. At your own place you make goods to sell (Farm, Harbour, Workshop,
-    Graveyard) or keep your shop going; public servants are paid a daily salary. At someone
-    else's place you work only when they hired you, and they pay your wage."""
+    """Work a shift. At your own place you make goods to sell (Farm, Olive Grove, Harbour,
+    Workshop, Graveyard) or keep your shop going; public servants are paid a daily salary. At
+    someone else's place you work only when they hired you, and they pay your wage."""
     run, me = ctx.deps, _me(ctx.deps.slug)
     what, goods, owner = _JOBS[run.place]
     if run.place == "clinic" and me.skill("medicine") < 1:

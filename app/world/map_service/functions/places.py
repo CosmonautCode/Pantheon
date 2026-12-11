@@ -75,6 +75,8 @@ _ALIASES = {
     "back alley": "black_market", "vault": "bank",
     # The Statue of Themis keeps the key "terminal" (doc 23); the old names still lead there.
     "statue": "terminal", "themis": "terminal", "shrine": "terminal", "cape": "terminal",
+    "stage": "square", "olive grove": "olive_grove", "olives": "olive_grove",
+    "olive press": "olive_grove", "grove": "olive_grove",
 }  # fmt: skip
 
 
@@ -89,7 +91,7 @@ def resolve(text: str, own_home: int | None = None) -> str | None:
             return key if key in PLACES else None
     if wanted in PLACES:
         return wanted
-    if wanted in _ALIASES:
+    if _ALIASES.get(wanted) in PLACES:
         return _ALIASES[wanted]
     for place in PLACES.values():
         if wanted == place.name.lower().removeprefix("the ") or wanted == place.kind:

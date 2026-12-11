@@ -6,7 +6,7 @@ import math
 
 from app.world.map_service.models.place import Place
 
-__all__ = ["PLACE_KEYS", "build", "describe", "hash01", "wobble"]
+__all__ = ["OPTIONAL_KEYS", "PLACE_KEYS", "build", "describe", "hash01", "wobble"]
 
 # key: (name, kind, indoor, hours, capacity, blurb). Most businesses close at 22:00; the Watch
 # House, the Clinic (emergency care) and the open spaces never close.
@@ -80,13 +80,26 @@ _SPEC = {
 }
 
 
+# Optional places a map may have once.
+_OPTIONAL = {
+    "olive_grove": (
+        "the Olive Grove and Press",
+        False,
+        (6, 22),
+        None,
+        "silver olive trees and a stone press: olives and olive oil",
+    ),
+}
+_ALL = {**_SPEC, **_OPTIONAL}
+
 # Every map has each of these places, once (the game's tools, jobs and rules name them).
 PLACE_KEYS: tuple[str, ...] = tuple(_SPEC)
+OPTIONAL_KEYS: tuple[str, ...] = tuple(_OPTIONAL)
 
 
 def describe(key: str) -> dict:
     """A place kind's name, what it is for, and whether it is indoors."""
-    name, indoor, hours, _capacity, blurb = _SPEC[key]
+    name, indoor, hours, _capacity, blurb = _ALL[key]
     return {"name": name, "blurb": blurb, "indoor": indoor, "hours": hours}
 
 
@@ -106,7 +119,7 @@ def build(homes: list[tuple[int, int]], spots: dict[str, tuple[int, int, int, in
         for n, (x, y) in enumerate(homes, start=1)
     ]
     for key, (x, y, w, h) in spots.items():
-        name, indoor, hours, capacity, blurb = _SPEC[key]
+        name, indoor, hours, capacity, blurb = _ALL[key]
         found.append(
             Place(
                 key,

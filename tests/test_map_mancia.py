@@ -7,7 +7,7 @@ from collections import deque
 
 import pytest
 
-from app.world.map_service.functions import places, tiles
+from app.world.map_service.functions import custom, places, tiles
 
 
 @pytest.fixture
@@ -50,3 +50,10 @@ def test_the_harbour_pier_runs_out_over_the_bay(mancia):
     pier = [grid[y + d][x] for d in range(1, mancia.pier_length + 2)]
     assert all(c == "W" for c in pier)
     assert grid[y + mancia.pier_length + 4][x] == "~"
+
+
+def test_removed_places_are_not_registered_or_offered():
+    removed = {"lockup", "agora", "lighthouse"}
+    for spec in places.MAPS.values():
+        assert not removed & {place.key for place in spec.places}
+    assert not removed & {kind["key"] for kind in custom.kinds()}

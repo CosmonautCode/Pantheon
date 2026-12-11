@@ -33,6 +33,7 @@ __all__ = [
 PRODUCE = {
     "farm": ("apple", "vegetables", "flour"),
     "port": ("fish",),
+    "olive_grove": ("olives", "olives", "olive_oil"),
     "workshop": ("parts", "construction_material"),
     "graveyard": ("flowers",),
 }

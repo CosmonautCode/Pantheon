@@ -52,6 +52,8 @@ ITEMS: dict[str, Item] = {
         Item("book", 3, "a book"),
         Item("backpack", 12, "a sturdy pack that raises your carrying limit to 15 items"),
         Item("parts", 3, "useful parts for building"),
+        Item("olives", 1, "a handful of island olives", {"fullness": 6, "mood": 1}),
+        Item("olive_oil", 4, "a flask of olive oil from the island's press: the boat buys it"),
         Item(
             "golf_club",
             6,

@@ -16,7 +16,9 @@ from app.world.map_service.functions.places import PLACES
 __all__ = ["WALKABLE", "clear", "grid", "is_land", "walkable"]
 
 WALKABLE = frozenset('s".P,FWD')
-_OPEN_FILL = {"square": "P", "park": ",", "farm": "F", "market": "P", "port": "W"}
+_OPEN_FILL = {
+    "square": "P", "park": ",", "farm": "F", "market": "P", "port": "W", "olive_grove": ",",
+}  # fmt: skip
 
 
 def is_land(x: int, y: int) -> bool:

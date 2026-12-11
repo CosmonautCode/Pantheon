@@ -43,6 +43,8 @@ EXPORTS = (
     "toolkit",
     "gift_box",
     "flowers",
+    "olives",
+    "olive_oil",
 )
 WHOLESALE, EXPORT_SHARE = 0.7, 0.8  # of the island price
 _PORT = frozenset({"port"})

@@ -194,6 +194,10 @@ function objects(now) {
         list.push([Iso.depth(gx + 0.2, gy + 0.1), () => Life.box(ctx, gx, gy, gx + 0.45, gy + 0.18, 6, 13, "#a3a39b")]);
       });
     }
+    if (p.kind === "olive_grove") { // olive trees in rows, and the stone press at one end
+      for (let x = p.x + 0.5; x < p.x + p.w - 2; x += 1.6) for (let y = p.y + 0.4; y < p.y + p.h - 0.5; y += 1.5) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, Math.floor(x), Math.floor(y), now)]);
+      list.push([Iso.depth(p.x + p.w - 1, p.y + 1), () => Life.box(ctx, p.x + p.w - 1.6, p.y + 0.4, p.x + p.w - 0.3, p.y + 1.6, 6, 12, "#b9ad96")]);
+    }
     if (p.kind === "port") for (let x = p.x + 0.3; x < p.x + 3; x += 0.9) list.push([Iso.depth(x + 0.3, p.y + 0.4), () => Life.box(ctx, x, p.y + 0.1, x + 0.6, p.y + 0.7, 9, 15, "#a87a46")]);
   }
   const zoom = Iso.Cam.zoom;

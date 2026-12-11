@@ -32,7 +32,7 @@
       ${selected(st)}
       <div class="section-head"><h3>Buildings</h3><span class="muted">${placed} of ${st.kinds.length} placed</span></div>
       <ul class="kinds">${st.kinds.map((k) => { const there = !!st.ed.places[k.key];
-        return `<li class="${st.tool === `place:${k.key}` ? "on" : ""}" title="${esc(k.blurb)}"><span><b>${esc(T.words(k.key))}</b><small>${k.w} x ${k.h}${k.key === "port" ? ", on the coast" : ""}</small></span>
+        return `<li class="${st.tool === `place:${k.key}` ? "on" : ""}" title="${esc(k.blurb)}"><span><b>${esc(T.words(k.key))}</b><small>${k.w} x ${k.h}${k.key === "port" ? ", on the coast" : ""}${k.optional ? ", optional" : ""}</small></span>
           ${there ? `<button data-find="${k.key}">Find</button>` : `<button class="primary" data-place="${k.key}" ${off}>Place</button>`}</li>`; }).join("")}</ul>
       <div class="section-head"><h3>Houses</h3><span class="muted">${st.ed.homes.length}</span></div>
       <button class="swatch wide ${st.tool === "house" ? "on" : ""}" data-tool="house" ${off}><b>Add houses</b><small>H</small></button>
