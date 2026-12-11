@@ -14,7 +14,7 @@ from typing import Any
 
 from app.agent.llm_service import get_llm_manager
 from app.agent.local_model_service import get_local_model_manager
-from app.agent.local_model_service.service import ModelNotInstalled
+from app.agent.local_model_service.service import EngineNotFound, ModelNotInstalled
 from app.foundation.app_settings_service import get_app_settings_manager
 
 __all__ = ["HYBRID_KEYS", "apply", "ready", "set_provider", "status", "stop_engine", "use"]
@@ -89,6 +89,8 @@ async def use(model_id: str) -> dict[str, Any]:
     _wire()
     local = get_local_model_manager()
     local.model(model_id)  # raises ModelNotInstalled
+    if local.engine()["binary"] is None:
+        raise EngineNotFound("The local engine is not installed. Press Download the engine.")
     get_app_settings_manager().set_values({"local_model": model_id})
     return await local.start_engine(model_id)
 

@@ -19,6 +19,7 @@ from app.agent.local_model_service.functions import bench as local_bench
 from app.agent.local_model_service.functions import catalog as local_catalog
 from app.agent.local_model_service.functions import download as local_download
 from app.agent.local_model_service.functions import engine as local_engine
+from app.agent.local_model_service.functions import engine_fetch as local_engine_fetch
 from app.agent.local_model_service.functions import entries as local_entries
 from app.agent.local_model_service.functions import fit as local_fit
 from app.agent.local_model_service.functions import hardware as local_hardware
@@ -33,6 +34,19 @@ class LocalModelManager:
 
     def configure(self, app_folder: Path) -> None:
         local_library.configure(app_folder / "models")
+        local_engine_fetch.configure(app_folder / "engine")
+
+    def fetch_engine(self) -> dict[str, Any]:
+        """Download and unpack llama-server (about 39 MB) when this copy has none."""
+
+        def done(path: Path) -> None:
+            local_engine_fetch.install(path, local_engine_fetch.folder())
+            local_hardware.reset()  # the engine now lists the graphics cards it can use
+
+        return local_download.start(
+            local_engine_fetch.DOWNLOAD_ID, local_engine_fetch.URL, local_engine_fetch.zip_path(),
+            size=local_engine_fetch.SIZE, sha256=local_engine_fetch.SHA256, on_done=done,
+        )  # fmt: skip
 
     def hardware(self, refresh: bool = False) -> dict[str, Any]:
         return local_hardware.detect(
@@ -104,7 +118,9 @@ class LocalModelManager:
         local_library.remove(model_id)
 
     def engine(self) -> dict[str, Any]:
-        return {**local_engine.state(), "binary": str(local_engine.find_binary() or "") or None}
+        binary = local_engine.find_binary()
+        fetched = {"release": local_engine_fetch.RELEASE, "download_size": local_engine_fetch.SIZE}
+        return {**local_engine.state(), "binary": str(binary) if binary else None, **fetched}
 
     def engine_lines(self) -> list[str]:
         return local_engine.lines()

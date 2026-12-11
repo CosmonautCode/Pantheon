@@ -14,6 +14,7 @@ from app.agent.local_model_service import get_local_model_manager
 from app.agent.local_model_service.service import (
     DownloadFailed,
     EngineFailed,
+    EngineNotFound,
     ModelNotInstalled,
 )
 from app.fleet.runtime_service import get_runtime_manager
@@ -24,8 +25,10 @@ __all__ = ["router"]
 router = APIRouter(prefix="/api/ai")
 
 
+# A plain ``def``: reading the hardware may run a program (nvidia-smi), so FastAPI runs it in
+# its thread pool and the server stays responsive.
 @router.get("")
-async def status() -> dict[str, Any]:
+def status() -> dict[str, Any]:
     return get_runtime_manager().ai_status()
 
 
@@ -35,7 +38,7 @@ async def ready() -> dict[str, Any]:
 
 
 @router.post("/hardware")
-async def hardware() -> dict[str, Any]:
+def hardware() -> dict[str, Any]:
     """Read the hardware again (Check again)."""
     return get_local_model_manager().hardware(refresh=True)
 
@@ -125,6 +128,8 @@ async def use(model_id: str) -> dict[str, Any]:
         return await get_runtime_manager().use_local_model(model_id)
     except ModelNotInstalled as err:
         raise HTTPException(404, str(err)) from err
+    except EngineNotFound as err:
+        raise HTTPException(409, str(err)) from err
 
 
 @router.delete("/models/{model_id}")
@@ -156,6 +161,15 @@ async def add(body: AddModel) -> dict[str, Any]:
     except ValueError as err:
         raise HTTPException(400, str(err)) from err
     raise HTTPException(400, "give a link or a file path")
+
+
+@router.post("/engine/fetch")
+async def fetch_engine() -> dict[str, Any]:
+    """Download the local engine (llama-server, about 39 MB) into the app's data folder."""
+    try:
+        return get_local_model_manager().fetch_engine()
+    except DownloadFailed as err:
+        raise HTTPException(409, str(err)) from err
 
 
 @router.post("/engine/stop")

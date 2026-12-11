@@ -15,10 +15,8 @@ from pathlib import Path
 
 import httpx
 
-RELEASE = "b13146"
-ASSET = f"llama-{RELEASE}-bin-win-vulkan-x64.zip"
-URL = f"https://github.com/ggml-org/llama.cpp/releases/download/{RELEASE}/{ASSET}"
-SHA256 = "58b409381586c749e74fca92e13223056a1723180e15600c27fc421a69b32257"
+from app.agent.local_model_service.functions.engine_fetch import ASSET, SHA256, URL
+
 TARGET = Path(__file__).resolve().parents[1] / "vendor" / "llama"
 
 

@@ -23,6 +23,7 @@ from typing import Any
 import httpx
 
 from app.agent.local_model_service.errors import EngineFailed, EngineNotFound
+from app.agent.local_model_service.functions import engine_fetch
 
 __all__ = ["HEALTH_TIMEOUT", "command", "ensure", "find_binary", "healthy", "lines",
            "make_process", "on_change", "reset", "start", "state", "stop"]  # fmt: skip
@@ -63,6 +64,8 @@ def find_binary() -> Path | None:
     if bundle:
         roots.append(str(Path(bundle) / "llama"))
     roots.append(str(Path(__file__).resolve().parents[4] / "vendor" / "llama"))
+    if engine_fetch.folder() is not None:  # fetched from the AI page
+        roots.append(str(engine_fetch.folder()))
     for root in filter(None, roots):
         path = Path(root)
         if path.is_file():
@@ -126,7 +129,7 @@ async def _read(stream: asyncio.StreamReader) -> None:
 async def _launch(model_id: str, path: Path, context: int, flags: dict[str, Any], rung: int):
     binary = find_binary()
     if binary is None:
-        raise EngineNotFound("llama-server is not bundled with this copy of Pantheon")
+        raise EngineNotFound("The local engine is not installed. Press Download the engine.")
     port = _free_port()
     proc = await make_process(*command(binary, path, model_id, port, context, flags, rung))
     _proc[0] = proc

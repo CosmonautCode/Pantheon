@@ -21,6 +21,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.agent.local_model_service import get_local_model_manager
 from app.api.routes import (
     agents,
     ai,
@@ -80,6 +81,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """An app that owns the world opens it, runs its clock and closes it on shutdown. Under
     ``main()`` neither server owns it: ``main()`` opens it once and both share it."""
     get_app_settings_manager().open(app.state.settings.APP_PATH)  # app settings: always there
+    get_local_model_manager().configure(get_app_settings_manager().folder())  # models (plan 28)
     get_library_manager().load_maps(app.state.settings.LIBRARY_DIR)  # maps from the editor
     if not app.state.owns_world:
         yield

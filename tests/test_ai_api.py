@@ -90,3 +90,19 @@ def test_a_link_that_is_not_a_gguf_file_is_refused(client):
 
 def test_an_unknown_provider_is_refused(client):
     assert client.post("/api/ai/provider", json={"ai_provider": "cloud"}).status_code == 422
+
+
+def test_use_without_the_engine_says_to_download_it(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "find_binary", lambda: None)
+    path = _gguf(
+        tmp_path / "tiny.gguf",
+        block_count=4,
+        context_length=4096,
+        embedding_length=256,
+        attention__head_count=4,
+        attention__head_count_kv=2,
+    )
+    added = client.post("/api/ai/models/add", json={"path": str(path)}).json()
+    reply = client.post(f"/api/ai/models/{added['id']}/use")
+    assert reply.status_code == 409 and "Download the engine" in reply.json()["detail"]
+    assert client.get("/api/ai").json()["engine"]["binary"] is None

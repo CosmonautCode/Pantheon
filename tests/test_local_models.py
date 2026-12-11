@@ -6,12 +6,20 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import struct
+import zipfile
 from pathlib import Path
 
 import httpx
 import pytest
 
-from app.agent.local_model_service.functions import download, engine, fit, gguf_meta, library
+from app.agent.local_model_service.functions import (
+    download,
+    engine,
+    engine_fetch,
+    fit,
+    gguf_meta,
+    library,
+)
 
 GB = 1024**3
 MODEL = {"size": int(5.3 * GB), "params_b": 9.0, "active_b": 9.0, "layers": 32,
@@ -206,4 +214,21 @@ async def test_an_engine_that_will_not_start_falls_back_to_the_processor(tmp_pat
 async def test_with_no_engine_bundled_the_state_says_so(monkeypatch, tmp_path):
     monkeypatch.setattr(engine, "find_binary", lambda: None)
     found = await engine.start("m", tmp_path / "m.gguf", context=8192, flags={})
-    assert found["state"] == "failed" and "not bundled" in found["error"]
+    assert found["state"] == "failed" and "not installed" in found["error"]
+
+
+def test_a_fetched_engine_is_unpacked_flat_and_then_found(tmp_path, monkeypatch):
+    archive = tmp_path / "llama.zip"
+    with zipfile.ZipFile(archive, "w") as zipped:
+        zipped.writestr("build/bin/llama-server.exe", b"exe")
+        zipped.writestr("build/bin/ggml.dll", b"dll")
+        zipped.writestr("../escape.txt", b"no")
+    engine_fetch.configure(tmp_path / "engine")
+    engine_fetch.install(archive, tmp_path / "engine")
+    assert {p.name for p in (tmp_path / "engine").iterdir()} == {
+        "llama-server.exe", "ggml.dll", "escape.txt"}  # fmt: skip
+    assert not archive.exists() and not (tmp_path / "escape.txt").exists()
+    monkeypatch.setenv("PANTHEON_LLAMA_SERVER", "")
+    monkeypatch.setattr(engine.shutil, "which", lambda name: None)
+    found = engine.find_binary()
+    assert found is not None and found.parent == tmp_path / "engine" or "vendor" in str(found)
