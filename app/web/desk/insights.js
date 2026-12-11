@@ -111,6 +111,17 @@
     body.querySelectorAll(".sc-chip[data-topic]").forEach((chip) => (chip.onclick = () => go(chip.dataset.topic)));
   }
 
+  const LOG_KINDS = { backoff: "back-off", rate_limit: "rate limit", http_429: "HTTP 429" };
+  const logLine = (l) => `<li><span class="t">${new Date(l.at_ms).toLocaleTimeString()}</span><b>${esc(LOG_KINDS[l.kind] || l.kind)}</b> ${esc(l.text)}</li>`;
+  // A live line goes to the top of the list while Insights > System is open.
+  Desk.onLog = (l) => {
+    const list = document.getElementById("s-logs");
+    if (!list) return;
+    list.querySelector("li.muted")?.remove();
+    list.insertAdjacentHTML("afterbegin", logLine(l));
+    while (list.children.length > 200) list.lastElementChild.remove();
+  };
+
   function system(body, s) {
     const xs = s.hourly.map((h) => Desk.time(h.round).replace("Day ", "D"));
     const diff = (k) => s.hourly.map((h, i) => (i ? Math.max(0, (h[k] || 0) - (s.hourly[i - 1][k] || 0)) : null));
@@ -125,7 +136,9 @@
       ${tile(t.count, "turns", esc(Object.entries(t.status).map(([k, v]) => `${v} ${k}`).join(", ")))}</div>
       ${c.last_error ? `<p class="refused">Last error: ${esc(c.last_error)}</p>` : ""}
       <div class="ins-grid"><div class="card2 ins-card" id="s-calls"></div><div class="card2 ins-card" id="s-wait"></div>
-        <div class="card2 ins-card" id="s-errors"></div><div class="card2 ins-card" id="s-kinds"></div></div>`;
+        <div class="card2 ins-card" id="s-errors"></div><div class="card2 ins-card" id="s-kinds"></div></div>
+      <div class="card2 ins-logs"><h3>Live logs</h3><p class="muted">Rate-limit back-offs and HTTP 429 replies from the provider, newest first.</p>
+        <ol id="s-logs">${s.logs.map(logLine).join("") || '<li class="muted">Nothing yet.</li>'}</ol></div>`;
     const q = (id) => body.querySelector(id);
     Charts.line(q("#s-calls"), { title: "Model calls each hour (ok and errors)", xs, integer: true, fit: true, series: [{ name: "ok", values: diff("ok") }, { name: "errors", values: diff("errors") }] });
     Charts.line(q("#s-wait"), { title: "Seconds waiting on the limit each hour", xs, fit: true, series: [{ name: "waited", values: diff("waited_s") }] });

@@ -44,4 +44,5 @@ def system() -> dict[str, Any]:
         "calls": llm.stats(),
         "turns": _turns(),
         "hourly": hourly,
+        "logs": llm.logs(),
     }
