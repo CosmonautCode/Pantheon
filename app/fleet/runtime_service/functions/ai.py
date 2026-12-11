@@ -1,0 +1,114 @@
+"""The AI page's wiring (plan 28): the provider mode, the local engine and the start gate.
+
+- ``apply``: the saved provider and Hybrid limits go to the LLM domain. Local or Hybrid with a
+  chosen model starts the engine in the background. Nothing here stops a running engine: only
+  the user's Stop or a switch to NVIDIA does.
+- The engine's changes reach the LLM domain through a listener: a running engine becomes the
+  local client, a stopped one removes it.
+- ``ready``: a simulation may start only when the chosen provider can answer.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from app.agent.llm_service import get_llm_manager
+from app.agent.local_model_service import get_local_model_manager
+from app.agent.local_model_service.service import ModelNotInstalled
+from app.foundation.app_settings_service import get_app_settings_manager
+
+__all__ = ["HYBRID_KEYS", "apply", "ready", "set_provider", "status", "stop_engine", "use"]
+
+HYBRID_KEYS = ("hybrid_fail_limit", "hybrid_window_seconds", "hybrid_cooloff_seconds")
+
+
+def _engine_changed(state: dict[str, Any], line: str | None) -> None:
+    llm = get_llm_manager()
+    if line:
+        llm.log("engine", line)
+    if state["state"] == "running" and state["url"]:
+        llm.configure_local(f"{state['url']}/v1", state["model"])
+    elif state["state"] in ("stopped", "failed"):
+        llm.configure_local(None, None)
+
+
+def _wire() -> None:
+    local = get_local_model_manager()
+    local.configure(get_app_settings_manager().folder())
+    local.on_engine_change(_engine_changed)
+
+
+def apply() -> None:
+    """The saved provider to the LLM domain. Starts the engine when the provider needs it."""
+    _wire()
+    saved = get_app_settings_manager().values()
+    get_llm_manager().configure_route(
+        saved["ai_provider"], fail_limit=saved["hybrid_fail_limit"],
+        window=saved["hybrid_window_seconds"], cooloff=saved["hybrid_cooloff_seconds"],
+    )  # fmt: skip
+    if saved["ai_provider"] != "nvidia" and saved["local_model"]:
+        try:
+            get_local_model_manager().ensure_engine(saved["local_model"])
+        except ModelNotInstalled:
+            pass  # the model was removed: ``ready`` says so
+
+
+def _has_key() -> bool:
+    if get_app_settings_manager().api_keys():
+        return True
+    return get_llm_manager().state().state != "unconfigured"  # a key from .env
+
+
+def _has_local(saved: dict[str, Any]) -> bool:
+    model = saved["local_model"]
+    return bool(model) and any(m["id"] == model for m in get_local_model_manager().installed())
+
+
+def ready() -> dict[str, Any]:
+    saved = get_app_settings_manager().values()
+    provider, key, local = saved["ai_provider"], _has_key(), _has_local(saved)
+    ok = {"nvidia": key, "local": local, "hybrid": key or local}[provider]
+    why = None if ok else {
+        "nvidia": "Add an NVIDIA key, or choose Local and download a model.",
+        "local": "Download a local model and press Use, or choose NVIDIA and add a key.",
+        "hybrid": "Add an NVIDIA key or a local model.",
+    }[provider]  # fmt: skip
+    return {"ready": ok, "provider": provider, "why": why, "has_key": key, "has_local": local}
+
+
+async def set_provider(values: dict[str, Any]) -> None:
+    """``ai_provider`` and the Hybrid limits. NVIDIA alone stops the engine to free memory."""
+    get_app_settings_manager().set_values(values)
+    if values.get("ai_provider") == "nvidia":
+        await get_local_model_manager().stop_engine()
+    apply()
+
+
+async def use(model_id: str) -> dict[str, Any]:
+    """Choose the local model and start the engine with it (wait until it serves or fails)."""
+    _wire()
+    local = get_local_model_manager()
+    local.model(model_id)  # raises ModelNotInstalled
+    get_app_settings_manager().set_values({"local_model": model_id})
+    return await local.start_engine(model_id)
+
+
+async def stop_engine() -> None:
+    await get_local_model_manager().stop_engine()
+
+
+def status() -> dict[str, Any]:
+    _wire()
+    app, llm, local = get_app_settings_manager(), get_llm_manager(), get_local_model_manager()
+    saved = app.values()
+    return {
+        "ready": ready(), "provider": saved["ai_provider"], "local_model": saved["local_model"],
+        "hybrid": {k: saved[k] for k in HYBRID_KEYS}, "route": llm.route(),
+        "nvidia": {"keys": saved["nvidia_keys"], "model": saved["llm_model"],
+                   "base_url": saved["llm_base_url"], "rpm": saved["llm_rpm"],
+                   "concurrency": saved["llm_concurrency"], "state": llm.state().state,
+                   "cooldown_s": llm.usage()["cooldown_s"]},
+        "hardware": local.hardware(), "recommended": local.recommendations(),
+        "installed": local.installed(), "downloads": local.downloads(),
+        "engine": local.engine(), "engine_lines": local.engine_lines()[-12:],
+    }  # fmt: skip

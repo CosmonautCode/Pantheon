@@ -33,10 +33,11 @@ def test_keys_are_kept_encrypted_and_shown_masked(tmp_path):
 def test_the_settings_page_never_returns_a_key_in_full(settings, fake, monkeypatch):
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with TestClient(create_app(settings=settings)) as client:
-        assert client.post("/api/settings/keys", json={"key": KEY}).is_success
+        assert client.post("/api/ai/nvidia/keys", json={"key": KEY}).is_success
         shown = client.get("/api/settings").json()
         assert KEY not in str(shown) and shown["nvidia_keys"]
-        changed = client.post("/api/settings", json={"llm_rpm": 12}).json()
+        assert KEY not in str(client.get("/api/ai").json())
+        changed = client.post("/api/ai/nvidia", json={"llm_rpm": 12}).json()
         assert changed["llm_rpm"] == 12
-        assert client.delete("/api/settings/keys/0").is_success
+        assert client.delete("/api/ai/nvidia/keys/0").is_success
     get_settings.cache_clear()

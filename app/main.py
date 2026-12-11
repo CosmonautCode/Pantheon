@@ -23,6 +23,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.routes import (
     agents,
+    ai,
     economy,
     editor,
     insight,
@@ -106,7 +107,7 @@ def create_app(
         app.add_middleware(ReadOnlyMiddleware)
     for module in (
         world, agents, insight, economy, overseer, simulation, settings_routes, menu_routes,
-        editor, pages, player,
+        editor, pages, player, ai,
     ):  # fmt: skip
         app.include_router(module.router)
     app.mount("/static", pages.FreshStatic(directory=pages.WEB_DIR), name="static")
