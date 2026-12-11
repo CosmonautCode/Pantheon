@@ -149,3 +149,13 @@ async def test_leaving_takes_the_user_off_the_island_until_they_join_again(world
     assert bodies.get(PLAYER).fullness == fullness
     _join(settings)
     assert bodies.get(PLAYER).status == "awake"
+
+
+async def test_a_refused_action_of_the_user_costs_no_action(world, settings):
+    _join(settings)
+    task = await _start()
+    result = await get_turn_manager().player_act("say_to", {"villager": "Tilly", "text": "Hi?"})
+    assert "not here" in result
+    assert get_turn_manager().player_turn()["actions_left"] == 10
+    get_turn_manager().player_end()
+    await asyncio.wait_for(task, 2)
