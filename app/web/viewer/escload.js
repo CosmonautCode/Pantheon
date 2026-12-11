@@ -49,7 +49,12 @@
       if (!(await ask(name))) return;
       note.textContent = `Opening ${name}...`;
       try { await post(`/api/sims/${b.dataset.sim}/open`); }
-      catch (e) { note.textContent = String(e.detail || "could not open"); return; }
+      catch (e) {  // plan 28: no provider set up gives a message, and a button to the AI page
+        if (e.detail?.code !== "ai_not_ready") { note.textContent = String(e.detail || "could not open"); return; }
+        note.innerHTML = `${e.detail.message} ${e.detail.why || ""} <button id="esc-ai-setup" class="primary">Set up AI</button>`;
+        note.querySelector("#esc-ai-setup").onclick = () => AiPage.show(box, () => show(box, back));
+        return;
+      }
       for (let i = 0; i < 240; i++) {  // opening runs in the background on the server
         await new Promise((r) => setTimeout(r, 1000));
         const { job } = await get("/api/sims").catch(() => ({ job: null }));
