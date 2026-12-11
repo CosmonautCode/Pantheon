@@ -70,3 +70,8 @@ button.small { padding: 4px 10px; font-size: 12px; }
 #menu.ai-fading { opacity: 0; transition: opacity 0.3s ease; }
 #menu { transition: opacity 0.3s ease; }
 @media (prefers-reduced-motion: reduce) { .ai-gate, #menu, #menu.ai-fading { transition: none; } }
+/* The thinking choice in the engine card (plan 29). */
+.ai-think { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 4px; cursor: pointer; }
+.ai-think input { margin-top: 3px; }
+.ai-think span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.ai-chip.slow { color: #f0a46c; border-color: rgba(240, 164, 108, 0.45); }

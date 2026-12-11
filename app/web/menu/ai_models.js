@@ -51,7 +51,8 @@
     const body = rows(s).map((m) => {
       const [cls, word] = FIT[m.fit] || ["", m.fit];
       const turn = m.turn_minutes == null ? "?" : `about ${m.turn_minutes < 1 ? "under 1" : m.turn_minutes} min ${m.tested ? "(tested)" : "(estimate)"}`;
-      return `<tr><th scope="row"><b>${esc(m.name)}</b><small>${esc(m.note || "")}</small></th><td>${gb(m.size)}</td>
+      const slow = m.thinking ? ' <span class="ai-chip slow" title="It thinks before every action, so each turn takes several times longer">Always thinks: slow</span>' : "";
+      return `<tr><th scope="row"><b>${esc(m.name)}</b>${slow}<small>${esc(m.note || "")}</small></th><td>${gb(m.size)}</td>
         <td>${WHERE[m.runs_on] || "-"}</td><td class="${cls}">${word}${m.need_gb ? `<small>needs ${m.need_gb} GB</small>` : ""}</td>
         <td>${turn}</td><td>${esc(m.quality || "")}</td><td><div class="ai-row-act">${action(m, s)}</div></td></tr>`;
     }).join("");

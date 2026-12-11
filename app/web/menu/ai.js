@@ -58,35 +58,6 @@
       <div class="control"><input data-k="${k}" type="${kind}" value="${esc(s.nvidia[k.replace("llm_", "")])}"></div></div>`).join("")}</div>
     <div class="key-test"><button id="test-key">Test the connection</button><button id="save-pace">Save</button><span id="key-note"></span></div></section>`;
 
-  // No engine in this copy: offer to download it (the pinned llama.cpp release, SHA-256 checked).
-  function engineMissing(s) {
-    const e = s.engine, d = s.downloads["llama-engine"], mb = Math.round(e.download_size / 1024 / 1024);
-    let act = `<button class="primary" id="eng-fetch">Download the engine (${mb} MB)</button>`;
-    if (d && (d.state === "downloading" || d.state === "checking")) {
-      const pct = d.total ? Math.min(100, (100 * d.got) / d.total) : 0;
-      act = `<div class="ai-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small class="muted">${d.state === "checking" ? "Checking and unpacking..." : `${pct.toFixed(0)} %`}</small>`;
-    } else if (d && d.state === "failed") act = `<small class="ai-warn">${esc(d.error || "The download failed.")}</small> ${act}`;
-    return `<div class="ai-missing"><p>The local engine is not installed yet. It runs the local models on this computer: llama.cpp ${esc(e.release)}, from GitHub, with its SHA-256 checked.</p>
-      <div class="ai-row-act">${act}</div></div>`;
-  }
-
-  function engineCard(s) {
-    const e = s.engine, words = { running: "Running", starting: "Starting", failed: "Failed", stopped: "Stopped", stopping: "Stopping" };
-    // The chosen model can start here too (the same Use request as its row in the table).
-    const start = e.binary && s.local_model && (e.state === "stopped" || e.state === "failed")
-      ? `<button class="primary" data-use="${esc(s.local_model)}">${e.state === "failed" ? "Try again" : "Start"}</button>` : "";
-    return `<div class="ai-head"><h3>Local engine</h3><div class="ai-actions">${start}
-      <button id="eng-bench" ${e.state === "running" ? "" : "disabled"} title="One request to measure this computer's speed">Speed test</button>
-      <button id="eng-stop" ${e.state === "stopped" || e.state === "failed" ? "disabled" : ""}>Stop</button></div></div>
-      ${e.binary ? "" : engineMissing(s)}
-      <div class="ai-cells four"><div class="ai-cell"><small>State</small><b class="${e.state === "running" ? "ok" : e.state === "failed" ? "warn" : ""}">${words[e.state] || e.state}</b></div>
-      <div class="ai-cell"><small>Model</small><b>${esc(e.model || "none")}</b></div>
-      <div class="ai-cell"><small>Context</small><b>${e.context ? `${Math.round(e.context / 1024)} K tokens` : "-"}</b></div>
-      <div class="ai-cell"><small>Placement</small><b>${e.rung ? "processor (fallback)" : e.flags && e.flags.gpu_layers ? "graphics card" : e.model ? "processor" : "-"}</b></div></div>
-      ${e.error && e.binary ? `<p class="ai-warn">${esc(e.error)}</p>` : ""}
-      <div class="ai-log">${(s.engine_lines.length ? s.engine_lines : ["No engine output yet."]).map((l) => `<div>${esc(l)}</div>`).join("")}</div>`;
-  }
-
   // Something changes on its own (a download, the engine starting): check often. Else seldom.
   const busy = (s) => s.engine.state === "starting" || Object.values(s.downloads).some((d) => d.state === "downloading" || d.state === "checking");
 
@@ -106,7 +77,7 @@
     const paint = () => {
       const scroller = el.querySelector(".ai-page .scroll");
       const top = scroller ? scroller.scrollTop : 0;  // a redraw after a button keeps your place
-      parts["ai-chips"] = chips(s); parts["ai-models"] = AiModels.render(s); parts["ai-engine"] = engineCard(s);
+      parts["ai-chips"] = chips(s); parts["ai-models"] = AiModels.render(s); parts["ai-engine"] = AiEngine.card(s);
       el.innerHTML = `<div class="menu-panel wide ai-page"><div class="page-head"><h2>AI</h2><div class="ai-chips" id="ai-chips">${parts["ai-chips"]}</div></div>
         <p class="muted ai-lead">Where the villagers think. Pantheon recommends. You choose, download and connect.</p>
         <p class="ai-warn ai-msg" id="ai-msg" role="status"></p>
@@ -125,7 +96,7 @@
       if (full) return paint();
       put("ai-chips", chips(s));
       put("ai-models", AiModels.render(s));
-      put("ai-engine", engineCard(s));
+      put("ai-engine", AiEngine.card(s));
     };
     const act = async (fn, note) => {
       try { await fn(); } catch (e) {  // keep the page as it is, so the reason stays in view
@@ -160,9 +131,7 @@
     // on the page's element serves them. It is bound once; each opening of the page swaps it.
     el.aiClick = (e) => {
       if (el.aiToken !== token) return;
-      if (e.target.closest("#eng-stop")) return act(() => call("/api/ai/engine/stop", "POST"));
-      if (e.target.closest("#eng-fetch")) { e.target.disabled = true; return act(() => call("/api/ai/engine/fetch", "POST")); }
-      if (e.target.closest("#eng-bench")) { e.target.textContent = "Testing..."; return act(() => call("/api/ai/engine/bench", "POST")); }
+      if (AiEngine.click(e, call, act)) return;
       AiModels.click(e, s, act);
     };
     if (!el.aiBound) { el.addEventListener("click", (e) => el.aiClick?.(e)); el.aiBound = true; }
