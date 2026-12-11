@@ -14,6 +14,7 @@
     const list = s.recommended.map((m) => ({ ...m, ...(have.get(m.id) || {}), installed: have.has(m.id) }));
     for (const m of s.installed) if (!m.catalog) list.push({ ...m, installed: true });
     for (const [id, d] of Object.entries(s.downloads)) {
+      if (id === "llama-engine") continue;  // the engine, not a model: shown in its own card
       if (!list.some((m) => m.id === id)) list.push({ id, name: id, note: "Added by link", size: d.total, fit: "fits", runs_on: "cpu", turn_minutes: null, quality: "Unknown" });
     }
     return list;
@@ -25,9 +26,13 @@
     if (m.installed) {
       if (s.local_model === m.id) {
         const e = s.engine.model === m.id ? s.engine.state : "stopped";
-        return `<span class="ai-chip ok">In use</span>${e === "starting" ? '<span class="muted"> starting...</span>' : e === "stopped" ? small("data-use", "Start") : ""}`;
+        const again = s.engine.binary && (e === "stopped" || e === "failed") ? small("data-use", e === "failed" ? "Try again" : "Start") : "";
+        const hint = s.provider === "nvidia" ? '<small class="muted">Choose Local or Hybrid above so the villagers use it.</small>' : "";
+        return `<span class="ai-chip ok">Chosen</span>${e === "starting" ? '<span class="muted"> starting...</span>' : ""}${again}${hint}`;
       }
-      return small("data-use", "Use") + small("data-del", "Remove", "danger");
+      const use = s.engine.binary ? small("data-use", "Use")
+        : `<button class="small" disabled title="Download the engine first (Local engine, below)">Use</button>`;
+      return use + small("data-del", "Remove", "danger");
     }
     if (d && d.state === "downloading") {
       const pct = d.total ? Math.min(100, (100 * d.got) / d.total) : 0;

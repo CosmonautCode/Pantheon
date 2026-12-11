@@ -58,18 +58,34 @@
       <div class="control"><input data-k="${k}" type="${kind}" value="${esc(s.nvidia[k.replace("llm_", "")])}"></div></div>`).join("")}</div>
     <div class="key-test"><button id="test-key">Test the connection</button><button id="save-pace">Save</button><span id="key-note"></span></div></section>`;
 
+  // No engine in this copy: offer to download it (the pinned llama.cpp release, SHA-256 checked).
+  function engineMissing(s) {
+    const e = s.engine, d = s.downloads["llama-engine"], mb = Math.round(e.download_size / 1024 / 1024);
+    let act = `<button class="primary" id="eng-fetch">Download the engine (${mb} MB)</button>`;
+    if (d && (d.state === "downloading" || d.state === "checking")) {
+      const pct = d.total ? Math.min(100, (100 * d.got) / d.total) : 0;
+      act = `<div class="ai-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small class="muted">${d.state === "checking" ? "Checking and unpacking..." : `${pct.toFixed(0)} %`}</small>`;
+    } else if (d && d.state === "failed") act = `<small class="ai-warn">${esc(d.error || "The download failed.")}</small> ${act}`;
+    return `<div class="ai-missing"><p>The local engine is not installed yet. It runs the local models on this computer: llama.cpp ${esc(e.release)}, from GitHub, with its SHA-256 checked.</p>
+      <div class="ai-row-act">${act}</div></div>`;
+  }
+
   function engineCard(s) {
     const e = s.engine, words = { running: "Running", starting: "Starting", failed: "Failed", stopped: "Stopped", stopping: "Stopping" };
     return `<div class="ai-head"><h3>Local engine</h3><div class="ai-actions">
       <button id="eng-bench" ${e.state === "running" ? "" : "disabled"} title="One request to measure this computer's speed">Speed test</button>
-      <button id="eng-stop" ${e.state === "stopped" ? "disabled" : ""}>Stop</button></div></div>
+      <button id="eng-stop" ${e.state === "stopped" || e.state === "failed" ? "disabled" : ""}>Stop</button></div></div>
+      ${e.binary ? "" : engineMissing(s)}
       <div class="ai-cells four"><div class="ai-cell"><small>State</small><b class="${e.state === "running" ? "ok" : e.state === "failed" ? "warn" : ""}">${words[e.state] || e.state}</b></div>
       <div class="ai-cell"><small>Model</small><b>${esc(e.model || "none")}</b></div>
       <div class="ai-cell"><small>Context</small><b>${e.context ? `${Math.round(e.context / 1024)} K tokens` : "-"}</b></div>
       <div class="ai-cell"><small>Placement</small><b>${e.rung ? "processor (fallback)" : e.flags && e.flags.gpu_layers ? "graphics card" : e.model ? "processor" : "-"}</b></div></div>
-      ${e.error ? `<p class="ai-warn">${esc(e.error)}</p>` : ""}
+      ${e.error && e.binary ? `<p class="ai-warn">${esc(e.error)}</p>` : ""}
       <div class="ai-log">${(s.engine_lines.length ? s.engine_lines : ["No engine output yet."]).map((l) => `<div>${esc(l)}</div>`).join("")}</div>`;
   }
+
+  // Something changes on its own (a download, the engine starting): check often. Else seldom.
+  const busy = (s) => s.engine.state === "starting" || Object.values(s.downloads).some((d) => d.state === "downloading" || d.state === "checking");
 
   async function show(el, back) {
     el.innerHTML = `<div class="menu-panel wide skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="settings-grid"><div class="card2 full"><div class="sk sk-h3"></div></div></div></div>`;
@@ -77,26 +93,40 @@
     const token = Symbol("ai");
     el.dataset.page = "ai";
     el.aiToken = token;
+    const parts = {};  // the last drawn HTML of each live part: unchanged parts are not touched
+    const put = (id, html) => {
+      if (parts[id] === html) return;
+      parts[id] = html;
+      const node = el.querySelector(`#${id}`);
+      if (node) node.innerHTML = html;
+    };
     const paint = () => {
-      el.innerHTML = `<div class="menu-panel wide ai-page"><div class="page-head"><h2>AI</h2><div class="ai-chips" id="ai-chips">${chips(s)}</div></div>
+      const scroller = el.querySelector(".ai-page .scroll");
+      const top = scroller ? scroller.scrollTop : 0;  // a redraw after a button keeps your place
+      parts["ai-chips"] = chips(s); parts["ai-models"] = AiModels.render(s); parts["ai-engine"] = engineCard(s);
+      el.innerHTML = `<div class="menu-panel wide ai-page"><div class="page-head"><h2>AI</h2><div class="ai-chips" id="ai-chips">${parts["ai-chips"]}</div></div>
         <p class="muted ai-lead">Where the villagers think. Pantheon recommends. You choose, download and connect.</p>
+        <p class="ai-warn ai-msg" id="ai-msg" role="status"></p>
         <div class="settings-grid scroll">${providerCard(s)}${computerCard(s.hardware)}${nvidiaCard(s)}
-          <section class="card2 full"><div id="ai-models">${AiModels.render(s)}</div>${AiModels.addForm()}</section>
-          <section class="card2 full" id="ai-engine">${engineCard(s)}</section></div>
+          <section class="card2 full"><div id="ai-models">${parts["ai-models"]}</div>${AiModels.addForm()}</section>
+          <section class="card2 full" id="ai-engine">${parts["ai-engine"]}</section></div>
         <div class="settings-save"><span class="muted">Changes apply at once. Downloads continue when you leave this page.</span>${back ? '<button class="back" id="back">Back</button>' : ""}</div></div>`;
+      if (top) el.querySelector(".ai-page .scroll").scrollTop = top;
+      if (el.classList.contains("ai-page-shown")) el.querySelector(".ai-page").style.animation = "none";
+      el.classList.add("ai-page-shown");
       wire();
     };
     const refresh = async (full) => {
       s = await call("/api/ai");
       if (el.aiToken !== token) return;
       if (full) return paint();
-      el.querySelector("#ai-chips").innerHTML = chips(s);
-      el.querySelector("#ai-models").innerHTML = AiModels.render(s);
-      el.querySelector("#ai-engine").innerHTML = engineCard(s);
+      put("ai-chips", chips(s));
+      put("ai-models", AiModels.render(s));
+      put("ai-engine", engineCard(s));
     };
     const act = async (fn, note) => {
       try { await fn(); } catch (e) {  // keep the page as it is, so the reason stays in view
-        const t = el.querySelector(note || "#ai-note");
+        const t = el.querySelector(note || "#ai-msg");
         if (t) t.textContent = String(e.detail?.message || e.detail?.[0]?.msg || e.detail || "refused");
         return refresh(false);
       }
@@ -128,12 +158,20 @@
     el.aiClick = (e) => {
       if (el.aiToken !== token) return;
       if (e.target.closest("#eng-stop")) return act(() => call("/api/ai/engine/stop", "POST"));
+      if (e.target.closest("#eng-fetch")) { e.target.disabled = true; return act(() => call("/api/ai/engine/fetch", "POST")); }
       if (e.target.closest("#eng-bench")) { e.target.textContent = "Testing..."; return act(() => call("/api/ai/engine/bench", "POST")); }
       AiModels.click(e, s, act);
     };
     if (!el.aiBound) { el.addEventListener("click", (e) => el.aiClick?.(e)); el.aiBound = true; }
+    el.classList.remove("ai-page-shown");
     paint();
-    const timer = setInterval(() => { if (el.aiToken !== token || !document.body.contains(el)) return clearInterval(timer); refresh(false).catch(() => {}); }, 2000);
+    // Check every 2 s while something moves on its own, else every 8 s. Hidden tab: not at all.
+    const tick = async () => {
+      if (el.aiToken !== token || !document.body.contains(el)) return;
+      if (!document.hidden) await refresh(false).catch(() => {});
+      setTimeout(tick, busy(s) ? 2000 : 8000);
+    };
+    setTimeout(tick, 2000);
   }
 
   window.AiPage = { show };

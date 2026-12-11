@@ -1,4 +1,14 @@
 /* The AI page (plan 28) and the "set up AI first" dialog. Colours come from menu.css. */
+/* Smooth scrolling: the page is tall and the statue behind it redraws 20 times a second, so a
+   blurred see-through panel would be blurred again on each frame. This panel is opaque and not
+   blurred, and each card keeps its painting to itself. */
+.menu-panel.ai-page { backdrop-filter: none; background: rgba(8, 16, 22, 0.97); }
+.ai-page .scroll { overscroll-behavior: contain; }
+.ai-page .card2 { contain: layout paint; }
+.ai-msg:empty { display: none; }
+.ai-msg { margin: 0 0 10px; font-size: 13px; }
+.ai-missing { border: 1px solid rgba(240, 164, 108, 0.45); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+.ai-missing p { margin: 0 0 8px; font-size: 13px; }
 .ai-page .page-head { flex-wrap: wrap; justify-content: space-between; margin-bottom: 6px; }
 .ai-lead { margin: 0 0 14px; font-size: 13px; }
 .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
