@@ -25,8 +25,8 @@ import httpx
 from app.agent.local_model_service.errors import EngineFailed, EngineNotFound
 from app.agent.local_model_service.functions import engine_fetch
 
-__all__ = ["HEALTH_TIMEOUT", "command", "ensure", "find_binary", "healthy", "lines",
-           "make_process", "on_change", "reset", "start", "state", "stop"]  # fmt: skip
+__all__ = ["HEALTH_TIMEOUT", "clear_failure", "command", "ensure", "find_binary", "healthy",
+           "lines", "make_process", "on_change", "reset", "start", "state", "stop"]  # fmt: skip
 
 HEALTH_TIMEOUT = 240.0
 LAST_RUNG = 2
@@ -207,6 +207,12 @@ async def stop() -> None:
     _state["state"] = "stopping"
     await _kill()
     _tell("engine: stopped", state="stopped", url=None, model=None, error=None)
+
+
+def clear_failure() -> None:
+    """A failed engine becomes stopped (the engine files arrived: the old reason is stale)."""
+    if _state["state"] == "failed":
+        _tell(None, state="stopped", error=None)
 
 
 def ensure(model_id: str, path: Path, *, context: int, flags: dict[str, Any]) -> None:

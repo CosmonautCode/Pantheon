@@ -72,7 +72,10 @@
 
   function engineCard(s) {
     const e = s.engine, words = { running: "Running", starting: "Starting", failed: "Failed", stopped: "Stopped", stopping: "Stopping" };
-    return `<div class="ai-head"><h3>Local engine</h3><div class="ai-actions">
+    // The chosen model can start here too (the same Use request as its row in the table).
+    const start = e.binary && s.local_model && (e.state === "stopped" || e.state === "failed")
+      ? `<button class="primary" data-use="${esc(s.local_model)}">${e.state === "failed" ? "Try again" : "Start"}</button>` : "";
+    return `<div class="ai-head"><h3>Local engine</h3><div class="ai-actions">${start}
       <button id="eng-bench" ${e.state === "running" ? "" : "disabled"} title="One request to measure this computer's speed">Speed test</button>
       <button id="eng-stop" ${e.state === "stopped" || e.state === "failed" ? "disabled" : ""}>Stop</button></div></div>
       ${e.binary ? "" : engineMissing(s)}

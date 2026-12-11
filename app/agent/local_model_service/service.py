@@ -36,12 +36,16 @@ class LocalModelManager:
         local_library.configure(app_folder / "models")
         local_engine_fetch.configure(app_folder / "engine")
 
-    def fetch_engine(self) -> dict[str, Any]:
-        """Download and unpack llama-server (about 39 MB) when this copy has none."""
+    def fetch_engine(self, on_installed: Callable[[], None] | None = None) -> dict[str, Any]:
+        """Download and unpack llama-server (about 39 MB) when this copy has none.
+        ``on_installed`` runs when the files are in place (the caller starts its model)."""
 
         def done(path: Path) -> None:
             local_engine_fetch.install(path, local_engine_fetch.folder())
             local_hardware.reset()  # the engine now lists the graphics cards it can use
+            local_engine.clear_failure()
+            if on_installed is not None:
+                on_installed()
 
         return local_download.start(
             local_engine_fetch.DOWNLOAD_ID, local_engine_fetch.URL, local_engine_fetch.zip_path(),

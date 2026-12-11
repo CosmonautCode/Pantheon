@@ -17,7 +17,8 @@ from app.agent.local_model_service import get_local_model_manager
 from app.agent.local_model_service.service import EngineNotFound, ModelNotInstalled
 from app.foundation.app_settings_service import get_app_settings_manager
 
-__all__ = ["HYBRID_KEYS", "apply", "ready", "set_provider", "status", "stop_engine", "use"]
+__all__ = ["HYBRID_KEYS", "apply", "fetch_engine", "ready", "set_provider", "status", "stop_engine",
+           "use"]  # fmt: skip
 
 HYBRID_KEYS = ("hybrid_fail_limit", "hybrid_window_seconds", "hybrid_cooloff_seconds")
 
@@ -93,6 +94,12 @@ async def use(model_id: str) -> dict[str, Any]:
         raise EngineNotFound("The local engine is not installed. Press Download the engine.")
     get_app_settings_manager().set_values({"local_model": model_id})
     return await local.start_engine(model_id)
+
+
+def fetch_engine() -> dict[str, Any]:
+    """Download the engine. When it is in place, the chosen local model starts (``apply``)."""
+    _wire()
+    return get_local_model_manager().fetch_engine(on_installed=apply)
 
 
 async def stop_engine() -> None:

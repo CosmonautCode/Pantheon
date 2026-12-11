@@ -167,7 +167,7 @@ async def add(body: AddModel) -> dict[str, Any]:
 async def fetch_engine() -> dict[str, Any]:
     """Download the local engine (llama-server, about 39 MB) into the app's data folder."""
     try:
-        return get_local_model_manager().fetch_engine()
+        return get_runtime_manager().fetch_local_engine()
     except DownloadFailed as err:
         raise HTTPException(409, str(err)) from err
 
