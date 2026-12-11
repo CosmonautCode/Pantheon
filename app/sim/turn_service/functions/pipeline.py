@@ -9,7 +9,7 @@ from app.agent.llm_service import get_llm_manager
 from app.agent.llm_service.service import GenerationRequest, LlmError, Sampling
 from app.agent.tool_service import get_tool_manager
 from app.foundation.common_service import agents
-from app.foundation.common_service.models.tools import TurnRun
+from app.foundation.common_service.models.tools import FREE_REFUSALS, TurnRun
 from app.foundation.database_service.repositories import bodies, journal, observations, turns
 from app.foundation.events_service import get_event_hub
 from app.mind.social_service import get_social_manager
@@ -75,7 +75,7 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
         request = GenerationRequest(
             user_text=prompts.opening(kind, round_no, trigger), instructions=composed.text,
             history_json=tuple(turns.history(_history_turns)), sampling=_sampling, deps=run,
-            request_limit=calls + 3,
+            request_limit=calls + 3 + FREE_REFUSALS,  # refused calls are given back
             model=agents.profile(slug).model,
         )  # fmt: skip
         hub.publish("turn.started", agent=slug, kind=kind, turn_id=run.turn_id, round=round_no,

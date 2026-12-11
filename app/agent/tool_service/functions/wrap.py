@@ -1,8 +1,9 @@
 """Turn a ``ToolDef`` into a pydantic-ai ``Tool`` that keeps the turn's budget and records.
 
 Each call takes one action from the budget and the tool's village minutes. A ``Refused`` call
-gives the minutes back. Every call is stored in the agent's ``tool_calls`` and streamed to the
-Viewer. A bug inside a tool is logged and reported to the model as a failure, never raised.
+gives the minutes back, and the action too (up to ``FREE_REFUSALS`` a turn). Every call is
+stored in the agent's ``tool_calls`` and streamed to the Viewer. A bug inside a tool is logged
+and reported to the model as a failure, never raised.
 """
 
 from __future__ import annotations
@@ -55,12 +56,16 @@ def build(defn: ToolDef) -> Tool:
         refused = True
         try:
             run.take_call()
-            run.spend(defn.minutes)
             try:
-                result = await func(ctx, **kwargs)
-                refused = False
+                run.spend(defn.minutes)
+                try:
+                    result = await func(ctx, **kwargs)
+                    refused = False
+                except Refused:
+                    run.minutes_left += defn.minutes
+                    raise
             except Refused:
-                run.minutes_left += defn.minutes
+                run.give_back()  # the world said no: the action is not used up
                 raise
         except (Refused, TurnOver) as err:
             result = str(err)
