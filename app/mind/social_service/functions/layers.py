@@ -21,8 +21,11 @@ from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.mind.social_service.functions import rules
 
-__all__ = ["BUDGETS", "build", "compose"]
+__all__ = ["BUDGETS", "SHARED", "build", "compose", "split"]
 
+# The same for every villager: the system prompt. The rest goes in the turn's own message, so
+# the engine reads the shared start (with the tool list after it) once and keeps it (plan 29).
+SHARED = ("rules",)
 BUDGETS = {"people": 400, "memories": 625, "recently": 700, "todo": 200}
 
 
@@ -90,3 +93,13 @@ def compose(layers: PromptLayers) -> ComposedPrompt:
         views.append(LayerView(key=key, title=title, text=text, tokens=estimate_tokens(text),
                                dropped=layers.dropped.get(key, 0)))  # fmt: skip
     return ComposedPrompt(text="\n\n".join(blocks), layers=views)
+
+
+def split(composed: ComposedPrompt) -> tuple[str, str]:
+    """``(shared, own)``: the shared layers and this villager's layers, each in layer order."""
+
+    def join(views: list[LayerView]) -> str:
+        return "\n\n".join(f"## {v.title}\n{v.text}" for v in views)
+
+    shared = [v for v in composed.layers if v.key in SHARED]
+    return join(shared), join([v for v in composed.layers if v.key not in SHARED])

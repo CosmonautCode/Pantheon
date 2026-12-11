@@ -13,6 +13,7 @@ from app.agent.llm_service.functions import limiter, local_client, provider_log
 from app.agent.llm_service.functions import route as llm_route
 from app.agent.local_model_service.functions import download as local_download
 from app.agent.local_model_service.functions import engine as local_engine
+from app.agent.local_model_service.functions import engine_fetch as local_engine_fetch
 from app.agent.local_model_service.functions import hardware as local_hardware
 from app.agent.tool_service.functions import forms as tool_forms
 from app.agent.tool_service.functions import registry as tool_registry
@@ -43,6 +44,7 @@ def _clean_state() -> Iterator[None]:
     local_client.reset()
     local_download.reset()
     local_engine.reset()
+    local_engine_fetch.reset()
     local_hardware.reset()
     tool_registry.reset()
     tool_forms.reset()

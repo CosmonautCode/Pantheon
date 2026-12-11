@@ -23,13 +23,13 @@ from typing import Any
 import httpx
 
 from app.agent.local_model_service.errors import EngineFailed, EngineNotFound
-from app.agent.local_model_service.functions import engine_fetch
+from app.agent.local_model_service.functions import engine_args, engine_fetch
 
-__all__ = ["HEALTH_TIMEOUT", "clear_failure", "command", "ensure", "find_binary", "healthy",
+__all__ = ["HEALTH_TIMEOUT", "clear_failure", "ensure", "find_binary", "healthy",
            "lines", "make_process", "on_change", "reset", "start", "state", "stop"]  # fmt: skip
 
 HEALTH_TIMEOUT = 240.0
-LAST_RUNG = 2
+LAST_RUNG = engine_args.LAST_RUNG
 _NAMES = ("llama-server.exe", "llama-server")
 _KEEP = ("error", "failed", "loaded", "listening", "out of memory", "unable")
 _state: dict[str, Any] = {"state": "stopped", "model": None, "url": None, "error": None,
@@ -59,13 +59,18 @@ async def healthy(url: str) -> bool:
 
 
 def find_binary() -> Path | None:
+    """The engine to run: a set path, the downloaded pack for this hardware, the bundled one,
+    then any other downloaded pack, then the PATH."""
     roots = [os.environ.get("PANTHEON_LLAMA_SERVER", "")]
+    fetched = engine_fetch.installed()  # from the AI page, the pack for this hardware first
+    if fetched and fetched[0] == engine_fetch.preferred():
+        roots.append(str(engine_fetch.pack_folder(fetched[0])))
     bundle = getattr(sys, "_MEIPASS", None)
     if bundle:
         roots.append(str(Path(bundle) / "llama"))
     roots.append(str(Path(__file__).resolve().parents[4] / "vendor" / "llama"))
-    if engine_fetch.folder() is not None:  # fetched from the AI page
-        roots.append(str(engine_fetch.folder()))
+    for pack in fetched:
+        roots += [str(engine_fetch.pack_folder(pack)), str(engine_fetch.folder())]
     for root in filter(None, roots):
         path = Path(root)
         if path.is_file():
@@ -81,21 +86,6 @@ def _free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
-
-
-def command(binary: Path, model_path: Path, model_id: str, port: int, context: int,
-            flags: dict[str, Any], rung: int) -> list[str]:  # fmt: skip
-    args = [str(binary), "-m", str(model_path), "--host", "127.0.0.1", "--port", str(port),
-            "-c", str(context), "-np", "1", "--jinja", "--alias", model_id]  # fmt: skip
-    if rung >= 1:
-        args += ["-ngl", "0"]
-    else:
-        args += ["-ngl", str(flags.get("gpu_layers", 0))]
-        if flags.get("cpu_moe_layers"):
-            args += ["--n-cpu-moe", str(flags["cpu_moe_layers"])]
-    if rung < LAST_RUNG:
-        args += ["-fa", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
-    return args
 
 
 def on_change(listener: Callable[[dict[str, Any], str | None], None]) -> None:
@@ -131,7 +121,8 @@ async def _launch(model_id: str, path: Path, context: int, flags: dict[str, Any]
     if binary is None:
         raise EngineNotFound("The local engine is not installed. Press Download the engine.")
     port = _free_port()
-    proc = await make_process(*command(binary, path, model_id, port, context, flags, rung))
+    args = engine_args.command(binary, path, model_id, port, context, flags, rung)
+    proc = await make_process(*args)
     _proc[0] = proc
     if proc.stderr is not None:
         _tasks["read"] = asyncio.get_running_loop().create_task(_read(proc.stderr))

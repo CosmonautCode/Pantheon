@@ -45,6 +45,7 @@ def hardware() -> dict[str, Any]:
 
 class ProviderChange(BaseModel):
     ai_provider: Literal["nvidia", "local", "hybrid"] | None = None
+    local_thinking: bool | None = None
     hybrid_fail_limit: int | None = Field(None, ge=1, le=50)
     hybrid_window_seconds: int | None = Field(None, ge=10, le=3600)
     hybrid_cooloff_seconds: int | None = Field(None, ge=10, le=7200)
@@ -163,11 +164,15 @@ async def add(body: AddModel) -> dict[str, Any]:
     raise HTTPException(400, "give a link or a file path")
 
 
+class EnginePack(BaseModel):
+    pack: Literal["vulkan", "cuda13", "cuda12"] | None = None  # None: the best for this computer
+
+
 @router.post("/engine/fetch")
-async def fetch_engine() -> dict[str, Any]:
-    """Download the local engine (llama-server, about 39 MB) into the app's data folder."""
+async def fetch_engine(body: EnginePack | None = None) -> dict[str, Any]:
+    """Download an engine pack (llama-server) into the app's data folder."""
     try:
-        return get_runtime_manager().fetch_local_engine()
+        return get_runtime_manager().fetch_local_engine(body.pack if body else None)
     except DownloadFailed as err:
         raise HTTPException(409, str(err)) from err
 

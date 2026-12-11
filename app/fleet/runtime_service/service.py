@@ -169,8 +169,8 @@ class RuntimeManager:
     async def use_local_model(self, model_id: str) -> dict[str, Any]:
         return await runtime_ai.use(model_id)
 
-    def fetch_local_engine(self) -> dict[str, Any]:
-        return runtime_ai.fetch_engine()
+    def fetch_local_engine(self, pack: str | None = None) -> dict[str, Any]:
+        return runtime_ai.fetch_engine(pack)
 
     async def stop_local_engine(self) -> None:
         await runtime_ai.stop_engine()

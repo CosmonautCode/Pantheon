@@ -20,6 +20,10 @@ class SocialManager:
     def compose(self, layers: PromptLayers) -> ComposedPrompt:
         return social_layers.compose(layers)
 
+    def split(self, composed: ComposedPrompt) -> tuple[str, str]:
+        """``(shared, own)``: the system prompt and the turn's own context."""
+        return social_layers.split(composed)
+
     async def nightly_diary(self, round_no: int) -> int | None:
         return await social_background.nightly_diary(round_no)
 

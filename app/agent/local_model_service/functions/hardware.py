@@ -27,6 +27,7 @@ __all__ = ["KEEP_SECONDS", "detect", "profile", "reset"]
 
 KEEP_SECONDS = 60.0
 GB = 1024**3
+_CUDA = re.compile(r"CUDA (?:UMD )?Version:\s*(\d+\.\d+)")
 _DEVICE = re.compile(r"^\s*(\w+?)(\d+):\s*(.+?)\s*\((\d+)\s*MiB,\s*(\d+)\s*MiB free\)", re.M)
 _cache: dict[str, Any] = {}
 
@@ -96,6 +97,12 @@ def _gpus(engine: Path | None) -> list[dict[str, Any]]:
     return gpus
 
 
+def _cuda() -> float | None:
+    """The CUDA version the NVIDIA driver runs, from ``nvidia-smi``. None: no NVIDIA driver."""
+    found = _CUDA.search(_run(["nvidia-smi"]))
+    return float(found[1]) if found else None
+
+
 def profile(ram_gb: float, vram_gb: float) -> str:
     """The hardware level the recommendations use."""
     if vram_gb >= 6:
@@ -115,6 +122,8 @@ def detect(folder: Path, engine: Path | None, *, refresh: bool = False) -> dict[
     total, free = _memory()
     gpus = _gpus(engine)
     best = max(gpus, key=lambda g: g["vram_gb"], default=None)
+    if best is not None and "nvidia" in best["name"].lower():
+        best = {**best, "cuda": _cuda()}
     folder.mkdir(parents=True, exist_ok=True)
     found = {
         "cpu": _cpu_name(), "threads": os.cpu_count() or 1,

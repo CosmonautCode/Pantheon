@@ -7,6 +7,7 @@ from app.foundation.common_service.models.tools import ToolDef, TurnView
 
 __all__ = ["SHORT_KINDS", "SHORT_TURN_TOOLS", "allowed", "for_turn"]
 
+_TIER_ORDER = {"core": 0, "situational": 1, "place": 2}
 # Reactions, conversation lines and event turns are a few actions long: only these tools.
 SHORT_KINDS = frozenset({"reaction", "conversation", "event_attendee", "event_leader"})
 SHORT_TURN_TOOLS = frozenset(
@@ -32,4 +33,7 @@ def allowed(defn: ToolDef, view: TurnView) -> bool:
 
 
 def for_turn(view: TurnView) -> list[ToolDef]:
-    return [defn for defn in registry.all_defs() if allowed(defn, view)]
+    """Core tools first, each tier by name: the list starts the same for every villager, so the
+    local engine reads that start once and keeps it (plan 29)."""
+    found = [defn for defn in registry.all_defs() if allowed(defn, view)]
+    return sorted(found, key=lambda d: (_TIER_ORDER.get(d.tier, len(_TIER_ORDER)), d.name))

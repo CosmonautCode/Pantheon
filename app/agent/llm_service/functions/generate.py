@@ -43,12 +43,16 @@ logger = logging.getLogger(__name__)
 RATE_LIMIT_ATTEMPTS = 3
 
 
+def _prompt(request: GenerationRequest) -> str:
+    return f"{request.context}\n\n{request.user_text}" if request.context else request.user_text
+
+
 async def _run(agent, request, history, trace, on_event, priority, turn_key):
     with llm_limiter.priority_context(priority, turn_key):
         started = llm_stats.call_started()
         try:
             result = await agent.run(
-                request.user_text,
+                _prompt(request),
                 message_history=history,
                 instructions=request.instructions,
                 model_settings=llm_settings.to_model_settings(request.sampling),
@@ -103,7 +107,9 @@ async def generate(
     usage = result.usage
     return GenerationResult(
         output_text=text,
-        history_json=llm_history.dump_turn(new_messages),
+        history_json=llm_history.dump_turn(
+            new_messages, sent=_prompt(request), keep=request.user_text
+        ),
         prompt_tokens=usage.input_tokens or None,
         completion_tokens=usage.output_tokens or None,
         reasoning_text=llm_history.reasoning_of(new_messages) or tagged_reasoning,

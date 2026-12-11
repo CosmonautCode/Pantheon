@@ -26,6 +26,7 @@ DEFAULTS: dict[str, Any] = {
     # The AI page (plan 28): the provider, the local model in use and the Hybrid breaker.
     "ai_provider": "nvidia",  # nvidia | local | hybrid
     "local_model": None,  # an id in models/manifest.json
+    "local_thinking": False,  # let a thinking model think first: much slower (plan 29)
     "hybrid_fail_limit": 4,
     "hybrid_window_seconds": 120,
     "hybrid_cooloff_seconds": 300,

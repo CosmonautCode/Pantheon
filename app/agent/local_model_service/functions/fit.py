@@ -13,14 +13,21 @@ from __future__ import annotations
 
 from typing import Any
 
-__all__ = ["assess", "turn_minutes"]
+__all__ = ["SLOW_TURN_MINUTES", "THINKING_BUDGET", "assess", "cache_ram_mb", "turn_minutes"]
 
 GB = 1024**3
 OVERHEAD_GB = 0.6
 EFFICIENCY = 0.6
-BANDWIDTH_GBS = {"gpu": 250.0, "split": 60.0, "cpu": 45.0}
-READ_PER_B = {"gpu": 9000.0, "split": 1500.0, "cpu": 450.0}  # prompt tokens/s x active B
-TURN_REQUESTS, TURN_READ, TURN_WRITE, THINK_WRITE = 6, 12000, 150, 900
+# Measured (plan 29): Qwen3.5-4B writes 62-69 tok/s on an RTX 4060 with CUDA and about 5 on a
+# Ryzen 9 5900X alone, and reads about 3,000 and 60 tok/s.
+BANDWIDTH_GBS = {"gpu": 250.0, "split": 60.0, "cpu": 30.0}
+READ_PER_B = {"gpu": 9000.0, "split": 1500.0, "cpu": 250.0}  # prompt tokens/s x active B
+THINKING_BUDGET = 512  # tokens a thinking model may think per request when thinking is on
+SPECULATE_ON = ("gpu",)  # where guessing ahead from the prompt pays (plan 29 measurements)
+SLOW_TURN_MINUTES = 2.0  # a model slower than this ranks after faster ones that fit
+# One turn, measured: about 4 requests, 6,000-8,000 tokens read fresh, 40 written per request.
+# A model that always thinks writes about 1,200 more per request.
+TURN_REQUESTS, TURN_READ, TURN_WRITE, THINK_WRITE = 4, 7000, 40, 1200
 
 
 def turn_minutes(read_tps: float, write_tps: float, thinking: bool = False) -> float:
@@ -33,6 +40,11 @@ def _speeds(where: str, model: dict[str, Any]) -> tuple[float, float]:
     write = BANDWIDTH_GBS[where] / max(active_gb, 0.1) * EFFICIENCY
     read = READ_PER_B[where] / max(model["active_b"], 0.1)
     return read, write
+
+
+def cache_ram_mb(ram_gb: float) -> int:
+    """Memory for saved prompts: an eighth of the computer's memory, 512 MB to 4 GB."""
+    return int(min(4096, max(512, ram_gb * 1024 / 8)))
 
 
 def _word(need: float, room: float) -> str:
@@ -70,5 +82,5 @@ def assess(model: dict[str, Any], hw: dict[str, Any]) -> dict[str, Any]:
         "runs_on": where, "fit": word, "need_gb": round(need, 1), "context": context,
         "read_tps": round(read), "write_tps": round(write, 1), "tested": bool(bench),
         "turn_minutes": round(turn_minutes(read, write, bool(model.get("thinking"))), 1),
-        **flags,
+        "cache_ram_mb": cache_ram_mb(ram), "speculate": where in SPECULATE_ON, **flags,
     }  # fmt: skip

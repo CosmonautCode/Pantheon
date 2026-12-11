@@ -74,8 +74,9 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
             extra_todo=prepared.todo, query=prepared.query, round_no=round_no,
         )  # fmt: skip
         composed = social.compose(layers)
+        shared, own = social.split(composed)
         request = GenerationRequest(
-            user_text=prompts.opening(kind, round_no, trigger), instructions=composed.text,
+            user_text=prompts.opening(kind, round_no, trigger), instructions=shared, context=own,
             history_json=tuple(turns.history(_history_turns)), sampling=_sampling, deps=run,
             request_limit=calls + 3 + FREE_REFUSALS,  # refused calls are given back
             model=agents.profile(slug).model,

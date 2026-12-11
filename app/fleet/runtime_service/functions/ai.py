@@ -49,7 +49,9 @@ def apply() -> None:
     )  # fmt: skip
     if saved["ai_provider"] != "nvidia" and saved["local_model"]:
         try:
-            get_local_model_manager().ensure_engine(saved["local_model"])
+            get_local_model_manager().ensure_engine(
+                saved["local_model"], thinking=saved["local_thinking"]
+            )
         except ModelNotInstalled:
             pass  # the model was removed: ``ready`` says so
 
@@ -79,9 +81,15 @@ def ready() -> dict[str, Any]:
 
 async def set_provider(values: dict[str, Any]) -> None:
     """``ai_provider`` and the Hybrid limits. NVIDIA alone stops the engine to free memory."""
-    get_app_settings_manager().set_values(values)
+    app, local = get_app_settings_manager(), get_local_model_manager()
+    rethink = (
+        "local_thinking" in values and values["local_thinking"] != app.values()["local_thinking"]
+    )
+    app.set_values(values)
     if values.get("ai_provider") == "nvidia":
-        await get_local_model_manager().stop_engine()
+        await local.stop_engine()
+    elif rethink and local.engine()["state"] in ("running", "starting"):
+        await _restart()  # thinking is set when the engine starts
     apply()
 
 
@@ -92,14 +100,31 @@ async def use(model_id: str) -> dict[str, Any]:
     local.model(model_id)  # raises ModelNotInstalled
     if local.engine()["binary"] is None:
         raise EngineNotFound("The local engine is not installed. Press Download the engine.")
-    get_app_settings_manager().set_values({"local_model": model_id})
-    return await local.start_engine(model_id)
+    app = get_app_settings_manager()
+    app.set_values({"local_model": model_id})
+    return await local.start_engine(model_id, thinking=app.values()["local_thinking"])
 
 
-def fetch_engine() -> dict[str, Any]:
-    """Download the engine. When it is in place, the chosen local model starts (``apply``)."""
+async def _installed() -> None:
+    """A new engine pack is in place: a running engine moves to it, else the chosen model
+    starts (``apply``)."""
+    if get_local_model_manager().engine()["state"] in ("running", "starting"):
+        await _restart()
+    else:
+        apply()
+
+
+async def _restart() -> None:
+    model = get_local_model_manager().engine()["model"]
+    if model:
+        thinking = get_app_settings_manager().values()["local_thinking"]
+        await get_local_model_manager().start_engine(model, thinking=thinking)
+
+
+def fetch_engine(pack: str | None = None) -> dict[str, Any]:
+    """Download an engine pack (default: the best for this computer)."""
     _wire()
-    return get_local_model_manager().fetch_engine(on_installed=apply)
+    return get_local_model_manager().fetch_engine(pack, on_installed=_installed)
 
 
 async def stop_engine() -> None:
@@ -112,6 +137,7 @@ def status() -> dict[str, Any]:
     saved = app.values()
     return {
         "ready": ready(), "provider": saved["ai_provider"], "local_model": saved["local_model"],
+        "local_thinking": saved["local_thinking"],
         "hybrid": {k: saved[k] for k in HYBRID_KEYS}, "route": llm.route(),
         "nvidia": {"keys": saved["nvidia_keys"], "model": saved["llm_model"],
                    "base_url": saved["llm_base_url"], "rpm": saved["llm_rpm"],

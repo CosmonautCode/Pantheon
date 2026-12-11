@@ -29,6 +29,10 @@ class GenerationRequest(BaseModel):
 
     user_text: str
     instructions: str
+    # This run's own context, sent before ``user_text`` in the same message. The stored history
+    # keeps ``user_text`` alone, so a later run does not read it again. Shared text goes in
+    # ``instructions``: the engine reads a shared start once and keeps it (plan 29).
+    context: str | None = None
     history_json: tuple[str, ...] = ()
     sampling: Sampling = Sampling()
     deps: Any = None

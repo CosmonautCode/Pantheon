@@ -48,8 +48,9 @@ async def test_a_fetched_engine_clears_the_old_failure_and_starts_the_chosen_mod
     assert engine.state()["state"] == "failed"
 
     data = _engine_zip()
-    monkeypatch.setattr(engine_fetch, "SIZE", len(data))
-    monkeypatch.setattr(engine_fetch, "SHA256", hashlib.sha256(data).hexdigest())
+    pack = {"name": "test", "size": len(data),
+            "files": (("engine.zip", len(data), hashlib.sha256(data).hexdigest()),)}  # fmt: skip
+    monkeypatch.setitem(engine_fetch.PACKS, "vulkan", pack)
     monkeypatch.setattr(download, "make_client", _server(data, []))
     _fake_engine(monkeypatch, tmp_path, [_Proc()])
     runtime_ai.fetch_engine()
@@ -62,5 +63,5 @@ async def test_a_fetched_engine_clears_the_old_failure_and_starts_the_chosen_mod
     found = engine.state()
     assert found["state"] == "running" and found["model"] == chosen and found["error"] is None
     assert local_client.ready()
-    assert (store.path().parent / "engine" / "llama-server.exe").is_file()
+    assert (store.path().parent / "engine" / "vulkan" / "llama-server.exe").is_file()
     await engine.stop()
