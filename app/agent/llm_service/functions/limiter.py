@@ -118,8 +118,9 @@ def current_priority() -> bool:
 
 
 def current_key_index() -> int:
+    """The turn's key slot. A turn that began before the keys changed keeps a valid slot."""
     selection = _turn_key_selection.get()
-    return selection.key_index if selection is not None else 0
+    return selection.key_index % len(_buckets) if selection is not None else 0
 
 
 def next_turn_key() -> _TurnKeySelection:
@@ -134,8 +135,11 @@ def failover_on_429() -> int:
     if selection is None:
         return 0
     now = time.monotonic()
+    selection.key_index %= len(_buckets)  # the keys may have changed since the turn began
     # Drop keys from `tried` once their cooldown has expired so they can be tried again.
-    selection.tried = {k for k in selection.tried if _buckets[k].cooldown_until > now}
+    selection.tried = {
+        k for k in selection.tried if k < len(_buckets) and _buckets[k].cooldown_until > now
+    }
     candidates = [
         (selection.key_index + offset) % len(_buckets)
         for offset in range(1, len(_buckets) + 1)

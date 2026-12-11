@@ -19,6 +19,7 @@ from app.agent.llm_service.errors import (
     LlmTimeoutError,
     LlmUnavailableError,
 )
+from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import generate as llm_generate
 from app.agent.llm_service.functions import limiter as llm_limiter
@@ -77,6 +78,8 @@ class LlmManager:
             max_concurrency=max_concurrency, rpm=rpm, first_pause=first_pause,
             max_backoff=max_backoff, key_count=len(normalized_keys),
         )  # fmt: skip
+        # Cached agents hold the old client and its old keys: build them again on the new one.
+        llm_agent.reset()
 
     async def generate(
         self,

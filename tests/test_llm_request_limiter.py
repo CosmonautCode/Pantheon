@@ -7,6 +7,8 @@ import httpx
 import pytest
 from openai import AsyncOpenAI
 
+from app.agent.llm_service import get_llm_manager
+from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import generate as llm_generate
 from app.agent.llm_service.functions import limiter as llm_limiter
@@ -259,3 +261,61 @@ def test_settings_accept_second_nvidia_key(monkeypatch) -> None:
         "first-secret",
         "second-secret",
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_turn_from_before_the_keys_changed_keeps_a_valid_key() -> None:
+    # A turn on slot 3 of 3, then the keys drop to one mid-run: its requests use the one key.
+    auth_headers = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        auth_headers.append(request.headers["authorization"])
+        if len(auth_headers) == 1:
+            return httpx.Response(429, json={"error": "slow down"}, request=request)
+        return httpx.Response(200, json={"ok": True}, request=request)
+
+    llm_limiter.configure(max_concurrency=4, rpm=100_000, first_pause=0, key_count=3)
+    turn_key = llm_limiter.next_turn_key()
+    turn_key.key_index = 2
+    llm_limiter.configure(max_concurrency=4, rpm=100_000, first_pause=0, key_count=1)
+    transport = llm_client._RateLimitedTransport(("key-a",), httpx.MockTransport(handler))
+    async with httpx.AsyncClient(transport=transport) as client:
+        with llm_limiter.priority_context(True, turn_key):
+            assert (await client.get("https://nvidia.test/v1/models")).status_code == 429
+            assert (await client.get("https://nvidia.test/v1/models")).status_code == 200
+
+    assert auth_headers == ["Bearer key-a", "Bearer key-a"]
+
+
+@pytest.mark.asyncio
+async def test_a_stale_transport_with_fewer_keys_than_the_limiter_still_sends_a_key() -> None:
+    # The log's case: an agent cached on a one-key client while the limiter has three keys.
+    auth_headers = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        auth_headers.append(request.headers["authorization"])
+        return httpx.Response(200, json={"ok": True}, request=request)
+
+    llm_limiter.configure(max_concurrency=4, rpm=100_000, key_count=3)
+    turn_key = llm_limiter.next_turn_key()
+    turn_key.key_index = 2
+    transport = llm_client._RateLimitedTransport(("key-a",), httpx.MockTransport(handler))
+    async with httpx.AsyncClient(transport=transport) as client:
+        with llm_limiter.priority_context(True, turn_key):
+            assert (await client.get("https://nvidia.test/v1/models")).status_code == 200
+
+    assert auth_headers == ["Bearer key-a"]
+
+
+def test_new_keys_rebuild_the_cached_agents(monkeypatch) -> None:
+    built = []
+    monkeypatch.setattr(llm_client, "build_model", lambda model=None: built.append(model) or "m")
+    monkeypatch.setattr(llm_agent, "Agent", lambda **kw: object())
+    llm_agent.get_agent(())
+    llm_agent.get_agent(())
+    get_llm_manager().configure(
+        api_keys=["key-a", "key-b"], base_url="https://nvidia.test/v1", model="m", timeout=5,
+        max_retries=0, max_concurrency=4, rpm=40, first_pause=1, max_backoff=2,
+    )  # fmt: skip
+    llm_agent.get_agent(())
+    assert len(built) == 2

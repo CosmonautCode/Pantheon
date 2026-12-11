@@ -83,7 +83,9 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         key_index = llm_limiter.current_key_index()
         async with llm_limiter.slot(priority=llm_limiter.current_priority(), key_index=key_index):
-            request.headers["Authorization"] = f"Bearer {self._api_keys[key_index]}"
+            # A transport made before the keys changed may hold fewer keys than the limiter.
+            api_key = self._api_keys[key_index % len(self._api_keys)]
+            request.headers["Authorization"] = f"Bearer {api_key}"
             response = await self._transport.handle_async_request(request)
             if response.status_code == 429:
                 _cap_retry_after(response)
