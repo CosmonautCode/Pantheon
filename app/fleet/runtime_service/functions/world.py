@@ -17,7 +17,7 @@ from app.sim.turn_service import get_turn_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["configure_model", "open_world"]
+__all__ = ["configure_model", "open_agent", "open_world"]
 
 
 def _pick(settings: Settings, field: str, saved: object) -> object:
@@ -64,7 +64,7 @@ def configure_model(settings: Settings) -> None:
     )  # fmt: skip
 
 
-def _open_agent(settings: Settings, profile: agents.AgentProfile, others: list[str]) -> None:
+def open_agent(settings: Settings, profile: agents.AgentProfile, others: list[str]) -> None:
     folder = settings.agent_dir(profile.slug)
     with agents.use(profile.slug):
         get_database_manager().open_agent(folder / "agent.db")
@@ -95,7 +95,7 @@ def open_world(
     added = village.populate(profiles)
     slugs = [p.slug for p in profiles]
     for profile in profiles:
-        _open_agent(settings, profile, slugs)
+        open_agent(settings, profile, slugs)
     village.apply_ties(added)  # needs each villager's own store open
     configure_model(settings)
     wiring.wire()

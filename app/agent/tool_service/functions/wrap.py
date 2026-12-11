@@ -20,7 +20,7 @@ from app.foundation.common_service.models.tools import Refused, ToolDef, TurnOve
 from app.foundation.database_service.repositories import events, turns
 from app.foundation.events_service import get_event_hub
 
-__all__ = ["build"]
+__all__ = ["build", "invoke"]
 
 logger = logging.getLogger(__name__)
 
@@ -46,30 +46,39 @@ def _publish_new_events(run: TurnRun) -> None:
     run.published = len(run.events)
 
 
+async def invoke(defn: ToolDef, ctx: Any, kwargs: dict[str, Any]) -> str:
+    """Run one tool call for ``ctx.deps``: take the action and the minutes, record, publish.
+
+    The model's tool wrapper and the user's own villager (plan 27) both act through here, so
+    budgets, refusals and records are the same for both.
+    """
+    run = ctx.deps
+    refused = True
+    try:
+        run.take_call()
+        run.spend(defn.minutes)
+        try:
+            result = await defn.func(ctx, **kwargs)
+            refused = False
+        except Refused:
+            run.minutes_left += defn.minutes
+            raise
+    except (Refused, TurnOver) as err:
+        result = str(err)
+    except Exception as err:  # noqa: BLE001 - a tool bug must not end the village
+        logger.exception("Tool %s failed", defn.name)
+        result = f"That did not work ({type(err).__name__})."
+    _record(run, defn.name, kwargs, result, refused)
+    _publish_new_events(run)
+    return result
+
+
 def build(defn: ToolDef) -> Tool:
     func = defn.func
 
     @functools.wraps(func)
     async def call(ctx: RunContext[TurnRun], **kwargs: Any) -> str:
-        run = ctx.deps
-        refused = True
-        try:
-            run.take_call()
-            run.spend(defn.minutes)
-            try:
-                result = await func(ctx, **kwargs)
-                refused = False
-            except Refused:
-                run.minutes_left += defn.minutes
-                raise
-        except (Refused, TurnOver) as err:
-            result = str(err)
-        except Exception as err:  # noqa: BLE001 - a tool bug must not end the village
-            logger.exception("Tool %s failed", defn.name)
-            result = f"That did not work ({type(err).__name__})."
-        _record(run, defn.name, kwargs, result, refused)
-        _publish_new_events(run)
-        return result
+        return await invoke(defn, ctx, kwargs)
 
     call.__signature__ = inspect.signature(func, eval_str=True)  # type: ignore[attr-defined]
     call.__annotations__ = typing.get_type_hints(func)

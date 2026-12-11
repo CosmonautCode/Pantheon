@@ -151,3 +151,28 @@ html.fade-in { background: #04080b; }
 html.fade-in body { animation: page-in 0.8s ease both; }
 @keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html.fade-in body { animation: none; } }
+/* The You tab (plan 27): your own villager. */
+#me h4 { margin: 4px 0; }
+.pl-head { display: flex; align-items: center; gap: 8px; }
+.pl-head span { color: var(--dim); flex: 1; }
+.pl-join label { display: block; margin: 6px 0; }
+.pl-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 6px 0; }
+.pl-stat { display: grid; grid-template-columns: 56px 1fr 28px; align-items: center; gap: 4px; font-size: 12px; }
+.pl-stat meter { width: 100%; }
+.pl-turn { border: 1px solid var(--line); background: var(--soft); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+.pl-turn-head { display: flex; gap: 10px; align-items: baseline; }
+.pl-turn-head span { color: var(--dim); }
+.pl-turn form { display: grid; gap: 4px; margin-top: 6px; }
+.pl-trigger { margin: 4px 0; padding-left: 16px; }
+.pl-wait { color: var(--dim); }
+.pl-group h5 { margin: 8px 0 2px; color: var(--dim); font-weight: normal; text-transform: uppercase; font-size: 11px; }
+.pl-tool { border-bottom: 1px dotted var(--line); padding: 2px 0; }
+.pl-tool summary { cursor: pointer; }
+.pl-tool summary small { color: var(--dim); margin-left: 6px; }
+.pf { display: grid; gap: 4px; padding: 4px 0 6px 12px; }
+.pf-field { display: grid; gap: 2px; font-size: 12px; }
+.pf-field small { color: var(--dim); }
+.pf-cost { color: var(--dim); font-size: 11px; }
+.pl-log { padding-left: 16px; margin: 6px 0; }
+.pl-log li.bad { color: var(--warn); }
+.pl-see pre { white-space: pre-wrap; font: inherit; margin: 4px 0; }

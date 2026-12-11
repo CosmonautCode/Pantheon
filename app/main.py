@@ -28,6 +28,7 @@ from app.api.routes import (
     insight,
     overseer,
     pages,
+    player,
     simulation,
     world,
 )
@@ -105,7 +106,7 @@ def create_app(
         app.add_middleware(ReadOnlyMiddleware)
     for module in (
         world, agents, insight, economy, overseer, simulation, settings_routes, menu_routes,
-        editor, pages,
+        editor, pages, player,
     ):  # fmt: skip
         app.include_router(module.router)
     app.mount("/static", pages.FreshStatic(directory=pages.WEB_DIR), name="static")

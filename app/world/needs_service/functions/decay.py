@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from app import defaults
 from app.foundation.common_service import seeded, village_time
-from app.foundation.database_service.models import Body
+from app.foundation.database_service.models import AWAY, Body
 from app.foundation.database_service.repositories import bodies, events, world_state
 from app.world.map_service import get_map_manager
 from app.world.needs_service.functions import collapse, needs_rules
@@ -123,4 +123,5 @@ def spread_sickness(round_no: int, seed: int) -> list[str]:
 
 def tick_all(round_no: int) -> list[Body]:
     spread_sickness(round_no, world_state.get_int("seed", 7))
-    return [tick(body, round_no) for body in bodies.all_bodies() if not body.is_dead]
+    # The user's villager does not get hungry or tired while away from the island (plan 27).
+    return [tick(b, round_no) for b in bodies.all_bodies() if not b.is_dead and b.status != AWAY]

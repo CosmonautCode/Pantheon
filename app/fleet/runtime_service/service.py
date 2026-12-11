@@ -7,6 +7,7 @@ import time
 from app.agent.llm_service import get_llm_manager
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
+from app.fleet.runtime_service.functions import player as runtime_player
 from app.fleet.runtime_service.functions import sims as runtime_sims
 from app.fleet.runtime_service.functions import simulations as runtime_simulations
 from app.fleet.runtime_service.functions import world as runtime_world
@@ -52,6 +53,16 @@ class RuntimeManager:
             return False
         get_village_manager().set_agent_paused(slug, paused)
         return True
+
+    def join_player(self, settings: Settings, name: str, colour: str) -> dict:
+        """The user's own villager comes onto the island (plan 27)."""
+        return runtime_player.join(settings, name, colour)
+
+    def leave_player(self) -> None:
+        turns = get_turn_manager()
+        if turns.player_turn() is not None:
+            turns.player_end()
+        runtime_player.leave()
 
     def set_speed(self, seconds: float) -> None:
         get_village_manager().set_speed(seconds)

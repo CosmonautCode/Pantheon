@@ -10,6 +10,7 @@ import pytest
 from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import limiter
+from app.agent.tool_service.functions import forms as tool_forms
 from app.agent.tool_service.functions import registry as tool_registry
 from app.config import Settings, get_settings
 from app.fleet.registry_service.functions import store as registry_store
@@ -19,7 +20,7 @@ from app.foundation.common_service import agents
 from app.foundation.database_service.functions import world_db
 from app.foundation.events_service.functions import hub
 from app.mind.memory_service.functions import vectors as memory_vectors
-from app.sim.turn_service.functions import budgets, extras, reactions, scheduler
+from app.sim.turn_service.functions import budgets, extras, player, reactions, scheduler
 from tests.fakes import FakeModel
 
 
@@ -34,6 +35,8 @@ def _clean_state() -> Iterator[None]:
     llm_client.reset()
     limiter.reset()
     tool_registry.reset()
+    tool_forms.reset()
+    player.reset()
     wiring._wired = False
     extras.reset()
     scheduler.reset_hooks()

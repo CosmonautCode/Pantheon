@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from app.foundation.database_service.functions import world_db
-from app.foundation.database_service.models.body import DEAD, STATS, Body
+from app.foundation.database_service.models.body import AWAY, DEAD, STATS, Body
 
 __all__ = [
     "add_stats", "all_bodies", "at_place", "dead_at", "get", "insert", "living", "update",
@@ -49,8 +49,8 @@ def living() -> list[Body]:
 
 
 def at_place(place: str) -> list[Body]:
-    """The living at ``place``."""
-    return [b for b in living() if b.place == place]
+    """The living at ``place``. The user's villager is not there while away (plan 27)."""
+    return [b for b in living() if b.place == place and b.status != AWAY]
 
 
 def dead_at(place: str, *, buried: bool = False) -> list[Body]:

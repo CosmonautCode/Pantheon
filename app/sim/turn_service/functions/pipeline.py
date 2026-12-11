@@ -56,6 +56,8 @@ def _finish_cut(run: TurnRun, prepared, composed, err: Exception) -> None:
 async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | None = None):
     """Run one turn for ``slug``. Never raises for model trouble: the outcome says so."""
     trigger = trigger or []
+    if agents.is_player(slug):  # the user's own villager never gets a model turn (plan 27)
+        return TurnOutcome(slug, kind, None, "skipped")
     hub = get_event_hub()
     with agents.use(slug):
         body = bodies.get(slug)

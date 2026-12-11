@@ -17,7 +17,7 @@ from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["prepare"]
+__all__ = ["gates", "prepare", "recently", "where_text"]
 
 
 def _flags(body: Body, run: TurnRun) -> set[str]:
@@ -86,7 +86,7 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     return "\n".join(lines)
 
 
-def _recently(unseen: list[dict]) -> list[str]:
+def recently(unseen: list[dict]) -> list[str]:
     maps = get_map_manager()
     lines = []
     for obs in unseen:
@@ -116,18 +116,44 @@ def _stuck(me: Body) -> str | None:
     return None
 
 
-def prepare(run: TurnRun, trigger: list[dict]) -> Prepared:
-    me = bodies.get(run.slug)
-    if me is None:
-        raise KeyError(run.slug)
-    village = get_village_manager()
-    weather = get_map_manager().weather(village.seed(), run.round)
-    closed = get_map_manager().closed_reason(me.place, run.round, weather, extras.closed_places())
-    view = TurnView(
+def _closed(me: Body, run: TurnRun) -> tuple[str, str | None]:
+    weather = get_map_manager().weather(get_village_manager().seed(), run.round)
+    return weather, get_map_manager().closed_reason(
+        me.place, run.round, weather, extras.closed_places()
+    )
+
+
+def _gates(me: Body, run: TurnRun, closed: str | None) -> TurnView:
+    return TurnView(
         slug=run.slug, round=run.round, kind=run.kind, place=me.place,
         place_open=closed is None, status=me.status, flags=frozenset(_flags(me, run)),
         banned=frozenset(extras.banned(run.slug)),
     )  # fmt: skip
+
+
+def _me(slug: str) -> Body:
+    me = bodies.get(slug)
+    if me is None:
+        raise KeyError(slug)
+    return me
+
+
+def gates(run: TurnRun) -> TurnView:
+    """What the tool gates need now. Run as ``run.slug`` (``agents.use``)."""
+    me = _me(run.slug)
+    return _gates(me, run, _closed(me, run)[1])
+
+
+def where_text(run: TurnRun) -> str:
+    """The "where you are" lines the model reads: time, place, people, needs, backpack."""
+    me = _me(run.slug)
+    return _where(me, run, *_closed(me, run))
+
+
+def prepare(run: TurnRun, trigger: list[dict]) -> Prepared:
+    me = _me(run.slug)
+    weather, closed = _closed(me, run)
+    view = _gates(me, run, closed)
     unseen = observations.unseen()
     who_slugs = {o["source"] for o in unseen if o["kind"] == TO_ME and o["source"]}
     who_slugs |= {e["actor"] for e in trigger if e.get("actor")}
@@ -135,14 +161,14 @@ def prepare(run: TurnRun, trigger: list[dict]) -> Prepared:
     rel = get_relationship_manager()
     who = "\n".join(rel.describe(s, full=True) for s in sorted(who_slugs)) or None
     defs = get_tool_manager().defs_for(view)
-    recently = _recently(unseen)
+    seen_lines = recently(unseen)
     nudge = _stuck(me)
     if nudge:
-        recently.append(nudge)
+        seen_lines.append(nudge)
     query = " ".join([*(o["text"] for o in unseen[-5:]), me.intention or "", me.place])
     return Prepared(
         view=view, where=_where(me, run, weather, closed), who=who, who_slugs=who_slugs,
-        recently=recently, last_observation_id=unseen[-1]["id"] if unseen else None,
+        recently=seen_lines, last_observation_id=unseen[-1]["id"] if unseen else None,
         tools_text=_tools_text(defs, run), todo=extras.todo(run.slug), laws=extras.laws(),
         query=query,
     )  # fmt: skip
