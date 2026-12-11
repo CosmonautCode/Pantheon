@@ -49,7 +49,8 @@ __all__ = ["READ_ONLY_PATHS", "build_servers", "create_app", "main", "read_only_
 READ_ONLY_PATHS = tuple(re.compile(p) for p in (
     r"^/$", r"^/sim$", r"^/desk$", r"^/static/.+$", r"^/api/health$", r"^/api/world$",
     r"^/api/world/events$", r"^/api/world/replay$", r"^/api/stream$", r"^/api/agents$",
-    r"^/api/agents/[a-z0-9_]+$", r"^/api/metrics$", r"^/api/metrics/history$", r"^/api/days$",
+    r"^/api/agents/[a-z0-9_]+$", r"^/api/metrics$", r"^/api/metrics/history$",
+    r"^/api/metrics/breakdowns$", r"^/api/days$",
     r"^/api/timeline$", r"^/api/town$", r"^/api/economy$", r"^/api/relationships/matrix$",
     r"^/api/overseer/where$", r"^/api/places/[a-z0-9_]+$", r"^/api/society$", r"^/api/system$",
 ))  # fmt: skip

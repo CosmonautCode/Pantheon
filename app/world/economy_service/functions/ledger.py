@@ -5,6 +5,8 @@ event: the tools that move money do.
 
 from __future__ import annotations
 
+import json
+
 from app import defaults
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, world_state
@@ -44,4 +46,8 @@ def treasury_add(amount: int) -> int:
     if balance < 0:
         raise Refused(f"The Treasury holds only €{treasury()}.")
     world_state.set_value("treasury", balance)
+    # Running totals of all money in and out, so the Insights page can chart gross flows.
+    flow = json.loads(world_state.get("treasury_flow") or '{"in": 0, "out": 0}')
+    flow["in" if amount > 0 else "out"] += abs(amount)
+    world_state.set_value("treasury_flow", json.dumps(flow))
     return balance

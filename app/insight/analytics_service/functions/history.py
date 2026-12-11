@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from typing import Any
 
@@ -13,6 +14,7 @@ from app.foundation.database_service.repositories import (
     metric_flows,
     relationships,
     stats,
+    world_state,
 )
 from app.insight.analytics_service.functions.metrics import gini
 from app.world.economy_service import get_economy_manager
@@ -27,12 +29,12 @@ EXPRESSION = ("announced", "notice_posted", "article_written", "letter_sent", "c
               "group_said")  # fmt: skip
 
 
-def _trust() -> float | None:
+def _trust() -> list[int]:
     values = []
     for slug in agents.slugs():
         with agents.use(slug):
             values += [r["trust"] for r in relationships.all_rows()]
-    return mathstats.mean(values)
+    return values
 
 
 def snapshot(round_no: int) -> dict[str, Any]:
@@ -40,6 +42,8 @@ def snapshot(round_no: int) -> dict[str, Any]:
     llm = get_llm_manager().stats()
     last_hour = Counter(e["kind"] for e in events.of_round(round_no - 1))
     flows = metric_flows.for_round(round_no - 1)
+    trust = _trust()
+    worked = Counter(e["place"] for e in events.of_round(round_no - 1) if e["kind"] == "worked")
     data = {
         "living": len(living),
         **{f"avg_{s}": mathstats.mean(getattr(b, s) for b in living)
@@ -47,7 +51,14 @@ def snapshot(round_no: int) -> dict[str, Any]:
         "credits": {b.slug: b.credits for b in living},
         "gini": gini([b.credits for b in living]),
         "treasury": get_economy_manager().treasury(),
-        "avg_trust": _trust(),
+        "avg_trust": mathstats.mean(trust),
+        "trust_min": min(trust, default=None),
+        "trust_max": max(trust, default=None),
+        "shifts": dict(worked),
+        # Running totals: the charts take the change from one hour to the next.
+        "treasury_flow": json.loads(world_state.get("treasury_flow") or '{"in": 0, "out": 0}'),
+        "promises": dict(stats.status_counts("promises")),
+        "complaints": dict(stats.status_counts("complaints")),
         "talk": sum(last_hour[k] for k in _TALK),
         "trouble": sum(last_hour[k] for k in _TROUBLE),
         "kindness": sum(last_hour[k] for k in _KIND),

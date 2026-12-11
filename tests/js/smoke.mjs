@@ -126,5 +126,15 @@ if (which === "viewer") {
     result.pages[name] = html.length;
     if (html.includes("Could not load")) errors.push(`${name}: ${html}`);
   }
+  // Every Insights chart of every topic draws (the page shows one topic at a time and hides a
+  // chart's error in its card, so each is drawn here directly).
+  const { chartsOf, TOPICS } = context.Desk.insightCharts;
+  const m = { ...fixtures["/api/metrics"], breakdowns: fixtures["/api/metrics/breakdowns"] };
+  const draw = chartsOf(fixtures["/api/metrics/history?limit=400"],
+    Object.fromEntries(fixtures["/api/agents"].map((a) => [a.slug, a])));
+  result.charts = 0;
+  for (const topic of Object.values(TOPICS)) for (const id of topic.charts) {
+    try { draw[id](element(`chart-${id}`), m); result.charts++; } catch (err) { errors.push(`chart ${id}: ${err.stack}`); }
+  }
 }
 console.log(JSON.stringify(result));

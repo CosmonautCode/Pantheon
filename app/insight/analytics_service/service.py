@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.insight.analytics_service.functions import breakdowns as analytics_breakdowns
 from app.insight.analytics_service.functions import history as analytics_history
 from app.insight.analytics_service.functions import metrics as analytics_metrics
 from app.insight.analytics_service.functions import society as analytics_society
@@ -17,6 +18,9 @@ class AnalyticsManager:
 
     def metrics(self) -> dict[str, Any]:
         return analytics_metrics.all_metrics()
+
+    def breakdowns(self) -> dict[str, Any]:
+        return analytics_breakdowns.breakdowns()
 
     def gini(self, values: list[int]) -> float:
         return analytics_metrics.gini(values)

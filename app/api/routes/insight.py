@@ -26,6 +26,11 @@ def metrics_history(limit: int = 500) -> list[dict]:
     return get_analytics_manager().history(min(max(1, limit), 2000))
 
 
+@router.get("/metrics/breakdowns")
+def metrics_breakdowns() -> dict:
+    return get_analytics_manager().breakdowns()
+
+
 @router.get("/days")
 def days() -> list[dict]:
     return get_inspect_manager().days()

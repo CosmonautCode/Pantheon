@@ -36,6 +36,7 @@
       trust: (el) => L(el, { title: "Average trust between villagers (0 to 100)", yMax: 100, series: [{ name: "trust", values: col("avg_trust") }] }),
       crimes: (el) => L(el, { title: "Crimes each hour, by kind", integer: true, series: kinds("crimes").map((k) => ({ name: label(k), values: sub("crimes", k) })).slice(0, 6) }),
       expr: (el) => L(el, { title: "Public expression each hour, by kind", integer: true, series: kinds("expression").map((k) => ({ name: label(k), values: sub("expression", k) })).slice(0, 6) }),
+      ...Desk.moreCharts(hist, names, xs), // insights_more.js
     };
   }
 
@@ -43,14 +44,14 @@
   // the same grid (ui.css), so every chart is the same size.
   const pct = (v) => (v == null ? "-" : `${Math.round(v * 100)}%`);
   const TOPICS = {
-    Wellbeing: { charts: ["health", "other", "sick"],
+    Wellbeing: { charts: ["health", "other", "sick", "worst", "danger", "rhythm"],
       numbers: (m) => [["living", m["M1 population"].living], ["collapses / deaths", `${m["M1 population"].collapses} / ${m["M1 population"].died}`]] },
-    "Food and work": { charts: ["full", "food", "tools"], numbers: () => [] },
+    "Food and work": { charts: ["full", "food", "tools", "where", "afford", "shifts"], numbers: () => [] },
     Money: { charts: ["cash", "spread", "gini", "flow", "treasury"], tall: "cash",
       numbers: (m) => [["loans repaid", pct(m["M11 co-operation"].loans_repaid_rate)]] },
-    Society: { charts: ["social", "trust"],
+    Society: { charts: ["social", "trust", "lonely", "pairs", "range", "promises"],
       numbers: (m) => [["promises kept", pct(m["M11 co-operation"].promises_kept_rate)], ["told facts grounded", pct(m["M12 belief accuracy"].accuracy)]] },
-    "Crime and politics": { charts: ["crimes", "expr"],
+    "Crime and politics": { charts: ["crimes", "expr", "complaints", "offenders", "purse", "votes"],
       numbers: (m) => [["proposals passed", `${m["M3 governance"].passed} of ${m["M3 governance"].proposals}`], ["laws in force", m["M9 constitution"].laws], ["harsh lines spoken", m["M10 soft violations"].harsh_lines]] },
   };
 
@@ -70,6 +71,12 @@
     });
   }
 
+  // The metrics, with the breakdowns for the bar charts (an older server has none: empty).
+  const withBreakdowns = async () => {
+    const [m, br] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/breakdowns").catch(() => ({}))]);
+    return { ...m, breakdowns: br };
+  };
+
   const tabs = () => `<div class="subtabs ins-topics">${Object.keys(TOPICS).map((x) =>
     `<button data-topic-tab="${esc(x)}" class="${x === topic ? "on" : ""}">${esc(x)}</button>`).join("")}</div>`;
 
@@ -85,7 +92,7 @@
     topic = name;
     skeleton(area);
     try {
-      const [m, hist] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400")]);
+      const [m, hist] = await Promise.all([withBreakdowns(), Desk.api("/api/metrics/history?limit=400")]);
       if (topic === name && area.isConnected !== false) { // not if you moved on
         topicArea(area, m, hist, names);
         [...area.children].filter((c) => !c.matches(".ins-topics")).forEach(Desk.fadeIn); // not the tabs
@@ -135,7 +142,7 @@
       <a class="link" href="/api/events/export" title="Download every event as JSON lines">Export the event log</a></div><div class="ins-body"></div></div>`;
     const body = el.querySelector(".ins-body");
     if (view === "System") { system(body, await Desk.api("/api/system")); return; }
-    const [m, hist, agents, health] = await Promise.all([Desk.api("/api/metrics"), Desk.api("/api/metrics/history?limit=400"),
+    const [m, hist, agents, health] = await Promise.all([withBreakdowns(), Desk.api("/api/metrics/history?limit=400"),
       Desk.api("/api/agents"), Desk.api("/api/society").catch(() => [])]); // the charts still show without the scorecard
     village(body, m, hist, Object.fromEntries(agents.map((a) => [a.slug, a])), health);
   });

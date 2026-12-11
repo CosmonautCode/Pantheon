@@ -114,7 +114,7 @@ function small(el, { title, panels, xs, ...opt }) {
 
 // items: [{label, value}] -> horizontal bars, one colour, largest first.
 function bars(el, { title, items, colour = SERIES[0], ...opt }) {
-  const rows = [...items].sort((a, b) => b.value - a.value).slice(0, 14);
+  const rows = [...items].sort((a, b) => (opt.ascending ? a.value - b.value : b.value - a.value)).slice(0, 14);
   const W = 640, L = 150, R = 70, rowH = 26, H = Math.max(1, rows.length) * rowH + 8;
   const { top } = scale(rows.map((r) => r.value), null, true);
   const Xv = (v) => ((W - L - R) * Math.max(0, v)) / top;

@@ -20,7 +20,7 @@ PATHS = (
     "/api/town", "/api/economy", "/api/metrics", "/api/overseer/inbox", "/api/world/replay",
     "/api/overseer/where", "/api/metrics/history?limit=400", "/api/overseer/world_event_kinds",
     "/api/days", "/api/system", "/api/overseer/sims", "/api/timeline",
-    "/api/overseer/scripts/options", "/api/economy", "/api/society",
+    "/api/overseer/scripts/options", "/api/economy", "/api/society", "/api/metrics/breakdowns",
 )  # fmt: skip
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
@@ -54,6 +54,7 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     assert desk["errors"] == []
     assert all(size > 50 for name, size in desk["pages"].items() if name != "World")
     assert desk["pages"]["Insights"] > 300 and desk["pages"]["Overseer"] > 2000
+    assert desk["charts"] == 6 * 4 + 5  # every chart of every Insights topic drew
 
 
 def test_scripts_and_pages_are_revalidated_so_an_update_is_never_half_applied(
