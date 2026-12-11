@@ -6,7 +6,7 @@ from collections import Counter
 
 from app.agent.tool_service import get_tool_manager
 from app.foundation.common_service import agents, village_time
-from app.foundation.common_service.models.tools import TurnRun, TurnView
+from app.foundation.common_service.models.tools import FREE_REFUSALS, TurnRun, TurnView
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, items, observations, turns
 from app.mind.relationship_service import get_relationship_manager
@@ -99,7 +99,10 @@ def recently(unseen: list[dict]) -> list[str]:
 def _tools_text(defs: list, run: TurnRun) -> str:
     place_tools = sorted(d.name for d in defs if d.tier == "place")
     situational = sorted(d.name for d in defs if d.tier == "situational")
-    lines = [f"Actions left this turn: {run.calls_left}. Village minutes left: {run.minutes_left}."]
+    lines = [
+        f"Actions left this turn: {run.calls_left}. Village minutes left: {run.minutes_left}. "
+        f"An action the world refuses costs nothing, {FREE_REFUSALS} times a turn."
+    ]
     if place_tools:
         lines.append("Here you can also: " + ", ".join(place_tools) + ".")
     if situational:

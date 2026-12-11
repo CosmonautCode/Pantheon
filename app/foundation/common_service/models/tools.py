@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 __all__ = [
     "ANY_TURN",
+    "FREE_REFUSALS",
     "REGULAR_ONLY",
     "Refused",
     "ToolDef",
@@ -25,6 +26,9 @@ ANY_TURN = frozenset(
     {"regular", "boost", "reaction", "conversation", "event_leader", "event_attendee"}
 )
 REGULAR_ONLY = frozenset({"regular", "boost"})
+# A refused call (nobody of that name here, the shop is closed) gives its action back, so a
+# wrong guess about the world does not use up the turn. The cap stops a turn that only guesses.
+FREE_REFUSALS = 5
 
 
 class Refused(Exception):
@@ -84,6 +88,7 @@ class TurnRun:
     aimed: Counter[str] = field(default_factory=Counter)  # actions aimed at each agent
     events: list[int] = field(default_factory=list)  # world events this turn wrote
     published: int = 0  # how many of ``events`` the Viewer has already been sent
+    refusals: int = 0  # refused calls whose action was given back (at most ``FREE_REFUSALS``)
 
     def spend(self, minutes: int) -> None:
         """Take village time. Raises ``Refused`` when the hour cannot hold it."""
@@ -93,6 +98,12 @@ class TurnRun:
                 "End your turn and do it next hour."
             )
         self.minutes_left -= minutes
+
+    def give_back(self) -> None:
+        """Return the action of a refused call, up to ``FREE_REFUSALS`` times a turn."""
+        if self.refusals < FREE_REFUSALS:
+            self.refusals += 1
+            self.calls_left += 1
 
     def take_call(self) -> None:
         if self.ended:

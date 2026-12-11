@@ -87,3 +87,18 @@ async def test_each_turn_recalls_todays_boat_and_what_you_already_said(world):
     assert "unloaded 5 fish" in recall.today(4)
     assert "What came off the boat?" in recall.already_said("tilly", 4)
     assert recall.already_said("mira", 4) is None
+
+
+async def test_a_refused_call_gives_its_action_back_up_to_the_cap(world):
+    # Jonas is not at Mira's house: each say_to is refused. Five give their action back, the
+    # sixth costs one. A reaction turn has 2 actions + 1, so two look_arounds still fit.
+    world.script["mira"] = [
+        *[[call("say_to", villager="Jonas", text="hello?")] for _ in range(6)],
+        [call("look_around")],
+        [call("look_around")],
+    ]
+    outcome = await get_turn_manager().run_turn("mira", "reaction", 0)
+    with agents.use("mira"):
+        recorded = turns.calls_of(outcome.turn_id)
+    assert sum(1 for c in recorded if c["refused"]) == 6
+    assert [c["name"] for c in recorded if not c["refused"]] == ["look_around", "look_around"]
