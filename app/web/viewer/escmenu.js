@@ -10,19 +10,31 @@
     if (!r.ok) throw out;
     return out;
   };
-  let veil = null, wasRunning = false;
+  // The menu opens and closes at once. The pause and resume calls run one at a time, and each
+  // brings the clock in line with the menu as it is then, so fast Esc presses never stack menus
+  // or leave the clock paused.
+  let veil = null, wasRunning = false, held = false, queue = Promise.resolve();
+  const settle = () => (queue = queue.then(async () => {
+    if (veil && !held) {
+      held = true;
+      const world = await (await fetch("/api/world?include_map=false")).json();
+      wasRunning = !world.paused;
+      if (wasRunning) await call("/api/overseer/pause");
+    } else if (!veil && held) {
+      held = false;
+      if (wasRunning) await call("/api/overseer/resume");
+    }
+  }).catch(() => {}));
 
-  async function open() {
+  function open() {
     if (veil) return;
-    const world = await (await fetch("/api/world?include_map=false")).json();
-    wasRunning = !world.paused;
-    if (wasRunning) await call("/api/overseer/pause");
     veil = document.createElement("div");
     veil.className = "esc-veil";
     veil.innerHTML = `<div class="esc-box" id="esc-box"></div>`;
     document.body.append(veil);
     veil.onclick = (e) => { if (e.target === veil) close(); };
     home();
+    settle();
   }
 
   function home() {
@@ -66,15 +78,15 @@
     Music.fadeOut(450, () => { location.href = "/"; });
   }
 
-  async function close() {
+  function close() {
     if (!veil) return;
     veil.remove();
     veil = null;
-    if (wasRunning) await call("/api/overseer/resume");
+    return settle();
   }
 
   window.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || e.repeat) return;
     const card = document.getElementById("card");
     if (!veil && card && !card.classList.contains("hidden")) return;  // Esc closes a card first
     veil ? close() : open();
