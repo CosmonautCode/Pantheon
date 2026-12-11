@@ -7,6 +7,7 @@
     "town_hall", "graveyard", "port", "black_market"]);
   const LEISURE = new Set(["cafe", "tavern", "park", "square", "terminal"]);
   const MEAL = 3; // a hot meal at the Kettle (ECON_RULES "meal")
+  const NEEDS = ["health", "energy", "fullness", "mood", "social"];
 
   Desk.moreCharts = (hist, names, xs) => {
     const L = (el, o) => Charts.line(el, { xs, fit: true, ...o });
@@ -29,8 +30,12 @@
     });
     const D = (el, o) => Charts.line(el, { xs: days.map((d) => `D${d}`), fit: true, integer: true, ...o });
     return {
-      worst: (el) => Charts.bars(el, { title: "Who is worst off now: health, lowest first", fit: true, ascending: true,
-        items: now().map(([s, b]) => ({ label: `${first(s)} (mood ${b.mood})`, value: b.health })) }),
+      // Each villager's lowest need, named, so the bar shows what is actually wrong.
+      worst: (el) => Charts.bars(el, { title: "Who is worst off now: each villager's lowest need", fit: true, ascending: true,
+        items: now().map(([s, b]) => {
+          const [need, value] = NEEDS.map((n) => [n, b[n]]).filter(([, v]) => v != null).sort((x, y) => x[1] - y[1])[0] || ["health", 0];
+          return { label: `${first(s)}: ${need}`, value };
+        }) }),
       danger: (el) => L(el, { title: "Villagers in the danger zone each hour", integer: true, series: [
         { name: "hungry (fullness < 25)", values: count((b) => b.fullness < 25) },
         { name: "worn out (energy < 20)", values: count((b) => b.energy < 20) },
