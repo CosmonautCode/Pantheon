@@ -51,7 +51,7 @@
       try { await post(`/api/sims/${b.dataset.sim}/open`); }
       catch (e) {  // plan 28: no provider set up gives a message, and a button to the AI page
         if (e.detail?.code !== "ai_not_ready") { note.textContent = String(e.detail || "could not open"); return; }
-        note.innerHTML = `${e.detail.message} ${e.detail.why || ""} <button id="esc-ai-setup" class="primary">Set up AI</button>`;
+        note.innerHTML = `${esc(e.detail.message)} ${esc(e.detail.why || "")} <button id="esc-ai-setup" class="primary">Set up AI</button>`;
         note.querySelector("#esc-ai-setup").onclick = () => AiPage.show(box, () => show(box, back));
         return;
       }
