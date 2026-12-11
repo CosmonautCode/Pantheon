@@ -23,6 +23,7 @@ from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import generate as llm_generate
 from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.functions import provider_log as llm_provider_log
 from app.agent.llm_service.functions import stats as llm_stats
 from app.agent.llm_service.models import (
     DeltaCallback,
@@ -101,6 +102,10 @@ class LlmManager:
 
     def stats(self) -> dict[str, Any]:
         return llm_stats.snapshot()
+
+    def logs(self) -> list[dict[str, Any]]:
+        """The provider's live log, newest first (rate limits, back-offs, HTTP 429)."""
+        return llm_provider_log.recent()
 
     async def close(self) -> None:
         await llm_client.close()

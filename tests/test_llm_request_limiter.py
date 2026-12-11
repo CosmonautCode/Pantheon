@@ -12,6 +12,7 @@ from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import generate as llm_generate
 from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.functions import provider_log
 from app.agent.llm_service.models.generation import GenerationRequest
 
 
@@ -177,10 +178,19 @@ async def test_rate_limiter_rechecks_after_at_most_ten_seconds(monkeypatch) -> N
     assert max(waits) == pytest.approx(60)
 
 
+class _Hub:
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, dict]] = []
+
+    def publish(self, topic: str, **data: object) -> None:
+        self.sent.append((topic, data))
+
+
 @pytest.mark.asyncio
-async def test_backoff_status_names_the_throttled_key(monkeypatch) -> None:
+async def test_a_backoff_goes_to_the_live_log_not_the_status_line(monkeypatch) -> None:
     now = 100.0
     statuses = []
+    hub = _Hub()
 
     def monotonic() -> float:
         return now
@@ -192,12 +202,17 @@ async def test_backoff_status_names_the_throttled_key(monkeypatch) -> None:
     monkeypatch.setattr(llm_limiter.time, "monotonic", monotonic)
     monkeypatch.setattr(llm_limiter.asyncio, "sleep", sleep)
     monkeypatch.setattr(llm_limiter, "_status", lambda *args: statuses.append(args))
+    monkeypatch.setattr(provider_log, "get_event_hub", lambda: hub)
+    provider_log.reset()
     llm_limiter.configure(max_concurrency=4, rpm=40, first_pause=5, key_count=2)
     llm_limiter.backoff(1)
 
     await llm_limiter._take_token(1)
 
-    assert statuses[0][1] == "NVIDIA asked Key B to slow down."
+    assert statuses == []
+    line = provider_log.recent()[0]
+    assert line["kind"] == "backoff" and line["text"].startswith("NVIDIA asked Key B to slow down")
+    assert hub.sent == [("system.log", line)]
 
 
 def test_exponential_backoff_is_capped_at_max_backoff() -> None:

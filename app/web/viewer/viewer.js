@@ -145,7 +145,7 @@ function onMessage(msg) {
   Busy.seen(msg);
   if (msg.type === "world.event") return onWorldEvent(msg.event);
   if (msg.type === "system.status") {
-    const waiting = ["rate_limit", "backoff", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
+    const waiting = ["rate_limit", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
     return setStatus(msg.text, msg.until_ms || 0, waiting);
   }
   if (msg.type === "player.turn") {

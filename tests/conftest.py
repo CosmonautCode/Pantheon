@@ -9,7 +9,7 @@ import pytest
 
 from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
-from app.agent.llm_service.functions import limiter
+from app.agent.llm_service.functions import limiter, provider_log
 from app.agent.tool_service.functions import forms as tool_forms
 from app.agent.tool_service.functions import registry as tool_registry
 from app.config import Settings, get_settings
@@ -34,6 +34,7 @@ def _clean_state() -> Iterator[None]:
     llm_agent.reset()
     llm_client.reset()
     limiter.reset()
+    provider_log.reset()
     tool_registry.reset()
     tool_forms.reset()
     player.reset()

@@ -10,7 +10,7 @@ from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from typing import Any
 
-from app.agent.llm_service.functions import stats
+from app.agent.llm_service.functions import provider_log, stats
 from app.foundation.events_service import get_event_hub
 
 __all__ = [
@@ -189,8 +189,12 @@ async def _take_token(key_index: int) -> None:
         wait = pause
         is_backoff = cooldown_wait > token_wait
         if wait > 1.0:
-            if is_backoff:
-                _status("backoff", f"NVIDIA asked Key {_key_label(key_index)} to slow down.", wait)
+            if is_backoff:  # provider detail: Insights > System > Live logs, not the status line
+                provider_log.add(
+                    "backoff",
+                    f"NVIDIA asked Key {_key_label(key_index)} to slow down: "
+                    f"waiting {wait:.0f} s before its next request.",
+                )
             else:
                 _status(
                     "rate_limit",

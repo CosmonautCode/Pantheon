@@ -27,6 +27,7 @@ from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
 from app.agent.llm_service.errors import LlmNotReady
 from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.functions import provider_log
 from app.agent.llm_service.models.generation import ModelState
 from app.foundation.common_service.clock import now_ms
 
@@ -107,6 +108,11 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
                     len(self._api_keys),
                     route,
                     rate_headers or "none",
+                )
+                provider_log.add(
+                    "http_429",
+                    f"HTTP 429 (too many requests) on key slot {key_index + 1} of "
+                    f"{len(self._api_keys)}: {route}.",
                 )
             elif response.is_success:
                 llm_limiter.recovered(key_index)
