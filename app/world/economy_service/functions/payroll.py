@@ -112,12 +112,11 @@ def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> 
     officials = [(governor, int(rules["mayor_salary"]))] if governor else []
     officials += [(c, int(rules["councillor_salary"])) for c in council]
     unpaid = []
-    for slug, full in [(m, s) for m, s in officials] + [
-        (s, f) for s, f, _ in _servants(workplaces)
-    ]:
+    # A servant's salary counts only the shifts at their own post, not hired work elsewhere.
+    for slug, full, post in [(m, s, None) for m, s in officials] + _servants(workplaces):
         body = bodies.get(slug)
         official = any(slug == o for o, _ in officials)
-        share = 1.0 if official or slug in on_leave else workday.day_share(slug, round_no)
+        share = 1.0 if official or slug in on_leave else workday.day_share(slug, round_no, post)
         pay = round(full * share)
         if body is None or body.is_dead or not pay:
             continue
