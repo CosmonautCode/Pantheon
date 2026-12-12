@@ -150,12 +150,10 @@ def test_every_turn_lists_the_core_tools_first_in_a_fixed_order():
     assert [d.name for d in gating.for_turn(view)] == ["_alpha", "_zeta", "_bake"]
 
 
-def test_a_model_that_always_thinks_is_recommended_after_one_that_fits_as_well(
-    tmp_path, monkeypatch
-):
+def test_no_recommended_model_always_thinks_and_an_nvidia_card_prefers_cuda(tmp_path, monkeypatch):
     gpu = {"gpu": {"name": "RTX 4060", "vram_gb": 8.0, "cuda": 13.5}, "ram_gb": 32.0}
     monkeypatch.setattr(hardware, "detect", lambda folder, engine_path, refresh=False: gpu)
     library.configure(tmp_path / "models")
-    found = [m["id"] for m in LocalModelManager().recommendations() if m["fit"] == "fits"]
-    assert found.index("qwen3.5-4b") < found.index("qwen3-4b-thinking")
+    found = LocalModelManager().recommendations()
+    assert found and not any(m["thinking"] for m in found)
     assert engine_fetch.preferred() == "cuda13"

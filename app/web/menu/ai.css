@@ -74,4 +74,3 @@ button.small { padding: 4px 10px; font-size: 12px; }
 .ai-think { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 4px; cursor: pointer; }
 .ai-think input { margin-top: 3px; }
 .ai-think span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
-.ai-chip.slow { color: #f0a46c; border-color: rgba(240, 164, 108, 0.45); }

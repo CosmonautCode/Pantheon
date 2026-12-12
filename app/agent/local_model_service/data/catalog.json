@@ -62,18 +62,6 @@
       "quality": "Fair", "rank": 5, "licence": "MIT"
     },
     {
-      "id": "qwen3-4b-thinking",
-      "name": "Qwen3-4B Thinking",
-      "note": "Always thinks before it acts. Slow without a graphics card.",
-      "url": "https://huggingface.co/unsloth/Qwen3-4B-Thinking-2507-GGUF/resolve/main/Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
-      "file": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
-      "size": 2497281152,
-      "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
-      "params_b": 4.0, "active_b": 4.0, "layers": 36, "moe": false,
-      "kv_kb_per_token": 72, "context": 24576, "thinking": true,
-      "quality": "Fair", "rank": 6, "licence": "Apache-2.0"
-    },
-    {
       "id": "lfm2.5-2.6b",
       "name": "LFM2.5-2.6B",
       "note": "Fast, trained for tools. Check its licence (LFM Open) before you share it.",

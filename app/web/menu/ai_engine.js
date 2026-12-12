@@ -45,7 +45,7 @@
       <div class="ai-cell"><small>Engine</small><b>${esc(pack)}</b></div>
       <div class="ai-cell"><small>Placement</small><b>${e.rung ? "processor (fallback)" : e.flags && e.flags.gpu_layers ? "graphics card" : e.model ? "processor" : "-"}</b></div></div>
       <label class="ai-think"><input type="checkbox" id="eng-think" ${s.local_thinking ? "checked" : ""}>
-        <span><b>Let the model think before it acts</b><small class="muted">Off: much faster. On: a model that can think writes up to ${esc(String(e.thinking_budget))} thinking tokens per request first. A model that always thinks (marked in the table) is slow either way.</small></span></label>
+        <span><b>Let the model think before it acts</b><small class="muted">Off: much faster. On: a model that can think writes up to ${esc(String(e.thinking_budget))} thinking tokens per request first.</small></span></label>
       ${e.error && e.binary ? `<p class="ai-warn">${esc(e.error)}</p>` : ""}
       <div class="ai-log">${(s.engine_lines.length ? s.engine_lines : ["No engine output yet."]).map((l) => `<div>${esc(l)}</div>`).join("")}</div>`;
   }
