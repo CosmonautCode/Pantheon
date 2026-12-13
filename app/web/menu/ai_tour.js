@@ -40,24 +40,49 @@
     card.querySelector("#tour-prev")?.addEventListener("click", () => go(i - 1));
     card.querySelector("#tour-next")?.addEventListener("click", () => (end ? finish() : go(i + 1)));
     card.querySelector("#tour-setup")?.addEventListener("click", () => setup(m, ready));
-    card.querySelector(".primary").focus();
+    card.querySelector(".primary").focus({ preventScroll: true });
+    open.size = [card.offsetWidth, card.offsetHeight];  // measured once a step, not each frame
+    glide();
     const target = document.querySelector(i < STEPS.length ? STEPS[i][0] : last(s)[0]);
-    target?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    target?.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+  }
+
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // A new step: the frame and the card slide to it (transform only), and the card's text fades
+  // in. Between steps they follow the page at once, with no animation to lag behind a scroll.
+  function glide() {
+    const { layer, card } = open;
+    layer.classList.add("glide");
+    card.classList.remove("fresh");
+    void card.offsetWidth;  // restart the fade
+    card.classList.add("fresh");
+    clearTimeout(open.glideTimer);
+    open.glideTimer = setTimeout(() => open && layer.classList.remove("glide"), 320);
   }
 
   // The page draws itself again every few seconds: find the target each frame and follow it.
+  // Styles are written only when the target moved.
   function follow() {
     if (!open) return;
     const { ring, card, i, s } = open;
     const target = document.querySelector(i < STEPS.length ? STEPS[i][0] : last(s)[0]);
     if (target) {
-      const r = target.getBoundingClientRect(), pad = 6;
-      Object.assign(ring.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px`, display: "block" });
-      const w = card.offsetWidth, h = card.offsetHeight, gap = 14;
+      const r = target.getBoundingClientRect(), pad = 6, gap = 14;
+      const [w, h] = open.size;
       const below = r.bottom + pad + gap + h < innerHeight;
-      const top = below ? r.bottom + pad + gap : Math.max(12, r.top - pad - gap - h);
-      Object.assign(card.style, { left: `${Math.min(Math.max(12, r.left), innerWidth - w - 12)}px`, top: `${Math.min(top, innerHeight - h - 12)}px` });
-    } else ring.style.display = "none";
+      const top = Math.min(below ? r.bottom + pad + gap : Math.max(12, r.top - pad - gap - h), innerHeight - h - 12);
+      const left = Math.min(Math.max(12, r.left), innerWidth - w - 12);
+      const key = [r.left, r.top, r.width, r.height, left, top].map(Math.round).join();
+      if (key !== open.key) {
+        open.key = key;
+        ring.style.transform = `translate3d(${r.left - pad}px, ${r.top - pad}px, 0)`;
+        ring.style.width = `${r.width + pad * 2}px`;
+        ring.style.height = `${r.height + pad * 2}px`;
+        ring.style.opacity = "1";
+        card.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+      }
+    } else if (open.key !== "none") { open.key = "none"; ring.style.opacity = "0"; }
     open.frame = requestAnimationFrame(follow);
   }
 
@@ -91,6 +116,7 @@
   function finish() {
     if (!open) return;
     cancelAnimationFrame(open.frame);
+    clearTimeout(open.glideTimer);
     open.layer.remove();
     removeEventListener("keydown", keys, true);
     open = null;
@@ -111,9 +137,10 @@
     layer.className = "tour-layer";
     layer.innerHTML = '<div class="tour-ring"></div><div class="tour-card" role="dialog" aria-modal="true" aria-live="polite"></div>';
     document.body.append(layer);
-    open = { layer, ring: layer.firstChild, card: layer.lastChild, i: 0, s: state(), state, act, el, frame: 0 };
+    open = { layer, ring: layer.firstChild, card: layer.lastChild, i: 0, s: state(), state, act, el, frame: 0, key: "", size: [0, 0] };
     addEventListener("keydown", keys, true);
     draw();
+    layer.classList.remove("glide");  // the first step appears in place, not from a corner
     follow();
   }
 

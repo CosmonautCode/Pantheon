@@ -92,7 +92,11 @@
     if (e.key !== "Escape" || e.repeat) return;
     const card = document.getElementById("card");
     if (!veil && card && !card.classList.contains("hidden")) return;  // Esc closes a card first
-    veil ? close() : open();
+    if (!veil) return open();
+    // On a page of the menu (AI, Settings, Load, Save), Esc goes back one layer to PAUSED.
+    const box = document.getElementById("esc-box");
+    const back = !box.querySelector("#esc-resume") && ["#cancel", "#back", "#load-back"].map((q) => box.querySelector(q)).find((b) => b && !b.disabled);
+    back ? back.click() : close();
   });
   window.EscMenu = { open, close };
 })();

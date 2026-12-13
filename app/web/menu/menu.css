@@ -167,6 +167,11 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
    the window's height less its padding. Its cards scroll inside; the heading and Back stay. */
 .esc-box.esc-wide { width: min(1184px, calc(100vw - 56px)); height: calc(100vh - 48px); max-height: none; padding: 26px 28px; overflow: hidden; display: flex; flex-direction: column; }
 .esc-box.esc-wide > .menu-panel { flex: 1 1 auto; min-height: 0; height: 100%; }
+/* Smooth scrolling on the AI page: no blur of the live island behind the wide page (it covers
+   it, and a blur repaints every frame), and the statue rests while the AI page covers it. */
+.esc-veil:has(.esc-wide) { backdrop-filter: none; background: rgba(2, 6, 9, 0.8); }
+.esc-box.esc-wide { backdrop-filter: none; background: rgba(8, 16, 22, 0.97); }
+body.menu-page:has(.menu-panel.ai-page) #menu-backdrop { display: none; }
 
 /* Back sits at the bottom right of every screen. */
 .panel-foot { display: flex; justify-content: flex-end; margin-top: 20px; }

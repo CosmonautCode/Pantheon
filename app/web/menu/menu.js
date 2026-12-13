@@ -158,6 +158,18 @@
     if (canvas && window.Statue) Statue.start(canvas);
   }
 
+  // Esc goes back one layer: the open page's Back (or Cancel), the set-up popup's Not now. A
+  // confirm box or the AI tour takes Esc first. In the map editor Esc picks the select tool.
+  const BACKS = ["#nm-cancel", "#back", "#load-back"];
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.repeat || e.defaultPrevented) return;
+    const gate = document.querySelector(".ai-gate #gate-no");
+    if (gate) { e.preventDefault(); gate.click(); return; }
+    if (el.querySelector("#me-canvas")) return;
+    const back = BACKS.map((q) => el.querySelector(q)).find((b) => b && !b.disabled);
+    if (back) { e.preventDefault(); back.click(); }
+  });
+
   backdrop();
   home();
   Music.start("menu");
