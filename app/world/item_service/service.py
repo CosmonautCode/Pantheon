@@ -9,6 +9,7 @@ from app.world.item_service.functions import inventory as item_inventory
 from app.world.item_service.functions import kitchen as item_kitchen
 from app.world.item_service.functions import place_stock as item_place_stock
 from app.world.item_service.functions import selling as item_selling
+from app.world.item_service.functions import shelf as item_shelf
 from app.world.item_service.functions import shop_tools as item_shop_tools
 from app.world.item_service.functions import tools_basic as item_tools_basic
 from app.world.item_service.functions import tools_places as item_tools_places
@@ -41,6 +42,9 @@ class ItemManager:
 
     def is_food(self, kind: str) -> bool:
         return item_catalogue.is_food(kind)
+
+    def shelf_hint(self, slug: str, kind: str) -> str:
+        return item_shelf.hint(slug, kind)
 
     def carry_limit(self, slug: str) -> int:
         return item_inventory.carry_limit(slug)

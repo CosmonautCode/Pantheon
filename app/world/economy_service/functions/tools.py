@@ -81,6 +81,7 @@ async def give_cash(ctx: RunContext[TurnRun], villager: str, amount: int, why: s
 async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) -> str:
     """Buy a hot meal at the Cafe: stew or soup when the cook has made some, else a hot plate.
     For yourself, or as a treat for someone here. This is how you get stew: just buy a meal.
+    The Kettle's cook uses this to serve from the shelf: free for the cook, it uses the stock.
 
     Args:
         for_villager: Optional: who you treat to the meal.

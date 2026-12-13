@@ -63,7 +63,8 @@ def describe(goods: dict[str, int]) -> str:
 def _check(slug: str, goods: dict[str, int], held_in: str = "hand") -> None:
     for kind, n in goods.items():
         if kind != "credits" and items.count(slug, kind, held_in) < n:
-            raise Refused(f"There is not enough {kind} ({n} needed).")
+            hint = get_item_manager().shelf_hint(slug, kind) if held_in == "hand" else ""
+            raise Refused(f"There is not enough {kind} ({n} needed).{hint}")
 
 
 def hold(slug: str, goods: dict[str, int]) -> None:

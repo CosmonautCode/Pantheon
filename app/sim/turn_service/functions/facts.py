@@ -37,6 +37,14 @@ def _place_line(me: Body) -> str | None:
         cook = economy.shop_owner("cafe")
         shelf = get_item_manager().place_stock("cafe") if cook else {}
         menu = ", ".join(f"{n} {k}" for k, n in sorted(shelf.items())) or "nothing: no meals"
+        if cook == me.slug:
+            return (
+                f"You run the Kettle. Its shelf holds {menu}. The shelf is not in your hands: "
+                "you cannot offer or give it. Customers buy a meal from it themselves with "
+                f"buy_meal (€{meal}, paid to you). To feed someone yourself, use buy_meal with "
+                "for_villager: free for you, it uses your stock. Fill the shelf with stock_shelf "
+                "or cook."
+            )
         return (
             f"The Kettle serves a hot meal (stew or soup when made, else a plate) for "
             f"€{meal} until 20:00: use buy_meal. Its shelf holds {menu}."

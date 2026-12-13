@@ -7,6 +7,7 @@ from collections import Counter
 from app import defaults
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import items
+from app.world.item_service.functions import shelf
 
 __all__ = ["carried", "carry_limit", "describe", "give", "grant", "take"]
 
@@ -47,7 +48,9 @@ def take(slug: str, kind: str, held_in: str = "hand") -> int:
     """Remove one item of ``kind`` from ``slug``. Returns its id."""
     item_id = items.take_one(slug, kind, held_in)
     if item_id is None:
-        raise Refused(f"You have no {kind}.")
+        raise Refused(
+            f"You have no {kind}." + (shelf.hint(slug, kind) if held_in == "hand" else "")
+        )
     return item_id
 
 
