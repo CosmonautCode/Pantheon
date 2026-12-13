@@ -52,6 +52,25 @@ async def test_a_crash_soon_after_a_start_moves_to_the_processor(tmp_path, monke
     assert found["rung"] == 1 and found["ngl"] == "0"
 
 
+async def test_a_second_start_during_a_first_keeps_the_graphics_card(tmp_path, monkeypatch):
+    first, second = _Proc(), _Proc()
+    _fake_engine(monkeypatch, tmp_path, [first, second])
+
+    async def healthy(url):  # the first engine is still loading when the second start comes
+        return bool(second.args)
+
+    monkeypatch.setattr(engine, "healthy", healthy)
+    flags = {"gpu_layers": 999}
+    older = asyncio.create_task(engine.start("m", tmp_path / "m.gguf", context=8192, flags=flags))
+    await asyncio.sleep(0.05)
+    found = await engine.start("m", tmp_path / "m.gguf", context=8192, flags=flags)
+    await older
+    assert found["rung"] == 0 and engine.state()["rung"] == 0
+    assert engine.state()["state"] == "running" and second.returncode is None
+    assert second.args[second.args.index("-ngl") + 1] == "999"
+    await engine.stop()
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="job objects are a Windows feature")
 def test_the_engine_process_is_held_by_the_apps_job():
     child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])

@@ -37,6 +37,7 @@ _KEEP = ("error", "failed", "loaded", "listening", "out of memory", "unable")
 _state: dict[str, Any] = {"state": "stopped", "model": None, "url": None, "error": None,
                           "rung": 0, "context": None, "flags": {}, "started_at": None}  # fmt: skip
 _proc: list[Any] = [None]
+_gen = [0]  # each start or Stop takes a new number: an older start that loses its engine quits
 _tasks: dict[str, asyncio.Task] = {}
 _listeners: list[Callable[[dict[str, Any], str | None], None]] = []
 _lines: deque[str] = deque(maxlen=60)
@@ -174,6 +175,8 @@ async def start(model_id: str, path: Path, *, context: int, flags: dict[str, Any
                 rung: int = 0) -> dict[str, Any]:  # fmt: skip
     """Stop any engine, start this model and wait until it serves. Never raises: a failure
     ends in the state ``failed`` with the reason."""
+    _gen[0] += 1
+    mine = _gen[0]
     await _kill()
     _tell(f"engine: starting {model_id}", state="starting", model=model_id, path=str(path),
           url=None, error=None, rung=rung, context=context, flags=flags)  # fmt: skip
@@ -184,6 +187,8 @@ async def start(model_id: str, path: Path, *, context: int, flags: dict[str, Any
             _tell(f"engine: {err}", state="failed", error=str(err))
             return state()
         except (EngineFailed, OSError) as err:
+            if mine != _gen[0]:  # a newer start or a Stop ended this engine: not a crash
+                return state()
             await _kill()
             if rung >= LAST_RUNG:
                 _tell(f"engine: {err}", state="failed", error=str(err))
@@ -191,6 +196,8 @@ async def start(model_id: str, path: Path, *, context: int, flags: dict[str, Any
             rung += 1
             _tell(f"engine: {err}. Trying again on the processor.", rung=rung)
             continue
+        if mine != _gen[0]:
+            return state()
         _tell(f"engine: {model_id} is ready on {url}", state="running", url=url,
               started_at=int(time.time()), rung=rung)  # fmt: skip
         _tasks["watch"] = asyncio.get_running_loop().create_task(_watch(_proc[0]))
@@ -201,6 +208,7 @@ async def stop() -> None:
     if _state["state"] == "stopped" and _proc[0] is None:
         return
     _state["state"] = "stopping"
+    _gen[0] += 1
     await _kill()
     _tell("engine: stopped", state="stopped", url=None, model=None, error=None)
 
