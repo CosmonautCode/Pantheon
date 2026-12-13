@@ -6,7 +6,7 @@ const bodyKids = []; let keyHandler; const calls = []; let paused = false;
 const el = () => { const e = { className: "", innerHTML: "", onclick: null, remove() { bodyKids.splice(bodyKids.indexOf(e), 1); },
   querySelector: () => ({}) }; return e; };
 const document = { documentElement: { dataset: {} }, createElement: el, body: { append: (e) => bodyKids.push(e) },
-  getElementById: (id) => id === "card" ? null : { innerHTML: "", querySelector: () => ({}) } };
+  getElementById: (id) => id === "card" ? null : { innerHTML: "", querySelector: () => ({}), classList: { add() {}, remove() {}, toggle() {} } } };
 const fetch = async (url, opt) => { await later(80); calls.push(url);
   if (url.includes("pause")) paused = true; if (url.includes("resume")) paused = false;
   return { ok: true, json: async () => ({ paused }) }; };
