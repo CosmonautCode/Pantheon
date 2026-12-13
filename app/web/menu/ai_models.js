@@ -16,7 +16,8 @@
 
   function rows(s) {
     const have = new Map(s.installed.map((m) => [m.id, m]));
-    const list = s.recommended.map((m) => ({ ...m, ...(have.get(m.id) || {}), installed: have.has(m.id) }));
+    // The installed entry brings measured speed; the note and quality stay the catalog's (newer tests).
+    const list = s.recommended.map((m) => ({ ...m, ...(have.get(m.id) || {}), note: m.note, quality: m.quality, installed: have.has(m.id) }));
     // Installed but not recommended (added by you, or no longer in the list): still shown, so it can be used or removed.
     for (const m of s.installed) if (!list.some((r) => r.id === m.id)) list.push({ ...m, installed: true });
     for (const [id, d] of Object.entries(s.downloads)) {
@@ -57,7 +58,7 @@
     const body = rows(s).map((m) => {
       const [cls, word] = FIT[m.fit] || ["", m.fit];
       const turn = m.turn_minutes == null ? "?" : `about ${m.turn_minutes < 1 ? "under 1" : m.turn_minutes} min ${m.tested ? "(tested)" : "(estimate)"}`;
-      return `<tr${m.recommended ? ` data-pick="${esc(m.id)}"` : ""}><th scope="row"><b>${esc(m.name)}</b>${m.recommended ? '<span class="ai-chip ok ai-pick">Recommended</span>' : ""}<small>${esc(m.note || "")}</small></th><td>${gb(m.size)}</td>
+      return `<tr${m.recommended ? ` data-pick="${esc(m.id)}"` : ""}><th scope="row"><b>${esc(m.name)}</b>${m.recommended ? '<span class="ai-chip ok ai-pick" title="The best play for its speed in our game tests">Recommended</span>' : ""}${m.fastest ? '<span class="ai-chip ai-pick" title="The shortest turn, but more repeated speech and wasted actions">Fastest</span>' : ""}<small>${esc(m.note || "")}</small></th><td>${gb(m.size)}</td>
         <td>${WHERE[m.runs_on] || "-"}</td><td class="${cls}">${word}${m.need_gb ? `<small>needs ${m.need_gb} GB</small>` : ""}</td>
         <td>${turn}</td><td>${esc(m.quality || "")}</td><td><div class="ai-row-act">${action(m, s)}</div></td></tr>`;
     }).join("");

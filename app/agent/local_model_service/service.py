@@ -58,17 +58,20 @@ class LocalModelManager:
         return found
 
     def recommendations(self) -> list[dict[str, Any]]:
-        """The catalog with fit and speed for this computer: fits first, too big last. Among
+        """The catalog with fit and speed for this computer: Recommended, then Fastest, then
+        fits first, too big last. Among
         models that fit as well, one that always thinks or makes a turn slow comes later. One
-        model carries ``recommended`` (``pick.best``)."""
+        model carries ``recommended`` (``pick.best``), and at most one other ``fastest``."""
         hw, have = self.hardware(), {m["id"] for m in local_library.installed()}
         found = [{**m, "installed": m["id"] in have, **local_fit.assess(m, hw)}
                  for m in local_catalog.entries()]  # fmt: skip
-        chosen = local_pick.best(found)  # the Recommended mark: best quality, then fastest
-        found = [{**m, "recommended": m["id"] == chosen} for m in found]
+        chosen, quick = local_pick.best(found), local_pick.fastest(found)
+        found = [{**m, "recommended": m["id"] == chosen,
+                  "fastest": m["id"] == quick and quick != chosen} for m in found]  # fmt: skip
         order = {"fits": 0, "tight": 1, "too_big": 2}
         slow = local_fit.SLOW_TURN_MINUTES
-        return sorted(found, key=lambda m: (order[m["fit"]], bool(m.get("thinking")),
+        return sorted(found, key=lambda m: (not m["recommended"], not m["fastest"],
+                                            order[m["fit"]], bool(m.get("thinking")),
                                             m["turn_minutes"] > slow, m["rank"]))  # fmt: skip
 
     def installed(self) -> list[dict[str, Any]]:

@@ -23,8 +23,10 @@
     if (!m) return ["#ai-models", "Where to start", "No tested model fits this computer well. Choose NVIDIA above and add a key, or download the model at the top of the list."];
     const turn = m.turn_minutes < 1 ? "under a minute" : `about ${m.turn_minutes} min`;
     const slow = s.hardware && !s.hardware.gpu ? `<b>${AiModels.SLOW}</b> If you still want a local model, this is the best one. ` : "";
+    const quick = s.recommended.find((f) => f.fastest);
+    const alt = quick ? ` If speed matters most, ${esc(quick.name)} (marked Fastest) has shorter turns, but its villagers repeat themselves more.` : "";
     return [`[data-pick="${m.id}"]`, `We recommend ${m.name}`,
-      `${slow}In our tests ${esc(m.name)} was the fastest model with good quality on a computer like this: one villager turn takes ${turn}. Press <b>Set it up</b>: Pantheon chooses Local, downloads the engine and the model, and you press Use when the download ends.`];
+      `${slow}In our game tests ${esc(m.name)} gave the best play for its speed on a computer like this: one villager turn takes ${turn}.${alt} Press <b>Set it up</b>: Pantheon chooses Local, downloads the engine and the model, and you press Use when the download ends.`];
   }
 
   function draw() {
