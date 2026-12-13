@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.agent.llm_service.functions import local_client
 from app.agent.local_model_service.functions import engine, hardware
 from app.config import get_settings
+from app.foundation.app_settings_service import get_app_settings_manager
 from app.main import create_app
 from tests.test_local_models import _fake_engine, _gguf, _Proc
 
@@ -106,3 +107,10 @@ def test_use_without_the_engine_says_to_download_it(client, tmp_path, monkeypatc
     reply = client.post(f"/api/ai/models/{added['id']}/use")
     assert reply.status_code == 409 and "Download the engine" in reply.json()["detail"]
     assert client.get("/api/ai").json()["engine"]["binary"] is None
+
+
+def test_the_walk_round_the_ai_page_is_saved_once_done(client):
+    assert client.get("/api/ai").json()["tour_done"] is False
+    assert client.post("/api/settings", json={"ai_tour_done": True}).status_code == 200
+    assert get_app_settings_manager().values()["ai_tour_done"] is True
+    assert client.get("/api/ai").json()["tour_done"] is True

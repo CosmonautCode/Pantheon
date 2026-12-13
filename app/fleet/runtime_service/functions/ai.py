@@ -137,7 +137,7 @@ def status() -> dict[str, Any]:
     saved = app.values()
     return {
         "ready": ready(), "provider": saved["ai_provider"], "local_model": saved["local_model"],
-        "local_thinking": saved["local_thinking"],
+        "local_thinking": saved["local_thinking"], "tour_done": saved["ai_tour_done"],
         "hybrid": {k: saved[k] for k in HYBRID_KEYS}, "route": llm.route(),
         "nvidia": {"keys": saved["nvidia_keys"], "model": saved["llm_model"],
                    "base_url": saved["llm_base_url"], "rpm": saved["llm_rpm"],

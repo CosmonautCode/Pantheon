@@ -24,6 +24,7 @@ async def read_settings() -> dict[str, Any]:
 class SettingsChange(BaseModel):
     read_only_enabled: bool | None = None
     read_only_port: int | None = Field(None, ge=1024, le=65535)
+    ai_tour_done: bool | None = None
 
 
 @router.post("")

@@ -24,6 +24,7 @@ from app.agent.local_model_service.functions import entries as local_entries
 from app.agent.local_model_service.functions import fit as local_fit
 from app.agent.local_model_service.functions import hardware as local_hardware
 from app.agent.local_model_service.functions import library as local_library
+from app.agent.local_model_service.functions import pick as local_pick
 
 __all__ = ["DownloadFailed", "EngineFailed", "EngineNotFound", "LocalModelError",
            "LocalModelManager", "ModelNotInstalled"]  # fmt: skip
@@ -58,10 +59,13 @@ class LocalModelManager:
 
     def recommendations(self) -> list[dict[str, Any]]:
         """The catalog with fit and speed for this computer: fits first, too big last. Among
-        models that fit as well, one that always thinks or makes a turn slow comes later."""
+        models that fit as well, one that always thinks or makes a turn slow comes later. One
+        model carries ``recommended`` (``pick.best``)."""
         hw, have = self.hardware(), {m["id"] for m in local_library.installed()}
         found = [{**m, "installed": m["id"] in have, **local_fit.assess(m, hw)}
                  for m in local_catalog.entries()]  # fmt: skip
+        chosen = local_pick.best(found)  # the Recommended mark: best quality, then fastest
+        found = [{**m, "recommended": m["id"] == chosen} for m in found]
         order = {"fits": 0, "tight": 1, "too_big": 2}
         slow = local_fit.SLOW_TURN_MINUTES
         return sorted(found, key=lambda m: (order[m["fit"]], bool(m.get("thinking")),

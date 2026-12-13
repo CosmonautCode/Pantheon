@@ -75,3 +75,19 @@ button.small { padding: 4px 10px; font-size: 12px; }
 .ai-think { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 4px; cursor: pointer; }
 .ai-think input { margin-top: 3px; }
 .ai-think span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+
+/* The walk round the AI page (ai_tour.js). The layer sits on the body (the Esc menu's page has
+   no menu colours there), so it sets them itself. A flat shade outside the frame, no glow. */
+.tour-layer {
+  --panel: rgba(8, 16, 22, 0.97); --ink: #d8e7ef; --dim: #87a1b0; --accent: #5ec8e8; --accent-ink: #03131b; --line: rgba(120, 190, 220, 0.2);
+  position: fixed; inset: 0; z-index: 70; color: var(--ink);
+}
+.tour-ring { position: fixed; display: none; border: 2px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 9999px rgba(2, 6, 9, 0.72); pointer-events: none; transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s; }
+.tour-card { position: fixed; width: min(380px, calc(100vw - 24px)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.tour-card h3 { margin: 2px 0 8px; font-size: 16px; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.tour-card p { margin: 0 0 14px; line-height: 1.5; color: var(--ink); font-size: 13px; }
+.tour-card .muted { color: var(--dim); }
+.tour-row { display: flex; gap: 8px; align-items: center; }
+.tour-row span { flex: 1; }
+.tour-row button { height: 34px; padding: 0 14px; }
+@media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }

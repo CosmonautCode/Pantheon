@@ -27,7 +27,7 @@
     ].join("");
   }
 
-  const providerCard = (s) => `<section class="card2 full"><h3>Provider</h3><div class="ai-providers">${PROVIDERS.map(([id, name, badge, about]) =>
+  const providerCard = (s) => `<section class="card2 full" id="ai-provider"><h3>Provider</h3><div class="ai-providers">${PROVIDERS.map(([id, name, badge, about]) =>
     `<button class="ai-prov${s.provider === id ? " on" : ""}" data-provider="${id}" aria-pressed="${s.provider === id}">
       <span class="ai-prov-head"><b>${name}</b><small>${badge}</small></span><span class="ai-prov-about">${about}</span></button>`).join("")}</div>
     ${s.provider === "hybrid" ? `<div class="ai-hybrid">
@@ -42,7 +42,7 @@
     const gpu = hw.gpu;
     const cell = (k, v, sub) => `<div class="ai-cell"><small>${k}</small><b>${esc(v)}</b><small>${esc(sub)}</small></div>`;
     const level = { gpu: "Graphics card", gpu_small: "Small graphics card", cpu: "Processor", cpu_small: "Small processor", too_small: "Too small for a local model" }[hw.profile];
-    return `<section class="card2"><div class="ai-head"><h3>This computer</h3><button id="hw-again" class="small">Check again</button></div><div class="ai-cells">
+    return `<section class="card2" id="ai-computer"><div class="ai-head"><h3>This computer</h3><button id="hw-again" class="small">Check again</button></div><div class="ai-cells">
       ${cell("Graphics card", gpu ? gpu.name : "none found", gpu ? `${gpu.vram_gb.toFixed(1)} GB, ${gpu.backend}` : "local models run on the processor")}
       ${cell("Processor", hw.cpu, `${hw.threads} threads`)}
       ${cell("Memory", `${hw.ram_gb} GB`, `${hw.ram_free_gb} GB free now`)}
@@ -50,7 +50,7 @@
       <p class="muted">Level: <b>${level}</b>.${hw.engine_found ? "" : " The local engine (llama-server) is not in this copy of Pantheon, so a model cannot start yet."}</p></section>`;
   }
 
-  const nvidiaCard = (s) => `<section class="card2"><h3>NVIDIA</h3>
+  const nvidiaCard = (s) => `<section class="card2" id="ai-nvidia"><h3>NVIDIA</h3>
     <ul class="key-list">${s.nvidia.keys.map((k, i) => `<li><span>${esc(k)}</span><button class="danger" data-remove="${i}" title="Remove this key">Remove</button></li>`).join("")
       || '<li class="muted">No key yet.</li>'}</ul>
     <div class="add-key"><input id="new-key" type="password" placeholder="Paste a key: nvapi-..." autocomplete="off"><button id="add-key" class="primary">Add key</button></div>
@@ -78,7 +78,7 @@
       const scroller = el.querySelector(".ai-page .scroll");
       const top = scroller ? scroller.scrollTop : 0;  // a redraw after a button keeps your place
       parts["ai-chips"] = chips(s); parts["ai-models"] = AiModels.render(s); parts["ai-engine"] = AiEngine.card(s);
-      el.innerHTML = `<div class="menu-panel wide ai-page"><div class="page-head"><h2>AI</h2><div class="ai-chips" id="ai-chips">${parts["ai-chips"]}</div></div>
+      el.innerHTML = `<div class="menu-panel wide ai-page"><div class="page-head"><h2>AI</h2><div class="ai-chips" id="ai-chips">${parts["ai-chips"]}</div><button class="small" id="ai-tour" title="A short walk round this page">Show me around</button></div>
         <p class="muted ai-lead">Where the villagers think. Pantheon recommends. You choose, download and connect.</p>
         <p class="ai-warn ai-msg" id="ai-msg" role="status"></p>
         <div class="settings-grid scroll">${providerCard(s)}${computerCard(s.hardware)}${nvidiaCard(s)}
@@ -112,6 +112,7 @@
       el.querySelector("#h-save")?.addEventListener("click", () => act(() => call("/api/ai/provider", "POST", {
         hybrid_fail_limit: Number(el.querySelector("#h-limit").value), hybrid_window_seconds: Number(el.querySelector("#h-window").value),
         hybrid_cooloff_seconds: Number(el.querySelector("#h-cool").value) })));
+      el.querySelector("#ai-tour").onclick = () => AiTour.start(el, () => s, act);
       el.querySelector("#hw-again").onclick = () => act(() => call("/api/ai/hardware", "POST"));
       el.querySelector("#add-key").onclick = () => act(() => call("/api/ai/nvidia/keys", "POST", { key: el.querySelector("#new-key").value }), "#key-note");
       el.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = async () => {
@@ -137,6 +138,7 @@
     if (!el.aiBound) { el.addEventListener("click", (e) => el.aiClick?.(e)); el.aiBound = true; }
     el.classList.remove("ai-page-shown");
     paint();
+    if (!s.tour_done) AiTour.start(el, () => s, act);  // the first visit: a walk round the page
     // Check every 2 s while something moves on its own, else every 8 s. Hidden tab: not at all.
     const tick = async () => {
       if (el.aiToken !== token || !document.body.contains(el)) return;
