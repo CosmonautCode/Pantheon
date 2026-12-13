@@ -15,7 +15,8 @@ GB = 1024**3
 BYTES_PER_PARAM = 0.6  # about Q4_K_M
 DEFAULT_CONTEXT = 16384
 _FIT_KEYS = ("name", "note", "size", "sha256", "params_b", "active_b", "layers", "moe",
-             "kv_kb_per_token", "context", "thinking", "quality", "licence")  # fmt: skip
+             "kv_kb_per_token", "context", "thinking", "keeps_prompt", "quality",
+             "licence")  # fmt: skip
 
 
 def from_catalog(model_id: str, path: Path) -> dict[str, Any]:
