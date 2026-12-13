@@ -1,5 +1,5 @@
 {
-  "_about": "Recommended local models (plans 28 and 30). keeps_prompt: a plain transformer that reuses the shared prompt start across villagers. Sizes and SHA-256 come from the Hugging Face API. kv_kb_per_token is an estimate of the KV cache at q8_0. quality is a word, not a score.",
+  "_about": "Recommended local models (plans 28 and 30). recommended: the model the AI page marks as recommended. keeps_prompt: a plain transformer that reuses the shared prompt start across villagers. Sizes and SHA-256 come from the Hugging Face API. kv_kb_per_token is an estimate of the KV cache at q8_0. quality is a word, not a score.",
   "models": [
     {
       "id": "qwen3.5-9b",
@@ -47,6 +47,7 @@
       "sha256": "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd",
       "params_b": 2.6, "active_b": 2.6, "layers": 42, "moe": false,
       "kv_kb_per_token": 21, "context": 16384, "thinking": false, "keeps_prompt": true,
+      "recommended": true,
       "quality": "Fair", "rank": 4, "licence": "Apache-2.0"
     },
     {

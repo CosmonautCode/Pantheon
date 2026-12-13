@@ -39,6 +39,7 @@
 
   function home() {
     const box = document.getElementById("esc-box");
+    box.classList.remove("esc-wide");
     box.innerHTML = `<h2>PAUSED</h2><div class="menu-buttons">
       <button id="esc-resume" title="Back to the island (Esc)">Resume</button>
       <button id="esc-save" title="Save this simulation under a name">Save simulation</button>
@@ -48,7 +49,7 @@
       <button id="esc-menu" title="Save, close this simulation and go to the main menu">Back to main menu</button></div>
       <p id="esc-note" class="muted"></p>`;
     box.querySelector("#esc-resume").onclick = close;
-    box.querySelector("#esc-ai").onclick = () => AiPage.show(box, home);
+    box.querySelector("#esc-ai").onclick = () => { box.classList.add("esc-wide"); AiPage.show(box, home); };
     box.querySelector("#esc-settings").onclick = () => AppSettings.show(box, home);
     box.querySelector("#esc-save").onclick = () => save(false);
     box.querySelector("#esc-load").onclick = () => EscLoad.show(box, home);
