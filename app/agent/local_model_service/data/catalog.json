@@ -50,18 +50,6 @@
       "probe_score": 24, "quality": "Fair", "rank": 4, "licence": "Apache-2.0"
     },
     {
-      "id": "gemma-4-e4b",
-      "name": "Gemma 4 E4B",
-      "note": "Strong tool calls on a processor alone.",
-      "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf",
-      "file": "gemma-4-E4B-it-Q4_K_M.gguf",
-      "size": 4977171584,
-      "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
-      "params_b": 8.0, "active_b": 4.0, "layers": 42, "moe": false,
-      "kv_kb_per_token": 48, "context": 24576, "thinking": false,
-      "quality": "Fair", "rank": 5, "licence": "Gemma"
-    },
-    {
       "id": "qwen3.5-2b",
       "name": "Qwen3.5-2B",
       "note": "Small and fast. MiniCPM5-2B is faster and a little better in the plan 30 tests.",
