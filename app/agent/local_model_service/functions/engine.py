@@ -1,7 +1,8 @@
 """The local engine: ``llama-server`` as a child process on a free local port (plan 28, D1).
 
-A failed start or a crash moves down a ladder and tries again: 0 the planned placement,
-1 processor only, 2 processor only without the quantised KV cache. A user's Stop ends it.
+A failed start, or a crash soon after a start, moves down a ladder and tries again: 0 the
+planned placement, 1 processor only, 2 processor only without the quantised KV cache. A crash
+after ``STEADY_SECONDS`` of service starts the same rung again (plan 30). A user's Stop ends it.
 
 Module-level state: the process, its tasks, its state and the listeners told of each change.
 """
@@ -23,12 +24,13 @@ from typing import Any
 import httpx
 
 from app.agent.local_model_service.errors import EngineFailed, EngineNotFound
-from app.agent.local_model_service.functions import engine_args, engine_fetch
+from app.agent.local_model_service.functions import child_guard, engine_args, engine_fetch
 
-__all__ = ["HEALTH_TIMEOUT", "clear_failure", "ensure", "find_binary", "healthy",
+__all__ = ["HEALTH_TIMEOUT", "STEADY_SECONDS", "clear_failure", "ensure", "find_binary", "healthy",
            "lines", "make_process", "on_change", "reset", "start", "state", "stop"]  # fmt: skip
 
 HEALTH_TIMEOUT = 240.0
+STEADY_SECONDS = 120  # a crash after this long is not the placement's fault
 LAST_RUNG = engine_args.LAST_RUNG
 _NAMES = ("llama-server.exe", "llama-server")
 _KEEP = ("error", "failed", "loaded", "listening", "out of memory", "unable")
@@ -40,13 +42,15 @@ _listeners: list[Callable[[dict[str, Any], str | None], None]] = []
 _lines: deque[str] = deque(maxlen=60)
 
 
-def make_process(*args: str) -> Any:
-    """Start the child (tests patch this at the I/O boundary)."""
+async def make_process(*args: str) -> Any:
+    """Start the child and tie it to the app's life (tests patch this at the I/O boundary)."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    return asyncio.create_subprocess_exec(
+    proc = await asyncio.create_subprocess_exec(
         *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
         creationflags=flags,
     )  # fmt: skip
+    child_guard.bind(proc.pid)
+    return proc
 
 
 async def healthy(url: str) -> bool:
@@ -156,12 +160,13 @@ async def _watch(proc: Any) -> None:
     if _proc[0] is proc and _state["state"] == "running":  # not a Stop: a crash
         _tell(f"engine: llama-server stopped (code {proc.returncode}). Starting it again.",
               state="starting")  # fmt: skip
+        steady = time.time() - (_state["started_at"] or 0) >= STEADY_SECONDS
         await start(
             _state["model"],
             Path(_state["path"]),
             context=_state["context"],
             flags=_state["flags"],
-            rung=min(_state["rung"] + 1, LAST_RUNG),
+            rung=_state["rung"] if steady else min(_state["rung"] + 1, LAST_RUNG),
         )
 
 

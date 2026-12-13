@@ -13,7 +13,14 @@ from __future__ import annotations
 
 from typing import Any
 
-__all__ = ["SLOW_TURN_MINUTES", "THINKING_BUDGET", "assess", "cache_ram_mb", "turn_minutes"]
+__all__ = [
+    "SLOW_TURN_MINUTES",
+    "THINKING_BUDGET",
+    "assess",
+    "cache_ram_mb",
+    "threads",
+    "turn_minutes",
+]
 
 GB = 1024**3
 OVERHEAD_GB = 0.6
@@ -28,11 +35,16 @@ SLOW_TURN_MINUTES = 2.0  # a model slower than this ranks after faster ones that
 # One turn, measured: about 4 requests, 6,000-8,000 tokens read fresh, 40 written per request.
 # A model that always thinks writes about 1,200 more per request.
 TURN_REQUESTS, TURN_READ, TURN_WRITE, THINK_WRITE = 4, 7000, 40, 1200
+# A plain transformer reuses the shared prompt start across villagers: about 2,200 tokens read
+# fresh per turn (plan 30). Qwen3.5 (hybrid recurrent) resumes only from its last prompt.
+TURN_READ_KEPT = 2200
 
 
-def turn_minutes(read_tps: float, write_tps: float, thinking: bool = False) -> float:
+def turn_minutes(read_tps: float, write_tps: float, thinking: bool = False,
+                 keeps_prompt: bool = False) -> float:  # fmt: skip
     written = TURN_REQUESTS * (TURN_WRITE + (THINK_WRITE if thinking else 0))
-    return (TURN_READ / max(read_tps, 1.0) + written / max(write_tps, 0.1)) / 60
+    read = TURN_READ_KEPT if keeps_prompt else TURN_READ
+    return (read / max(read_tps, 1.0) + written / max(write_tps, 0.1)) / 60
 
 
 def _speeds(where: str, model: dict[str, Any]) -> tuple[float, float]:
@@ -45,6 +57,12 @@ def _speeds(where: str, model: dict[str, Any]) -> tuple[float, float]:
 def cache_ram_mb(ram_gb: float) -> int:
     """Memory for saved prompts: an eighth of the computer's memory, 512 MB to 4 GB."""
     return int(min(4096, max(512, ram_gb * 1024 / 8)))
+
+
+def threads(logical: int) -> dict[str, int]:
+    """Processor threads (plan 30, measured on a 12-core Ryzen 9 5900X): reading the prompt
+    gains from every logical core, writing peaks near a quarter of them (memory bandwidth)."""
+    return {"threads": max(2, logical // 4), "threads_batch": max(1, logical)}
 
 
 def _word(need: float, room: float) -> str:
@@ -73,7 +91,11 @@ def assess(model: dict[str, Any], hw: dict[str, Any]) -> dict[str, Any]:
         else:
             flags = {"gpu_layers": max(0, int(layers * share))}
     else:
-        where, word, flags = "cpu", _word(need, ram * 0.8), {"gpu_layers": 0}
+        # On the processor the f16 KV cache reads the prompt about 1.7x faster than q8_0
+        # (plan 30), at twice the cache memory.
+        need += kv * context / 1024 / 1024
+        where, word = "cpu", _word(need, ram * 0.8)
+        flags = {"gpu_layers": 0}
     read, write = _speeds(where, model)
     bench = model.get("bench")
     if bench:  # a speed test on this computer replaces the estimate
@@ -81,6 +103,8 @@ def assess(model: dict[str, Any], hw: dict[str, Any]) -> dict[str, Any]:
     return {
         "runs_on": where, "fit": word, "need_gb": round(need, 1), "context": context,
         "read_tps": round(read), "write_tps": round(write, 1), "tested": bool(bench),
-        "turn_minutes": round(turn_minutes(read, write, bool(model.get("thinking"))), 1),
-        "cache_ram_mb": cache_ram_mb(ram), "speculate": where in SPECULATE_ON, **flags,
+        "turn_minutes": round(turn_minutes(read, write, bool(model.get("thinking")),
+                                            bool(model.get("keeps_prompt"))), 1),
+        "cache_ram_mb": cache_ram_mb(ram), "speculate": where in SPECULATE_ON,
+        **threads(int(hw.get("threads") or 1)), **flags,
     }  # fmt: skip

@@ -1,4 +1,4 @@
-"""The ``llama-server`` command line for one model (plan 28, D1, and plan 29 for speed).
+"""The ``llama-server`` command line for one model (plan 28, D1, plans 29 and 30 for speed).
 
 The ladder of fallbacks: rung 0 the planned placement, 1 the processor only, 2 the processor
 only without the quantised KV cache.
@@ -24,8 +24,13 @@ def command(binary: Path, model_path: Path, model_id: str, port: int, context: i
         args += ["-ngl", str(flags.get("gpu_layers", 0))]
         if flags.get("cpu_moe_layers"):
             args += ["--n-cpu-moe", str(flags["cpu_moe_layers"])]
+    on_processor = rung >= 1 or not flags.get("gpu_layers")
     if rung < LAST_RUNG:
-        args += ["-fa", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        args += ["-fa", "on"]
+        if not on_processor:  # on a processor q8_0 reads the prompt about 1.7x slower (plan 30)
+            args += ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+    if on_processor and flags.get("threads"):
+        args += ["-t", str(flags["threads"]), "-tb", str(flags["threads_batch"])]
     # Speed (plan 29). Thinking is the slowest part of a turn: 0 ends it at once.
     args += ["--reasoning-budget", str(flags.get("thinking_budget", 0))]
     # Saved prompts in memory: the next turn reads only what changed, even when the history in

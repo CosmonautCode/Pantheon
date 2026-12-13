@@ -165,6 +165,7 @@ class LocalModelManager:
 
     @staticmethod
     def _flags(found: dict[str, Any], thinking: bool) -> dict[str, Any]:
-        flags = {k: found[k] for k in ("gpu_layers", "cpu_moe_layers", "cache_ram_mb",
-                                       "speculate") if k in found}  # fmt: skip
+        keys = ("gpu_layers", "cpu_moe_layers", "cache_ram_mb", "speculate", "threads",
+                "threads_batch")  # fmt: skip
+        flags = {k: found[k] for k in keys if k in found}
         return {**flags, "thinking_budget": local_fit.THINKING_BUDGET if thinking else 0}
