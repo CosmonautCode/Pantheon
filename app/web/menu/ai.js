@@ -46,7 +46,7 @@
       ${cell("Graphics card", gpu ? gpu.name : "none found", gpu ? `${gpu.vram_gb.toFixed(1)} GB, ${gpu.backend}` : "local models run on the processor")}
       ${cell("Processor", hw.cpu, `${hw.threads} threads`)}
       ${cell("Memory", `${hw.ram_gb} GB`, `${hw.ram_free_gb} GB free now`)}
-      ${cell("Disk for models", `${hw.disk_free_gb} GB free`, hw.models_folder)}</div>
+      ${cell("Disk for models", `${hw.disk_free_gb} GB free`, hw.models_folder)}</div>${AiModels.slowWarning({ hardware: hw })}
       <p class="muted">Level: <b>${level}</b>.${hw.engine_found ? "" : " The local engine (llama-server) is not in this copy of Pantheon, so a model cannot start yet."}</p></section>`;
   }
 

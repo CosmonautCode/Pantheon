@@ -8,6 +8,11 @@
   const gb = (b) => (b ? `${(b / GB).toFixed(1)} GB` : "?");
   const FIT = { fits: ["ok", "Fits"], tight: ["warn", "Tight"], too_big: ["bad", "Too big"] };
   const WHERE = { gpu: "Graphics card", split: "Split: card and memory", cpu: "Processor" };
+  // Plan 30 in-game tests: on a processor alone one game hour took 20 min or more.
+  const SLOW = "No graphics card found. A local model runs on the processor and is very, very slow: "
+    + "in our tests one game hour took 20 minutes or more, against about 3 minutes with a graphics card. "
+    + "We recommend NVIDIA (above) instead.";
+  const slowWarning = (s) => (s.hardware && !s.hardware.gpu ? `<p class="ai-slow" role="alert">${SLOW}</p>` : "");
 
   function rows(s) {
     const have = new Map(s.installed.map((m) => [m.id, m]));
@@ -56,7 +61,7 @@
         <td>${WHERE[m.runs_on] || "-"}</td><td class="${cls}">${word}${m.need_gb ? `<small>needs ${m.need_gb} GB</small>` : ""}</td>
         <td>${turn}</td><td>${esc(m.quality || "")}</td><td><div class="ai-row-act">${action(m, s)}</div></td></tr>`;
     }).join("");
-    return `<div class="ai-head"><h3>Local models</h3><small class="muted">Recommended for this computer, best fit first. One turn is about 6 requests.</small></div>
+    return `<div class="ai-head"><h3>Local models</h3><small class="muted">Recommended for this computer, best fit first. One turn is about 6 requests.</small></div>${slowWarning(s)}
       <div class="ai-table-box"><table class="ai-table"><thead><tr><th scope="col">Model</th><th scope="col">Download</th><th scope="col">Runs on</th>
       <th scope="col">Fit</th><th scope="col">One turn</th><th scope="col">Quality</th><th scope="col">Action</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }
@@ -88,5 +93,5 @@
     if (t.id === "add-file") return act(() => call("/api/ai/models/add", "POST", { path: root.querySelector("#add-path").value }));
   }
 
-  window.AiModels = { render, addForm, click };
+  window.AiModels = { render, addForm, click, slowWarning, SLOW };
 })();

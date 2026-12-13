@@ -18,6 +18,8 @@
 .ai-chip.wait { color: var(--dim); }
 .ai-pick { display: inline-block; margin-left: 8px; padding: 1px 8px; font-size: 11px; vertical-align: 1px; }
 .ai-warn { color: var(--warn); font-size: 12px; margin: 8px 0 0; }
+.ai-slow { color: var(--warn); font-size: 13px; line-height: 1.45; margin: 10px 0;
+  padding: 8px 10px; border: 1px solid rgba(240, 164, 108, 0.45); border-radius: 8px; }
 .ai-page h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--dim); font-weight: 600; }
 .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
 .ai-head h3 { margin: 0; }

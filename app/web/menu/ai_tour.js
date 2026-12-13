@@ -22,8 +22,9 @@
     const m = pick(s);
     if (!m) return ["#ai-models", "Where to start", "No tested model fits this computer well. Choose NVIDIA above and add a key, or download the model at the top of the list."];
     const turn = m.turn_minutes < 1 ? "under a minute" : `about ${m.turn_minutes} min`;
+    const slow = s.hardware && !s.hardware.gpu ? `<b>${AiModels.SLOW}</b> If you still want a local model, this is the best one. ` : "";
     return [`[data-pick="${m.id}"]`, `We recommend ${m.name}`,
-      `In our tests ${esc(m.name)} was the fastest model with good quality on a computer like this: one villager turn takes ${turn}. Press <b>Set it up</b>: Pantheon chooses Local, downloads the engine and the model, and you press Use when the download ends.`];
+      `${slow}In our tests ${esc(m.name)} was the fastest model with good quality on a computer like this: one villager turn takes ${turn}. Press <b>Set it up</b>: Pantheon chooses Local, downloads the engine and the model, and you press Use when the download ends.`];
   }
 
   function draw() {
