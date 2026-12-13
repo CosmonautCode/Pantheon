@@ -138,7 +138,10 @@
 
   window.addEventListener("keydown", (e) => {
     if (!cur || !cur.st.alive || !document.body.contains(cur.st.el.querySelector("#me-canvas"))) return;
-    if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+    if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) {
+      if (e.key === "Escape") { e.preventDefault(); e.target.blur(); }  // the next Esc acts on the editor
+      return;
+    }
     const { st, hooks } = cur, ed = st.ed, k = e.key.toLowerCase();
     if (e.key === " ") { cur.space = true; e.preventDefault(); return; }
     if ((e.ctrlKey || e.metaKey) && (k === "z" || k === "y")) {
@@ -147,7 +150,14 @@
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "Escape") { hooks.tool("select"); return; }
+    // Esc: first back to the select tool, then back one layer (Back asks about unsaved changes).
+    if (e.key === "Escape") {
+      e.preventDefault();  // handled here: the menu's own Esc (menu.js) must not go back again
+      if (e.repeat) return;
+      if (st.tool !== "select") hooks.tool("select");
+      else st.el.querySelector("#back")?.click();
+      return;
+    }
     if (KEYS[k] && !(ed.builtin && k !== "v")) { hooks.tool(KEYS[k]); return; }
     if (e.key === "[" || e.key === "]") { hooks.size(st.size + (e.key === "]" ? 1 : -1)); return; }
     if (!st.sel || ed.builtin) return;
