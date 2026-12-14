@@ -14,13 +14,13 @@ from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, observations
 from app.foundation.events_service import get_event_hub
 from app.sim.a2a_service import get_a2a_manager
-from app.sim.turn_service.functions import gate, perceive, pipeline, reactions
+from app.sim.turn_service.functions import gate, perceive, pipeline, player, reactions
 from app.sim.turn_service.models.turn import TurnOutcome
 from app.world.gathering_service import get_gathering_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["add_round_hook", "order", "reset_hooks", "run_round"]
+__all__ = ["add_round_hook", "order", "reset_hooks", "run_round", "take_turn"]
 
 logger = logging.getLogger(__name__)
 RoundHook = Callable[[int], Awaitable[None]]
@@ -34,6 +34,15 @@ def add_round_hook(hook: RoundHook) -> None:
 
 def reset_hooks() -> None:
     _hooks.clear()
+
+
+async def take_turn(
+    slug: str, kind: str, round_no: int, trigger: list[dict] | None = None
+) -> TurnOutcome:
+    """One turn: the user's own villager plays it by hand (plan 27), the others by model."""
+    if agents.is_player(slug):
+        return await player.take(slug, kind, round_no, trigger)
+    return await pipeline.run_turn(slug, kind, round_no, trigger)
 
 
 def _waiting(slug: str) -> bool:
@@ -66,9 +75,7 @@ async def _play_conversations(round_no: int) -> list[TurnOutcome]:
             break
         for conversation_id, speaker, frame in waiting:
             await gate.wait_if_paused()
-            done.append(
-                await pipeline.run_turn(speaker, "conversation", round_no, [{"text": frame}])
-            )
+            done.append(await take_turn(speaker, "conversation", round_no, [{"text": frame}]))
             a2a.advance_conversation(conversation_id)
     return done
 
@@ -80,20 +87,20 @@ async def _hold_events(round_no: int) -> list[TurnOutcome]:
     for event in gathering.starting(round_no):
         frame = [{"text": f'The event "{event["title"]}" is starting now.'}]
         if event["leader_there"]:
-            done.append(await pipeline.run_turn(event["leader"], "event_leader", round_no, frame))
+            done.append(await take_turn(event["leader"], "event_leader", round_no, frame))
         for guest in event["attendees"]:
-            done.append(await pipeline.run_turn(guest, "event_attendee", round_no, frame))
+            done.append(await take_turn(guest, "event_attendee", round_no, frame))
         gathering.hold(event, round_no)
     return done
 
 
 async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
     await gate.wait_if_paused()
-    outcome = await pipeline.run_turn(slug, "regular", round_no)
+    outcome = await take_turn(slug, "regular", round_no)
     done = [outcome]
     for target, trigger in reactions.queue(list(outcome.events), from_reaction=False):
         await gate.wait_if_paused()
-        done.append(await pipeline.run_turn(target, "reaction", round_no, trigger))
+        done.append(await take_turn(target, "reaction", round_no, trigger))
     return done + await _play_conversations(round_no)
 
 

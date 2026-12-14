@@ -39,14 +39,17 @@
 
   function home() {
     const box = document.getElementById("esc-box");
+    box.classList.remove("esc-wide");
     box.innerHTML = `<h2>PAUSED</h2><div class="menu-buttons">
       <button id="esc-resume" title="Back to the island (Esc)">Resume</button>
       <button id="esc-save" title="Save this simulation under a name">Save simulation</button>
       <button id="esc-load" title="Load a save of this simulation, or another simulation">Load simulation</button>
-      <button id="esc-settings" title="Model keys, pace and sharing">Settings</button>
+      <button id="esc-ai" title="Where the villagers think: NVIDIA, a local model, or both">AI</button>
+      <button id="esc-settings" title="Music and sharing">Settings</button>
       <button id="esc-menu" title="Save, close this simulation and go to the main menu">Back to main menu</button></div>
       <p id="esc-note" class="muted"></p>`;
     box.querySelector("#esc-resume").onclick = close;
+    box.querySelector("#esc-ai").onclick = () => { box.classList.add("esc-wide"); AiPage.show(box, home); };
     box.querySelector("#esc-settings").onclick = () => AppSettings.show(box, home);
     box.querySelector("#esc-save").onclick = () => save(false);
     box.querySelector("#esc-load").onclick = () => EscLoad.show(box, home);
@@ -89,7 +92,11 @@
     if (e.key !== "Escape" || e.repeat) return;
     const card = document.getElementById("card");
     if (!veil && card && !card.classList.contains("hidden")) return;  // Esc closes a card first
-    veil ? close() : open();
+    if (!veil) return open();
+    // On a page of the menu (AI, Settings, Load, Save), Esc goes back one layer to PAUSED.
+    const box = document.getElementById("esc-box");
+    const back = !box.querySelector("#esc-resume") && ["#cancel", "#back", "#load-back"].map((q) => box.querySelector(q)).find((b) => b && !b.disabled);
+    back ? back.click() : close();
   });
   window.EscMenu = { open, close };
 })();

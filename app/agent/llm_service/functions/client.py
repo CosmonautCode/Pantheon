@@ -27,6 +27,8 @@ from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
 from app.agent.llm_service.errors import LlmNotReady
 from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.functions import provider_log
+from app.agent.llm_service.functions import route as llm_route
 from app.agent.llm_service.models.generation import ModelState
 from app.foundation.common_service.clock import now_ms
 
@@ -81,10 +83,21 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
         self._transport = transport if transport is not None else httpx.AsyncHTTPTransport()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if not llm_route.allow_nvidia():  # Hybrid: NVIDIA cools off, the local model answers
+            return httpx.Response(503, headers={"x-should-retry": "false"}, request=request,
+                                  json={"error": {"message": "NVIDIA is cooling off"}})  # fmt: skip
         key_index = llm_limiter.current_key_index()
         async with llm_limiter.slot(priority=llm_limiter.current_priority(), key_index=key_index):
-            request.headers["Authorization"] = f"Bearer {self._api_keys[key_index]}"
-            response = await self._transport.handle_async_request(request)
+            # A transport made before the keys changed may hold fewer keys than the limiter.
+            api_key = self._api_keys[key_index % len(self._api_keys)]
+            request.headers["Authorization"] = f"Bearer {api_key}"
+            try:
+                response = await self._transport.handle_async_request(request)
+            except httpx.TimeoutException:
+                llm_route.failed("a timeout")
+                raise
+            if response.status_code == 429 or response.status_code >= 500:
+                llm_route.failed(f"HTTP {response.status_code}")
             if response.status_code == 429:
                 _cap_retry_after(response)
                 llm_limiter.backoff(key_index)
@@ -106,8 +119,14 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
                     route,
                     rate_headers or "none",
                 )
+                provider_log.add(
+                    "http_429",
+                    f"HTTP 429 (too many requests) on key slot {key_index + 1} of "
+                    f"{len(self._api_keys)}: {route}.",
+                )
             elif response.is_success:
                 llm_limiter.recovered(key_index)
+                llm_route.succeeded()
                 logger.debug(
                     "NVIDIA request succeeded with key slot %s/%s",
                     key_index + 1,

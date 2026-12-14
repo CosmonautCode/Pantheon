@@ -19,9 +19,13 @@ from app.agent.llm_service.errors import (
     LlmTimeoutError,
     LlmUnavailableError,
 )
+from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import generate as llm_generate
 from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.functions import local_client as llm_local
+from app.agent.llm_service.functions import provider_log as llm_provider_log
+from app.agent.llm_service.functions import route as llm_route
 from app.agent.llm_service.functions import stats as llm_stats
 from app.agent.llm_service.models import (
     DeltaCallback,
@@ -77,6 +81,26 @@ class LlmManager:
             max_concurrency=max_concurrency, rpm=rpm, first_pause=first_pause,
             max_backoff=max_backoff, key_count=len(normalized_keys),
         )  # fmt: skip
+        # Cached agents hold the old client and its old keys: build them again on the new one.
+        llm_agent.reset()
+
+    def configure_route(self, mode: str, *, fail_limit: int, window: float, cooloff: float) -> None:
+        """The provider mode (``nvidia``, ``local`` or ``hybrid``) and the Hybrid breaker."""
+        llm_route.configure(mode, fail_limit=fail_limit, window=window, cooloff=cooloff)
+        llm_agent.reset()
+
+    def configure_local(self, base_url: str | None, model: str | None) -> None:
+        """The running local engine, or None when it stops."""
+        llm_local.configure(base_url, model)
+        llm_agent.reset()
+
+    def route(self) -> dict[str, Any]:
+        """The provider mode, the breaker and the provider that takes the next request."""
+        return llm_route.snapshot()
+
+    def log(self, kind: str, text: str) -> None:
+        """One line on the live log (Insights > System)."""
+        llm_provider_log.add(kind, text)
 
     async def generate(
         self,
@@ -99,5 +123,10 @@ class LlmManager:
     def stats(self) -> dict[str, Any]:
         return llm_stats.snapshot()
 
+    def logs(self) -> list[dict[str, Any]]:
+        """The provider's live log, newest first (rate limits, back-offs, HTTP 429)."""
+        return llm_provider_log.recent()
+
     async def close(self) -> None:
         await llm_client.close()
+        await llm_local.close()

@@ -6,7 +6,7 @@ from app.agent.llm_service import get_llm_manager
 from app.agent.llm_service.service import Sampling
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
-from app.fleet.runtime_service.functions import cast, wiring
+from app.fleet.runtime_service.functions import ai, cast, wiring
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.common_service import agents
 from app.foundation.database_service import get_database_manager
@@ -17,7 +17,7 @@ from app.sim.turn_service import get_turn_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["configure_model", "open_world"]
+__all__ = ["configure_model", "open_agent", "open_world"]
 
 
 def _pick(settings: Settings, field: str, saved: object) -> object:
@@ -52,6 +52,7 @@ def configure_model(settings: Settings) -> None:
         first_pause=_pick(settings, "LLM_BACKOFF_SECONDS", saved["llm_backoff_seconds"]),
         max_backoff=_pick(settings, "LLM_MAX_BACKOFF_SECONDS", saved["llm_max_backoff_seconds"]),
     )
+    ai.apply()  # the provider (NVIDIA, local or Hybrid) and the local engine (plan 28)
     get_memory_manager().configure(settings.EMBEDDING_MODEL, enabled=settings.USE_LOCAL_MODELS)
     get_relationship_manager().configure(
         settings.SENTIMENT_MODEL, enabled=settings.USE_LOCAL_MODELS
@@ -64,7 +65,7 @@ def configure_model(settings: Settings) -> None:
     )  # fmt: skip
 
 
-def _open_agent(settings: Settings, profile: agents.AgentProfile, others: list[str]) -> None:
+def open_agent(settings: Settings, profile: agents.AgentProfile, others: list[str]) -> None:
     folder = settings.agent_dir(profile.slug)
     with agents.use(profile.slug):
         get_database_manager().open_agent(folder / "agent.db")
@@ -95,7 +96,7 @@ def open_world(
     added = village.populate(profiles)
     slugs = [p.slug for p in profiles]
     for profile in profiles:
-        _open_agent(settings, profile, slugs)
+        open_agent(settings, profile, slugs)
     village.apply_ties(added)  # needs each villager's own store open
     configure_model(settings)
     wiring.wire()

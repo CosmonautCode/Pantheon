@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import time
+from typing import Any
 
 from app.agent.llm_service import get_llm_manager
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
+from app.fleet.runtime_service.functions import ai as runtime_ai
+from app.fleet.runtime_service.functions import player as runtime_player
 from app.fleet.runtime_service.functions import sims as runtime_sims
 from app.fleet.runtime_service.functions import simulations as runtime_simulations
 from app.fleet.runtime_service.functions import world as runtime_world
@@ -52,6 +55,16 @@ class RuntimeManager:
             return False
         get_village_manager().set_agent_paused(slug, paused)
         return True
+
+    def join_player(self, settings: Settings, name: str, colour: str) -> dict:
+        """The user's own villager comes onto the island (plan 27)."""
+        return runtime_player.join(settings, name, colour)
+
+    def leave_player(self) -> None:
+        turns = get_turn_manager()
+        if turns.player_turn() is not None:
+            turns.player_end()
+        runtime_player.leave()
 
     def set_speed(self, seconds: float) -> None:
         get_village_manager().set_speed(seconds)
@@ -142,6 +155,27 @@ class RuntimeManager:
         """Apply changed app settings (keys, model, pacing) to the model client now."""
         runtime_world.configure_model(settings)
 
+    def ai_status(self) -> dict[str, Any]:
+        """Everything the AI page shows (plan 28)."""
+        return runtime_ai.status()
+
+    def ai_ready(self) -> dict[str, Any]:
+        """Whether the chosen provider can answer: a simulation may start only then."""
+        return runtime_ai.ready()
+
+    async def set_ai_provider(self, values: dict[str, Any]) -> None:
+        await runtime_ai.set_provider(values)
+
+    async def use_local_model(self, model_id: str) -> dict[str, Any]:
+        return await runtime_ai.use(model_id)
+
+    def fetch_local_engine(self, pack: str | None = None) -> dict[str, Any]:
+        return runtime_ai.fetch_engine(pack)
+
+    async def stop_local_engine(self) -> None:
+        await runtime_ai.stop_engine()
+
     async def close(self) -> None:
         await get_turn_manager().stop()
+        await runtime_ai.stop_engine()  # the local engine is a child process: never leave it
         await get_llm_manager().close()

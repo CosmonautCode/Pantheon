@@ -17,6 +17,10 @@ class AppSettingsManager:
     def open(self, path: Path) -> None:
         app_store.configure(path)
 
+    def folder(self) -> Path:
+        """The app's own data folder (beside ``app.db``): models live in ``models/`` here."""
+        return app_store.path().parent
+
     def values(self) -> dict[str, Any]:
         """Every setting, with the keys masked (safe to show)."""
         found = app_store.get()

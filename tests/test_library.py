@@ -90,6 +90,7 @@ def test_agents_share_houses_when_a_map_has_too_few():
 def test_a_new_simulation_keeps_its_own_map_and_takes_library_agents(settings, fake, monkeypatch):
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with _client(settings) as client:
+        client.post("/api/ai/nvidia/keys", json={"key": "nvapi-test-key-0001"})  # the AI gate
         client.post("/api/editor/maps/mancia/copy", json={"name": "Small"})
         client.post("/api/editor/agents/jonas/copy", json={"name": "Jonas Two"})
         assert client.post("/api/sims", json={

@@ -36,6 +36,7 @@ def test_the_app_starts_with_no_simulation_and_says_so(settings, fake, monkeypat
 def test_a_new_simulation_keeps_its_own_settings_and_roster(settings, fake, monkeypatch):
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with _client(settings) as client:
+        client.post("/api/ai/nvidia/keys", json={"key": "nvapi-test-key-0001"})  # the AI gate
         setup = client.get("/api/sims/setup").json()
         assert setup["settings"] and setup["roster"] and setup["maps"]
         assert client.get("/api/sims/maps/lemnos").json()["grid"]

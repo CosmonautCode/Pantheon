@@ -1,5 +1,7 @@
-// The main menu (plan 16, restyled): Continue, New simulation, Load simulation, Settings; and
-// the Load screen.
+// The main menu (plan 16, restyled): Continue, New simulation, Load simulation, Editor, AI,
+// Settings; and the Load screen. A simulation needs a provider that can answer (plan 28): with
+// none, starting or opening one shows "Please set up AI providers first", whose button fades
+// the menu over to the AI page.
 "use strict";
 (() => {
   const el = document.getElementById("menu");
@@ -25,6 +27,7 @@
       veil.querySelector("#load-back").onclick = () => { veil.remove(); home(); };
     };
     try { await start(); } catch (e) {  // a refusal is shown; a dropped reply: keep checking
+      if (e?.detail?.code === "ai_not_ready") { veil.remove(); return gate(e.detail.why); }
       if (e && e.detail) return fail(Array.isArray(e.detail) ? e.detail.map((d) => d.msg).join("; ") : String(e.detail));
     }
     for (let i = 0; i < 240; i++) {
@@ -45,7 +48,38 @@
     setTimeout(() => { location.href = "/sim"; }, calm ? 0 : 450);
   }
 
-  window.Menu = { api, post, esc, home, launch, load };
+  // The gate: "Please set up AI providers first", with a button to the AI page.
+  async function aiReady() {
+    const r = await api("/api/ai/ready").catch(() => ({ ready: true }));  // the server checks again
+    if (!r.ready) gate(r.why);
+    return r.ready;
+  }
+
+  function gate(why) {
+    document.querySelector(".ai-gate")?.remove();
+    const g = document.createElement("div");
+    g.className = "ai-gate";
+    g.innerHTML = `<div class="ai-gate-box" role="dialog" aria-modal="true" aria-labelledby="gate-title"><h2 id="gate-title">Please set up AI providers first</h2>
+      <p>The villagers need a model to think with. ${esc(why || "Add an NVIDIA key, or download a local model.")}</p>
+      <div class="row"><button class="back" id="gate-no">Not now</button><button class="primary" id="gate-go">Set up AI</button></div></div>`;
+    document.body.append(g);
+    requestAnimationFrame(() => g.classList.add("open"));
+    const shut = () => new Promise((done) => { g.classList.remove("open"); setTimeout(() => { g.remove(); done(); }, calm() ? 0 : 250); });
+    g.querySelector("#gate-no").onclick = shut;
+    g.onclick = (e) => { if (e.target === g) shut(); };
+    g.querySelector("#gate-go").onclick = async () => { await shut(); goAi(); };
+    g.querySelector("#gate-go").focus();
+  }
+
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // The menu fades out, the AI page is drawn, and it fades in.
+  function goAi() {
+    el.classList.add("ai-fading");
+    setTimeout(async () => { await AiPage.show(el, home); el.classList.remove("ai-fading"); }, calm() ? 0 : 300);
+  }
+
+  window.Menu = { api, post, esc, home, launch, load, gate, goAi };
 
   const skButtons = (n) => `<div class="menu-buttons">${'<div class="sk" style="height:58px;border-radius:10px"></div>'.repeat(n)}</div>`;
   const ago = (t) => {
@@ -61,27 +95,30 @@
 
   async function home() {
     el.innerHTML = `<div class="menu-home skeleton" aria-busy="true"><div class="sk" style="height:44px;width:75%"></div>
-      <div class="brand-rule"></div>${skButtons(5)}</div>`;
-    const [{ simulations, last }, app] = await Promise.all([api("/api/sims"), api("/api/settings").catch(() => null)]);
+      <div class="brand-rule"></div>${skButtons(6)}</div>`;
+    const [{ simulations, last }, ai] = await Promise.all([api("/api/sims"), api("/api/ai/ready").catch(() => null)]);
     const lastSim = simulations.find((s) => s.id === last);
-    const noKey = app && !app.nvidia_keys.length;
+    const noAi = ai && !ai.ready;
+    const aiNote = ai ? `${{ nvidia: "NVIDIA", local: "Local model", hybrid: "Hybrid: NVIDIA and a local model" }[ai.provider]}${noAi ? ", not set up" : ""}` : "Provider and models";
     const n = simulations.length;
     // With something to continue, Continue leads; otherwise New simulation does.
     const cont = lastSim ? item("m-continue", "Continue", `${lastSim.name}, day ${lastSim.day}`, { primary: true, tip: "Open it where it left off" }) : "";
     el.innerHTML = `<div class="menu-home"><h1><img class="logo" src="/static/pantheon.svg" alt="">PANTHEON</h1><div class="brand-rule"></div>
-      ${noKey ? '<p class="menu-hint">No NVIDIA key saved yet. Add one in <b>Settings</b> before you start (a key in .env also works).</p>' : ""}
+      ${noAi ? '<p class="menu-hint">No AI provider is set up yet. Open <b>AI</b> to add an NVIDIA key or a local model.</p>' : ""}
       <nav class="menu-buttons">${cont}
         ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}
         ${item("m-load", "Load simulation", n ? `${n} saved` : "Nothing saved yet", { off: !n })}
         ${item("m-editor", "Editor", "Make and change maps and agents")}
-        ${item("m-settings", "Settings", "Model keys, pace and sharing")}</nav></div>`;
+        ${item("m-ai", "AI", aiNote, { tip: "Where the villagers think: NVIDIA, a local model, or both" })}
+        ${item("m-settings", "Settings", "Music and sharing")}</nav></div>`;
     el.querySelector(".menu-item")?.focus();
-    document.getElementById("m-new").onclick = () => Setup.show(el, home);
+    document.getElementById("m-new").onclick = async () => { if (await aiReady()) Setup.show(el, home); };
+    document.getElementById("m-ai").onclick = goAi;
     document.getElementById("m-load").onclick = load;
     document.getElementById("m-settings").onclick = () => AppSettings.show(el, home);
     document.getElementById("m-editor").onclick = () => Editor.show(el, home);
     const c = document.getElementById("m-continue");
-    if (c) c.onclick = () => launch(() => post("/api/sims/continue"), `Opening ${lastSim.name}`);
+    if (c) c.onclick = async () => { if (await aiReady()) launch(() => post("/api/sims/continue"), `Opening ${lastSim.name}`); };
   }
 
   async function load() {
@@ -98,7 +135,9 @@
       <div class="panel-foot"><button class="back" id="back">Back</button></div></div>`;
     document.getElementById("back").onclick = home;
     document.getElementById("first")?.addEventListener("click", () => Setup.show(el, home));
-    el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => launch(() => post(`/api/sims/${b.dataset.open}/open`), "Opening the simulation")));
+    el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = async () => {
+      if (await aiReady()) launch(() => post(`/api/sims/${b.dataset.open}/open`), "Opening the simulation");
+    }));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
       const name = b.closest(".sim")?.querySelector(".name")?.textContent || "this simulation";
       if (!(await Confirm.ask({ title: `Delete ${name}?`, text: "The simulation and all its saves are deleted for good. This cannot be undone.", yes: "Delete", danger: true }))) return;
@@ -118,6 +157,19 @@
     const canvas = document.getElementById("menu-backdrop");
     if (canvas && window.Statue) Statue.start(canvas);
   }
+
+  // Esc goes back one layer: the open page's Back (or Cancel), the set-up popup's Not now. A
+  // confirm box or the AI tour takes Esc first. The map editor handles its own Esc
+  // (mapedit_input.js): the select tool first, then Back.
+  const BACKS = ["#nm-cancel", "#back", "#load-back"];
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.repeat || e.defaultPrevented) return;
+    const gate = document.querySelector(".ai-gate #gate-no");
+    if (gate) { e.preventDefault(); gate.click(); return; }
+    if (el.querySelector("#me-canvas")) return;  // whichever handler runs first
+    const back = BACKS.map((q) => el.querySelector(q)).find((b) => b && !b.disabled);
+    if (back) { e.preventDefault(); back.click(); }
+  });
 
   backdrop();
   home();

@@ -23,6 +23,14 @@ DEFAULTS: dict[str, Any] = {
     "read_only_port": 8100,
     "last_simulation": None,
     "nvidia_keys": [],  # encrypted; read through the service, never returned in full
+    # The AI page (plan 28): the provider, the local model in use and the Hybrid breaker.
+    "ai_provider": "nvidia",  # nvidia | local | hybrid
+    "local_model": None,  # an id in models/manifest.json
+    "local_thinking": False,  # let a thinking model think first: much slower (plan 29)
+    "ai_tour_done": False,  # the AI page walks a new player round it once (plan 30)
+    "hybrid_fail_limit": 4,
+    "hybrid_window_seconds": 120,
+    "hybrid_cooloff_seconds": 300,
 }
 _path: list[Path | None] = [None]
 

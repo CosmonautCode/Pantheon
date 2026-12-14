@@ -8,10 +8,11 @@ from pydantic import BaseModel, field_validator
 
 from app import defaults
 
-__all__ = ["DEAD", "STATS", "Body"]
+__all__ = ["AWAY", "DEAD", "STATS", "Body"]
 
 STATS = ("health", "energy", "fullness", "mood", "social")
 DEAD = "dead"  # final (doc 24): nothing brings a villager back
+AWAY = "away"  # the user's villager left for now (plan 27): no turns, no needs, unseen
 
 
 class Body(BaseModel):
@@ -20,7 +21,7 @@ class Body(BaseModel):
     role: str
     home: int
     place: str
-    status: str = "awake"  # awake, asleep, unconscious, detained, dead
+    status: str = "awake"  # awake, asleep, unconscious, detained, dead, away
     status_until: int | None = None
     health: int = defaults.BODY["health"]
     energy: int = defaults.BODY["energy"]

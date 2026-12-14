@@ -20,11 +20,13 @@ from typing import Any, Generic, ParamSpec, TypeVar
 __all__ = [
     "AgentProfile",
     "NoAgentSelected",
+    "PLAYER",
     "PerAgent",
     "bound",
     "current",
     "current_or_none",
     "forget",
+    "is_player",
     "name_of",
     "profile",
     "profiles",
@@ -38,6 +40,9 @@ __all__ = [
 T = TypeVar("T")
 P = ParamSpec("P")
 R = TypeVar("R")
+
+# The user's own villager (plan 27). One per simulation. It never gets a model turn.
+PLAYER = "player"
 
 _current: ContextVar[str | None] = ContextVar("agent", default=None)
 
@@ -114,6 +119,10 @@ def profile(slug: str | None = None) -> AgentProfile:
     """The current agent's profile, or ``slug``'s. Unknown agents get a bare profile."""
     slug = slug or current()
     return _profiles.get(slug) or AgentProfile(slug=slug, name=slug)
+
+
+def is_player(slug: str | None) -> bool:
+    return slug == PLAYER
 
 
 def name_of(slug: str | None) -> str:

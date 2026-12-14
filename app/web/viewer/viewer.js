@@ -43,7 +43,8 @@ function slot(place, i, n) {
 function placeAgents(animate) {
   const groups = {};
   const buried = (b) => b.status === "dead" && b.buried_round != null; // under a headstone: no spot
-  for (const a of Object.values(state.agents)) if (a.body && !buried(a.body)) (groups[a.body.place] ||= []).push(a);
+  const away = (b) => b.status === "away"; // your villager off the island (plan 27): not drawn
+  for (const a of Object.values(state.agents)) if (a.body && !buried(a.body) && !away(a.body)) (groups[a.body.place] ||= []).push(a);
   for (const [place, list] of Object.entries(groups)) {
     list.sort((a, b) => a.body.home - b.body.home);
     list.forEach((a, i) => {
@@ -144,8 +145,13 @@ function onMessage(msg) {
   Busy.seen(msg);
   if (msg.type === "world.event") return onWorldEvent(msg.event);
   if (msg.type === "system.status") {
-    const waiting = ["rate_limit", "backoff", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
+    const waiting = ["rate_limit", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
     return setStatus(msg.text, msg.until_ms || 0, waiting);
+  }
+  if (msg.type === "player.turn") {
+    if (msg.state === "started") { showTab("me"); setStatus("Your turn: the world waits for you.", 0, false); }
+    else Player.onTurn(msg, state, !$("me").classList.contains("hidden"));
+    return;
   }
   if (msg.type === "turn.started") {
     const who = state.agents[msg.agent]?.body?.name || msg.agent;
@@ -213,7 +219,7 @@ function objects(now) {
     list.push([Iso.depth(bx + 0.8, by + 1.8), () => Life.boat(ctx, bx, by, now)]);
   }
   for (const a of Object.values(state.agents)) {
-    if (!a.body) continue;
+    if (!a.body || a.body.status === "away") { a.anchor = null; continue; }
     if (a.moving) {
       const k = Math.min(1, (now - a.t0) / a.dur);
       a.gx = a.fx + (a.tx - a.fx) * k; a.gy = a.fy + (a.ty - a.fy) * k;
@@ -255,7 +261,8 @@ function frame(now) {
     Object.values(state.places).forEach((p) => Buildings.label(ctx, p));
     for (const a of Object.values(state.agents)) {
       if (!a.anchor) continue;
-      if (a.selected || a.hover) Life.nameTag(ctx, a.anchor, a.body.name.split(" ")[0], a.colour);
+      const you = a.body.slug === "player"; // your own villager always wears a "You" tag
+      if (a.selected || a.hover || you) Life.nameTag(ctx, a.anchor, you ? "You" : a.body.name.split(" ")[0], a.colour);
       if (a.bubble && now < a.bubbleUntil) Life.bubble(ctx, a.anchor, a.bubble);
     }
     const o = state.overseer;
@@ -315,7 +322,7 @@ function showTab(name) {
     $(t).classList.toggle("hidden", name !== t);
     $(`tab-${t}`).classList.toggle("on", name === t);
   }
-  if (name === "me") Avatar.render(state);
+  if (name === "me") Player.render(state);
 }
 
 function bindCamera() {

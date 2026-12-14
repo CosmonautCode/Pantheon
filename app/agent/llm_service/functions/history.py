@@ -13,8 +13,10 @@ from pydantic import ValidationError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
+    ModelRequest,
     ModelResponse,
     ThinkingPart,
+    UserPromptPart,
 )
 
 __all__ = ["dump_turn", "rebuild", "reasoning_of"]
@@ -53,5 +55,21 @@ def reasoning_of(messages: Sequence[ModelMessage]) -> str | None:
     return "\n\n".join(texts) or None
 
 
-def dump_turn(new_messages: Sequence[ModelMessage]) -> str:
-    return ModelMessagesTypeAdapter.dump_json(_strip_thinking(new_messages)).decode("utf-8")
+def _keep_short(messages: list[ModelMessage], sent: str, keep: str) -> list[ModelMessage]:
+    """The prompt that was ``sent`` (context and text) is stored as ``keep`` (the text)."""
+    out: list[ModelMessage] = []
+    for message in messages:
+        if isinstance(message, ModelRequest):
+            parts = [replace(p, content=keep) if isinstance(p, UserPromptPart)
+                     and p.content == sent else p for p in message.parts]  # fmt: skip
+            message = replace(message, parts=parts)
+        out.append(message)
+    return out
+
+
+def dump_turn(new_messages: Sequence[ModelMessage], *, sent: str | None = None,
+              keep: str | None = None) -> str:  # fmt: skip
+    messages = _strip_thinking(new_messages)
+    if sent is not None and keep is not None and sent != keep:
+        messages = _keep_short(messages, sent, keep)
+    return ModelMessagesTypeAdapter.dump_json(messages).decode("utf-8")

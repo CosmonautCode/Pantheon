@@ -12,7 +12,7 @@ import asyncio
 from app.foundation.events_service import get_event_hub
 from app.world.village_service import get_village_manager
 
-__all__ = ["open_for_step", "reset", "wait_if_paused", "wake"]
+__all__ = ["holding", "open_for_step", "reset", "wait_if_paused", "wake"]
 
 _stepping = False
 _active = False  # only rounds played by the running clock wait; direct calls never do
@@ -38,6 +38,11 @@ def wake() -> None:
 def reset() -> None:
     global _stepping, _wake, _active
     _stepping, _wake, _active = False, None, False
+
+
+def holding() -> bool:
+    """True while the running clock is held by the pause (a step plays through)."""
+    return _active and get_village_manager().is_paused() and not _stepping
 
 
 async def wait_if_paused() -> None:

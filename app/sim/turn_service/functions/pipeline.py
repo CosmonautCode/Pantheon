@@ -9,7 +9,7 @@ from app.agent.llm_service import get_llm_manager
 from app.agent.llm_service.service import GenerationRequest, LlmError, Sampling
 from app.agent.tool_service import get_tool_manager
 from app.foundation.common_service import agents
-from app.foundation.common_service.models.tools import TurnRun
+from app.foundation.common_service.models.tools import FREE_REFUSALS, TurnRun
 from app.foundation.database_service.repositories import bodies, journal, observations, turns
 from app.foundation.events_service import get_event_hub
 from app.mind.social_service import get_social_manager
@@ -56,6 +56,8 @@ def _finish_cut(run: TurnRun, prepared, composed, err: Exception) -> None:
 async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | None = None):
     """Run one turn for ``slug``. Never raises for model trouble: the outcome says so."""
     trigger = trigger or []
+    if agents.is_player(slug):  # the user's own villager never gets a model turn (plan 27)
+        return TurnOutcome(slug, kind, None, "skipped")
     hub = get_event_hub()
     with agents.use(slug):
         body = bodies.get(slug)
@@ -72,10 +74,11 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
             extra_todo=prepared.todo, query=prepared.query, round_no=round_no,
         )  # fmt: skip
         composed = social.compose(layers)
+        shared, own = social.split(composed)
         request = GenerationRequest(
-            user_text=prompts.opening(kind, round_no, trigger), instructions=composed.text,
+            user_text=prompts.opening(kind, round_no, trigger), instructions=shared, context=own,
             history_json=tuple(turns.history(_history_turns)), sampling=_sampling, deps=run,
-            request_limit=calls + 3,
+            request_limit=calls + 3 + FREE_REFUSALS,  # refused calls are given back
             model=agents.profile(slug).model,
         )  # fmt: skip
         hub.publish("turn.started", agent=slug, kind=kind, turn_id=run.turn_id, round=round_no,

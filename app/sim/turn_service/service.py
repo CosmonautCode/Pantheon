@@ -2,18 +2,23 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from app.agent.llm_service.service import Sampling
 from app.foundation.common_service.models.tools import ToolDef
+from app.sim.turn_service.errors import NotYourTurn
 from app.sim.turn_service.functions import budgets as turn_budgets
 from app.sim.turn_service.functions import clock_loop as turn_clock
 from app.sim.turn_service.functions import extras as turn_extras
 from app.sim.turn_service.functions import perceive as turn_perceive
 from app.sim.turn_service.functions import pipeline as turn_pipeline
+from app.sim.turn_service.functions import player as turn_player
+from app.sim.turn_service.functions import player_view as turn_player_view
 from app.sim.turn_service.functions import scheduler as turn_scheduler
 from app.sim.turn_service.functions import tools as turn_tools
 from app.sim.turn_service.models import TurnOutcome
 
-__all__ = ["TurnManager", "TurnOutcome"]
+__all__ = ["NotYourTurn", "TurnManager", "TurnOutcome"]
 
 
 class TurnManager:
@@ -29,7 +34,7 @@ class TurnManager:
         return await turn_scheduler.run_round()
 
     async def run_turn(self, slug: str, kind: str, round_no: int) -> TurnOutcome:
-        return await turn_pipeline.run_turn(slug, kind, round_no)
+        return await turn_scheduler.take_turn(slug, kind, round_no)
 
     def deliver(self) -> int:
         return turn_perceive.deliver_new()
@@ -57,3 +62,20 @@ class TurnManager:
 
     def tools(self) -> tuple[ToolDef, ...]:
         return turn_tools.TOOLS
+
+    # --- The user's own villager (plan 27) ---------------------------------------------
+
+    def configure_player(self, *, turn_seconds: float, reply_seconds: float) -> None:
+        turn_player.configure(turn_seconds=turn_seconds, reply_seconds=reply_seconds)
+
+    def player_turn(self) -> dict[str, Any] | None:
+        return turn_player.active()
+
+    def player_view(self) -> dict[str, Any]:
+        return turn_player_view.hud()
+
+    async def player_act(self, tool: str, args: dict[str, Any]) -> str:
+        return await turn_player.act(tool, args)
+
+    def player_end(self, mood: str | None = None, intention: str | None = None) -> None:
+        turn_player.end(mood, intention)

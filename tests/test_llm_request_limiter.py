@@ -7,9 +7,12 @@ import httpx
 import pytest
 from openai import AsyncOpenAI
 
+from app.agent.llm_service import get_llm_manager
+from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import generate as llm_generate
 from app.agent.llm_service.functions import limiter as llm_limiter
+from app.agent.llm_service.functions import provider_log
 from app.agent.llm_service.models.generation import GenerationRequest
 
 
@@ -175,10 +178,19 @@ async def test_rate_limiter_rechecks_after_at_most_ten_seconds(monkeypatch) -> N
     assert max(waits) == pytest.approx(60)
 
 
+class _Hub:
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, dict]] = []
+
+    def publish(self, topic: str, **data: object) -> None:
+        self.sent.append((topic, data))
+
+
 @pytest.mark.asyncio
-async def test_backoff_status_names_the_throttled_key(monkeypatch) -> None:
+async def test_a_backoff_goes_to_the_live_log_not_the_status_line(monkeypatch) -> None:
     now = 100.0
     statuses = []
+    hub = _Hub()
 
     def monotonic() -> float:
         return now
@@ -190,12 +202,17 @@ async def test_backoff_status_names_the_throttled_key(monkeypatch) -> None:
     monkeypatch.setattr(llm_limiter.time, "monotonic", monotonic)
     monkeypatch.setattr(llm_limiter.asyncio, "sleep", sleep)
     monkeypatch.setattr(llm_limiter, "_status", lambda *args: statuses.append(args))
+    monkeypatch.setattr(provider_log, "get_event_hub", lambda: hub)
+    provider_log.reset()
     llm_limiter.configure(max_concurrency=4, rpm=40, first_pause=5, key_count=2)
     llm_limiter.backoff(1)
 
     await llm_limiter._take_token(1)
 
-    assert statuses[0][1] == "NVIDIA asked Key B to slow down."
+    assert statuses == []
+    line = provider_log.recent()[0]
+    assert line["kind"] == "backoff" and line["text"].startswith("NVIDIA asked Key B to slow down")
+    assert hub.sent == [("system.log", line)]
 
 
 def test_exponential_backoff_is_capped_at_max_backoff() -> None:
@@ -259,3 +276,61 @@ def test_settings_accept_second_nvidia_key(monkeypatch) -> None:
         "first-secret",
         "second-secret",
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_turn_from_before_the_keys_changed_keeps_a_valid_key() -> None:
+    # A turn on slot 3 of 3, then the keys drop to one mid-run: its requests use the one key.
+    auth_headers = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        auth_headers.append(request.headers["authorization"])
+        if len(auth_headers) == 1:
+            return httpx.Response(429, json={"error": "slow down"}, request=request)
+        return httpx.Response(200, json={"ok": True}, request=request)
+
+    llm_limiter.configure(max_concurrency=4, rpm=100_000, first_pause=0, key_count=3)
+    turn_key = llm_limiter.next_turn_key()
+    turn_key.key_index = 2
+    llm_limiter.configure(max_concurrency=4, rpm=100_000, first_pause=0, key_count=1)
+    transport = llm_client._RateLimitedTransport(("key-a",), httpx.MockTransport(handler))
+    async with httpx.AsyncClient(transport=transport) as client:
+        with llm_limiter.priority_context(True, turn_key):
+            assert (await client.get("https://nvidia.test/v1/models")).status_code == 429
+            assert (await client.get("https://nvidia.test/v1/models")).status_code == 200
+
+    assert auth_headers == ["Bearer key-a", "Bearer key-a"]
+
+
+@pytest.mark.asyncio
+async def test_a_stale_transport_with_fewer_keys_than_the_limiter_still_sends_a_key() -> None:
+    # The log's case: an agent cached on a one-key client while the limiter has three keys.
+    auth_headers = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        auth_headers.append(request.headers["authorization"])
+        return httpx.Response(200, json={"ok": True}, request=request)
+
+    llm_limiter.configure(max_concurrency=4, rpm=100_000, key_count=3)
+    turn_key = llm_limiter.next_turn_key()
+    turn_key.key_index = 2
+    transport = llm_client._RateLimitedTransport(("key-a",), httpx.MockTransport(handler))
+    async with httpx.AsyncClient(transport=transport) as client:
+        with llm_limiter.priority_context(True, turn_key):
+            assert (await client.get("https://nvidia.test/v1/models")).status_code == 200
+
+    assert auth_headers == ["Bearer key-a"]
+
+
+def test_new_keys_rebuild_the_cached_agents(monkeypatch) -> None:
+    built = []
+    monkeypatch.setattr(llm_client, "build_model", lambda model=None: built.append(model) or "m")
+    monkeypatch.setattr(llm_agent, "Agent", lambda **kw: object())
+    llm_agent.get_agent(())
+    llm_agent.get_agent(())
+    get_llm_manager().configure(
+        api_keys=["key-a", "key-b"], base_url="https://nvidia.test/v1", model="m", timeout=5,
+        max_retries=0, max_concurrency=4, rpm=40, first_pause=1, max_backoff=2,
+    )  # fmt: skip
+    llm_agent.get_agent(())
+    assert len(built) == 2

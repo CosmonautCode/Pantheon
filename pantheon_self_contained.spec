@@ -13,6 +13,7 @@
 # Testers need the Microsoft Edge WebView2 runtime (part of Windows 11; a free install on 10).
 
 import os
+from pathlib import Path
 import sys
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
@@ -29,17 +30,24 @@ RUNTIME = [
 ]  # fmt: skip
 METADATA = [item for name in RUNTIME for item in copy_metadata(name, recursive=True)]
 
+# The local engine (plan 28): llama-server and its DLLs, unpacked to llama/ at run time. Run
+# scripts/fetch_llama.py first. Without it the build works, and the AI page says the engine is
+# missing.
+LLAMA = [(str(p), "llama") for p in Path(SPECPATH, "vendor", "llama").glob("*") if p.is_file()]
+
 block_cipher = None
 
 a = Analysis(
     ["app/desktop.py"],
     pathex=["."],
-    binaries=[],
+    binaries=LLAMA,  # the local engine (plan 28): scripts/fetch_llama.py fills vendor/llama
     datas=[
+        ("THIRD_PARTY_NOTICES.md", "."),  # llama.cpp's licence (plan 28)
         ("LICENSE", "."),  # the licence ships with every copy
         ("app/web", "app/web"),  # the pages, scripts and styles
         ("app/foundation/database_service/migrations", "app/foundation/database_service/migrations"),
         ("app/world/map_service/data", "app/world/map_service/data"),  # the built-in maps
+        ("app/agent/local_model_service/data", "app/agent/local_model_service/data"),  # models
         *collect_data_files("webview"),  # pywebview's own scripts
         *METADATA,
     ],

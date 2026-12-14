@@ -140,6 +140,7 @@ const Desk = {
   },
   // Called for every live message: refresh the open page a moment after the village changes.
   live(msg) {
+    if (msg.type === "system.log") { Desk.onLog?.(msg); return; } // Insights > System > Live logs
     if (!LIVE_PAGES.has(Desk.current) || !/^(world\.event|turn\.ended|round\.)/.test(msg.type)) return;
     const active = document.activeElement;
     // While you are typing in a field the refresh waits; anything else is kept across it.

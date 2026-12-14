@@ -145,6 +145,14 @@ a.who:hover { text-decoration: underline; }
 .ins-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ins-card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 10px 12px; }
 .ins-card.tall { grid-row: span 2; }
+/* Insights > System > Live logs: provider back-offs and HTTP 429s, newest first. */
+.ins-logs { flex: 0 0 auto; max-height: 28vh; display: flex; flex-direction: column; padding: 8px 12px; margin-top: 12px; }
+.ins-logs h3 { margin: 0 0 2px; font-size: 13px; }
+.ins-logs > p.muted { margin: 0 0 4px; font-size: 12px; }
+.ins-logs ol { list-style: none; margin: 0; padding: 0; overflow-y: auto; font-size: 12px; }
+.ins-logs li { padding: 2px 0; border-bottom: 1px dotted var(--line); }
+.ins-logs li .t { color: var(--dim); margin-right: 6px; }
+.ins-logs li b { margin-right: 6px; }
 .ins-card h3 { margin: 0 0 4px; font-size: 13px; }
 .ins-card .legend { margin: 0 0 4px; }
 .ins-card > p.muted { margin: 0 0 6px; font-size: 12px; }
