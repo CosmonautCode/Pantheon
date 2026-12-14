@@ -59,7 +59,7 @@
     <div class="key-test"><button id="test-key">Test the connection</button><button id="save-pace">Save</button><span id="key-note"></span></div></section>`;
 
   // Round mode (plan 31): only inside a simulation. A change applies at once.
-  const roundCard = (s) => !s.round ? "" : `<section class="card2 full" id="ai-rounds"><h3>Round mode</h3>
+  const roundCard = (s) => !s.round ? "" : `<section class="card2" id="ai-rounds"><h3>Round mode</h3>
     <p class="muted">How this simulation plays its turns. Changes apply at once: turns that run now finish first.</p>
     ${RoundMode.html(s.round, s.round.mode)}<p class="muted" id="round-note" role="status"></p></section>`;
 
@@ -86,7 +86,7 @@
       el.innerHTML = `<div class="menu-panel wide ai-page"><div class="page-head"><h2>AI</h2><div class="ai-chips" id="ai-chips">${parts["ai-chips"]}</div><button class="small" id="ai-tour" title="A short walk round this page">Show me around</button></div>
         <p class="muted ai-lead">Where the villagers think. Pantheon recommends. You choose, download and connect.</p>
         <p class="ai-warn ai-msg" id="ai-msg" role="status"></p>
-        <div class="settings-grid scroll">${providerCard(s)}${roundCard(s)}${computerCard(s.hardware)}${nvidiaCard(s)}
+        <div class="settings-grid scroll">${providerCard(s)}${computerCard(s.hardware)}${nvidiaCard(s)}${roundCard(s)}
           <section class="card2 full"><div id="ai-models">${parts["ai-models"]}</div>${AiModels.addForm()}</section>
           <section class="card2 full" id="ai-engine">${parts["ai-engine"]}</section></div>
         <div class="settings-save"><span class="muted">Changes apply at once. Downloads continue when you leave this page.</span>${back ? '<button class="back" id="back">Back</button>' : ""}</div></div>`;
