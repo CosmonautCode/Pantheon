@@ -16,8 +16,12 @@ LAST_RUNG = 2
 
 def command(binary: Path, model_path: Path, model_id: str, port: int, context: int,
             flags: dict[str, Any], rung: int) -> list[str]:  # fmt: skip
+    # Dynamic mode (plan 31, D8): N slots answer N requests at the same time. ``-c`` is shared
+    # by the slots, so each slot keeps the full turn context. The processor rungs use one slot.
+    slots = max(1, int(flags.get("slots", 1))) if rung == 0 else 1
     args = [str(binary), "-m", str(model_path), "--host", "127.0.0.1", "--port", str(port),
-            "-c", str(context), "-np", "1", "--jinja", "--alias", model_id]  # fmt: skip
+            "-c", str(context * slots), "-np", str(slots), "--jinja",
+            "--alias", model_id]  # fmt: skip
     if rung >= 1:
         args += ["-ngl", "0"]
     else:

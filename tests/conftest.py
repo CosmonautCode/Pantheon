@@ -25,7 +25,7 @@ from app.foundation.common_service import agents
 from app.foundation.database_service.functions import world_db
 from app.foundation.events_service.functions import hub
 from app.mind.memory_service.functions import vectors as memory_vectors
-from app.sim.turn_service.functions import budgets, extras, player, reactions, scheduler
+from app.sim.turn_service.functions import budgets, extras, lanes, player, reactions, scheduler
 from tests.fakes import FakeModel
 
 
@@ -52,6 +52,7 @@ def _clean_state() -> Iterator[None]:
     wiring._wired = False
     extras.reset()
     scheduler.reset_hooks()
+    lanes.reset()
     reactions.new_round()
     budgets.reset()
     memory_vectors.reset()

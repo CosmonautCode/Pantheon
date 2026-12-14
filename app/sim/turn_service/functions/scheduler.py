@@ -1,5 +1,8 @@
 """Rounds (doc 03): who acts in what order, reactions after each turn, night jobs.
 
+The turns of a round play through the job runner (``lanes``, plan 31): one at a time in turn
+mode, at different places at the same time in dynamic mode.
+
 Module-level state: hooks other domains register to run at the start of each round (the
 Clerk counting votes, the Warden ruling) and at night (diaries, reviews).
 """
@@ -14,7 +17,7 @@ from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, observations
 from app.foundation.events_service import get_event_hub
 from app.sim.a2a_service import get_a2a_manager
-from app.sim.turn_service.functions import gate, perceive, pipeline, player, reactions
+from app.sim.turn_service.functions import gate, lanes, perceive, pipeline, player, reactions
 from app.sim.turn_service.models.turn import TurnOutcome
 from app.world.gathering_service import get_gathering_manager
 from app.world.needs_service import get_needs_manager
@@ -65,12 +68,13 @@ def order(round_no: int, living: list[Body]) -> list[str]:
     return urgent + waiting + rest
 
 
-async def _play_conversations(round_no: int) -> list[TurnOutcome]:
-    """Play every active conversation to its end: one line per turn, speakers alternating."""
+async def _play_conversations(round_no: int, place: str | None = None) -> list[TurnOutcome]:
+    """Play every active conversation to its end: one line per turn, speakers alternating.
+    ``place``: only the conversations there (dynamic mode); None: all of them."""
     a2a = get_a2a_manager()
     done: list[TurnOutcome] = []
     for _ in range(MAX_CONVERSATION_TURNS):
-        waiting = a2a.conversations_to_play()
+        waiting = [w for w in a2a.conversations_to_play() if place is None or _at(w[1], place)]
         if not waiting:
             break
         for conversation_id, speaker, frame in waiting:
@@ -78,6 +82,11 @@ async def _play_conversations(round_no: int) -> list[TurnOutcome]:
             done.append(await take_turn(speaker, "conversation", round_no, [{"text": frame}]))
             a2a.advance_conversation(conversation_id)
     return done
+
+
+def _at(slug: str, place: str) -> bool:
+    body = bodies.get(slug)
+    return body is not None and body.place == place
 
 
 async def _hold_events(round_no: int) -> list[TurnOutcome]:
@@ -94,14 +103,36 @@ async def _hold_events(round_no: int) -> list[TurnOutcome]:
     return done
 
 
-async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
+async def _play(job: lanes.Job, round_no: int) -> tuple[list[TurnOutcome], list[lanes.Job]]:
+    """One job of the round. A turn's follow-ups: its reactions, then the conversations (all
+    of them in turn mode, the ones at the villager's place in dynamic mode)."""
+    if job.kind == "talk":
+        place = None if job.place == lanes.VILLAGE else job.place
+        return await _play_conversations(round_no, place), []
+    slug = job.slug or ""
+    if job.kind == "regular":
+        body = bodies.get(slug)
+        if body is None or body.status != "awake":
+            return [], []
     await gate.wait_if_paused()
-    outcome = await take_turn(slug, "regular", round_no)
-    done = [outcome]
-    for target, trigger in reactions.queue(list(outcome.events), from_reaction=False):
-        await gate.wait_if_paused()
-        done.append(await take_turn(target, "reaction", round_no, trigger))
-    return done + await _play_conversations(round_no)
+    outcome = await take_turn(slug, job.kind, round_no, job.trigger)
+    follow: list[lanes.Job] = []
+    if job.kind == "regular":
+        follow = [lanes.Job(target, "reaction", trigger) for target, trigger
+                  in reactions.queue(list(outcome.events), from_reaction=False)]  # fmt: skip
+    if not lanes.dynamic():
+        if job.kind == "regular":
+            follow.append(lanes.Job(None, "talk", place=lanes.VILLAGE))
+    else:
+        body = bodies.get(slug)
+        if body is not None and body.place:
+            follow.append(lanes.Job(None, "talk", place=body.place))
+    return [outcome], follow
+
+
+async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
+    """One villager's turn with its reactions and conversations, through the runner."""
+    return await lanes.run([slug], lambda job: _play(job, round_no))
 
 
 async def run_round() -> list[TurnOutcome]:
@@ -123,11 +154,8 @@ async def run_round() -> list[TurnOutcome]:
             logger.exception("Round hook %s failed", getattr(hook, "__name__", hook))
     perceive.deliver_new()
     outcomes: list[TurnOutcome] = await _hold_events(round_no)
-    for slug in order(round_no, bodies.all_bodies()):
-        body = bodies.get(slug)
-        if body is None or body.status != "awake":
-            continue
-        outcomes += await _turn_with_reactions(slug, round_no)
+    slugs = order(round_no, bodies.all_bodies())
+    outcomes += await lanes.run(slugs, lambda job: _play(job, round_no))
     hub.publish("round.ended", round=round_no, turns=len(outcomes))
     village.advance()
     return outcomes

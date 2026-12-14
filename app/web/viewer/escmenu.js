@@ -45,15 +45,35 @@
       <button id="esc-save" title="Save this simulation under a name">Save simulation</button>
       <button id="esc-load" title="Load a save of this simulation, or another simulation">Load simulation</button>
       <button id="esc-ai" title="Where the villagers think: NVIDIA, a local model, or both">AI</button>
+      <button id="esc-rounds" title="Turns: one villager at a time. Dynamic: villagers at different places act at the same time">Round mode</button>
       <button id="esc-settings" title="Music and sharing">Settings</button>
       <button id="esc-menu" title="Save, close this simulation and go to the main menu">Back to main menu</button></div>
       <p id="esc-note" class="muted"></p>`;
     box.querySelector("#esc-resume").onclick = close;
     box.querySelector("#esc-ai").onclick = () => { box.classList.add("esc-wide"); AiPage.show(box, home); };
+    box.querySelector("#esc-rounds").onclick = rounds;
     box.querySelector("#esc-settings").onclick = () => AppSettings.show(box, home);
     box.querySelector("#esc-save").onclick = () => save(false);
     box.querySelector("#esc-load").onclick = () => EscLoad.show(box, home);
     box.querySelector("#esc-menu").onclick = () => leave();
+  }
+
+  // Round mode (plan 31): a change applies at once; turns that run now finish first.
+  async function rounds() {
+    const box = document.getElementById("esc-box");
+    box.innerHTML = `<h2>Round mode</h2><p class="muted">Loading...</p>`;
+    const info = await (await fetch("/api/overseer/round_mode")).json();
+    box.innerHTML = `<h2>Round mode</h2>${RoundMode.html(info, info.mode)}
+      <div class="menu-buttons"><button id="back">Back</button></div><p id="esc-note" class="muted"></p>`;
+    const note = box.querySelector("#esc-note");
+    box.querySelector("#back").onclick = home;
+    box.querySelectorAll('input[name="round-mode"]').forEach((r) => (r.onchange = async () => {
+      note.textContent = "Changing round mode...";
+      try {
+        await call("/api/overseer/round_mode", { mode: r.value });
+        note.textContent = r.value === "dynamic" ? "Dynamic mode is on." : "Turn mode is on. Turns that run now finish first.";
+      } catch (e) { note.textContent = String(e.detail || "Could not change the round mode."); }
+    }));
   }
 
   function save(thenLeave) {

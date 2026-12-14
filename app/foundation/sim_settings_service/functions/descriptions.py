@@ -3,11 +3,12 @@ and whether it may change in a running world (plan 16, decision P3)."""
 
 from __future__ import annotations
 
-__all__ = ["CATALOGUE"]
+__all__ = ["CATALOGUE", "CHOICES"]
 
 
 # name: (group, label, help, can it change in a running world?)
 CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
+    "TURN_MODE": ("Pace", "Round mode", "turns: one villager at a time; dynamic: villagers at different places act at the same time", True),
     "TREASURY_START": ("Starting state", "Treasury", "The Treasury's cash on day one (€)", False),
     "NATION": ("Starting state", "Nation", "Name, kind, starting wage tax (%) and flag colour", False),
     "BODY": ("Starting state", "Villagers' bodies", "Health, energy, fullness, mood, social and cash (€) on arrival", False),
@@ -69,3 +70,6 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "CRIMES": ("Bank and justice", "Crimes", "For each crime: fine (€), hours detained, damages (€)", True),
     "CALENDAR": ("Village life", "Calendar", "Weekly events: name, place, from, to, what it gives", True),
 }  # fmt: skip
+
+# Settings that take one of a few words.
+CHOICES: dict[str, tuple[str, ...]] = {"TURN_MODE": ("turns", "dynamic")}

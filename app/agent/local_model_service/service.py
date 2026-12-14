@@ -149,15 +149,29 @@ class LocalModelManager:
     def on_engine_change(self, listener: Callable[[dict[str, Any], str | None], None]) -> None:
         local_engine.on_change(listener)
 
-    def ensure_engine(self, model_id: str, *, thinking: bool = False) -> None:
+    def ensure_engine(self, model_id: str, *, thinking: bool = False, slots: int = 1) -> None:
         found = self.model(model_id)
-        local_engine.ensure(model_id, Path(found["path"]), context=found["context"],
-                            flags=self._flags(found, thinking))  # fmt: skip
+        flags = self._flags(found, thinking, self._fit(found, slots))
+        local_engine.ensure(model_id, Path(found["path"]), context=found["context"], flags=flags)
 
-    async def start_engine(self, model_id: str, *, thinking: bool = False) -> dict[str, Any]:
+    async def start_engine(self, model_id: str, *, thinking: bool = False,
+                           slots: int = 1) -> dict[str, Any]:  # fmt: skip
         found = self.model(model_id)
+        flags = self._flags(found, thinking, self._fit(found, slots))
         return await local_engine.start(model_id, Path(found["path"]), context=found["context"],
-                                        flags=self._flags(found, thinking))  # fmt: skip
+                                        flags=flags)  # fmt: skip
+
+    def dynamic_slots(self, model_id: str | None) -> int:
+        """Engine slots for dynamic mode that this model fits on this computer (plan 31)."""
+        entry = next((m for m in local_library.installed() if m["id"] == model_id), None)
+        return local_fit.slots(entry, self.hardware(), local_fit.DYNAMIC_SLOTS) if entry else 1
+
+    def engine_slots(self) -> int:
+        """The slots of the running engine: requests it answers at the same time."""
+        running = local_engine.state()
+        if running["state"] != "running" or running["rung"]:  # the processor rungs use one
+            return 1
+        return int(running["flags"].get("slots", 1))
 
     async def stop_engine(self) -> None:
         await local_engine.stop()
@@ -170,9 +184,13 @@ class LocalModelManager:
         local_library.set_bench(running["model"], result)
         return result
 
+    def _fit(self, found: dict[str, Any], slots: int) -> int:
+        return local_fit.slots(found, self.hardware(), slots) if slots > 1 else 1
+
     @staticmethod
-    def _flags(found: dict[str, Any], thinking: bool) -> dict[str, Any]:
+    def _flags(found: dict[str, Any], thinking: bool, slots: int = 1) -> dict[str, Any]:
         keys = ("gpu_layers", "cpu_moe_layers", "cache_ram_mb", "speculate", "threads",
                 "threads_batch")  # fmt: skip
         flags = {k: found[k] for k in keys if k in found}
-        return {**flags, "thinking_budget": local_fit.THINKING_BUDGET if thinking else 0}
+        return {**flags, "thinking_budget": local_fit.THINKING_BUDGET if thinking else 0,
+                "slots": slots}  # fmt: skip

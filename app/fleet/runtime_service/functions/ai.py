@@ -15,6 +15,7 @@ from typing import Any
 from app.agent.llm_service import get_llm_manager
 from app.agent.local_model_service import get_local_model_manager
 from app.agent.local_model_service.service import EngineNotFound, ModelNotInstalled
+from app.fleet.runtime_service.functions import rounds
 from app.foundation.app_settings_service import get_app_settings_manager
 
 __all__ = ["HYBRID_KEYS", "apply", "fetch_engine", "ready", "set_provider", "status", "stop_engine",
@@ -50,7 +51,7 @@ def apply() -> None:
     if saved["ai_provider"] != "nvidia" and saved["local_model"]:
         try:
             get_local_model_manager().ensure_engine(
-                saved["local_model"], thinking=saved["local_thinking"]
+                saved["local_model"], thinking=saved["local_thinking"], slots=rounds.wanted_slots()
             )
         except ModelNotInstalled:
             pass  # the model was removed: ``ready`` says so
@@ -102,7 +103,9 @@ async def use(model_id: str) -> dict[str, Any]:
         raise EngineNotFound("The local engine is not installed. Press Download the engine.")
     app = get_app_settings_manager()
     app.set_values({"local_model": model_id})
-    return await local.start_engine(model_id, thinking=app.values()["local_thinking"])
+    return await local.start_engine(
+        model_id, thinking=app.values()["local_thinking"], slots=rounds.wanted_slots()
+    )
 
 
 async def _installed() -> None:
@@ -118,7 +121,9 @@ async def _restart() -> None:
     model = get_local_model_manager().engine()["model"]
     if model:
         thinking = get_app_settings_manager().values()["local_thinking"]
-        await get_local_model_manager().start_engine(model, thinking=thinking)
+        await get_local_model_manager().start_engine(
+            model, thinking=thinking, slots=rounds.wanted_slots()
+        )
 
 
 def fetch_engine(pack: str | None = None) -> dict[str, Any]:
