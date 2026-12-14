@@ -24,6 +24,7 @@ class SaveName(BaseModel):
 
 class RoundMode(BaseModel):
     mode: Literal["turns", "dynamic"]
+    lanes: int | None = Field(None, ge=1, le=8)  # villagers who may act at the same time
 
 
 class NewSim(BaseModel):
@@ -123,4 +124,4 @@ async def set_round_mode(body: RoundMode) -> dict:
     runtime = get_runtime_manager()
     if runtime.current()[0] is None:
         raise HTTPException(409, "no simulation is open")
-    return await runtime.set_round_mode(body.mode)
+    return await runtime.set_round_mode(body.mode, body.lanes)

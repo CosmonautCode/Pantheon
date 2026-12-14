@@ -1,8 +1,9 @@
 """Round mode (plan 31): the lane cap, the engine slots, and a change in a running world.
 
-- ``lane_cap``: turns that may run at the same time in dynamic mode (D7). Local: the slots of
-  the running engine. NVIDIA and Hybrid: the request concurrency (the limiter still keeps to
-  the RPM of each key, D6).
+- ``lane_cap``: turns that may run at the same time in dynamic mode (D7): the simulation's
+  ``TURN_LANES``. Local: the slots of the running engine (``TURN_LANES``, lowered to what the
+  graphics card fits). NVIDIA and Hybrid: no more than the request concurrency (the limiter
+  still keeps to the RPM of each key, D6).
 - ``match_engine``: a running engine whose slots differ from what the mode wants restarts.
 - ``set_mode``: the new mode applies at once (D2). When the engine must restart, no new turn
   starts until the running turns finish and the engine serves again (D8).
@@ -19,16 +20,18 @@ from app.foundation.events_service import get_event_hub
 from app.foundation.sim_settings_service import get_sim_settings_manager
 from app.sim.turn_service import get_turn_manager
 
-__all__ = ["MODES", "info", "lane_cap", "match_engine", "set_mode", "wanted_slots", "wire"]
+__all__ = ["MAX_LANES", "MODES", "info", "lane_cap", "match_engine", "set_mode", "wanted_slots",
+           "wire"]  # fmt: skip
 
 MODES = ("turns", "dynamic")
+MAX_LANES = 8
 
 
 def lane_cap() -> int:
     saved = get_app_settings_manager().values()
     if saved["ai_provider"] == "local":
         return get_local_model_manager().engine_slots()
-    return max(1, int(saved["llm_concurrency"]))
+    return max(1, min(int(defaults.TURN_LANES), int(saved["llm_concurrency"])))
 
 
 def wire() -> None:
@@ -40,7 +43,7 @@ def wanted_slots() -> int:
     saved = get_app_settings_manager().values()
     if defaults.TURN_MODE != "dynamic" or saved["ai_provider"] == "nvidia":
         return 1
-    return get_local_model_manager().dynamic_slots(saved["local_model"])
+    return get_local_model_manager().slots_for(saved["local_model"], int(defaults.TURN_LANES))
 
 
 async def match_engine() -> bool:
@@ -57,10 +60,14 @@ async def match_engine() -> bool:
     return True
 
 
-async def set_mode(mode: str) -> dict[str, Any]:
+async def set_mode(mode: str, lanes: int | None = None) -> dict[str, Any]:
+    """The mode, and how many villagers may act at the same time (``lanes``, 1 to 8)."""
     if mode not in MODES:
         raise ValueError(f"round mode is one of {', '.join(MODES)}")
-    get_sim_settings_manager().set_values({"TURN_MODE": mode})
+    values: dict[str, Any] = {"TURN_MODE": mode}
+    if lanes is not None:
+        values["TURN_LANES"] = lanes
+    get_sim_settings_manager().set_values(values)  # raises ValueError outside 1 to 8
     turns, hub = get_turn_manager(), get_event_hub()
     turns.wake()  # the runner reads the mode before its next start
     engine = get_local_model_manager().engine()
@@ -88,6 +95,7 @@ def info() -> dict[str, Any]:
     keys = len(saved["nvidia_keys"]) or 1
     return {
         "mode": defaults.TURN_MODE, "provider": saved["ai_provider"], "rpm": saved["llm_rpm"],
-        "keys": keys, "concurrency": saved["llm_concurrency"],
-        "local_slots": get_local_model_manager().dynamic_slots(saved["local_model"]),
+        "keys": keys, "concurrency": saved["llm_concurrency"], "lanes": defaults.TURN_LANES,
+        "max_lanes": MAX_LANES,
+        "local_slots": get_local_model_manager().slots_for(saved["local_model"], MAX_LANES),
     }  # fmt: skip

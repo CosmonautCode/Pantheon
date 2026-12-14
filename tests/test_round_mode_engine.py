@@ -58,10 +58,21 @@ def test_an_unknown_round_mode_is_refused(world):
         get_sim_settings_manager().set_values({"TURN_MODE": "fast"})
 
 
-def test_nvidia_lanes_follow_the_request_concurrency(world):
+def test_nvidia_lanes_follow_the_chosen_number_up_to_the_request_concurrency(world):
+    get_sim_settings_manager().set_values({"TURN_MODE": "dynamic", "TURN_LANES": 5})
     get_app_settings_manager().set_values({"ai_provider": "nvidia", "llm_concurrency": 6})
-    assert rounds.lane_cap() == 6
-    assert rounds.wanted_slots() == 1
+    assert rounds.lane_cap() == 5
+    get_app_settings_manager().set_values({"llm_concurrency": 3})
+    assert rounds.lane_cap() == 3
+    assert rounds.wanted_slots() == 1  # NVIDIA needs no engine slots
+
+
+def test_the_number_at_the_same_time_is_from_one_to_eight(world):
+    for bad in (0, 9):
+        with pytest.raises(ValueError):
+            get_sim_settings_manager().set_values({"TURN_LANES": bad})
+    get_sim_settings_manager().set_values({"TURN_LANES": 8})
+    assert defaults.TURN_LANES == 8
 
 
 def test_local_lanes_follow_the_running_engine_slots(world):
@@ -71,7 +82,8 @@ def test_local_lanes_follow_the_running_engine_slots(world):
 
 async def test_a_mode_change_applies_and_reports_the_warning_facts(world):
     get_app_settings_manager().set_values({"ai_provider": "nvidia", "llm_rpm": 30})
-    found = await rounds.set_mode("dynamic")
-    assert found["mode"] == "dynamic" and found["rpm"] == 30 and found["provider"] == "nvidia"
+    found = await rounds.set_mode("dynamic", 3)
+    assert found["mode"] == "dynamic" and found["lanes"] == 3
+    assert found["rpm"] == 30 and found["provider"] == "nvidia"
     with pytest.raises(ValueError):
         await rounds.set_mode("fast")

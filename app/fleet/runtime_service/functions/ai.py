@@ -15,7 +15,7 @@ from typing import Any
 from app.agent.llm_service import get_llm_manager
 from app.agent.local_model_service import get_local_model_manager
 from app.agent.local_model_service.service import EngineNotFound, ModelNotInstalled
-from app.fleet.runtime_service.functions import rounds
+from app.fleet.runtime_service.functions import rounds, simulations
 from app.foundation.app_settings_service import get_app_settings_manager
 
 __all__ = ["HYBRID_KEYS", "apply", "fetch_engine", "ready", "set_provider", "status", "stop_engine",
@@ -151,4 +151,6 @@ def status() -> dict[str, Any]:
         "hardware": local.hardware(), "recommended": local.recommendations(),
         "installed": local.installed(), "downloads": local.downloads(),
         "engine": local.engine(), "engine_lines": local.engine_lines()[-12:],
+        # Round mode (plan 31): shown on this page only inside a simulation.
+        "round": rounds.info() if simulations.current()[0] else None,
     }  # fmt: skip

@@ -14,7 +14,6 @@ from __future__ import annotations
 from typing import Any
 
 __all__ = [
-    "DYNAMIC_SLOTS",
     "SLOW_TURN_MINUTES",
     "THINKING_BUDGET",
     "assess",
@@ -40,9 +39,6 @@ TURN_REQUESTS, TURN_READ, TURN_WRITE, THINK_WRITE = 4, 7000, 40, 1200
 # A plain transformer reuses the shared prompt start across villagers: about 2,200 tokens read
 # fresh per turn (plan 30). Qwen3.5 (hybrid recurrent) resumes only from its last prompt.
 TURN_READ_KEPT = 2200
-# Requests the engine answers at the same time in dynamic mode (plan 31, D8). Each slot has its
-# own context. Provisional: plan 31 task 10 measures 1, 2 and 3 on an RTX 4060.
-DYNAMIC_SLOTS = 2
 
 
 def turn_minutes(read_tps: float, write_tps: float, thinking: bool = False,

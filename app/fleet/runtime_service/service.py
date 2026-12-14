@@ -182,8 +182,8 @@ class RuntimeManager:
         """The open simulation's round mode and what its warning needs (plan 31)."""
         return runtime_rounds.info()
 
-    async def set_round_mode(self, mode: str) -> dict[str, Any]:
-        return await runtime_rounds.set_mode(mode)
+    async def set_round_mode(self, mode: str, lanes: int | None = None) -> dict[str, Any]:
+        return await runtime_rounds.set_mode(mode, lanes)
 
     async def close(self) -> None:
         await get_turn_manager().stop()

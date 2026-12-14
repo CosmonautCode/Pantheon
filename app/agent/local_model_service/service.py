@@ -161,10 +161,10 @@ class LocalModelManager:
         return await local_engine.start(model_id, Path(found["path"]), context=found["context"],
                                         flags=flags)  # fmt: skip
 
-    def dynamic_slots(self, model_id: str | None) -> int:
-        """Engine slots for dynamic mode that this model fits on this computer (plan 31)."""
+    def slots_for(self, model_id: str | None, want: int) -> int:
+        """How many of ``want`` engine slots this model fits on this computer (plan 31)."""
         entry = next((m for m in local_library.installed() if m["id"] == model_id), None)
-        return local_fit.slots(entry, self.hardware(), local_fit.DYNAMIC_SLOTS) if entry else 1
+        return local_fit.slots(entry, self.hardware(), want) if entry else 1
 
     def engine_slots(self) -> int:
         """The slots of the running engine: requests it answers at the same time."""

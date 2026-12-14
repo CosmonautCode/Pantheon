@@ -44,6 +44,10 @@ def catalogue(factory_only: bool = False) -> list[dict[str, Any]]:
     return sorted(found, key=lambda s: GROUPS.index(s["group"]))
 
 
+def _within(value: Any, limits: tuple[int, int]) -> bool:
+    return limits[0] <= value <= limits[1]
+
+
 def validate(values: dict[str, Any]) -> dict[str, Any]:
     """Keep known settings whose value has the factory value's shape; refuse the rest."""
     clean, problems = {}, []
@@ -61,6 +65,9 @@ def validate(values: dict[str, Any]) -> dict[str, Any]:
             value, type(base) | list
         ):
             problems.append(f"{name}: needs a {type(base).__name__}")
+        elif name in descriptions.LIMITS and not _within(value, descriptions.LIMITS[name]):
+            low, high = descriptions.LIMITS[name]
+            problems.append(f"{name}: from {low} to {high}")
         elif name in descriptions.CHOICES and value not in descriptions.CHOICES[name]:
             problems.append(f"{name}: one of {', '.join(descriptions.CHOICES[name])}")
         else:

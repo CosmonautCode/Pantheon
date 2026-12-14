@@ -209,10 +209,13 @@ body.menu-page:has(.menu-panel.ai-page) #menu-backdrop { display: none; }
 /* Into a simulation: the menu fades out; the simulation page then fades in. */
 body.menu-page.leaving > * { opacity: 0; transition: opacity 0.45s ease; }
 
-/* Round mode (plan 31): Turns or Dynamic, on the New simulation screen and in the Esc menu. */
+/* Round mode (plan 31): Turns or Dynamic, on the New simulation screen and on the AI page. */
 .round-mode { display: grid; gap: 8px; margin: 0 0 14px; }
-.round-pick { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
-.round-pick input { grid-row: span 3; align-self: start; margin-top: 3px; }
+.round-pick { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.round-pick > * { grid-column: 2; }
+.round-pick > input[type=radio] { grid-column: 1; grid-row: 1; width: 16px; height: 16px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
 .round-pick small { color: var(--dim); }
 .round-pick .round-warn { margin-top: 4px; }
-.round-pick:has(input:checked) { border-color: var(--accent); }
+.round-pick:has(> input:checked) { border-color: var(--accent); }
+.round-lanes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; }
+.round-lanes input[type=number] { width: 64px; }
