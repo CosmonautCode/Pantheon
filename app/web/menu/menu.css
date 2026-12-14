@@ -14,6 +14,8 @@ body.menu-page::before { content: ""; position: fixed; inset: 0; z-index: 1; poi
 /* The menu screens fit the window like an app: the page never scrolls. A long part (the saved
    list, the rules, the settings cards) scrolls inside its own panel; headings and buttons stay. */
 .menu { position: relative; z-index: 2; max-width: 1240px; height: 100vh; margin: 0 auto; padding: 24px 28px; display: flex; flex-direction: column; }
+/* The app version in the bottom-right corner of the main menu (APP_VERSION in app/config.py). */
+.menu-version { position: fixed; right: 16px; bottom: 12px; z-index: 3; font-size: 12px; letter-spacing: 1px; color: var(--dim); pointer-events: none; }
 .menu-panel { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
 .menu-panel > .page-head, .menu-panel > .panel-foot, .menu-panel > .settings-save, .menu-panel > .action-bar { flex: none; }
 .scroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; padding-right: 4px; }

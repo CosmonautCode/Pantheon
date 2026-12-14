@@ -11,9 +11,12 @@ from pathlib import Path
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-__all__ = ["APP_DIR", "Settings", "get_settings"]
+__all__ = ["APP_DIR", "APP_VERSION", "Settings", "get_settings"]
 
 APP_DIR = Path(__file__).resolve().parent
+# The version on the main menu. Each feature branch merged into main is a new major version
+# (CHANGELOG.md).
+APP_VERSION = "Alpha 3.0.0"
 
 
 class Settings(BaseSettings):

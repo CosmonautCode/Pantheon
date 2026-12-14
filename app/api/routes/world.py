@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
 
+from app.config import APP_VERSION
 from app.foundation.events_service import get_event_hub
 from app.world.village_service import get_village_manager
 
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/api")
 
 @router.get("/health")
 async def health() -> dict:
-    return {"ok": True}
+    return {"ok": True, "version": APP_VERSION}
 
 
 @router.get("/world")

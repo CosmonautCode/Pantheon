@@ -173,5 +173,6 @@
 
   backdrop();
   home();
+  api("/api/health").then((h) => { document.getElementById("menu-version").textContent = h.version || ""; }).catch(() => {});
   Music.start("menu");
 })();
