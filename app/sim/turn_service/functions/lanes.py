@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from app import defaults
 from app.foundation.common_service import walks
 from app.foundation.database_service.repositories import bodies
+from app.foundation.events_service import get_event_hub
 from app.sim.turn_service.models.turn import TurnOutcome
 
 __all__ = ["DEFAULT_CAP", "VILLAGE", "Job", "Play", "dynamic", "hold", "idle", "release",
@@ -177,7 +178,8 @@ async def _cross(slug: str, origin: str, target: str) -> None:
     """D4: let go of the old place, then wait for the new one. A walker never holds two
     places, so two villagers who walk towards each other cannot deadlock. A walker waits
     before the jobs queued at the new place. While it waits it gives its lane back, and it
-    takes one again before it goes on."""
+    takes one again before it goes on. The page hears when it starts and stops waiting
+    (``walk.waiting``, ``walk.resumed``), so it does not count the walker as thinking."""
     job = _agents.get(slug)
     if job is None or job.held != origin or job.place:
         return  # not a turn that holds its place (a conversation line, an event turn)
@@ -187,14 +189,20 @@ async def _cross(slug: str, origin: str, target: str) -> None:
     _walkers[target] = _walkers.get(target, 0) + 1
     _state["waiting"] += 1
     wake()  # the lane this walker gave back may start another place's turn
+    waited = False
     try:
         while target in _places or (dynamic() and _thinking() >= max(1, _cap[0]())):
+            if not waited:
+                waited = True
+                get_event_hub().publish("walk.waiting", agent=slug, place=target)
             await _changed()
     finally:
         _state["waiting"] -= 1
         _walkers[target] -= 1
         if not _walkers[target]:
             del _walkers[target]
+        if waited:
+            get_event_hub().publish("walk.resumed", agent=slug, place=target)
     job.held = target
     _places[target] = job
 

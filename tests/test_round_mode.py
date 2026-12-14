@@ -9,6 +9,7 @@ import pytest
 
 from app.foundation.common_service import walks
 from app.foundation.database_service.repositories import bodies
+from app.foundation.events_service import get_event_hub
 from app.foundation.sim_settings_service import get_sim_settings_manager
 from app.sim.turn_service import get_turn_manager
 from app.sim.turn_service.functions import lanes
@@ -232,3 +233,30 @@ async def test_a_walker_waiting_outside_a_busy_place_gives_its_lane_to_another_p
     # Jonas started while Mira waited at the cafe door, before Rex left the cafe.
     assert play.log.index(("start", "jonas")) < play.log.index(("end", "rex"))
     assert play.log.index(("end", "rex")) < play.log.index(("end", "mira"))
+
+
+async def test_the_page_hears_when_a_walker_waits_at_a_busy_door_and_when_it_goes_in(world):
+    """The page counts a waiting walker apart from the villagers who think (plan 31)."""
+    _mode("dynamic")
+    lanes.set_cap_source(lambda: 2)
+    slugs = _place(rex="cafe", mira="tavern")
+    heard: list[tuple[str, str, str]] = []
+
+    async def listen() -> None:
+        async for message in get_event_hub().subscribe():
+            if message["type"].startswith("walk."):
+                heard.append((message["type"], message["agent"], message["place"]))
+
+    async def during(job: lanes.Job) -> None:
+        if job.slug == "rex":
+            await asyncio.sleep(0.2)  # a long turn at the cafe
+        if job.slug == "mira":
+            await walks.cross("mira", "tavern", "cafe")
+            bodies.update("mira", place="cafe")
+
+    listener = asyncio.create_task(listen())
+    await asyncio.sleep(0)
+    await asyncio.wait_for(lanes.run(slugs, Recorder(seconds=0.02, during=during)), timeout=5)
+    await asyncio.sleep(0)
+    listener.cancel()
+    assert heard == [("walk.waiting", "mira", "cafe"), ("walk.resumed", "mira", "cafe")]
