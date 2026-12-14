@@ -23,4 +23,8 @@ async def end_turn(ctx: RunContext[TurnRun], mood: str, intention: str) -> str:
     return "Your turn is over. Do not call any more tools. Reply with the single word: done."
 
 
-TOOLS = (ToolDef(end_turn, minutes=0, kinds=ANY_TURN, statuses=frozenset({"awake", "detained"})),)
+# Free: a turn whose actions are used up can still end, and keep its mood and plan.
+TOOLS = (
+    ToolDef(end_turn, minutes=0, kinds=ANY_TURN, statuses=frozenset({"awake", "detained"}),
+            free=True),
+)  # fmt: skip

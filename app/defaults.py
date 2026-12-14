@@ -33,7 +33,8 @@ __all__ = [
     "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
     "STARTING_TIES", "STARTING_CONTRACTS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
     "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "GOLF_LESSON_FEE", "KETTLE_LOW",
-    "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "UPKEEP_HOUR", "VOTE_RULES",
+    "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
+    "VOTE_RULES",
     "WAGE_FALLBACK", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
 ]  # fmt: skip
 
@@ -62,6 +63,10 @@ MANIFEST = {"tea": 8, "medicine": 6, "book": 1, "construction_material": 3, "par
 MARKET_SCARCE = 2  # at or below this many on the stall, prices rise by half
 # The Kettle's shelf on day one (older worlds are topped up to this once).
 KETTLE_STOCK = (("stew", 18), ("soup", 12), ("bread", 30), ("vegetables", 18), ("fish", 12))
+# How a round plays (plan 31): "turns" one villager at a time, "dynamic" villagers at
+# different places at the same time.
+TURN_MODE = "turns"
+TURN_LANES = 2  # dynamic mode: villagers who may act at the same time (1 to 8)
 STOCK_TOPUP = 2  # older worlds are topped up once to the stock above (raise to top up again)
 QUIET_SHOP_HOURS = 6  # a shopkeeper with no sale in this many open hours is told to advertise
 CONDITION_START_RANGE = (85, 100)  # each building starts somewhere in here, per world seed

@@ -27,6 +27,7 @@ def reset() -> None:
 
 
 def for_kind(kind: str) -> tuple[int, int]:
-    """``(actions, minutes)``. ``end_turn`` is free: one extra action is added for it."""
+    """``(actions, minutes)``. ``end_turn`` costs no action (its ``ToolDef`` is free), so a
+    turn whose actions are used up can still end."""
     calls, minutes = _budgets.get(kind, _budgets["regular"])
-    return calls + 1, minutes
+    return calls, minutes

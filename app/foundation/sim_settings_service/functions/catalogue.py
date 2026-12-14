@@ -11,7 +11,7 @@ from app.foundation.sim_settings_service.functions import descriptions
 
 __all__ = ["GROUPS", "catalogue", "kind_of", "validate"]
 
-GROUPS = ("Starting state", "Economy", "Work and pay", "Government", "Health and sleep",
+GROUPS = ("Pace", "Starting state", "Economy", "Work and pay", "Government", "Health and sleep",
           "Bank and justice", "Village life")  # fmt: skip
 
 
@@ -38,9 +38,14 @@ def catalogue(factory_only: bool = False) -> list[dict[str, Any]]:
         base = defaults.factory(name)
         found.append({"key": name, "group": group, "label": label, "help": about, "live": live,
                       "kind": kind_of(base), "factory": base,
+                      "choices": list(descriptions.CHOICES.get(name, ())),
                       "value": base if factory_only else getattr(defaults, name),
                       "changed": name in saved})  # fmt: skip
     return sorted(found, key=lambda s: GROUPS.index(s["group"]))
+
+
+def _within(value: Any, limits: tuple[int, int]) -> bool:
+    return limits[0] <= value <= limits[1]
 
 
 def validate(values: dict[str, Any]) -> dict[str, Any]:
@@ -60,6 +65,11 @@ def validate(values: dict[str, Any]) -> dict[str, Any]:
             value, type(base) | list
         ):
             problems.append(f"{name}: needs a {type(base).__name__}")
+        elif name in descriptions.LIMITS and not _within(value, descriptions.LIMITS[name]):
+            low, high = descriptions.LIMITS[name]
+            problems.append(f"{name}: from {low} to {high}")
+        elif name in descriptions.CHOICES and value not in descriptions.CHOICES[name]:
+            problems.append(f"{name}: one of {', '.join(descriptions.CHOICES[name])}")
         else:
             clean[name] = (
                 int(value) if isinstance(base, int) and not isinstance(base, bool) else value

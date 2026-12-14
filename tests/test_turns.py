@@ -60,8 +60,21 @@ async def test_the_budget_stops_a_turn_that_keeps_acting(world):
     outcome = await get_turn_manager().run_turn("mira", "reaction", 0)
     with agents.use("mira"):
         recorded = turns.calls_of(outcome.turn_id)
-    assert sum(1 for c in recorded if not c["refused"]) == 3  # 2 actions + end_turn's slot
+    assert sum(1 for c in recorded if not c["refused"]) == 2  # a reaction has 2 actions
     assert any(c["refused"] for c in recorded)
+
+
+async def test_a_turn_with_no_actions_left_can_still_end_and_keep_its_plan(world):
+    world.script["mira"] = [
+        [call("look_around")], [call("look_around")],
+        [call("end_turn", mood="tired but fine", intention="go home")],
+    ]  # fmt: skip
+    outcome = await get_turn_manager().run_turn("mira", "reaction", 0)
+    with agents.use("mira"):
+        recorded = turns.calls_of(outcome.turn_id)
+        turn = turns.get(outcome.turn_id)
+    assert [c["refused"] for c in recorded] == [0, 0, 0]
+    assert turn["mood"] == "tired but fine" and turn["intention"] == "go home"
 
 
 async def test_the_layers_carry_place_people_and_unseen_observations(world):
@@ -91,7 +104,8 @@ async def test_each_turn_recalls_todays_boat_and_what_you_already_said(world):
 
 async def test_a_refused_call_gives_its_action_back_up_to_the_cap(world):
     # Jonas is not at Mira's house: each say_to is refused. Five give their action back, the
-    # sixth costs one. A reaction turn has 2 actions + 1, so two look_arounds still fit.
+    # sixth costs one. A reaction turn has 2 actions (end_turn is free), so one look_around
+    # still fits and the second is refused.
     world.script["mira"] = [
         *[[call("say_to", villager="Jonas", text="hello?")] for _ in range(6)],
         [call("look_around")],
@@ -100,5 +114,5 @@ async def test_a_refused_call_gives_its_action_back_up_to_the_cap(world):
     outcome = await get_turn_manager().run_turn("mira", "reaction", 0)
     with agents.use("mira"):
         recorded = turns.calls_of(outcome.turn_id)
-    assert sum(1 for c in recorded if c["refused"]) == 6
-    assert [c["name"] for c in recorded if not c["refused"]] == ["look_around", "look_around"]
+    assert sum(1 for c in recorded if c["refused"]) == 7
+    assert [c["name"] for c in recorded if not c["refused"]] == ["look_around"]

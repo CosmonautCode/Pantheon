@@ -58,6 +58,11 @@
       <div class="control"><input data-k="${k}" type="${kind}" value="${esc(s.nvidia[k.replace("llm_", "")])}"></div></div>`).join("")}</div>
     <div class="key-test"><button id="test-key">Test the connection</button><button id="save-pace">Save</button><span id="key-note"></span></div></section>`;
 
+  // Round mode (plan 31): only inside a simulation. A change applies at once.
+  const roundCard = (s) => !s.round ? "" : `<section class="card2" id="ai-rounds"><h3>Round mode</h3>
+    <p class="muted">How this simulation plays its turns. Changes apply at once: turns that run now finish first.</p>
+    ${RoundMode.html(s.round, s.round.mode)}<p class="muted" id="round-note" role="status"></p></section>`;
+
   // Something changes on its own (a download, the engine starting): check often. Else seldom.
   const busy = (s) => s.engine.state === "starting" || Object.values(s.downloads).some((d) => d.state === "downloading" || d.state === "checking");
 
@@ -81,7 +86,7 @@
       el.innerHTML = `<div class="menu-panel wide ai-page"><div class="page-head"><h2>AI</h2><div class="ai-chips" id="ai-chips">${parts["ai-chips"]}</div><button class="small" id="ai-tour" title="A short walk round this page">Show me around</button></div>
         <p class="muted ai-lead">Where the villagers think. Pantheon recommends. You choose, download and connect.</p>
         <p class="ai-warn ai-msg" id="ai-msg" role="status"></p>
-        <div class="settings-grid scroll">${providerCard(s)}${computerCard(s.hardware)}${nvidiaCard(s)}
+        <div class="settings-grid scroll">${providerCard(s)}${computerCard(s.hardware)}${nvidiaCard(s)}${roundCard(s)}
           <section class="card2 full"><div id="ai-models">${parts["ai-models"]}</div>${AiModels.addForm()}</section>
           <section class="card2 full" id="ai-engine">${parts["ai-engine"]}</section></div>
         <div class="settings-save"><span class="muted">Changes apply at once. Downloads continue when you leave this page.</span>${back ? '<button class="back" id="back">Back</button>' : ""}</div></div>`;
@@ -112,6 +117,10 @@
       el.querySelector("#h-save")?.addEventListener("click", () => act(() => call("/api/ai/provider", "POST", {
         hybrid_fail_limit: Number(el.querySelector("#h-limit").value), hybrid_window_seconds: Number(el.querySelector("#h-window").value),
         hybrid_cooloff_seconds: Number(el.querySelector("#h-cool").value) })));
+      if (s.round) RoundMode.bind(el, s.round, (mode, lanes) => {
+        el.querySelector("#round-note").textContent = "Changing round mode...";
+        act(() => call("/api/overseer/round_mode", "POST", { mode, lanes }), "#round-note");
+      });
       el.querySelector("#ai-tour").onclick = () => AiTour.start(el, () => s, act);
       el.querySelector("#hw-again").onclick = () => act(() => call("/api/ai/hardware", "POST"));
       el.querySelector("#add-key").onclick = () => act(() => call("/api/ai/nvidia/keys", "POST", { key: el.querySelector("#new-key").value }), "#key-note");

@@ -18,6 +18,7 @@ __all__ = [
     "THINKING_BUDGET",
     "assess",
     "cache_ram_mb",
+    "slots",
     "threads",
     "turn_minutes",
 ]
@@ -108,3 +109,16 @@ def assess(model: dict[str, Any], hw: dict[str, Any]) -> dict[str, Any]:
         "cache_ram_mb": cache_ram_mb(ram), "speculate": where in SPECULATE_ON,
         **threads(int(hw.get("threads") or 1)), **flags,
     }  # fmt: skip
+
+
+def slots(model: dict[str, Any], hw: dict[str, Any], want: int) -> int:
+    """How many of ``want`` slots fit. Only a model wholly on the graphics card gets more than
+    one: with the processor in the work, parallel requests only slow each other."""
+    if want <= 1 or assess(model, hw)["runs_on"] != "gpu":
+        return 1
+    weights, vram = model["size"] / GB, (hw.get("gpu") or {}).get("vram_gb", 0.0)
+    per_slot = (model.get("kv_kb_per_token") or 64) * int(model.get("context") or 16384) / 1024**2
+    for n in range(want, 1, -1):
+        if weights + n * per_slot + OVERHEAD_GB <= vram * 0.95:
+            return n
+    return 1

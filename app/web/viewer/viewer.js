@@ -163,6 +163,8 @@ function onMessage(msg) {
     const a = state.agents[msg.agent];
     if (a && (msg.type === "turn.started" || msg.type === "turn.ended")) {
       a.acting = msg.type === "turn.started";
+      const n = Object.values(state.agents).filter((x) => x.acting).length;
+      if (n > 1) setStatus(`${n} villagers are acting.`, 0, false); // dynamic mode (plan 31)
       Panels.renderBadges(state);
       if (msg.type === "turn.ended") { refresh(true); if (state.selected === msg.agent) Panels.openCard(state, msg.agent); }
     }

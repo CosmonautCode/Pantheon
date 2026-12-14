@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import threading
 
 import numpy as np
 import torch
@@ -22,6 +23,7 @@ _model_name = "sentence-transformers/all-MiniLM-L6-v2"
 _enabled = True
 _tokenizer = None
 _model = None
+_load_lock = threading.Lock()  # turns at two places may embed at once (plan 31)
 _HASH_DIM = 384
 _WORD = re.compile(r"[a-z0-9']+")
 
@@ -41,10 +43,12 @@ def reset() -> None:
 
 def _loaded():
     global _tokenizer, _model
-    if _model is None:
-        _tokenizer = hf_models.from_pretrained(AutoTokenizer.from_pretrained, _model_name)
-        _model = hf_models.from_pretrained(AutoModel.from_pretrained, _model_name)
-        _model.eval()
+    with _load_lock:
+        if _model is None:
+            _tokenizer = hf_models.from_pretrained(AutoTokenizer.from_pretrained, _model_name)
+            model = hf_models.from_pretrained(AutoModel.from_pretrained, _model_name)
+            model.eval()
+            _model = model
     return _tokenizer, _model
 
 

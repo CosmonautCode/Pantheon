@@ -64,6 +64,7 @@ class ToolDef:
     needs: frozenset[str] = frozenset()  # view flags that must all be present
     statuses: frozenset[str] = frozenset({"awake"})
     kinds: frozenset[str] = ANY_TURN
+    free: bool = False  # costs no action (end_turn): a turn can always end
 
     @property
     def name(self) -> str:
@@ -105,9 +106,11 @@ class TurnRun:
             self.refusals += 1
             self.calls_left += 1
 
-    def take_call(self) -> None:
+    def take_call(self, free: bool = False) -> None:
         if self.ended:
             raise TurnOver("You already ended your turn.")
+        if free:
+            return
         if self.calls_left <= 0:
             raise TurnOver("You have no actions left this turn.")
         self.calls_left -= 1

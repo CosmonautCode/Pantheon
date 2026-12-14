@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
-from app.foundation.common_service import agents
+from app.foundation.common_service import agents, walks
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, relationships, world_state
 from app.world.map_service.functions import opening, paths, places, weather
@@ -36,10 +36,14 @@ async def go_to(ctx: RunContext[TurnRun], place: str) -> str:
             raise Refused(f"{target.name} is locked and nobody is home.")
     if target.capacity and len(bodies.at_place(key)) >= target.capacity:
         raise Refused(f"{target.name} is full.")
-    sky = _weather(run.round)
-    minutes = paths.walk_minutes(run.place, key, storm=sky == "storm")
-    run.spend(minutes)
     origin = run.place
+    await walks.cross(run.slug, origin, key)  # dynamic mode: wait for the place (plan 31)
+    if target.capacity and len(bodies.at_place(key)) >= target.capacity:
+        await walks.cross(run.slug, key, origin)  # it filled while this villager waited
+        raise Refused(f"{target.name} is full.")
+    sky = _weather(run.round)
+    minutes = paths.walk_minutes(origin, key, storm=sky == "storm")
+    run.spend(minutes)
     bodies.update(run.slug, place=key, place_since=run.round)
     bodies.add_stats(run.slug, energy=-paths.walk_energy(origin, key))
     run.place = key

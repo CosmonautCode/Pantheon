@@ -10,6 +10,7 @@ from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
 from app.fleet.runtime_service.functions import ai as runtime_ai
 from app.fleet.runtime_service.functions import player as runtime_player
+from app.fleet.runtime_service.functions import rounds as runtime_rounds
 from app.fleet.runtime_service.functions import sims as runtime_sims
 from app.fleet.runtime_service.functions import simulations as runtime_simulations
 from app.fleet.runtime_service.functions import world as runtime_world
@@ -124,6 +125,8 @@ class RuntimeManager:
         runtime_world.open_world(own, **new)  # type: ignore[arg-type]
         runtime_simulations.set_open(sim_id, own)
         get_village_manager().set_paused(True)  # opens paused; press play to run
+        runtime_rounds.wire()
+        await runtime_rounds.match_engine()  # dynamic mode wants more engine slots (plan 31)
         get_turn_manager().start(own.SECONDS_PER_ROUND)
         get_app_settings_manager().set_values({"last_simulation": sim_id})
         runtime_simulations.touch()
@@ -174,6 +177,13 @@ class RuntimeManager:
 
     async def stop_local_engine(self) -> None:
         await runtime_ai.stop_engine()
+
+    def round_mode(self) -> dict[str, Any]:
+        """The open simulation's round mode and what its warning needs (plan 31)."""
+        return runtime_rounds.info()
+
+    async def set_round_mode(self, mode: str, lanes: int | None = None) -> dict[str, Any]:
+        return await runtime_rounds.set_mode(mode, lanes)
 
     async def close(self) -> None:
         await get_turn_manager().stop()

@@ -1,6 +1,9 @@
-"""Overseer controls for whole simulations and scripted events: save, load, new, scripts."""
+"""Overseer controls for whole simulations and scripted events: save, load, new, scripts,
+round mode."""
 
 from __future__ import annotations
+
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -17,6 +20,11 @@ router = APIRouter(prefix="/api/overseer")
 
 class SaveName(BaseModel):
     name: str = Field(min_length=1, max_length=40)
+
+
+class RoundMode(BaseModel):
+    mode: Literal["turns", "dynamic"]
+    lanes: int | None = Field(None, ge=1, le=8)  # villagers who may act at the same time
 
 
 class NewSim(BaseModel):
@@ -102,3 +110,18 @@ async def cancel_script(script_id: int) -> dict:
 @router.get("/scripts/options")
 async def script_options() -> dict:
     return get_narrator_manager().script_metrics()
+
+
+# A plain ``def``: the slot count reads the hardware (it may run nvidia-smi once).
+@router.get("/round_mode")
+def round_mode() -> dict:
+    return get_runtime_manager().round_mode()
+
+
+@router.post("/round_mode")
+async def set_round_mode(body: RoundMode) -> dict:
+    """Turns or dynamic (plan 31). Applies at once: running turns finish first."""
+    runtime = get_runtime_manager()
+    if runtime.current()[0] is None:
+        raise HTTPException(409, "no simulation is open")
+    return await runtime.set_round_mode(body.mode, body.lanes)

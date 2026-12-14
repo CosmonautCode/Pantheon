@@ -10,6 +10,7 @@ from app.sim.turn_service.errors import NotYourTurn
 from app.sim.turn_service.functions import budgets as turn_budgets
 from app.sim.turn_service.functions import clock_loop as turn_clock
 from app.sim.turn_service.functions import extras as turn_extras
+from app.sim.turn_service.functions import lanes as turn_lanes
 from app.sim.turn_service.functions import perceive as turn_perceive
 from app.sim.turn_service.functions import pipeline as turn_pipeline
 from app.sim.turn_service.functions import player as turn_player
@@ -56,6 +57,24 @@ class TurnManager:
 
     def wake(self) -> None:
         turn_clock.wake()
+        turn_lanes.wake()
+
+    # --- Round mode (plan 31) ----------------------------------------------------------
+
+    def set_lane_cap(self, source) -> None:
+        turn_lanes.set_cap_source(source)
+
+    def hold_lanes(self) -> None:
+        turn_lanes.hold()
+
+    def release_lanes(self) -> None:
+        turn_lanes.release()
+
+    async def lanes_idle(self) -> None:
+        await turn_lanes.idle()
+
+    def acting(self) -> int:
+        return turn_lanes.running()
 
     def is_running(self) -> bool:
         return turn_clock.is_running()
