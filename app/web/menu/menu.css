@@ -179,6 +179,8 @@ body.menu-page:has(.menu-panel.ai-page) #menu-backdrop { display: none; }
 .panel-foot button, .action-bar button, .settings-save button { min-width: 150px; height: 40px; padding: 0 20px; font-size: 14px; }
 .panel-foot .back, .action-bar .back, .settings-save .back { border-color: var(--line); color: var(--ink); }
 .panel-foot .back:hover, .action-bar .back:hover, .settings-save .back:hover { border-color: var(--accent); }
+/* A Back button in a footer row lines up with the buttons beside it, also in the Esc menu. */
+.esc-box .panel-foot .back, .esc-box .action-bar .back, .esc-box .settings-save .back { margin-bottom: 0; }
 
 /* Settings: a text field goes under its label, full width, so long values (the model, the URL)
    have room. */

@@ -72,6 +72,14 @@
 .ch-bills { overflow: auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-content: start; }
 .ch-bills > .ch-vacant { grid-column: 1 / -1; text-align: center; margin: 6px 0; }
 .chamber .bill { margin: 0; background: linear-gradient(180deg, var(--plaque), #151d25); border-color: rgba(201, 164, 92, 0.4); }
+/* A proposal shares four rows (header, text, vote bar, debate) with the cards beside it, so the
+   vote bars line up. The text has a fixed four-line box; the full text is in its tooltip. */
+.chamber .ch-bills > .bill { grid-row: span 4; display: grid; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.chamber .ch-bills > .bill.election { display: flex; flex-direction: column; gap: 6px; }
+.chamber .ch-bills .bill-text { --lines: 4; line-height: 1.4; min-height: calc(var(--lines) * 1.4em); max-height: calc(var(--lines) * 1.4em);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
+.chamber .ch-bills .tally { align-self: start; }
+.chamber .ch-bills .debate { margin-top: 6px; }
 .chamber .bill .tag { background: rgba(201, 164, 92, 0.15); color: var(--gold-2); }
 .chamber .tally-bar .mark { background: var(--gold-2); }
 .chamber .who { color: #f1f5f8; }

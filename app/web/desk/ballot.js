@@ -29,7 +29,7 @@
     return `<article class="bill">
       <header><span class="bill-no">Proposal ${p.id}</span><span class="tag">${esc(p.kind.replace(/_/g, " "))}</span>
         <span class="muted">by ${Desk.who(p.author)} | closes ${esc(Desk.time(p.closes_round))}</span></header>
-      <p class="bill-text">${esc(p.text)}</p>${voteBar(tally(p.votes), rules.pass_share, voters)}
+      <p class="bill-text" title="${esc(p.text)}">${esc(p.text)}</p>${voteBar(tally(p.votes), rules.pass_share, voters)}
       ${comments.length ? `<details class="debate"><summary>Debate (${comments.length})</summary>${comments.map((c) =>
         `<p><b>${Desk.who(c.author)}</b>: ${esc(c.text)}</p>`).join("")}</details>` : ""}</article>`;
   }
