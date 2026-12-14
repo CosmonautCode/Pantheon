@@ -43,7 +43,7 @@ Play = Callable[[Job], Awaitable[tuple[list[TurnOutcome], list[Job]]]]
 _places: dict[str, Job] = {}
 _agents: dict[str, Job] = {}
 _walkers: dict[str, int] = {}
-_state = {"held": False, "running": 0}
+_state = {"held": False, "running": 0, "waiting": 0}  # waiting: walkers outside a busy place
 DEFAULT_CAP = 4  # until the runtime sets the cap source (the request concurrency)
 _cap: list[Callable[[], int]] = [lambda: DEFAULT_CAP]
 _wake: dict[int, asyncio.Event] = {}  # one per event loop (tests run many loops)
@@ -84,6 +84,17 @@ def running() -> int:
     return _state["running"]
 
 
+def _thinking() -> int:
+    """Turns that count against the cap: a walker waiting outside a busy place sends nothing
+    to the model, so it gives its lane back while it waits."""
+    return _state["running"] - _state["waiting"]
+
+
+def _ready_walkers() -> int:
+    """Walkers whose place is free: they come back before any new job starts."""
+    return sum(n for place, n in _walkers.items() if place not in _places)
+
+
 def hold() -> None:
     """Start no new job (an engine restart). Running jobs finish."""
     _state["held"] = True
@@ -104,7 +115,7 @@ def reset() -> None:
     _places.clear()
     _agents.clear()
     _walkers.clear()
-    _state.update(held=False, running=0)
+    _state.update(held=False, running=0, waiting=0)
     _wake.clear()
     _cap[0] = lambda: DEFAULT_CAP
     walks.set_hook(None)
@@ -128,7 +139,7 @@ def _startable(queue: list[Job]) -> list[tuple[Job, str]]:
         return []
     if not dynamic():  # turn mode: the first job, when nothing runs
         return [(queue[0], _place_of(queue[0]))] if queue and not _state["running"] else []
-    room = max(1, _cap[0]()) - _state["running"]
+    room = max(1, _cap[0]()) - _thinking() - _ready_walkers()
     picked: list[tuple[Job, str]] = []
     for job in queue:
         if len(picked) >= room:
@@ -165,7 +176,8 @@ def _drop(job: Job) -> None:
 async def _cross(slug: str, origin: str, target: str) -> None:
     """D4: let go of the old place, then wait for the new one. A walker never holds two
     places, so two villagers who walk towards each other cannot deadlock. A walker waits
-    before the jobs queued at the new place."""
+    before the jobs queued at the new place. While it waits it gives its lane back, and it
+    takes one again before it goes on."""
     job = _agents.get(slug)
     if job is None or job.held != origin or job.place:
         return  # not a turn that holds its place (a conversation line, an event turn)
@@ -173,10 +185,13 @@ async def _cross(slug: str, origin: str, target: str) -> None:
     job.held = None
     wake()
     _walkers[target] = _walkers.get(target, 0) + 1
+    _state["waiting"] += 1
+    wake()  # the lane this walker gave back may start another place's turn
     try:
-        while target in _places:
+        while target in _places or (dynamic() and _thinking() >= max(1, _cap[0]())):
             await _changed()
     finally:
+        _state["waiting"] -= 1
         _walkers[target] -= 1
         if not _walkers[target]:
             del _walkers[target]

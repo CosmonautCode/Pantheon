@@ -213,3 +213,22 @@ async def test_a_dynamic_conversation_plays_at_its_place(world):
     world.script["tilly"] = [END]
     outcomes = await get_turn_manager().run_round()
     assert sum(o.kind == "conversation" for o in outcomes) >= 2
+
+
+async def test_a_walker_waiting_outside_a_busy_place_gives_its_lane_to_another_place(world):
+    _mode("dynamic")
+    lanes.set_cap_source(lambda: 2)
+    slugs = _place(rex="cafe", mira="tavern", jonas="farm")
+
+    async def during(job: lanes.Job) -> None:
+        if job.slug == "rex":
+            await asyncio.sleep(0.3)  # a long turn at the cafe
+        if job.slug == "mira":
+            await walks.cross("mira", "tavern", "cafe")
+            bodies.update("mira", place="cafe")
+
+    play = Recorder(seconds=0.02, during=during)
+    await asyncio.wait_for(lanes.run(slugs, play), timeout=5)
+    # Jonas started while Mira waited at the cafe door, before Rex left the cafe.
+    assert play.log.index(("start", "jonas")) < play.log.index(("end", "rex"))
+    assert play.log.index(("end", "rex")) < play.log.index(("end", "mira"))

@@ -56,7 +56,7 @@ async def invoke(defn: ToolDef, ctx: Any, kwargs: dict[str, Any]) -> str:
     run = ctx.deps
     refused = True
     try:
-        run.take_call()
+        run.take_call(free=defn.free)
         try:
             run.spend(defn.minutes)
             try:
