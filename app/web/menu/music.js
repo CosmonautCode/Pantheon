@@ -8,7 +8,7 @@
   const KEY = "pantheon.music";
   const SIM_SHARE = 0.35;  // in a simulation, this part of the chosen volume
   const FADE_MS = 1500;
-  const audio = new Audio("/static/music/main_theme.mp3");
+  const audio = new Audio("../music/main_theme.mp3");
   audio.loop = true;
   audio.volume = 0;
   let share = 1, timer = null, waiting = false;

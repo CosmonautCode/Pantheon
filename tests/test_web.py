@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -65,3 +66,17 @@ def test_scripts_and_pages_are_revalidated_so_an_update_is_never_half_applied(
         for path in ("/static/desk/insights.js", "/static/desk/ui.css", "/desk"):
             assert client.get(path).headers["cache-control"] == "no-cache"
     get_settings.cache_clear()
+
+
+def test_every_helper_that_a_page_takes_from_the_settings_script_is_there():
+    """The AI page takes ``call`` and ``esc`` from ``AppSettings`` (menu/settings.js). A name
+    that settings.js stops sharing is undefined there, and the page stays blank."""
+    web = ROOT / "app" / "web"
+    settings_js = (web / "menu" / "settings.js").read_text(encoding="utf-8")
+    shared = re.search(r"window\.AppSettings = \{([^}]*)\}", settings_js)
+    exported = {name.strip() for name in shared.group(1).split(",")}
+    for script in web.rglob("*.js"):
+        text = script.read_text(encoding="utf-8")
+        for taken in re.findall(r"const \{([^}]*)\} = AppSettings", text):
+            missing = {name.strip() for name in taken.split(",")} - exported
+            assert not missing, f"{script.name} takes {missing} from AppSettings"

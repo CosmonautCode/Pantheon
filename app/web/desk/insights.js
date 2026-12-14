@@ -146,13 +146,24 @@
     Charts.bars(q("#s-kinds"), { title: "Turns by kind", fit: true, items: Object.entries(t.kinds).map(([k, v]) => ({ label: label(k), value: v })) });
   }
 
+  // The event log: a download in a browser, a save dialog in the desktop app (transport.js).
+  const exportLink = () => `<a class="link" id="ins-export" href="/api/events/export" title="Save every event as JSON lines">Export the event log</a>`;
+  async function exportLog(e) {
+    if (!Pantheon.desktop) return;  // the browser downloads the link
+    e.preventDefault();
+    const done = await Pantheon.saveEventLog();
+    if (done.detail) e.target.textContent = "Export failed";
+    else if (done.saved) e.target.textContent = "Event log saved";
+  }
+
   Desk.insightCharts = { chartsOf, TOPICS }; // every chart, for the smoke test
 
   Desk.register("Insights", async (el) => {
     if (READ_ONLY) view = "Village";
     const views = READ_ONLY ? ["Village"] : ["Village", "System"];
     el.innerHTML = `<div class="insights"><div class="ins-head"><h2>Insights</h2>${Desk.subtabs(views, view, "Insights", (v) => (view = v), "ins-view")}
-      <a class="link" href="/api/events/export" title="Download every event as JSON lines">Export the event log</a></div><div class="ins-body"></div></div>`;
+      ${exportLink()}</div><div class="ins-body"></div></div>`;
+    el.querySelector("#ins-export").onclick = exportLog;
     const body = el.querySelector(".ins-body");
     if (view === "System") { system(body, await Desk.api("/api/system")); return; }
     const [m, hist, agents, health] = await Promise.all([withBreakdowns(), Desk.api("/api/metrics/history?limit=400"),

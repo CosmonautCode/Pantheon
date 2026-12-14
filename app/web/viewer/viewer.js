@@ -95,6 +95,19 @@ function setOverseer(place) {
 }
 
 const status = { text: "", until: 0, wait: false };
+// Dynamic mode (plan 31): the villagers who think now, and the walkers who wait at the door of a
+// busy place. A waiting walker sends nothing to the model, so it is not counted as acting.
+function showActing() {
+  const open = Object.values(state.agents).filter((x) => x.acting);
+  const waiting = open.filter((x) => x.waiting);
+  const thinking = open.length - waiting.length;
+  if (open.length < 2 && !waiting.length) return;
+  let text = `${thinking} ${thinking === 1 ? "villager is" : "villagers are"} acting`;
+  if (waiting.length === 1) text += `, 1 is waiting outside ${state.places[waiting[0].waiting]?.name || waiting[0].waiting}`;
+  else if (waiting.length) text += `, ${waiting.length} are waiting outside busy places`;
+  setStatus(`${text}.`, 0, false);
+}
+
 function setStatus(text, untilMs = 0, wait = false) {
   Object.assign(status, { text, until: untilMs, wait });
   drawStatus();
@@ -158,13 +171,19 @@ function onMessage(msg) {
     setStatus(`${who} is thinking (${msg.kind} turn at ${state.places[msg.place]?.name || msg.place}).`, 0, false);
     if (Cam.follow === "auto" || (Cam.follow && !state.selected)) Cam.followSlug = msg.agent;
   }
+  if (msg.type === "walk.waiting" || msg.type === "walk.resumed") {  // a walker at a busy door
+    const a = state.agents[msg.agent];
+    if (a) a.waiting = msg.type === "walk.waiting" ? msg.place : null;
+    showActing();
+    return;
+  }
   if (msg.type.startsWith("turn.")) {
     Panels.onTurn(state, msg);
     const a = state.agents[msg.agent];
     if (a && (msg.type === "turn.started" || msg.type === "turn.ended")) {
       a.acting = msg.type === "turn.started";
-      const n = Object.values(state.agents).filter((x) => x.acting).length;
-      if (n > 1) setStatus(`${n} villagers are acting.`, 0, false); // dynamic mode (plan 31)
+      a.waiting = null;
+      showActing();
       Panels.renderBadges(state);
       if (msg.type === "turn.ended") { refresh(true); if (state.selected === msg.agent) Panels.openCard(state, msg.agent); }
     }
@@ -391,7 +410,7 @@ async function start() {
   resize();
   const probe = await fetch("/api/world?include_map=false");
   if (probe.status === 409) {  // no simulation open (plan 16)
-    if (!READ_ONLY) { location.href = "/"; return; }
+    if (!READ_ONLY) { location.href = "../menu/menu.html"; return; }
     document.getElementById("status").textContent = "No simulation is running right now.";
     return;
   }
@@ -401,8 +420,7 @@ async function start() {
   applyWorld(world, false);
   events.forEach((e) => Panels.addFeed(state, e));
   setOverseer((await api("/api/overseer/where")).place);
-  const source = new EventSource("/api/stream");
-  source.onmessage = (m) => onMessage(JSON.parse(m.data));
+  Pantheon.subscribe(onMessage);  // live events (transport.js)
   requestAnimationFrame(frame);
 }
 

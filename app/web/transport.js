@@ -1,0 +1,56 @@
+// How the pages reach the app (plan 33). Each page loads this script first.
+//
+// In the desktop window the pages are files and there is no server: a fetch("/api/...") goes
+// through the pywebview bridge to the app in the same process, and comes back as a normal
+// Response. In a browser (python -m app.main, the development mode) fetch goes over HTTP as
+// usual. So the other scripts call fetch("/api/...") the same way in both.
+//
+// Live events: Pantheon.subscribe(handler). The desktop app pushes them in batches
+// (Pantheon.onEvents); a browser reads them from /api/stream.
+"use strict";
+(() => {
+  const desktop = location.protocol === "file:";
+  const handlers = [];
+  // The bridge is there once pywebview says so; a call made before that waits for it.
+  const ready = !desktop ? Promise.resolve() : new Promise((resolve) => {
+    if (window.pywebview?.api?.call) resolve();
+    else window.addEventListener("pywebviewready", () => resolve(), { once: true });
+  });
+  const NO_BODY = new Set([204, 205, 304]);  // a Response with these statuses must have no body
+
+  if (desktop) {
+    const native = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (!url.startsWith("/api/")) return native(input, init);
+      await ready;
+      const type = new Headers(init.headers || {}).get("content-type");
+      const reply = await window.pywebview.api.call(init.method || "GET", url, init.body ?? null, type);
+      return new Response(NO_BODY.has(reply.status) ? null : reply.body,
+        { status: reply.status, headers: { "content-type": reply.type || "application/json" } });
+    };
+  }
+
+  function subscribe(handler) {
+    if (desktop) { handlers.push(handler); return; }
+    const source = new EventSource("/api/stream");
+    source.onmessage = (m) => handler(JSON.parse(m.data));
+  }
+
+  // Called by the desktop app with a list of events (app/api/bridge/events.py).
+  function onEvents(batch) {
+    for (const message of batch) {
+      for (const handler of handlers) {
+        try { handler(message); } catch (err) { console.error(err); }
+      }
+    }
+  }
+
+  // The event log, saved where the user chooses (desktop only; a browser downloads the link).
+  async function saveEventLog() {
+    await ready;
+    return window.pywebview.api.save_event_log();
+  }
+
+  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog };
+})();
