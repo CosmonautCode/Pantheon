@@ -45,7 +45,7 @@
     document.body.classList.add("leaving");
     Music.fadeOut();
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(() => { location.href = "/sim"; }, calm ? 0 : 450);
+    setTimeout(() => { location.href = "../viewer/index.html"; }, calm ? 0 : 450);
   }
 
   // The gate: "Please set up AI providers first", with a button to the AI page.
@@ -103,14 +103,14 @@
     const n = simulations.length;
     // With something to continue, Continue leads; otherwise New simulation does.
     const cont = lastSim ? item("m-continue", "Continue", `${lastSim.name}, day ${lastSim.day}`, { primary: true, tip: "Open it where it left off" }) : "";
-    el.innerHTML = `<div class="menu-home"><h1><img class="logo" src="/static/pantheon.svg" alt="">PANTHEON</h1><div class="brand-rule"></div>
+    el.innerHTML = `<div class="menu-home"><h1><img class="logo" src="../pantheon.svg" alt="">PANTHEON</h1><div class="brand-rule"></div>
       ${noAi ? '<p class="menu-hint">No AI provider is set up yet. Open <b>AI</b> to add an NVIDIA key or a local model.</p>' : ""}
       <nav class="menu-buttons">${cont}
         ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}
         ${item("m-load", "Load simulation", n ? `${n} saved` : "Nothing saved yet", { off: !n })}
         ${item("m-editor", "Editor", "Make and change maps and agents")}
         ${item("m-ai", "AI", aiNote, { tip: "Where the villagers think: NVIDIA, a local model, or both" })}
-        ${item("m-settings", "Settings", "Music and sharing")}</nav></div>`;
+        ${item("m-settings", "Settings", "Music")}</nav></div>`;
     el.querySelector(".menu-item")?.focus();
     document.getElementById("m-new").onclick = async () => { if (await aiReady()) Setup.show(el, home); };
     document.getElementById("m-ai").onclick = goAi;

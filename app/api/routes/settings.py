@@ -1,13 +1,13 @@
 """The Settings page (plan 16): app-wide settings in ``app.db``. The model, its keys and its
-pace moved to the AI page (``routes/ai.py``, plan 28). Settings keeps Sharing (and Music, which
-lives in the browser)."""
+pace moved to the AI page (``routes/ai.py``, plan 28). The Settings page keeps Music, which lives
+in the window's own storage. The AI page keeps its tour flag here."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.foundation.app_settings_service import get_app_settings_manager
 
@@ -22,8 +22,6 @@ async def read_settings() -> dict[str, Any]:
 
 
 class SettingsChange(BaseModel):
-    read_only_enabled: bool | None = None
-    read_only_port: int | None = Field(None, ge=1024, le=65535)
     ai_tour_done: bool | None = None
 
 

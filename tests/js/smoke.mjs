@@ -58,7 +58,7 @@ const listeners = {};
 const context = {
   console, document, setTimeout, clearTimeout, setInterval: () => 0, clearInterval: () => {}, Date, Math, JSON, String, Number, Object, Promise,
   performance, devicePixelRatio: 1, Set, Map, Array, RegExp, Event: class { constructor(t) { this.type = t; } },
-  dispatchEvent: () => true, location: { pathname: which === "desk" ? "/desk" : "/" },
+  dispatchEvent: () => true, location: { protocol: "http:", pathname: "/viewer/index.html", hash: which === "desk" ? "#desk" : "" },
   requestAnimationFrame: (cb) => frames.push(cb),
   addEventListener: (name, cb) => ((listeners[name] ||= []).push(cb)),
   removeEventListener: () => {},
@@ -77,7 +77,7 @@ process.on("unhandledRejection", (err) => errors.push(String(err && err.stack ||
 
 // The one page loads every script, in the order index.html lists them.
 const html = fs.readFileSync(path.join(webDir, "viewer", "index.html"), "utf8");
-const scripts = [...html.matchAll(/<script src="\/static\/([^"]+)"/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="\.\.\/([^"]+)"/g)].map((m) => m[1]);  // relative to viewer/
 for (const file of scripts) {
   try {
     vm.runInContext(fs.readFileSync(path.join(webDir, file), "utf8"), context, { filename: file });

@@ -391,7 +391,7 @@ async function start() {
   resize();
   const probe = await fetch("/api/world?include_map=false");
   if (probe.status === 409) {  // no simulation open (plan 16)
-    if (!READ_ONLY) { location.href = "/"; return; }
+    if (!READ_ONLY) { location.href = "../menu/menu.html"; return; }
     document.getElementById("status").textContent = "No simulation is running right now.";
     return;
   }
@@ -401,8 +401,7 @@ async function start() {
   applyWorld(world, false);
   events.forEach((e) => Panels.addFeed(state, e));
   setOverseer((await api("/api/overseer/where")).place);
-  const source = new EventSource("/api/stream");
-  source.onmessage = (m) => onMessage(JSON.parse(m.data));
+  Pantheon.subscribe(onMessage);  // live events (transport.js)
   requestAnimationFrame(frame);
 }
 

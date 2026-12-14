@@ -59,7 +59,6 @@ class Settings(BaseSettings):
 
     WEB_HOST: str = "127.0.0.1"
     WEB_PORT: int = 8090
-    READ_ONLY: bool = False  # serve a read-only UI; mutating /api/* returns 403
     LOG_LEVEL: str = "INFO"
     DATA_DIR: Path = APP_DIR / "data"
     # Plan 16: an open simulation's settings point DATA_DIR at its own folder; the app's own

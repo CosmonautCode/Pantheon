@@ -155,7 +155,7 @@ const Desk = {
     }
     document.getElementById("nav").innerHTML = ["World", ...order].map((n) => `<button data-page="${n}">${n}</button>`).join("");
     document.querySelectorAll("#nav button").forEach((b) => (b.onclick = () => Desk.show(b.dataset.page)));
-    Desk.show(location.pathname.startsWith("/desk") ? "Overview" : "World");
+    Desk.show(location.hash === "#desk" ? "Overview" : "World");  // /desk opens the Overview
   },
 };
 window.Desk = Desk;

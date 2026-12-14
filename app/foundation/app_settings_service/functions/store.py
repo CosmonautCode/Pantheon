@@ -1,5 +1,5 @@
 """``app.db``: settings that belong to the app, not to a simulation (plan 16, decision P1):
-the model and its keys, pacing, the read-only server and the last simulation opened."""
+the model and its keys, pacing and the last simulation opened."""
 
 from __future__ import annotations
 
@@ -19,8 +19,6 @@ DEFAULTS: dict[str, Any] = {
     "llm_backoff_seconds": 20.0,
     "llm_max_backoff_seconds": 40.0,
     "llm_timeout_seconds": 180.0,
-    "read_only_enabled": False,  # the watch-only server (decision P5: off by default)
-    "read_only_port": 8100,
     "last_simulation": None,
     "nvidia_keys": [],  # encrypted; read through the service, never returned in full
     # The AI page (plan 28): the provider, the local model in use and the Hybrid breaker.

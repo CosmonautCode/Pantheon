@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
-
 from app import defaults
-from app.config import get_settings
 from app.fleet.runtime_service.functions import wiring
 from app.foundation.database_service.repositories import (
     bodies,
@@ -15,7 +12,6 @@ from app.foundation.database_service.repositories import (
     town,
     world_state,
 )
-from app.main import create_app, read_only_allows
 from app.sim.turn_service import get_turn_manager
 from app.sim.turn_service.functions import extras
 from app.world.economy_service import get_economy_manager
@@ -29,25 +25,6 @@ END = [call("end_turn", mood="fine", intention="carry on")]
 async def _turn(world, slug: str, *steps, round_no: int = 4) -> None:
     world.script[slug] = [*[[s] for s in steps], END]
     await get_turn_manager().run_turn(slug, "regular", round_no)
-
-
-def test_the_read_only_server_allows_only_safe_reads():
-    assert read_only_allows("GET", "/api/world") and read_only_allows("GET", "/api/agents/rex")
-    assert not read_only_allows("POST", "/api/overseer/pause")
-    for private in ("/api/overseer/inbox", "/api/overseer/sims", "/api/events/export",
-                    "/api/agents/rex/turns/3"):  # fmt: skip
-        assert not read_only_allows("GET", private)
-
-
-def test_the_read_only_server_hides_how_a_villager_is_written(settings, fake, monkeypatch):
-    monkeypatch.setattr("app.main.get_settings", lambda: settings)
-    ro = settings.model_copy(update={"READ_ONLY": True})
-    with TestClient(create_app(settings=ro, read_only=True)) as client:
-        found = client.get("/api/agents/rex").json()
-        assert "persona" not in found and "body" in found
-        assert client.post("/api/overseer/pause").status_code == 403
-        assert client.get("/api/overseer/inbox").status_code == 403
-    get_settings.cache_clear()
 
 
 def test_a_new_world_starts_with_the_defaults(world):

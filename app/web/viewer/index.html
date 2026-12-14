@@ -4,23 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pantheon | Halden</title>
-  <link rel="icon" type="image/svg+xml" href="/static/pantheon.svg">
+  <link rel="icon" type="image/svg+xml" href="../pantheon.svg">
   <script>/* from the menu: fade the simulation in (menu.js sets the flag) */
     if (sessionStorage.getItem("pantheon-fade-in")) { sessionStorage.removeItem("pantheon-fade-in"); document.documentElement.classList.add("fade-in"); }
   </script>
-  <link rel="stylesheet" href="/static/viewer/viewer.css">
-  <link rel="stylesheet" href="/static/desk/desk.css">
-  <link rel="stylesheet" href="/static/desk/ui.css">
-  <link rel="stylesheet" href="/static/desk/fit.css">
-  <link rel="stylesheet" href="/static/desk/chamber.css">
-  <link rel="stylesheet" href="/static/desk/overseer.css">
-  <link rel="stylesheet" href="/static/menu/menu.css">
-  <link rel="stylesheet" href="/static/menu/confirm.css">
-  <link rel="stylesheet" href="/static/menu/ai.css">
+  <link rel="stylesheet" href="../viewer/viewer.css">
+  <link rel="stylesheet" href="../desk/desk.css">
+  <link rel="stylesheet" href="../desk/ui.css">
+  <link rel="stylesheet" href="../desk/fit.css">
+  <link rel="stylesheet" href="../desk/chamber.css">
+  <link rel="stylesheet" href="../desk/overseer.css">
+  <link rel="stylesheet" href="../menu/menu.css">
+  <link rel="stylesheet" href="../menu/confirm.css">
+  <link rel="stylesheet" href="../menu/ai.css">
 </head>
 <body>
   <header class="bar">
-    <div class="title"><img class="logo" src="/static/pantheon.svg" alt="">PANTHEON</div>
+    <div class="title"><img class="logo" src="../pantheon.svg" alt="">PANTHEON</div>
     <nav id="nav" class="nav"></nav>
     <div class="when"><div id="clock" class="clock" title="Village time, weather and the hour (round) number">...</div>
       <div id="status" class="status" title="What the simulation is doing right now">starting...</div></div>
@@ -69,52 +69,53 @@
     <div id="badges" class="badges"></div></footer>
   </div>
   <main id="page" class="page hidden"></main>
-  <script src="/static/viewer/iso.js"></script>
-  <script src="/static/viewer/ground.js"></script>
-  <script src="/static/viewer/buildings.js"></script>
-  <script src="/static/viewer/life.js"></script>
-  <script src="/static/viewer/panels.js"></script>
-  <script src="/static/viewer/player_forms.js"></script>
-  <script src="/static/viewer/player.js"></script>
-  <script src="/static/viewer/placecard.js"></script>
-  <script src="/static/desk/desk.js"></script>
-  <script src="/static/desk/ui.js"></script>
-  <script src="/static/desk/keep.js"></script>
-  <script src="/static/desk/skeleton.js"></script>
-  <script src="/static/desk/charts.js"></script>
-  <script src="/static/desk/pie.js"></script>
-  <script src="/static/desk/pages.js"></script>
-  <script src="/static/desk/agents.js"></script>
-  <script src="/static/desk/events.js"></script>
-  <script src="/static/desk/pages2.js"></script>
-  <script src="/static/desk/rules.js"></script>
-  <script src="/static/desk/ballot.js"></script>
-  <script src="/static/desk/chamber.js"></script>
-  <script src="/static/desk/laws.js"></script>
-  <script src="/static/desk/civic.js"></script>
-  <script src="/static/desk/town.js"></script>
-  <script src="/static/desk/econ.js"></script>
-  <script src="/static/desk/economy.js"></script>
-  <script src="/static/desk/society.js"></script>
-  <script src="/static/desk/insights_more.js"></script>
-  <script src="/static/desk/insights.js"></script>
-  <script src="/static/menu/statue_model.js"></script>
-  <script src="/static/menu/statue.js"></script>
-  <script src="/static/menu/justice_model.js"></script>
-  <script src="/static/desk/overseer_fx.js"></script>
-  <script src="/static/desk/overseer.js"></script>
-  <script src="/static/desk/timeline.js"></script>
-  <script src="/static/menu/confirm.js"></script>
-  <script src="/static/menu/music.js"></script>
-  <script src="/static/menu/settings.js"></script>
-  <script src="/static/menu/ai_models.js"></script>
-  <script src="/static/menu/ai_engine.js"></script>
-  <script src="/static/menu/ai_tour.js"></script>
-  <script src="/static/menu/ai.js"></script>
-  <script src="/static/menu/roundmode.js"></script>
-  <script src="/static/viewer/escload.js"></script>
-  <script src="/static/viewer/escmenu.js"></script>
-  <script src="/static/viewer/busy.js"></script>
-  <script src="/static/viewer/viewer.js"></script>
+  <script src="../transport.js"></script>
+  <script src="../viewer/iso.js"></script>
+  <script src="../viewer/ground.js"></script>
+  <script src="../viewer/buildings.js"></script>
+  <script src="../viewer/life.js"></script>
+  <script src="../viewer/panels.js"></script>
+  <script src="../viewer/player_forms.js"></script>
+  <script src="../viewer/player.js"></script>
+  <script src="../viewer/placecard.js"></script>
+  <script src="../desk/desk.js"></script>
+  <script src="../desk/ui.js"></script>
+  <script src="../desk/keep.js"></script>
+  <script src="../desk/skeleton.js"></script>
+  <script src="../desk/charts.js"></script>
+  <script src="../desk/pie.js"></script>
+  <script src="../desk/pages.js"></script>
+  <script src="../desk/agents.js"></script>
+  <script src="../desk/events.js"></script>
+  <script src="../desk/pages2.js"></script>
+  <script src="../desk/rules.js"></script>
+  <script src="../desk/ballot.js"></script>
+  <script src="../desk/chamber.js"></script>
+  <script src="../desk/laws.js"></script>
+  <script src="../desk/civic.js"></script>
+  <script src="../desk/town.js"></script>
+  <script src="../desk/econ.js"></script>
+  <script src="../desk/economy.js"></script>
+  <script src="../desk/society.js"></script>
+  <script src="../desk/insights_more.js"></script>
+  <script src="../desk/insights.js"></script>
+  <script src="../menu/statue_model.js"></script>
+  <script src="../menu/statue.js"></script>
+  <script src="../menu/justice_model.js"></script>
+  <script src="../desk/overseer_fx.js"></script>
+  <script src="../desk/overseer.js"></script>
+  <script src="../desk/timeline.js"></script>
+  <script src="../menu/confirm.js"></script>
+  <script src="../menu/music.js"></script>
+  <script src="../menu/settings.js"></script>
+  <script src="../menu/ai_models.js"></script>
+  <script src="../menu/ai_engine.js"></script>
+  <script src="../menu/ai_tour.js"></script>
+  <script src="../menu/ai.js"></script>
+  <script src="../menu/roundmode.js"></script>
+  <script src="../viewer/escload.js"></script>
+  <script src="../viewer/escmenu.js"></script>
+  <script src="../viewer/busy.js"></script>
+  <script src="../viewer/viewer.js"></script>
 </body>
 </html>
