@@ -14,9 +14,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 __all__ = ["APP_DIR", "APP_VERSION", "Settings", "get_settings"]
 
 APP_DIR = Path(__file__).resolve().parent
-# The version on the main menu. Each feature branch merged into main is a new major version
-# (CHANGELOG.md).
-APP_VERSION = "Alpha 3.0.0"
+# The version on the main menu. Each feature branch merged into main is a new major version,
+# each fix branch merged on its own a patch version (CHANGELOG.md).
+APP_VERSION = "Alpha 4.0.1"
 
 
 class Settings(BaseSettings):
