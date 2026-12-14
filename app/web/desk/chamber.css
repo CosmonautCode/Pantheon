@@ -108,9 +108,21 @@
 .cv-head { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .cv-scroll { flex: 1; min-height: 0; overflow: auto; }
 .cv-ledger { list-style: none; margin: 0; padding: 0; }
-.cv-ledger li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 7px 4px;
-  border-bottom: 1px solid var(--line); font-size: 13px; }
-.cv-what { color: var(--dim); font-style: italic; }
+/* One card per complaint: a head line, then the complaint and the ruling at full width. */
+.cv-ledger { display: flex; flex-direction: column; gap: 10px; }
+.cv-case { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.03);
+  font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.cv-case-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cv-who { flex: 1 1 auto; font-weight: 600; }
+.cv-who i { font-weight: 400; color: var(--dim); }
+.cv-state { padding: 2px 9px; border-radius: 999px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+  background: rgba(201, 164, 92, 0.15); color: var(--gold-2); }
+.cv-state.upheld { background: rgba(192, 57, 43, 0.18); color: #e8998f; }
+.cv-state.dismissed { background: rgba(255, 255, 255, 0.07); color: var(--dim); }
+.cv-when { font-size: 12px; color: var(--dim); }
+.cv-what { margin: 0; color: var(--ink); font-style: italic; line-height: 1.45; }
+.cv-ruling { margin: 0; color: var(--dim); line-height: 1.45; }
+.cv-ruling b { margin-right: 4px; color: var(--gold-2); font-weight: 600; }
 .cv-work { padding: 8px 4px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .cv-work .lw-meta { color: var(--dim); }
 .cv-wood { background: repeating-linear-gradient(90deg, #4a3424 0 22px, #553c2a 22px 44px); border-color: #2e2016; }

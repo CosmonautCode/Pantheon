@@ -8,9 +8,20 @@
   const panel = (title, inner, cls = "") => `<section class="cv-panel ${cls}"><h3 class="ch-role">${title}</h3><div class="cv-scroll">${inner}</div></section>`;
   const none = (text) => `<p class="ch-vacant">${esc(text)}</p>`;
 
+  // One complaint of the Watch House ledger: who against whom, its state and day on one line;
+  // the complaint, then the Warden's ruling, each on full lines below. The ruling's "Upheld:" or
+  // "Dismissed:" is dropped, as the state already says it.
+  const complaint = (c) => {
+    const bare = (c.ruling || "").replace(/^(Upheld|Dismissed):\s*/, "");
+    const ruling = bare.charAt(0).toUpperCase() + bare.slice(1);
+    const when = c.ruled_round != null ? `ruled ${Desk.time(c.ruled_round)}` : `filed ${Desk.time(c.round)}`;
+    return `<li class="cv-case"><div class="cv-case-head"><span class="cv-who">${Desk.who(c.filer)} <i>against</i> ${Desk.who(c.accused)}</span>
+      <span class="cv-state ${esc(c.status)}">${esc(c.status)}</span><span class="cv-when">${when}</span></div>
+      <p class="cv-what">"${esc(c.what)}"</p>${ruling ? `<p class="cv-ruling"><b>Ruling</b> ${esc(ruling)}</p>` : ""}</li>`;
+  };
+
   function render(t) {
-    const ledger = t.complaints.length ? `<ul class="cv-ledger">${t.complaints.map((c) => `<li><span>${Desk.who(c.filer)} against ${Desk.who(c.accused)}</span>
-        <span class="cv-what">${esc(c.what)}</span><span class="tag">${esc(c.ruling || c.status)}</span></li>`).join("")}</ul>` : none("No complaints. The ledger is clean.");
+    const ledger = t.complaints.length ? `<ul class="cv-ledger">${t.complaints.map(complaint).join("")}</ul>` : none("No complaints. The ledger is clean.");
     const works = t.projects.length ? t.projects.map((p) => `<div class="cv-work"><b>${esc(p.name)}</b>
         <div class="meter-bar"><i style="width:${pct(p.parts_have, p.parts_needed)}%"></i></div>
         <span class="lw-meta">${p.parts_have} of ${p.parts_needed} parts | ${esc(p.status)}</span></div>`).join("") : none("No public works under way.");
