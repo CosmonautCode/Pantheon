@@ -10,6 +10,7 @@ from app.sim.narrator_service.functions import night as narrator_night
 from app.sim.narrator_service.functions import overseer as narrator_overseer
 from app.sim.narrator_service.functions import press as narrator_press
 from app.sim.narrator_service.functions import printer as narrator_printer
+from app.sim.narrator_service.functions import revival as narrator_revival
 from app.sim.narrator_service.functions import scripts as narrator_scripts
 from app.sim.narrator_service.functions import statue as narrator_statue
 from app.sim.narrator_service.functions import summary as narrator_summary
@@ -35,6 +36,13 @@ class NarratorManager:
         if action not in handlers:
             raise ValueError(f"action must be one of {', '.join(handlers)}")
         return handlers[action](**params)
+
+    def dead(self) -> list[dict]:
+        return narrator_revival.dead()
+
+    def revive(self, slug: str) -> dict:
+        """Doc 34: the Overseer revives a dead villager. Raises ``ValueError``."""
+        return narrator_revival.revive(slug)
 
     def overseer_at(self) -> str | None:
         return narrator_avatar.where()

@@ -8,6 +8,7 @@ Upkeep a villager cannot pay becomes a debt; after 3 days the Clerk warns them i
 from __future__ import annotations
 
 import json
+from collections import Counter
 
 from app import defaults
 from app.foundation.common_service import agents, village_time
@@ -56,13 +57,17 @@ def _clerk(round_no: int, kind: str, text: str, **data: object) -> None:
 
 
 def _upkeep(round_no: int) -> None:
+    """Upkeep is per house, split among its living residents and rounded up (doc 34). A
+    villager with no home pays none."""
     rate = int(econ_rules.get()["upkeep"])
     found = debts()
-    for body in bodies.all_bodies():
-        if body.is_dead:
+    living = [b for b in bodies.all_bodies() if not b.is_dead]
+    sharers = Counter(b.home for b in living if b.home)
+    for body in living:
+        if not body.home:
             continue
         entry = found.get(body.slug, {"owed": 0, "days": 0})
-        due = entry["owed"] + rate
+        due = entry["owed"] + -(-rate // sharers[body.home])
         paid = min(due, body.credits)
         if paid:
             ledger.spend(body.slug, paid, "Upkeep")

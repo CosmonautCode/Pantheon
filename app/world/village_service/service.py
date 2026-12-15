@@ -13,6 +13,7 @@ from app.world.village_service.functions import calendar as village_calendar
 from app.world.village_service.functions import clock as village_clock
 from app.world.village_service.functions import closures as village_closures
 from app.world.village_service.functions import conditions as village_conditions
+from app.world.village_service.functions import housing as village_housing
 from app.world.village_service.functions import log as village_log
 from app.world.village_service.functions import market as village_market
 from app.world.village_service.functions import populate as village_populate
@@ -104,11 +105,27 @@ class VillageManager:
 
     async def on_round(self, round_no: int) -> None:
         village_boat.on_round(round_no)
+        village_housing.settle(round_no)
+        village_housing.leave_if_overdue(round_no, village_boat.docked(round_no))
         village_calendar.on_round(round_no)
         maps = get_map_manager()
         places = [p.key for p in maps.places()]  # houses wear too
         weather = maps.weather(village_clock.seed(), round_no)
         village_conditions.on_hour(places, weather, village_time.hour_of(round_no) == 0)
+
+    # --- Housing (doc 34) ----------------------------------------------------------------
+
+    def residents(self, home: int) -> list[str]:
+        return village_housing.residents(home)
+
+    def empty_houses(self) -> list[int]:
+        return village_housing.empty_houses()
+
+    def move_in(self, slug: str, home: int, round_no: int) -> None:
+        village_housing.move_in(slug, home, round_no)
+
+    def homeless(self) -> dict[str, int]:
+        return village_housing.homeless()
 
     def calendar_active(self, name: str, round_no: int) -> bool:
         return village_calendar.active(name, round_no)

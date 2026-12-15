@@ -24,7 +24,7 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
         "night": village_time.is_night(round_no),
         "weather": weather,
         "paused": clock.is_paused(),
-        "boat": boat.docked(round_no),
+        "boat": boat.docked(round_no) or boat.charter(round_no),
         "paused_agents": sorted(clock.paused_agents()),
         "agents": [b.model_dump() for b in bodies.all_bodies()],
     }

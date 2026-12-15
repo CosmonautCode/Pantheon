@@ -7,7 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, offers
-from app.sim.a2a_service.functions import common, feelings, goods
+from app.sim.a2a_service.functions import common, feelings, goods, sharing
 
 __all__ = ["OPEN_LIMIT", "TOOLS", "accept", "decline", "expire", "offer", "request", "see_offers"]
 
@@ -101,7 +101,8 @@ async def accept(ctx: RunContext[TurnRun], offer_id: int) -> str:
         data=data,
     )
     feelings.deed(run.slug, giver, deed, run.round, "offer accepted")
-    return f"Done. You received {goods.describe(found['give'])}."
+    shared = sharing.on_accept(found, run.slug, run.round)
+    return f"Done. You received {goods.describe(found['give'])}.{shared}"
 
 
 async def decline(ctx: RunContext[TurnRun], offer_id: int) -> str:

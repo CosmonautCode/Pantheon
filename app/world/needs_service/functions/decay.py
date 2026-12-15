@@ -38,7 +38,7 @@ def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, 
     at_home = body.place == body.home_place
     deltas = {"fullness": -4, "social": 0 if asleep else -2}
     if asleep:
-        snug = at_home and conditions_of(body.home_place) >= defaults.DAMP_HOUSE
+        snug = at_home and body.home > 0 and conditions_of(body.home_place) >= defaults.DAMP_HOUSE
         deltas["energy"] = 12 if snug else 6  # a damaged house sleeps like anywhere else
         deltas["health"] = 3 if at_home else 1
     elif body.status == "unconscious":

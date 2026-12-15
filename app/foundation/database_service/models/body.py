@@ -59,7 +59,8 @@ class Body(BaseModel):
 
     @property
     def home_place(self) -> str:
-        return f"home_{self.home}"
+        """House 0 is no home (doc 34): the villager sleeps rough at the Harbour."""
+        return f"home_{self.home}" if self.home else "port"
 
     def skill(self, name: str) -> int:
         return int(self.skills.get(name, 0))
