@@ -11,7 +11,7 @@ import logging
 import time
 
 from app.foundation.events_service import get_event_hub
-from app.sim.turn_service.functions import gate, scheduler
+from app.sim.turn_service.functions import ending, gate, scheduler
 from app.world.village_service import get_village_manager
 
 __all__ = ["is_running", "start", "step", "stop", "wake"]
@@ -55,6 +55,12 @@ async def _loop() -> None:
     global _steps
     village = get_village_manager()
     while True:
+        if ending.active():  # an ended world plays nothing, not even a step (doc 34)
+            _steps = 0
+            get_event_hub().publish("system.status", state="ended",
+                                    text="This world has ended.")  # fmt: skip
+            await _sleep(3600)
+            continue
         if village.is_paused() and _steps <= 0:
             get_event_hub().publish("system.status", state="paused",
                                     text="Paused. Press play, or step one hour.")  # fmt: skip
@@ -64,6 +70,7 @@ async def _loop() -> None:
         gate.open_for_step(_steps > 0)
         try:
             await scheduler.run_round()
+            ending.check(village.current_round() - 1)
         except Exception:  # noqa: BLE001 - log and keep the world alive
             logger.exception("A round failed")
         gate.open_for_step(False, active=False)

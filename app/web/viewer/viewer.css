@@ -176,3 +176,18 @@ html.fade-in body { animation: page-in 0.8s ease both; }
 .pl-log { padding-left: 16px; margin: 6px 0; }
 .pl-log li.bad { color: var(--warn); }
 .pl-see pre { white-space: pre-wrap; font: inherit; margin: 4px 0; }
+
+/* The end of a world (doc 34, ending.js): the reason, small charts, stat cards, the choices. */
+.end-box { width: min(980px, 94vw); }
+.end-reason { font-size: 15px; margin: 0 0 12px; }
+.end-sparks { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.end-spark { margin: 0; flex: 1 1 160px; }
+.end-spark svg { width: 100%; height: 40px; }
+.end-spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.end-spark figcaption { font-size: 12px; color: var(--dim); }
+.end-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.end-card { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.end-card h3 { margin: 0 0 6px !important; color: var(--ink) !important; }
+.end-card p { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; font-size: 12px; }
+.end-card p span { color: var(--dim); }
+.end-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

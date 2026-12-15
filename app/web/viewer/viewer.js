@@ -157,6 +157,7 @@ function onMessage(msg) {
   window.Desk?.live(msg);
   Busy.seen(msg);
   if (msg.type === "world.event") return onWorldEvent(msg.event);
+  if (msg.type === "world.ended") return window.Ending?.check();  // doc 34: the popup
   if (msg.type === "system.status") {
     const waiting = ["rate_limit", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
     return setStatus(msg.text, msg.until_ms || 0, waiting);
@@ -421,6 +422,7 @@ async function start() {
   events.forEach((e) => Panels.addFeed(state, e));
   setOverseer((await api("/api/overseer/where")).place);
   Pantheon.subscribe(onMessage);  // live events (transport.js)
+  window.Ending?.check();
   requestAnimationFrame(frame);
 }
 

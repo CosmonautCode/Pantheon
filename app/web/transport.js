@@ -52,5 +52,11 @@
     return window.pywebview.api.save_event_log();
   }
 
-  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog };
+  // The stats of an ended world (doc 34), the same way.
+  async function saveStats() {
+    await ready;
+    return window.pywebview.api.save_stats();
+  }
+
+  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog, saveStats };
 })();

@@ -9,6 +9,7 @@ from app.foundation.common_service.models.tools import ToolDef
 from app.sim.turn_service.errors import NotYourTurn
 from app.sim.turn_service.functions import budgets as turn_budgets
 from app.sim.turn_service.functions import clock_loop as turn_clock
+from app.sim.turn_service.functions import ending as turn_ending
 from app.sim.turn_service.functions import extras as turn_extras
 from app.sim.turn_service.functions import lanes as turn_lanes
 from app.sim.turn_service.functions import perceive as turn_perceive
@@ -75,6 +76,18 @@ class TurnManager:
 
     def acting(self) -> int:
         return turn_lanes.running()
+
+    # --- The end of a world (doc 34) ------------------------------------------------------
+
+    def ending(self) -> dict[str, Any] | None:
+        return turn_ending.current()
+
+    def check_ending(self, round_no: int) -> bool:
+        return turn_ending.check(round_no)
+
+    def clear_ending(self) -> None:
+        turn_ending.clear()
+        turn_clock.wake()
 
     def is_running(self) -> bool:
         return turn_clock.is_running()

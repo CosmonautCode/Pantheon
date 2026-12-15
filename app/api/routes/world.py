@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 
 from app.config import APP_VERSION
 from app.foundation.events_service import get_event_hub
+from app.insight.analytics_service import get_analytics_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["router"]
@@ -25,6 +26,12 @@ async def health() -> dict:
 @router.get("/world")
 async def world(include_map: bool = True) -> dict:
     return get_village_manager().snapshot(include_map=include_map)
+
+
+@router.get("/world/ending")
+def world_ending() -> dict:
+    """Doc 34: ``{"ended": false}``, or the reason, the day and the run's stats."""
+    return get_analytics_manager().ending()
 
 
 @router.get("/world/events")
