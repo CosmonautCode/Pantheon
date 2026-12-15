@@ -41,6 +41,7 @@ class GovernanceManager:
             "regime": gov_regime.get(),
             "council": gov_council.members(),
             "council_items": gov_council.pending(),
+            "council_record": gov_council.record(),
             "election": gov_elections.current(),
             "term_end": gov_elections.term_end(),
             "budget": gov_budget.current(round_no),
@@ -53,6 +54,7 @@ class GovernanceManager:
         round_no = gov_vote_rules.current_round()
         return (gov_mayor_desk.todo(slug, round_no) + gov_elections.todo(slug, round_no)
                 + gov_council.todo(slug) + gov_clerk.open_votes(slug, round_no)
+                + gov_clerk.my_votes(slug)
                 + gov_ads.todo(slug, round_no))  # fmt: skip
 
     def laws_text(self) -> list[str]:

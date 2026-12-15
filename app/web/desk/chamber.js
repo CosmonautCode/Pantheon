@@ -33,7 +33,7 @@
   // The floor of the house: the open election and every proposal still being voted on.
   function floor(t, p, rules, people) {
     const open = t.proposals.filter((x) => x.status === "open");
-    const items = (p.election ? Ballot.election(p.election) : "") + open.map((x) => Ballot.card(x, rules, people.length)).join("");
+    const items = (p.election ? Ballot.election(p.election) : "") + open.map((x) => Ballot.card(x, rules, people)).join("");
     return `<section class="ch-ballot"><h3 class="ch-role">On the floor of the house</h3>
       <div class="ch-bills">${items || '<p class="ch-vacant">Nothing is up for a vote. Any villager may propose at the Government Hall.</p>'}</div></section>`;
   }
@@ -50,7 +50,7 @@
         ${banner("ch-side left")}${banner("ch-side right")}
         <div class="ch-crest">${banner("ch-banner")}<h2 class="ch-name">${esc(n.name || "The Republic")}</h2></div>
         <div class="ch-tier">${seat(ruler ? "Ruler" : "Governor", n.leader, people, { rank: "ch-head", note: [term, vote].filter(Boolean).join(" "), empty: "vacant: awaiting an election" })}</div>
-        <div class="ch-tier">${council}</div>
+        <div class="ch-tier">${council}</div>${ruler ? "" : Ballot.council(p.council_record)}
         <div class="ch-tier ch-wide">${seat("Treasurer", offices.treasurer, people)}${constable}${seat("Watchman", t.watchman, people)}</div>
         ${floor(t, p, rules, people)}
         <div class="ch-floor">${plinth("Government", regime, "How the island is governed")}${plinth("Wage tax", `${n.tax_rate ?? 0}%`, "Paid on wages into the Treasury")}${plinth("Budget this week", Ballot.budget(p.budget), "The governor's weekly spending limits", "ch-small")}</div>

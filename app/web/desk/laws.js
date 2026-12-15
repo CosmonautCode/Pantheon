@@ -17,7 +17,7 @@
       <p class="lw-text">${esc(law.text)}</p>
       <span class="lw-meta">${esc(law.kind.replace(/_/g, " "))} | in force since ${esc(Desk.time(law.round))}</span></article>`;
 
-  function render(t, p) {
+  function render(t, p, people) {
     const n = t.nation || {};
     const decided = t.proposals.filter((x) => x.status !== "open");
     const title = p.regime === "dictatorship" ? "The decrees and laws of the" : "The laws of the";
@@ -28,7 +28,7 @@
         <section class="lw-tablets">${t.laws.length ? t.laws.map(tablet).join("")
           : '<p class="ch-vacant">No law is carved yet. A proposal that passes at the Government Hall becomes law.</p>'}</section>
         <aside class="lw-record"><h3 class="ch-role">The record of votes</h3>
-          ${decided.length ? `<ul class="decided">${decided.map(Ballot.decided).join("")}</ul>` : '<p class="ch-vacant">No vote has closed yet.</p>'}</aside>
+          ${decided.length ? `<ul class="decided">${decided.map((x) => Ballot.decided(x, people)).join("")}</ul>` : '<p class="ch-vacant">No vote has closed yet.</p>'}</aside>
       </div></div>`;
   }
 

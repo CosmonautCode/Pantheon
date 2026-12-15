@@ -109,9 +109,15 @@ async def vote(ctx: RunContext[TurnRun], proposal_id: int, choice: str) -> str:
         raise Refused(f"There is no open proposal #{proposal_id}.")
     if choice not in ("yes", "no", "abstain"):
         raise Refused("Vote yes, no or abstain.")
+    before = town.votes_on(proposal_id).get(run.slug)
+    if before == choice:
+        raise Refused(f"You already voted {choice} on #{proposal_id}. Your vote stands.")
     town.cast_vote(proposal_id, run.slug, choice)
+    # The choice is in the data only: prompts show event text, so nobody sees another's vote.
     events.record(run, "voted", f"{_me(run)} voted on proposal #{proposal_id}.",
-                  data={"proposal": proposal_id})  # fmt: skip
+                  data={"proposal": proposal_id, "choice": choice})  # fmt: skip
+    if before:
+        return f"You change your vote on #{proposal_id} from {before} to {choice}."
     return f"Your vote ({choice}) is counted."
 
 
@@ -131,13 +137,15 @@ async def comment_on_proposal(ctx: RunContext[TurnRun], proposal_id: int, text: 
 
 
 async def list_proposals(ctx: RunContext[TurnRun]) -> str:
-    """The open proposals and the latest results."""
+    """The open proposals and the latest results, and how you voted on each."""
+    run = ctx.deps
     lines = []
     for p in town.proposals(limit=12):
         tally = town.votes_on(p["id"])
         yes = sum(1 for c in tally.values() if c == "yes")
+        mine = f"you voted {tally[run.slug]}" if run.slug in tally else "you have not voted"
         lines.append(f"#{p['id']} [{p['status']}] {p['text']} ({yes} yes, {len(tally)} votes, "
-                     f"by {agents.name_of(p['author'])})")  # fmt: skip
+                     f"by {agents.name_of(p['author'])}; {mine})")  # fmt: skip
         lines += [f"   - {agents.name_of(c['author'])}: {c['text']}"
                   for c in town.comments_on(p["id"])[-2:]]  # fmt: skip
     return "\n".join(lines) or "No proposals yet."

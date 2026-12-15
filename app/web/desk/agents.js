@@ -32,6 +32,7 @@ function profile(d) {
         ${tile(`${d.items.length}/${d.carry_limit}`, "carrying")}</div></div>
     <div class="p-body">${Desk.needs(b)}
       <div class="p-inv"><p><b>Carrying:</b> ${chips(d.items)}</p><p><b>At home:</b> ${chips(d.stored || [])}</p>
+      ${(d.votes || []).length ? `<p><b>Votes:</b> ${d.votes.map((v) => `#${v.proposal} ${esc(v.choice)}`).join(", ")}</p>` : ""}
       ${b.intention ? `<p class="v-intent">${esc(b.intention)}</p>` : ""}</div></div></div>`;
 }
 

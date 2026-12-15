@@ -12,6 +12,7 @@ from app.foundation.database_service.repositories import (
     journal,
     observations,
     relationships,
+    town,
     turns,
 )
 from app.mind.memory_service import get_memory_manager
@@ -52,7 +53,18 @@ def detail(slug: str) -> dict[str, Any] | None:
             "todo": journal.open_todos(), "soul": journal.soul(), "diary": journal.diary(5),
             "turns": turns.recent(15), "observations": observations.recent(25),
             "memories": [memory.describe(m) for m in memory.all()[-25:]],
+            "votes": _votes(slug),
         }  # fmt: skip
+
+
+def _votes(slug: str) -> list[dict[str, Any]]:
+    """The villager's last 10 votes, for the Overseer only (villagers never see this)."""
+    found = []
+    for p in town.proposals(limit=40):
+        choice = town.votes_on(p["id"]).get(slug)
+        if choice:
+            found.append({"proposal": p["id"], "choice": choice})
+    return found[:10]
 
 
 def turn(slug: str, turn_id: int) -> dict[str, Any] | None:

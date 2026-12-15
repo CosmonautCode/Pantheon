@@ -7,7 +7,7 @@ from app.foundation.database_service.repositories import bodies, events, town, w
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import laws, nation, vote_rules, votes
 
-__all__ = ["announce", "open_votes", "settle"]
+__all__ = ["announce", "my_votes", "open_votes", "settle"]
 
 
 def settle(round_no: int) -> list[int]:
@@ -54,6 +54,25 @@ def open_votes(slug: str, round_no: int | None = None) -> list[str]:
     return lines
 
 
+def my_votes(slug: str) -> list[str]:
+    """While proposals are open: how this villager voted on them, so it does not vote again.
+    It shows only the villager's own votes."""
+    open_now = town.proposals("open")
+    mine = [(p["id"], town.votes_on(p["id"]).get(slug)) for p in open_now]
+    cast = [f"#{pid} {choice}" for pid, choice in mine if choice]
+    if not cast:
+        return []
+    done = len(cast) == len(open_now)
+    tail = " You have voted on every open proposal." if done else ""
+    return [f"Your votes: {', '.join(cast)}.{tail} You may change a vote before the close."]
+
+
+def _turnout(open_now: list[dict]) -> str:
+    living = sum(1 for b in bodies.all_bodies() if not b.is_dead)
+    return "; ".join(f'#{p["id"]} "{p["text"]}" ({len(town.votes_on(p["id"]))} of {living} '
+                     "have voted)" for p in open_now[:4])  # fmt: skip
+
+
 def announce(round_no: int) -> None:
     """The Clerk reminds everyone of open votes at 08:00, 13:00 and 18:00 (when reminders are
     on); at 08:00 on day 1, opens the governor election."""
@@ -64,13 +83,13 @@ def announce(round_no: int) -> None:
         return
     open_now = town.proposals("open")
     if open_now:
-        names = "; ".join(f'#{p["id"]} "{p["text"]}"' for p in open_now[:4])
         events.append(
             round_no,
             "clerk_notice",
             actor="clerk",
             place="town_hall",
-            text=f"The Clerk reminds everyone: votes are open, every vote counts: {names}.",
+            text=f"The Clerk reminds everyone: these votes are open: {_turnout(open_now)}. If "
+            "you have voted, there is nothing more to do.",
             data={"reach": "village"},
         )
     if not town.holder("mayor") and not world_state.get("mayor_called"):
@@ -91,10 +110,9 @@ def _remind(round_no: int) -> None:
     open_now = town.proposals("open")
     if not open_now:
         return
-    names = "; ".join(f'#{p["id"]} "{p["text"]}" ({len(town.votes_on(p["id"]))} voted)'
-                      for p in open_now[:4])  # fmt: skip
     events.append(round_no, "clerk_notice", actor="clerk", place="town_hall",
-                  text=f"The Clerk calls again: these votes still need you: {names}.",
+                  text=f"The Clerk calls again: these votes are open: {_turnout(open_now)}. If "
+                  "you have voted, there is nothing more to do.",
                   data={"reach": "village"})  # fmt: skip
 
 

@@ -14,7 +14,7 @@
     Desk.people(people);
     const p = t.politics || { regime: "democracy", council: [], council_items: [] };
     const n = t.nation || {}, rules = t.vote_rules || { pass_share: 0.5 };
-    const body = tab === "Laws" ? Laws.render(t, p) : tab === "Civic life" ? Civic.render(t)
+    const body = tab === "Laws" ? Laws.render(t, p, people) : tab === "Civic life" ? Civic.render(t)
       : tab === "Rules" ? Civic.rules(t, Desk.editable("town-rules")) : Chamber.render(t, p, people, rules);
     el.innerHTML = `<div class="town-page fit-page chamber" style="--flag:${esc(n.flag || "#2b8fd6")}">
       ${Desk.subtabs(["Chamber", "Laws", "Civic life", "Rules"], tab, "Government", (x) => (tab = x))}<div class="town-body">${body}</div></div>`;
