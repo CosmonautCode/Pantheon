@@ -36,8 +36,21 @@ function slot(place, i, n) {
     const cols = Math.max(1, Math.floor((p.w - 0.6) / 1.4));
     return [p.x + 0.7 + (i % cols) * 1.4, p.y + 0.6 + (Math.floor(i / cols) % Math.max(1, p.h)) * 1.1];
   }
-  const [dx, dy] = p.door;
-  return [dx + 0.5 + (i - (n - 1) / 2) * 0.7, dy + 0.55];
+  // In rows in front of the door, as wide as the building's front; more wrap into a row further out.
+  const [dx, dy] = p.door, per = Math.max(3, Math.floor(p.w / 0.7)), row = Math.floor(i / per);
+  const inRow = Math.min(per, n - row * per);
+  return [dx + 0.5 + ((i % per) - (inRow - 1) / 2) * 0.7, dy + 0.55 + row * 0.8];
+}
+
+// A villager at an indoor place's door sorts against its building as a whole: in front of it
+// when the door faces the camera, behind it when the door faces away. (Sorted by the building's
+// middle, the far end of a long row could fall behind the Hall in some views.)
+function atDoorDepth(a) {
+  const own = Iso.depth(a.gx, a.gy), p = state.places[a.body?.place];
+  if (!p?.indoor || a.moving || !p.door) return own;
+  const middle = Iso.depth(p.x + p.w / 2, p.y + p.h / 2);
+  const facing = Iso.depth(p.door[0], p.door[1] + 1) > Iso.depth(p.door[0], p.door[1]);
+  return facing ? Math.max(own, middle + 0.1) : Math.min(own, middle - 0.1);
 }
 
 function placeAgents(animate) {
@@ -253,7 +266,7 @@ function objects(now) {
   for (const a of Object.values(state.agents)) {
     if (!a.body || a.body.status === "away") { a.anchor = null; continue; }
     Paths.step(a, now);
-    list.push([Iso.depth(a.gx, a.gy) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
+    list.push([atDoorDepth(a) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
   }
   if (state.overseer && state.replay === null) list.push([Iso.depth(state.overseer.gx, state.overseer.gy), () => (state.overseer.anchor = Life.overseer(ctx, state.overseer, now))]);
   list.sort((p, q) => p[0] - q[0]);
