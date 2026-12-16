@@ -32,11 +32,20 @@
       <button class="linkish" data-drop title="Remove this law">&#10005;</button></div>`;
   }
 
+  // One preset as a box (doc 35): its own colour, an emblem, what it is, and three facts.
+  function box(key, p) {
+    const tone = p.tone || key, emblem = (window.PresetEmblems || {})[tone] || "";
+    return `<button type="button" class="preset-box preset-${esc(tone)}" data-preset="${esc(key)}">
+      <span class="preset-top">${emblem}<b>${esc(p.label)}</b></span>
+      <span class="preset-about">${esc(p.about)}</span>
+      <span class="preset-facts">${(p.facts || []).map((f) => `<span>${esc(f)}</span>`).join("")}</span></button>`;
+  }
+
   function html() {
     const presets = Object.entries(cat.presets);
     const kinds = Object.keys(cat.law_kinds).filter((k) => k !== "repeal");
-    return `<div class="section-head"><h3>Starting laws</h3><span class="muted">any law kind; the village can repeal them</span></div>
-      <div class="preset-picks">${presets.map(([k, p]) => `<button class="preset" data-preset="${k}" title="${esc(p.about)}">${esc(p.label)}</button>`).join("")}</div>
+    return `<div class="section-head laws-head"><h3>Starting laws</h3><span class="muted">any law kind; the village can repeal them</span></div>
+      <div class="preset-boxes">${presets.map(([k, p]) => box(k, p)).join("")}</div>
       <div class="gov-grid"><label class="gov-pick"><span>Government</span>${pick("regime", ["democracy", "emergency rule", "dictatorship"], "democracy")}</label>
         <label class="gov-pick"><span>Wage tax %</span><input id="gov-tax" type="number" min="0" max="60" value="10"></label></div>
       <div id="law-rows" class="law-rows"></div>
@@ -61,6 +70,8 @@
     }
     for (const [id, slug] of Object.entries(seats)) { const box = el.querySelector(`#${id}`); if (box) box.value = slug; }
     el.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("on", b.dataset.preset === key));
+    const head = el.querySelector(".laws-head");
+    if (head) head.dataset.tone = p.tone || key;  // the heading's rule takes the chosen colour
   }
 
   function bind(el) {

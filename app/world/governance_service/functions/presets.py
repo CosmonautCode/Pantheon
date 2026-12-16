@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app import defaults
 from app.world.governance_service.functions import law_forms
 
 __all__ = ["ACTIONS", "PRESETS", "catalogue"]
@@ -102,6 +103,21 @@ PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
+_REGIME_WORDS = {"democracy": "Democracy", "emergency rule": "No elections",
+                 "dictatorship": "Rule by decree"}  # fmt: skip
+
+
+def _facts(values: dict[str, Any]) -> list[str]:
+    """Three short facts for a preset's box (doc 35): the regime, the tax and who leads."""
+    regime = values.get("STARTING_REGIME", "democracy")
+    tax = values.get("NATION", {}).get("tax_rate", defaults.factory("NATION")["tax_rate"])
+    mayor = values.get("STARTING_OFFICES", {}).get("mayor")
+    leader = f"{mayor.capitalize()} leads" if mayor else "No leader until one is elected"
+    return [_REGIME_WORDS.get(regime, regime), f"Tax {tax}%", leader]
+
+
 def catalogue() -> dict[str, Any]:
-    """For the New simulation page: the presets, the law kinds and the actions."""
-    return {"presets": PRESETS, "law_kinds": law_forms.KINDS, "actions": list(ACTIONS)}
+    """For the New simulation page: the presets (each with its tone and facts for its box), the
+    law kinds and the actions."""
+    found = {key: {**p, "tone": key, "facts": _facts(p["values"])} for key, p in PRESETS.items()}
+    return {"presets": found, "law_kinds": law_forms.KINDS, "actions": list(ACTIONS)}
