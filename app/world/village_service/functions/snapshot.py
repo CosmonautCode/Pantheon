@@ -30,7 +30,8 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
     }
     shut = frozenset(closures.closed_now(round_no))
     if include_map:
-        data["map"] = {"grid": list(maps.grid()), "key": maps.current_map()}
+        data["map"] = {"grid": list(maps.grid()), "key": maps.current_map(),
+                       "walkable": maps.walkable()}  # fmt: skip
         data["places"] = [
             {
                 "key": p.key,

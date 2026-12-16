@@ -50,10 +50,7 @@ function placeAgents(animate) {
     list.forEach((a, i) => {
       const [x, y] = slot(place, i, list.length);
       if (a.gx === undefined || !animate) { a.gx = a.tx = x; a.gy = a.ty = y; return; }
-      if (a.tx !== x || a.ty !== y) {
-        a.fx = a.gx; a.fy = a.gy; a.tx = x; a.ty = y; a.t0 = performance.now(); a.moving = true;
-        a.dur = Math.min(4000, 600 + Math.hypot(x - a.fx, y - a.fy) * 90);
-      }
+      if (a.tx !== x || a.ty !== y) Paths.start(a, x, y, performance.now());  // along the paths (doc 34)
     });
   }
 }
@@ -63,6 +60,7 @@ function applyWorld(world, animate) {
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
   if (world.map) {
     Ground.setGrid(world.map.grid);
+    Paths.setGrid(world.map.grid, world.map.walkable);
     Iso.fit(state.view.w, state.view.h);
     state.trees = []; state.lamps = [];
     state.pier = [];
@@ -144,6 +142,7 @@ function onWorldEvent(e) {
   if (state.replay !== null) return;
   Panels.addFeed(state, e, true);
   const a = state.agents[e.actor];
+  Poses.note(a, e);  // doc 34: talk, work and eat poses
   if (a && e.kind in SPEECH) { a.bubble = SPEECH[e.kind] ? e.data.line : "..."; a.bubbleUntil = performance.now() + 8000; }
   else if (a && e.kind === "emoted") { a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000; }
   if (e.kind === "overseer_appeared") {
@@ -159,6 +158,7 @@ function onMessage(msg) {
   if (msg.type === "world.event") return onWorldEvent(msg.event);
   if (msg.type === "world.ended") return window.Ending?.check();  // doc 34: the popup
   if (msg.type === "system.status") {
+    Paths.setDeadline(msg.state === "between_hours" ? msg.until_ms : 0);
     const waiting = ["rate_limit", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
     return setStatus(msg.text, msg.until_ms || 0, waiting);
   }
@@ -232,21 +232,23 @@ function objects(now) {
   for (const [x, y] of state.trees) if (zoom > 0.3 && onScreen(x, y)) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, x, y, now)]);
   for (const [x, y] of state.lamps) if (zoom > 0.4 && onScreen(x, y)) list.push([Iso.depth(x + 0.2, y + 0.2), () => Life.lamp(ctx, x, y, night)]);
   const port = state.places.port;
-  if (port && state.world.boat && state.replay === null && state.pier?.length) {
+  // The boat sails in along a lane from the sea to the pier end, about 6 seconds, and out again
+  // when it leaves (doc 34): k is 1 at the mooring, 0 out at sea.
+  const want = state.world.boat && state.replay === null ? 1 : 0, dt = Math.min(0.1, (now - (state.boatT ?? now)) / 1000);
+  state.boatT = now;
+  state.boatK = state.boatK === undefined ? want : state.boatK + Math.sign(want - state.boatK) * Math.min(Math.abs(want - state.boatK), dt / 6);
+  if (port && state.boatK > 0 && state.pier?.length) {
     // Moor at the far end of the pier, whichever way it runs.
     const [dx, dy] = port.door;
     const [px, py] = state.pier.reduce((a, b) => (Math.hypot(b[0] - dx, b[1] - dy) > Math.hypot(a[0] - dx, a[1] - dy) ? b : a));
     const west = px < dx - 1;
-    const bx = west ? px - 0.6 : px + 2.1, by = west ? py + 2.1 : py - 1.8;
+    const len = Math.hypot(px - dx, py - dy) || 1, out = 30 * (1 - state.boatK) ** 2;
+    const bx = (west ? px - 0.6 : px + 2.1) + ((px - dx) / len) * out, by = (west ? py + 2.1 : py - 1.8) + ((py - dy) / len) * out;
     list.push([Iso.depth(bx + 0.8, by + 1.8), () => Life.boat(ctx, bx, by, now)]);
   }
   for (const a of Object.values(state.agents)) {
     if (!a.body || a.body.status === "away") { a.anchor = null; continue; }
-    if (a.moving) {
-      const k = Math.min(1, (now - a.t0) / a.dur);
-      a.gx = a.fx + (a.tx - a.fx) * k; a.gy = a.fy + (a.ty - a.fy) * k;
-      if (k >= 1) a.moving = false;
-    }
+    Paths.step(a, now);
     list.push([Iso.depth(a.gx, a.gy) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
   }
   if (state.overseer && state.replay === null) list.push([Iso.depth(state.overseer.gx, state.overseer.gy), () => (state.overseer.anchor = Life.overseer(ctx, state.overseer, now))]);

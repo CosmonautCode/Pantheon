@@ -77,7 +77,7 @@ function boat(ctx, x, y, now) {
 function villager(ctx, a, now) {
   const z = Iso.Cam.zoom, b = a.body;
   if (b.status === "dead" && b.buried_round != null) return null; // buried: a headstone shows it
-  const [sx, sy] = S(a.gx, a.gy, Ground.height(a.gx, a.gy));
+  let [sx, sy] = S(a.gx, a.gy, Ground.height(a.gx, a.gy));
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath(); ctx.ellipse(sx, sy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
   if (a.acting || a.selected) {
@@ -96,13 +96,16 @@ function villager(ctx, a, now) {
     ctx.fillText(b.status === "asleep" ? "z" : "x", sx + 4 * z, sy - 8 * z - ((now / 400) % 4) * z);
     return [sx, sy - 6 * z];
   }
+  const pose = Poses.idle(a, now);  // doc 34: breathing, a head turn, a short wander
+  if (!a.moving) { sx += pose.dx * 14 * z; sy += pose.dz * 7 * z - pose.dy * z; }
   const step = a.moving ? Math.sin(now / 90) * 1.5 * z : 0;
   ctx.fillStyle = "#3b3b4a";
   ctx.fillRect(sx - 3 * z, sy - 6 * z + step, 2 * z, 6 * z);
   ctx.fillRect(sx + 1 * z, sy - 6 * z - step, 2 * z, 6 * z);
   ctx.fillStyle = a.colour; ctx.fillRect(sx - 4 * z, sy - 15 * z, 8 * z, 9 * z);
   ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx - 3 * z, sy - 21 * z, 6 * z, 6 * z);
-  ctx.fillStyle = a.hair; ctx.fillRect(sx - 3 * z, sy - 22 * z, 6 * z, 2 * z);
+  ctx.fillStyle = a.hair; ctx.fillRect(sx - 3 * z + pose.head * z, sy - 22 * z, 6 * z, 2 * z);
+  Poses.draw(ctx, a, sx, sy, z, now);
   if (b.status === "detained") {
     ctx.fillStyle = "#888";
     for (let i = -6; i <= 6; i += 3) ctx.fillRect(sx + i * z, sy - 24 * z, z, 24 * z);

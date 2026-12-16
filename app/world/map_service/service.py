@@ -71,6 +71,10 @@ class MapManager:
     def home_key(self, home: int) -> str:
         return map_places.home_key(home)
 
+    def walkable(self) -> str:
+        """The tiles a villager walks on (doc 34: the viewer walks the same paths)."""
+        return "".join(sorted(map_tiles.WALKABLE))
+
     def grid(self) -> tuple[str, ...]:
         return map_tiles.grid()
 
