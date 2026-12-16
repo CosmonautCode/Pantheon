@@ -91,6 +91,9 @@ class VillageManager:
     def describe_condition(self, place: str, name: str) -> str:
         return village_conditions.describe(place, name)
 
+    def destroyed(self, place: str) -> bool:
+        return village_conditions.destroyed(place)
+
     def paused_agents(self) -> set[str]:
         return village_clock.paused_agents()
 

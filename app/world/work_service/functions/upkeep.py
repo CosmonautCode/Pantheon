@@ -20,7 +20,8 @@ def _here(run: TurnRun):
 
 
 async def inspect_place(ctx: RunContext[TurnRun]) -> str:
-    """Look closely at the condition of the place you are at (good, worn, damaged or broken)."""
+    """Look closely at the condition of the place you are at (fine, worn, damaged, unsafe, a
+    ruin or destroyed)."""
     place = _here(ctx.deps)
     return get_village_manager().describe_condition(place.key, place.name)
 
@@ -34,6 +35,9 @@ async def repair_place(ctx: RunContext[TurnRun]) -> str:
     village = get_village_manager()
     if village.condition(place.key) >= 100:
         raise Refused(f"{place.name.capitalize()} needs no repair.")
+    if village.destroyed(place.key):  # doc 35: only a rebuild brings it back
+        raise Refused(f"{place.name.capitalize()} is destroyed. It cannot be repaired: it must "
+                      "be rebuilt (a proposal at the Government Hall).")  # fmt: skip
     used, item_id = "construction_material", items.take_one(run.slug, "construction_material")
     if item_id is None:
         used, item_id = "parts", items.take_one(run.slug, "parts")

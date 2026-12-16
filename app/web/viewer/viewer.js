@@ -71,6 +71,8 @@ function placeAgents(animate) {
 function applyWorld(world, animate) {
   state.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
+  // doc 35: each place's live state (open, condition, state, fire, overgrowth) on every refresh
+  for (const [key, live] of Object.entries(world.place_states || {})) if (state.places[key]) Object.assign(state.places[key], live);
   if (world.map) {
     Ground.setGrid(world.map.grid);
     Paths.setGrid(world.map.grid, world.map.walkable);
@@ -213,19 +215,25 @@ function onScreen(x, y, margin = 140) {
   return sx > -margin && sy > -margin && sx < state.view.w + margin && sy < state.view.h + margin * 2;
 }
 
+// The depth of a place's far corner: its ground layer is drawn before anything on it.
+function groundDepth(p) {
+  return Math.min(...[[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].map(([x, y]) => Iso.depth(x, y))) - 0.5;
+}
+
 function objects(now) {
   const night = !!(state.replay !== null ? state.replayWorld?.night : state.world.night);
   const list = [];
   for (const p of Object.values(state.places)) {
     if (!onScreen(p.x + p.w / 2, p.y + p.h / 2, 260)) continue;
     if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
-    if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
+    else if (Wear.rank(p) >= 2) list.push([groundDepth(p), () => OpenWear.draw(ctx, p)]);  // doc 35: litter, bare ground
+    if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
     if (p.kind === "square") {
       const [cx, cy] = [p.x + p.w / 2 - 0.5, p.y + p.h / 2 - 0.5];
       list.push([Iso.depth(cx + 0.5, cy + 0.5), () => Life.box(ctx, cx, cy, cx + 1, cy + 1, 6, 11, "#8d8d8d")]);
       list.push([Iso.depth(p.x + p.w - 1.5, p.y + 1), () => Life.box(ctx, p.x + p.w - 3, p.y + 0.2, p.x + p.w - 0.2, p.y + 1.6, 6, 10, "#8a5a32")]);
     }
-    if (p.kind === "park") for (let x = p.x + 1; x < p.x + p.w - 1; x += 3) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
+    if (p.kind === "park") for (let x = p.x + 1, i = 0; x < p.x + p.w - 1; x += 3, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
     if (p.kind === "graveyard") {
       // One headstone for each villager buried here (doc 24), in rows across the plot.
       const graves = Object.values(state.agents).filter((a) => a.body?.status === "dead" && a.body.buried_round != null)
