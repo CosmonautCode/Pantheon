@@ -1,4 +1,4 @@
-// Things that stand on the island and things that move: trees, stalls, lamps, the boat,
+// Things that stand on the island and things that move: trees, stalls, lamps (the boat: boat.js),
 // villagers, speech bubbles, light and weather.
 (() => {
 "use strict";
@@ -63,15 +63,6 @@ function glow(ctx, x, y, zTop, radius) {
   g.addColorStop(1, "rgba(255,214,120,0)");
   ctx.fillStyle = g;
   ctx.fillRect(sx - radius * z, sy - radius * z, radius * 2 * z, radius * 2 * z);
-}
-
-function boat(ctx, x, y, now) {
-  const bob = Math.sin(now / 700) * 1.5;
-  box(ctx, x, y, x + 1.6, y + 3.6, -2 + bob, 5 + bob, "#7a3b2b");
-  box(ctx, x + 0.3, y + 1.2, x + 1.3, y + 2.4, 5 + bob, 13 + bob, "#efe9dc");
-  const [a, b] = [S(x + 0.8, y + 0.7, 5 + bob), S(x + 0.8, y + 0.7, 38 + bob)];
-  ctx.strokeStyle = "#4a3020"; ctx.lineWidth = 1.5 * Iso.Cam.zoom;
-  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
 }
 
 function villager(ctx, a, now) {
@@ -178,5 +169,5 @@ function sky(ctx, world, vw, vh, now) {
   if (world.weather === "heatwave") { ctx.fillStyle = "rgba(255,180,60,0.1)"; ctx.fillRect(0, 0, vw, vh); }
 }
 
-window.Life = { tree, stall, box, lamp, glow, boat, villager, overseer, bubble, nameTag, sky };
+window.Life = { tree, stall, box, lamp, glow, villager, overseer, bubble, nameTag, sky };
 })();

@@ -243,9 +243,12 @@ function objects(now) {
     const [dx, dy] = port.door;
     const [px, py] = state.pier.reduce((a, b) => (Math.hypot(b[0] - dx, b[1] - dy) > Math.hypot(a[0] - dx, a[1] - dy) ? b : a));
     const west = px < dx - 1;
-    const len = Math.hypot(px - dx, py - dy) || 1, out = 30 * (1 - state.boatK) ** 2;
-    const bx = (west ? px - 0.6 : px + 2.1) + ((px - dx) / len) * out, by = (west ? py + 2.1 : py - 1.8) + ((py - dy) / len) * out;
-    list.push([Iso.depth(bx + 0.8, by + 1.8), () => Life.boat(ctx, bx, by, now)]);
+    const len = Math.hypot(px - dx, py - dy) || 1, [ox, oy] = [(px - dx) / len, (py - dy) / len], out = 30 * (1 - state.boatK) ** 2;
+    const cx = (west ? px + 0.2 : px + 2.9) + ox * out, cy = (west ? py + 3.9 : py) + oy * out;
+    // The bow points along the course: to the land sailing in, out to sea leaving.
+    const leaving = want === 0, moving = state.boatK > 0 && state.boatK < 1;
+    const dir = leaving ? [ox, oy] : [-ox, -oy];
+    list.push([Iso.depth(cx, cy), () => Boat.draw(ctx, cx, cy, now, dir, moving)]);
   }
   for (const a of Object.values(state.agents)) {
     if (!a.body || a.body.status === "away") { a.anchor = null; continue; }

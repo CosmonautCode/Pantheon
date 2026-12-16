@@ -13,4 +13,4 @@ vm.runInContext(fs.readFileSync(path.join(webDir, "viewer", "paths.js"), "utf8")
 const P = context.window.Paths;
 P.setGrid(found.grid, found.walkable);
 const route = P.route(...found.from, ...found.to);
-console.log(JSON.stringify({ route, length: P.length(route) }));
+console.log(JSON.stringify({ route, length: P.length(route), tiles: P.tiles(...found.from, ...found.to) }));

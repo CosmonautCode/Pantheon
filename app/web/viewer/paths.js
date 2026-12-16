@@ -1,7 +1,7 @@
-// Walks that follow the paths (doc 34 section 7). The same breadth-first search over walkable
-// tiles as the server (map_service/functions/paths.py), with the walkable set the server sends
-// (snapshot map.walkable), so walkers go round buildings and water. A walk ends before the next
-// hour: its speed is the normal speed, or faster when the time left is short.
+// Walks that follow the paths (doc 34 section 7). Over the walkable tiles the server sends
+// (snapshot map.walkable), so walkers go round buildings and water, and roads cost less than
+// open ground, so they keep to the roads. A walk ends before the next hour: its speed is the
+// normal speed, or faster when the time left is short.
 "use strict";
 (() => {
   const NORMAL = 3.2; // tiles a second
@@ -25,25 +25,56 @@
     return null;
   }
 
+  // What a step onto a tile costs: villagers keep to the roads (path, cobbles, planks, doors),
+  // cross a place's lawn or field when they must, and grass or sand only as a last resort.
+  const COST = { ".": 1, P: 1, W: 1, D: 1, ",": 2, F: 2 };
+  const cost = (x, y) => COST[rows[y][x]] || 5;
+
+  // The cheapest way along walkable tiles (Dijkstra, with a small binary heap).
   function search(from, to) {
     const key = `${from}|${to}`;
     if (cache.has(key)) return cache.get(key);
-    const w = rows[0]?.length || 0, seen = new Map([[from[1] * w + from[0], -1]]), queue = [from];
-    let found = null;
-    for (let i = 0; i < queue.length && !found; i++) {
-      const [x, y] = queue[i];
+    const w = rows[0]?.length || 0, start = from[1] * w + from[0], goal = to[1] * w + to[0];
+    const best = new Map([[start, 0]]), prev = new Map([[start, -1]]), heap = [[0, start]];
+    const push = (item) => {
+      heap.push(item);
+      for (let i = heap.length - 1; i > 0;) {
+        const up = (i - 1) >> 1;
+        if (heap[up][0] <= heap[i][0]) break;
+        [heap[up], heap[i]] = [heap[i], heap[up]]; i = up;
+      }
+    };
+    const pop = () => {
+      const top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        for (let i = 0; ;) {
+          const l = 2 * i + 1, r = l + 1;
+          let m = i;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
+        }
+      }
+      return top;
+    };
+    while (heap.length) {
+      const [d, id] = pop();
+      if (id === goal) break;
+      if (d > best.get(id)) continue;
+      const x = id % w, y = Math.floor(id / w);
       for (const [dx, dy] of MOVES) {
-        const nx = x + dx, ny = y + dy, id = ny * w + nx;
-        if (!ok(nx, ny) || seen.has(id)) continue;
-        seen.set(id, y * w + x);
-        if (nx === to[0] && ny === to[1]) { found = id; break; }
-        queue.push([nx, ny]);
+        const nx = x + dx, ny = y + dy;
+        if (!ok(nx, ny)) continue;
+        const nid = ny * w + nx, nd = d + cost(nx, ny);
+        if (nd < (best.get(nid) ?? Infinity)) { best.set(nid, nd); prev.set(nid, id); push([nd, nid]); }
       }
     }
     let tiles = null;
-    if (found !== null || (from[0] === to[0] && from[1] === to[1])) {
+    if (prev.has(goal)) {
       tiles = [];
-      for (let id = found ?? from[1] * w + from[0]; id !== -1; id = seen.get(id)) tiles.unshift([id % w, Math.floor(id / w)]);
+      for (let id = goal; id !== -1; id = prev.get(id)) tiles.unshift([id % w, Math.floor(id / w)]);
     }
     if (cache.size > 2000) cache.clear();
     cache.set(key, tiles);
@@ -97,5 +128,8 @@
     return a.moving;
   }
 
-  window.Paths = { setGrid, route, length, start, step, setDeadline };
+  // The tiles of the walk from one point to another (for checks), or null.
+  const tiles = (x0, y0, x1, y1) => { const a = near(x0, y0), b = near(x1, y1); return a && b ? search(a, b) : null; };
+
+  window.Paths = { setGrid, route, tiles, length, start, step, setDeadline };
 })();

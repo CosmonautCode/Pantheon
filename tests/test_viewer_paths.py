@@ -1,5 +1,5 @@
 """Doc 34 section 7: walkers follow the paths. The viewer's route goes round buildings, and on
-the real map its length matches a breadth-first search over the server's walkable tiles."""
+the real map it keeps to the roads more than the shortest way does, and is not much longer."""
 
 from __future__ import annotations
 
@@ -30,16 +30,24 @@ def _route(tmp_path, grid: list[str], start: list[float], end: list[float]) -> d
     return json.loads(out.stdout.strip().splitlines()[-1])
 
 
-def _steps(grid: list[str], a: tuple[int, int], b: tuple[int, int]) -> int:
-    seen, queue = {a: 0}, deque([a])
+ROADS = set(".PWD")
+
+
+def _shortest(grid: list[str], a: tuple[int, int], b: tuple[int, int]) -> list[tuple[int, int]]:
+    """The shortest way over walkable tiles (breadth-first, as the server counts walks)."""
+    seen, queue = {a: None}, deque([a])
     while queue:
         x, y = queue.popleft()
         if (x, y) == b:
-            return seen[(x, y)]
+            found, at = [], b
+            while at is not None:
+                found.append(at)
+                at = seen[at]
+            return found[::-1]
         for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             inside = 0 <= ny < len(grid) and 0 <= nx < len(grid[ny])
             if inside and grid[ny][nx] in tiles.WALKABLE and (nx, ny) not in seen:
-                seen[(nx, ny)] = seen[(x, y)] + 1
+                seen[(nx, ny)] = (x, y)
                 queue.append((nx, ny))
     raise AssertionError("no path")
 
@@ -51,12 +59,20 @@ def test_a_walk_goes_round_a_building(tmp_path):
     assert found["length"] > 5  # not the straight line through the wall
 
 
-def test_the_route_matches_the_server_on_the_real_map(tmp_path, world):
+@pytest.mark.parametrize(("start", "end"), [("square", "farm"), ("cafe", "port"),
+                                            ("graveyard", "market")])  # fmt: skip
+def test_walks_keep_to_the_roads_on_the_real_map(tmp_path, world, start, end):
     maps = get_map_manager()
     grid = list(maps.grid())
-    a, b = maps.place("square").door, maps.place("farm").door
+    a, b = maps.place(start).door, maps.place(end).door
     found = _route(tmp_path, grid, [a[0] + 0.5, a[1] + 0.5], [b[0] + 0.5, b[1] + 0.5])
-    assert abs(found["length"] - _steps(grid, tuple(a), tuple(b))) <= 1
+    short = _shortest(grid, tuple(a), tuple(b))
+
+    def on_road(path) -> float:
+        return sum(grid[y][x] in ROADS for x, y in path) / len(path)
+
+    assert on_road([tuple(t) for t in found["tiles"]]) >= on_road(short)
+    assert len(found["tiles"]) <= 2 * len(short) + 2
 
 
 def test_the_snapshot_sends_the_walkable_tiles(world):
