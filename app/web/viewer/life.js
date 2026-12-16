@@ -80,7 +80,8 @@ function villager(ctx, a, now) {
     ctx.fillStyle = "#d8d4cc"; ctx.fillRect(sx - 11 * z, sy - 5 * z, 5 * z, 5 * z);
     return [sx, sy - 6 * z];
   }
-  if (b.status === "asleep" || b.status === "unconscious") {
+  // Lie down only on arrival: the status changes when the walk home starts, not when it ends.
+  if ((b.status === "asleep" || b.status === "unconscious") && !a.moving) {
     ctx.fillStyle = a.colour; ctx.fillRect(sx - 6 * z, sy - 4 * z, 12 * z, 4 * z);
     ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx - 9 * z, sy - 5 * z, 4 * z, 4 * z);
     ctx.fillStyle = "#16324a"; ctx.font = `${Math.round(10 * z)}px Segoe UI, sans-serif`;
