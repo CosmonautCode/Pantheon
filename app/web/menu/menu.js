@@ -128,7 +128,7 @@
     const sims = [...simulations].sort((a, b) => (b.last_played || 0) - (a.last_played || 0));
     el.innerHTML = `<div class="menu-panel"><div class="page-head"><h2>Load simulation</h2><span class="count">${sims.length} saved</span></div>
       ${sims.length ? `<div class="sim-list scroll">${sims.map((s) => `<div class="sim"><canvas data-map="${esc(s.map)}" aria-hidden="true"></canvas>
-        <div><div class="name">${esc(s.name)}</div><div class="meta">${esc(s.map)} | day ${s.day} | ${ago(s.last_played)}</div></div>
+        <div><div class="name">${esc(s.name)}</div><div class="meta">${esc(s.map)} | ${s.ended_day != null ? `ended on day ${s.ended_day}` : `day ${s.day}`} | ${ago(s.last_played)}</div></div>
         <button class="primary" data-open="${esc(s.id)}" title="Open it where it left off">Open</button>
         <button class="danger" data-del="${esc(s.id)}" title="Delete this simulation and its saves for good">Delete</button></div>`).join("")}</div>`
         : '<div class="empty-state"><p>No saved simulations yet.</p><button class="primary" id="first">New simulation</button></div>'}

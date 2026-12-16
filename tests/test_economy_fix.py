@@ -22,6 +22,7 @@ from app.world.economy_service import get_economy_manager
 from app.world.economy_service.functions import public_works
 from app.world.item_service.functions import menu_price, restock
 from app.world.needs_service.functions import decay
+from app.world.village_service import get_village_manager
 from app.world.village_service.functions import market
 from app.world.work_service import get_work_manager
 from tests.fakes import call
@@ -153,3 +154,9 @@ async def test_asking_for_a_meal_points_to_the_kettle(world):
     found = await _act(world, "mira", call("request", villager="Tilly", want="a meal",
                                            reason="hungry"))  # fmt: skip
     assert found[0]["refused"] == 1 and "buy_meal" in found[0]["result"]
+
+
+async def test_the_snapshot_shows_the_hours_left_at_work(world):
+    bodies.update("jonas", place="farm", fullness=90, energy=80)
+    await _act(world, "jonas", call("start_shift", hours=3), round_no=2)
+    assert get_village_manager().snapshot(include_map=False)["working"] == {"jonas": 3}

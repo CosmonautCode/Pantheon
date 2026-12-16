@@ -121,11 +121,11 @@ body.theme-overseer .os-page { border-radius: 0; box-shadow: none; padding: 14px
 .os-side-tabs { flex: none; display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--os-line); }
 .os-page .os-side-tabs button { flex: 1; }
 .os-page .os-side-tabs button.on { background: rgba(94, 200, 232, 0.16); border-color: var(--os-accent); color: #fff; }
-.os-inbox, .os-people { list-style: none; margin: 0; padding: 8px 10px; }
+.os-inbox, .os-people, .os-arrivals { list-style: none; margin: 0; padding: 8px 10px; }
 .os-inbox li { padding: 7px 8px; border-radius: 8px; margin-bottom: 6px; background: rgba(0, 0, 0, 0.3); }
 .os-inbox li.new b::after { content: "new"; margin-left: 6px; font-size: 10px; color: #03131b; background: var(--os-accent); border-radius: 8px; padding: 0 5px; }
 .os-inbox li div { display: flex; justify-content: space-between; font-size: 11px; color: var(--os-dim); margin-bottom: 2px; }
-.os-people li { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid var(--os-line); }
+.os-people li, .os-arrivals li { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid var(--os-line); }
 .os-page .os-people button.held { border-color: #f0a46c; color: #f0a46c; }
 .os-page .os-pause.busy { position: relative; overflow: hidden; color: transparent; }
 .os-page .os-pause.busy::before { content: attr(data-label); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--os-ink); }

@@ -22,7 +22,7 @@ PATHS = (
     "/api/overseer/where", "/api/metrics/history?limit=400", "/api/overseer/world_event_kinds",
     "/api/days", "/api/system", "/api/overseer/sims", "/api/timeline",
     "/api/overseer/scripts/options", "/api/economy", "/api/society", "/api/metrics/breakdowns",
-    "/api/world/ending",
+    "/api/world/ending", "/api/overseer/dead", "/api/overseer/newcomers",
 )  # fmt: skip
 # Doc 34: an ended world, so the viewer draws the ending popup too.
 ENDED = {"ended": True, "round": 230, "day": 9, "reason": "Every villager has died.",

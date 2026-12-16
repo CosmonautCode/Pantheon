@@ -128,6 +128,8 @@ def touch() -> None:
     found = meta(own, sim_id)
     found.update(last_played=int(time.time()),
                  day=village_time.day_of(world_state.get_int("round", 0)))  # fmt: skip
+    ending = json.loads(world_state.get("ending") or "null")  # doc 34: an ended world
+    found["ended_day"] = ending["day"] if ending else None
     _write_meta(own, sim_id, found)
 
 

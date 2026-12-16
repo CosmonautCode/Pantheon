@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from app.foundation.common_service import village_time
-from app.foundation.database_service.repositories import bodies
+from app.foundation.database_service.repositories import bodies, world_state
 from app.world.map_service import get_map_manager
 from app.world.village_service.functions import boat, clock, closures
 
@@ -26,6 +27,11 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
         "paused": clock.is_paused(),
         "boat": boat.docked(round_no) or boat.charter(round_no),
         "paused_agents": sorted(clock.paused_agents()),
+        # doc 34, O11: hours left in each work block (work_service keeps them in world_state)
+        "working": {
+            slug: block["left"] + 1
+            for slug, block in json.loads(world_state.get("work_blocks") or "{}").items()
+        },  # fmt: skip
         "agents": [b.model_dump() for b in bodies.all_bodies()],
     }
     shut = frozenset(closures.closed_now(round_no))

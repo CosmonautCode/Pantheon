@@ -61,20 +61,30 @@ function castPanel(fx, ctx) {
     <div class="os-foot"><span class="done"></span><button type="submit" class="os-go">${esc(fx.castWord(e))}</button></div></form>`;
 }
 
-function sidePanel(agents, letters, held, seen) {
+// Doc 34: revive the dead, or bring a newcomer from the character library, at any time.
+function arrivals(dead, newcomers) {
+  const row = (p, act, label) => `<li><span><b>${esc(p.name)}</b> <small class="muted">${esc(p.role || "")}</small></span>
+    <button class="small" data-arrive="${act}" data-slug="${esc(p.slug)}">${label}</button></li>`;
+  return `<li class="os-label"><span>The dead</span></li>${dead.length ? dead.map((p) => row(p, "revive", "revive")).join("") : '<li class="muted">Nobody has died.</li>'}
+    <li class="os-label"><span>Newcomers by boat</span></li>${newcomers.length ? newcomers.map((p) => row(p, "newcomer", "bring")).join("") : '<li class="muted">Everyone in the library is here.</li>'}`;
+}
+
+function sidePanel(agents, letters, held, seen, dead, newcomers) {
   const inbox = letters.length ? letters.map((e) => `<li class="${e.id > seen ? "new" : ""}"><div><b>${Desk.who(e.actor)}</b><span>${esc(Desk.time(e.round))}</span></div>
     ${esc(e.data?.line || e.text)}</li>`).join("") : Desk.empty("No prayers yet. Villagers pray at the Statue of Themis.");
   const people = agents.map((a) => `<li><span>${Desk.who(a.slug, true)}</span><button class="small${held.has(a.slug) ? " held" : ""}" data-a="${a.slug}" data-held="${held.has(a.slug) ? 1 : 0}">
     ${held.has(a.slug) ? "resume" : "pause"}</button></li>`).join("");
-  return `<div class="os-side-tabs">${["Inbox", "Villagers"].map((t) => `<button data-side="${t}" class="${t === side ? "on" : ""}">${t === "Inbox" ? "Prayers" : t}</button>`).join("")}</div>
+  return `<div class="os-side-tabs">${["Inbox", "Villagers", "Arrivals"].map((t) => `<button data-side="${t}" class="${t === side ? "on" : ""}">${t === "Inbox" ? "Prayers" : t}</button>`).join("")}</div>
     <ul class="fit-scroll os-inbox"${side === "Inbox" ? "" : " hidden"}>${inbox}</ul>
-    <ul class="fit-scroll os-people"${side === "Villagers" ? "" : " hidden"}>${people}</ul>`;
+    <ul class="fit-scroll os-people"${side === "Villagers" ? "" : " hidden"}>${people}</ul>
+    <ul class="fit-scroll os-arrivals"${side === "Arrivals" ? "" : " hidden"}>${arrivals(dead, newcomers)}</ul>`;
 }
 
 Desk.register("Overseer", async (el) => {
-  const [agents, inbox, world, kinds, eco] = await Promise.all([
+  const [agents, inbox, world, kinds, eco, dead, newcomers] = await Promise.all([
     Desk.api("/api/agents"), Desk.api("/api/overseer/inbox"), Desk.api("/api/world?include_map=false"),
     Desk.api("/api/overseer/world_event_kinds"), Desk.api("/api/economy"),
+    Desk.api("/api/overseer/dead"), Desk.api("/api/overseer/newcomers"),
   ]);
   const fx = Desk.overseerFx, ctx = { agents, kinds };
   const held = new Set(world.paused_agents || []);
@@ -89,7 +99,7 @@ Desk.register("Overseer", async (el) => {
       ${fresh ? `<span class="os-new">${fresh} new message${fresh === 1 ? "" : "s"}</span>` : ""}</div>
     <div class="os-body"><nav class="os-book fit-scroll">${grimoire(fx)}</nav>
       <section class="os-cast">${castPanel(fx, ctx)}</section>
-      <aside class="os-side">${sidePanel(agents, letters, held, seen)}</aside></div></div>`;
+      <aside class="os-side">${sidePanel(agents, letters, held, seen, dead, newcomers)}</aside></div></div>`;
   seenInbox = Math.max(seenInbox, ...letters.map((e) => e.id || 0));
   const cast = el.querySelector(".os-cast");
   const bindCast = () => {
@@ -133,6 +143,12 @@ Desk.register("Overseer", async (el) => {
     el.querySelectorAll("[data-side]").forEach((x) => x.classList.toggle("on", x === b));
     el.querySelector(".os-inbox").hidden = side !== "Inbox";
     el.querySelector(".os-people").hidden = side !== "Villagers";
+    el.querySelector(".os-arrivals").hidden = side !== "Arrivals";
+  }));
+  el.querySelectorAll("[data-arrive]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try { await Desk.post(`/api/overseer/${b.dataset.arrive}`, { slug: b.dataset.slug }); } catch (err) { b.textContent = String(err.detail || "refused"); return; }
+    Desk.show("Overseer");
   }));
   el.querySelector("#pause-toggle").onclick = (e) => Busy.press(e.currentTarget, world.paused,
     () => Desk.post(`/api/overseer/${world.paused ? "resume" : "pause"}`).then(() => Desk.show("Overseer")));

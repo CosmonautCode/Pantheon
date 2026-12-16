@@ -73,6 +73,7 @@ function applyWorld(world, animate) {
   for (const body of world.agents) {
     const a = (state.agents[body.slug] ||= { colour: "#8fbf8f", hair: "#333" });
     a.body = body;
+    a.working = world.working?.[body.slug] || 0;  // doc 34: hours left in a work block
   }
   placeAgents(animate);
   renderClock();

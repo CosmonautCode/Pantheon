@@ -106,6 +106,10 @@ function villager(ctx, a, now) {
   ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx - 3 * z, sy - 21 * z, 6 * z, 6 * z);
   ctx.fillStyle = a.hair; ctx.fillRect(sx - 3 * z + pose.head * z, sy - 22 * z, 6 * z, 2 * z);
   Poses.draw(ctx, a, sx, sy, z, now);
+  if (a.working) {  // doc 34: at work in a block, with the hours left
+    ctx.fillStyle = "#f3d98b"; ctx.font = `${Math.round(9 * z)}px Segoe UI, sans-serif`;
+    ctx.fillText(`\u2692 ${a.working}h`, sx + 5 * z, sy - 24 * z);
+  }
   if (b.status === "detained") {
     ctx.fillStyle = "#888";
     for (let i = -6; i <= 6; i += 3) ctx.fillRect(sx + i * z, sy - 24 * z, z, 24 * z);

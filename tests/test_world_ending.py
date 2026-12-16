@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
+from app.fleet.runtime_service.functions import simulations
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, events, world_state
 from app.insight.analytics_service import get_analytics_manager
@@ -78,3 +79,19 @@ def test_clearing_the_ending_keeps_it_in_the_history(world):
     get_turn_manager().clear_ending()
     assert get_turn_manager().ending() is None
     assert '"round": 30' in world_state.get("endings")
+
+
+def test_the_save_list_marks_an_ended_world(world, settings):
+    folder = settings.SIMS_DIR / "ended-1"
+    folder.mkdir(parents=True)
+    (folder / "meta.json").write_text('{"id": "ended-1", "created": 1}', encoding="utf-8")
+    simulations.set_open("ended-1", settings)
+    _kill(_villagers())
+    get_turn_manager().check_ending(30)
+    simulations.touch()
+    day = get_turn_manager().ending()["day"]
+    assert simulations.meta(settings, "ended-1")["ended_day"] == day
+    get_turn_manager().clear_ending()
+    simulations.touch()
+    assert simulations.meta(settings, "ended-1")["ended_day"] is None
+    simulations.set_open(None, None)
