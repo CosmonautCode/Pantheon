@@ -22,6 +22,7 @@ from app.sim.turn_service.models.turn import TurnOutcome
 from app.world.gathering_service import get_gathering_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
+from app.world.work_service import get_work_manager
 
 __all__ = ["add_round_hook", "order", "reset_hooks", "run_round", "take_turn"]
 
@@ -56,7 +57,7 @@ def _waiting(slug: str) -> bool:
 def order(round_no: int, living: list[Body]) -> list[str]:
     """Emergencies first, then agents with something waiting, then the rest rotating."""
     needs = get_needs_manager()
-    held = get_village_manager().paused_agents()
+    held = get_village_manager().paused_agents() | get_work_manager().working(round_no)
     awake = [b for b in living if b.status == "awake" and b.slug not in held]
     if not awake:
         return []

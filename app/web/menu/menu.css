@@ -209,6 +209,17 @@ body.menu-page:has(.menu-panel.ai-page) #menu-backdrop { display: none; }
 .gov-laws { margin-top: 8px; }
 .gov-laws textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 @media (max-width: 1100px) { .gov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gov-grid:has(#gov-constable) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* Starting laws and presets (doc 34, setup_laws.js). */
+.preset-picks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.preset.on { border-color: var(--accent); color: var(--accent); }
+.law-rows { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.law-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; }
+.law-row b { text-transform: capitalize; }
+.law-fields { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.law-fields input[type=text] { flex: 1 1 180px; }
+.law-num input { width: 64px; }
+.law-add { display: flex; gap: 8px; align-items: center; }
 
 /* Into a simulation: the menu fades out; the simulation page then fades in. */
 body.menu-page.leaving > * { opacity: 0; transition: opacity 0.45s ease; }

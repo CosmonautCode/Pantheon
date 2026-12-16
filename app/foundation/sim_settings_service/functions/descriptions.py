@@ -19,12 +19,15 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "STARTING_CONTRACTS": ("Starting state", "Jobs", "Hired on day one: employer, worker, place, daily wage, days", False),
     "STARTING_OFFICES": ("Starting state", "Offices", "Offices filled on day one (empty: none; the governor is then elected)", False),
     "STARTING_COUNCIL": ("Starting state", "Council", "Up to two councillors on day one", False),
-    "STARTING_LAWS": ("Starting state", "Laws", "Laws in force on day one, one text each", False),
+    "STARTING_LAWS": ("Starting state", "Laws", "Laws in force on day one: a text, or a law of any kind", False),
+    "STARTING_REGIME": ("Starting state", "Government", "How the island is governed on day one", False),
     "MARKET_STOCK": ("Starting state", "Market stall", "The Market trader's stock on day one", False),
     "KETTLE_STOCK": ("Starting state", "Kettle shelf", "The Kettle's shelf on day one", False),
     "CONDITION_START_RANGE": ("Starting state", "Building condition", "Each building starts in this range (0 to 100)", False),
     "STOCK_TOPUP": ("Starting state", "Stock top-up", "Raise to top up the Kettle and the Market once more", True),
     "MANIFEST": ("Economy", "Boat cargo", "What the supply boat brings each morning", True),
+    "PUBLIC_WORKS_RESERVE": ("Economy", "Public works reserve", "Above this, the Treasury pays idle villagers to work the common field (€)", True),
+    "HUNGER": ("Health and sleep", "Hunger", "Fullness lost an hour, awake and asleep", True),
     "MARKET_SCARCE": ("Economy", "Scarce at", "At or below this many on the stall, prices rise by half", True),
     "ECON_RULES": ("Economy", "Money rules", "Wages, prices, upkeep, salaries, Bank terms, customs and fees", True),
     "PRICES": ("Economy", "Base prices", "Meal, drink and treatment (€)", True),
@@ -73,6 +76,9 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
 }  # fmt: skip
 
 # Settings that take one of a few words.
-CHOICES: dict[str, tuple[str, ...]] = {"TURN_MODE": ("turns", "dynamic")}
+CHOICES: dict[str, tuple[str, ...]] = {
+    "TURN_MODE": ("turns", "dynamic"),
+    "STARTING_REGIME": ("democracy", "emergency rule", "dictatorship"),
+}
 # Numbers with a lowest and a highest value.
 LIMITS: dict[str, tuple[int, int]] = {"TURN_LANES": (1, 8)}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
 from app.foundation.database_service.repositories import items
+from app.world.work_service.functions import blocks as work_blocks
 from app.world.work_service.functions import burial as work_burial
 from app.world.work_service.functions import clinic as work_clinic
 from app.world.work_service.functions import employment as work_employment
@@ -47,4 +48,16 @@ class WorkManager:
 
     def tools(self) -> tuple[ToolDef, ...]:
         return (work_tools.TOOLS + work_clinic.TOOLS + work_upkeep.TOOLS + work_employment.TOOLS
-                + work_burial.TOOLS)  # fmt: skip
+                + work_burial.TOOLS + work_blocks.TOOLS)  # fmt: skip
+
+    # --- Work blocks (doc 34, O11) ---------------------------------------------------------
+
+    async def on_round(self, round_no: int) -> None:
+        work_blocks.on_round(round_no)
+
+    def working(self, round_no: int) -> set[str]:
+        """Who worked a block shift this round: they take no turn."""
+        return work_blocks.working(round_no)
+
+    def work_block(self, slug: str) -> dict | None:
+        return work_blocks.active(slug)

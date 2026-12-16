@@ -7,8 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, town
-from app.world.governance_service.functions import laws, votes
-from app.world.item_service import get_item_manager
+from app.world.governance_service.functions import laws, proposal_forms, votes
 
 __all__ = [
     "TOOLS", "comment_on_proposal", "list_proposals", "post_notice", "read_constitution",
@@ -22,58 +21,20 @@ def _me(run: TurnRun) -> str:
     return agents.name_of(run.slug).split()[0]
 
 
-def _recipe(text: str | None) -> dict:
-    """ "bench: 3 parts, 1 flowers" -> {"item": "bench", "parts": {"parts": 3, "flowers": 1}}"""
-    name, _, needs = (text or "").partition(":")
-    item = "_".join(name.strip().lower().split())
-    parts: dict[str, int] = {}
-    for chunk in needs.split(","):
-        words = chunk.strip().split()
-        if not words:
-            continue
-        count = int(words[0]) if words[0].isdigit() else 1
-        kind = get_item_manager().known(" ".join(words[1:] if words[0].isdigit() else words))
-        if kind is None:
-            raise Refused(f"Unknown part in '{chunk.strip()}'. Write e.g. 'bench: 3 parts'.")
-        parts[kind] = parts.get(kind, 0) + count
-    if not item or not parts or len(item) > 30:
-        raise Refused("Write the recipe as 'name: 3 parts, 1 flowers'.")
-    return {"item": item, "parts": parts}
-
-
-def _details(kind: str, villager: str | None, amount: int | None, place: str | None,
-             tool: str | None, office: str | None) -> dict:  # fmt: skip
-    if kind == "recipe":
-        return _recipe(tool)
-    slug = agents.slug_for(villager) if villager else None
-    if kind in ("fund", "office", "ban") and slug is None:
-        raise Refused(f"A {kind} proposal must name a villager.")
-    if kind == "fund" and not amount:
-        raise Refused("Say how much (in euros).")
-    office = "mayor" if office and office.strip().lower() == "governor" else office
-    if kind == "office" and office not in votes.OFFICES:
-        names = (votes.OFFICE_NAMES.get(o, o) for o in votes.OFFICES)
-        raise Refused(f"Offices are: {', '.join(names)}.")
-    if kind == "close_place" and not place:
-        raise Refused("Name the place to close.")
-    if kind == "ban" and not tool:
-        raise Refused("Name the action to ban.")
-    return {k: v for k, v in {"villager": slug, "amount": amount, "place": place,
-            "tool": tool, "office": office}.items() if v}  # fmt: skip
-
-
 async def submit_proposal(
     ctx: RunContext[TurnRun], kind: str, text: str, villager: str | None = None,
     amount: int | None = None, place: str | None = None, tool: str | None = None,
-    office: str | None = None,
+    office: str | None = None, details: str | None = None,
 ) -> str:  # fmt: skip
     """Put a proposal to the village vote (see the voting rules: a majority of votes cast).
 
     Args:
         kind: law, fund (Treasury pays someone), office (governor, treasurer, constable),
-            close_place, ban (an action for someone),
-            recipe (a new crafting recipe), recall (remove the governor), suspend_elections
-            or restore_elections.
+            close_place, ban (an action for someone, or villager "everyone"),
+            recipe (a new crafting recipe), recall (remove the governor), suspend_elections,
+            restore_elections, curfew, punishment, votes_suspended, basic_income (amount),
+            state_jobs, price_cap (tool: the item or "meal", amount), wealth_tax (amount:
+            percent), or repeal (amount: the law's number).
         text: The proposal in one or two sentences, as it would read in the constitution.
         villager: For fund, office and ban: who it is about.
         amount: For fund: how much, in euros.
@@ -81,13 +42,17 @@ async def submit_proposal(
         tool: For ban: which action (e.g. "punch"). For recipe: "name: parts", e.g.
             "bench: 3 parts" (a new thing the Workshop can make, once passed).
         office: For office: which one.
+        details: For curfew "from=21, to=6"; punishment "fines=3, detention=4"; wealth_tax
+            "threshold=60".
     """
     run = ctx.deps
     kind = kind.strip().lower()
     if kind not in votes.KINDS:
         raise Refused(f"Kinds are: {', '.join(votes.KINDS)}.")
-    details = _details(kind, villager, amount, place, tool, office)
-    pid = votes.submit(run.slug, kind, text.strip(), details, run.round)
+    if laws.votes_suspended():
+        raise Refused("Votes are suspended by decree: no proposals can be made.")
+    found = proposal_forms.details(kind, villager, amount, place, tool, office, details)
+    pid = votes.submit(run.slug, kind, text.strip(), found, run.round)
     events.record(
         run, "proposal_submitted", f'{_me(run)} proposed #{pid}: "{text.strip()}"',
         data={"reach": "village", "proposal": pid},

@@ -31,7 +31,15 @@ KINDS = (
     "recall",
     "suspend_elections",
     "restore_elections",
-)  # at the Hall
+    "curfew",
+    "punishment",
+    "votes_suspended",
+    "basic_income",
+    "state_jobs",
+    "price_cap",
+    "wealth_tax",
+    "repeal",
+)  # at the Hall (doc 34: any law kind)
 ALL_KINDS = (*KINDS, "appeal")
 OFFICES = ("mayor", "treasurer", "constable")  # "mayor" is the governor (the stored key)
 OFFICE_NAMES = {"mayor": "governor"}  # what villagers and pages call an office

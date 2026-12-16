@@ -1,0 +1,119 @@
+"""One shift of work (doc 34). The ``work`` tool plays one; a work block (``blocks.py``) plays one
+each hour with no model turn. A shift is allowed at your own place, at your public role's
+place, at a place where you are hired (your goods go to the employer), or on public works.
+"""
+
+from __future__ import annotations
+
+from app import defaults
+from app.foundation.common_service import village_time
+from app.foundation.common_service.models.tools import Refused
+from app.foundation.database_service.repositories import bodies, events, metric_flows
+from app.world.economy_service import get_economy_manager
+from app.world.item_service import get_item_manager
+from app.world.needs_service import get_needs_manager
+from app.world.work_service.functions import employment
+
+__all__ = ["JOBS", "check", "play", "shifts_today"]
+
+JOBS = {  # place: (what the work is, goods made, the villager whose own place it is)
+    "farm": ("work the fields", "apple", "jonas"),
+    "workshop": ("work at the bench", "parts", "kodi"),
+    "cafe": ("help in the kitchen", "bread", "tilly"),
+    "clinic": ("help the doctor", None, "mira"),
+    "press": ("set type for the paper", None, "bram"),
+    "watch_house": ("patrol the village", None, "rex"),
+    "library": ("catalogue the archive", None, "odette"),
+    "market": ("run a stall", None, "silas"),
+    "park": ("busk and perform", None, None),  # nobody's own: Moba keeps it as a public role
+    "town_hall": ("do clerk work", None, "cyrus"),
+    "tavern": ("pull pints", None, "nell"),
+    "bank": ("count the vault", None, "hugo"),
+    "graveyard": ("dig and tend graves", "flowers", "agnes"),
+    "black_market": ("run odd jobs", None, "vince"),
+    "port": ("haul the nets", "fish", "rosa"),
+    "olive_grove": ("tend the olives and work the press", "olive_oil", "jonas"),
+}
+_NAMES = {"apple": ("apple", "apples"), "vegetables": ("vegetable", "vegetables"),
+          "flour": ("bag of flour", "bags of flour")}  # fmt: skip
+
+
+def shifts_today(slug: str, round_no: int) -> int:
+    day = village_time.day_of(round_no)
+    return sum(1 for e in events.latest(800, kind="worked")
+               if e["actor"] == slug and village_time.day_of(e["round"]) == day)  # fmt: skip
+
+
+def check(slug: str, place: str, round_no: int) -> dict:
+    """Who pays and who keeps the goods for a shift here. Raises ``Refused`` when not allowed."""
+    me = bodies.get(slug)
+    if me is None or place not in JOBS:
+        raise Refused("There is no work here.")
+    owner = JOBS[place][2]
+    if place == "clinic" and me.skill("medicine") < 1:
+        raise Refused("Only someone with Medicine skill can work at the Clinic.")
+    if me.energy < defaults.TIRED_ENERGY:
+        raise Refused("You are too tired to work. Eat, rest or go home and sleep.")
+    if village_time.hour_of(round_no) == defaults.LUNCH_HOUR:
+        raise Refused("It is the lunch break (12:00 to 13:00). Eat and rest; work resumes then.")
+    if shifts_today(slug, round_no) >= defaults.MAX_SHIFTS:
+        raise Refused(f"You have worked {defaults.MAX_SHIFTS} shifts today. Rest, eat, see people.")
+    economy = get_economy_manager()
+    own = owner == slug
+    role = defaults.PUBLIC_ROLES.get(slug, {}).get("place") == place
+    works = economy.public_works_post(slug) == place
+    hired = None if own or role or works else employment.contract(slug, place)
+    if not (own or role or works or hired):
+        raise Refused("Nobody has hired you here. Ask the owner to hire you, or work at your own "
+                      "place.")  # fmt: skip
+    public = (own and place in economy.rules()["public_jobs"]) or role or works
+    keeper = slug if own else (hired["owner"] if hired else None)
+    return {"own": own, "public": public, "hired": hired, "works": works, "keeper": keeper}
+
+
+def _goods(slug: str, place: str, keeper: str | None, works: bool, round_no: int) -> str:
+    """Make what the shift makes: for the owner (or its employer), or for the Market stall on
+    public works. Returns a note for the worker."""
+    count = shifts_today(slug, round_no)
+    goods = employment.goods_for(place, count) if keeper or works else None
+    if not goods:
+        return ""
+    quantity = defaults.FARM_OUTPUT_PER_SHIFT if place == "farm" and not works else 1
+    if works:
+        get_economy_manager().public_works_harvest(goods, quantity)
+        produced, where = quantity, " It goes to the Market stall."
+    else:
+        try:
+            produced = get_item_manager().grant(keeper, goods, quantity)
+        except Refused:
+            return " Hands are full, so nothing more could be made."
+        where = "" if keeper == slug else " It goes to your employer."
+    if get_item_manager().is_food(goods):
+        metric_flows.add(round_no, food_produced=produced)
+    single, many = _NAMES.get(goods, (goods.replace("_", " "),) * 2)
+    made = f"{produced} {single if produced == 1 else many}"
+    sell = " Sell it at the Market, to a shop, to a buy order or to the boat." if not where else ""
+    return f" You made {made}.{where}{sell}"
+
+
+def play(slug: str, place: str, round_no: int) -> tuple[int, dict]:
+    """One shift. Returns the ``worked`` event id and what ``check`` found, with a ``note``."""
+    found = check(slug, place, round_no)
+    me = bodies.get(slug)
+    unwell = slug in get_needs_manager().on_sick_leave(round_no)
+    if unwell:
+        bodies.add_stats(slug, mood=-5, health=-5)
+    pay = 0
+    if place == "park" and found["own"]:  # busking: those listening tip a euro if they can
+        for body in bodies.at_place("park"):
+            if body.slug != slug and body.credits > 0:
+                pay += get_economy_manager().sale(body.slug, slug, 1, "A tip")
+    bodies.add_stats(slug, energy=-defaults.SHIFT_ENERGY)
+    note = _goods(slug, place, found["keeper"], found["works"], round_no)
+    if unwell:
+        note += " You should be resting: it costs you mood and health."
+    employer = found["hired"]["owner"] if found["hired"] else None
+    event_id = events.append(round_no, "worked", actor=slug, place=place,
+                             text=f"{me.first_name} went to {JOBS[place][0]}.",
+                             data={"pay": pay, "employer": employer})  # fmt: skip
+    return event_id, {**found, "pay": pay, "note": note}

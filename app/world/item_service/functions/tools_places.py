@@ -14,6 +14,7 @@ from app.foundation.database_service.repositories import (
     events,
     items,
     metric_flows,
+    town,
     world_state,
 )
 from app.world.economy_service import get_economy_manager
@@ -47,11 +48,15 @@ def stall_price(item: catalogue.Item, body: Body, selling: bool) -> int:
     )
     if not selling and village.scarce(item.kind):
         base = round(base * 1.5)
+    elif not selling and village.plentiful(item.kind):
+        base = max(1, round(base * 0.75))
     if not selling and village.calendar_active("Market day", village.current_round()):
         base = max(1, round(base * 0.8))
     if selling:
         return max(1, base - 1 + (1 if trade >= 2 else 0))
-    return max(1, base - (1 if trade >= 2 else 0))
+    caps = [int(law["data"]["amount"]) for law in town.laws_of("price_cap")
+            if law["data"].get("item") == item.kind]  # fmt: skip
+    return min([max(1, base - (1 if trade >= 2 else 0)), *caps])  # doc 34: a price cap
 
 
 async def list_recipes(ctx: RunContext[TurnRun]) -> str:

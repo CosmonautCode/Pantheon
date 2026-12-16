@@ -7,8 +7,20 @@ from pydantic_ai import RunContext
 from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, items, metric_flows
-from app.world.economy_service.functions import accounts, econ_rules, ledger, shop_prices
+from app.foundation.database_service.repositories import (
+    bodies,
+    events,
+    items,
+    metric_flows,
+    world_state,
+)
+from app.world.economy_service.functions import (
+    accounts,
+    econ_rules,
+    ledger,
+    money_laws,
+    shop_prices,
+)
 from app.world.village_service import get_village_manager
 
 __all__ = ["FOOD", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash"]
@@ -17,9 +29,13 @@ _CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
 
 
 def _cost(key: str) -> int:
-    base = econ_rules.get()["meal"] if key == "meal" else defaults.PRICES[key]
+    if key == "meal":  # doc 34, O10: from what the shelf holds (menu_price.py), else the rule
+        base = world_state.get_int("meal_cost", 0) or econ_rules.get()["meal"]
+    else:
+        base = defaults.PRICES[key]
     price = get_village_manager().price(key, base)
-    return shop_prices.get("cafe", key, price) if key in ("meal", "drink") else price
+    found = shop_prices.get("cafe", key, price) if key in ("meal", "drink") else price
+    return money_laws.capped(key, found)  # doc 34: a price cap
 
 
 FOOD = ("stew", "soup", "bread", "vegetables", "fish", "apple", "flour")  # served in this order

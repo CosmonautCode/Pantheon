@@ -12,7 +12,7 @@ import re
 
 from app import defaults
 from app.foundation.common_service import agents
-from app.foundation.database_service.repositories import bodies, events, justice
+from app.foundation.database_service.repositories import bodies, events, justice, town
 from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
 from app.world.justice_service.functions import enforcement
@@ -38,6 +38,16 @@ def evidence(complaint: dict) -> list[dict]:
     ]  # fmt: skip
 
 
+def _harsher(fine: int, detention: int) -> tuple[int, int]:
+    """Doc 34: a punishment law multiplies fines and detention (the harshest one counts)."""
+    laws = [law["data"] for law in town.laws_of("punishment")]
+    if not laws:
+        return fine, detention
+    fines = max(int(d.get("fines", 1)) for d in laws)
+    held = max(int(d.get("detention", 1)) for d in laws)
+    return fine * fines, detention * held
+
+
 def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> str:
     accused = complaint["accused"]
     crimes = [e for e in found if e["kind"] in defaults.CRIMES]
@@ -47,6 +57,7 @@ def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> 
     )  # theft: twice its value in all
     damages = sum(defaults.CRIMES[e["kind"]][2] for e in crimes) + stolen
     detention = max((defaults.CRIMES[e["kind"]][1] for e in crimes), default=0)
+    fine, detention = _harsher(fine, detention)
     victim = next((e["data"].get("victim", e["target"]) for e in crimes
                    if e["data"].get("victim", e["target"]) in agents.slugs()), None)  # fmt: skip
     economy, parts = get_economy_manager(), []

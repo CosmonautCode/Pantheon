@@ -178,5 +178,10 @@ class VillageManager:
     def scarce(self, kind: str) -> bool:
         return village_market.stock().get(kind, 0) <= defaults.MARKET_SCARCE
 
+    def plentiful(self, kind: str) -> bool:
+        """Doc 34, O10: more than twice the stall's target; the price falls by a quarter."""
+        target = defaults.MARKET_STOCK.get(kind, 0)
+        return bool(target) and village_market.stock().get(kind, 0) > 2 * target
+
     def closed_until(self, place: str) -> int | None:
         return village_closures.until(place)

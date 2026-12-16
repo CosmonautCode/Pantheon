@@ -26,13 +26,15 @@ __all__ = [
     "BANK_LOW_STANDING", "BODY", "CALENDAR", "CARRY_LIMIT",
     "CONDITION_START_RANGE", "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS",
     "ECON_RULES", "FAINT_REST", "BED_REST",
-    "FARM_OUTPUT_PER_SHIFT", "FULL_DAY", "HARVEST_BASE", "KETTLE_STOCK", "LOW_ENERGY",
+    "FARM_OUTPUT_PER_SHIFT", "FULL_DAY", "HARVEST_BASE", "HUNGER", "KETTLE_STOCK", "LOW_ENERGY",
     "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS",
     "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERTIME", "PRICES",
-    "PUBLIC_ROLES", "SALARY_HOUR", "SHIFT_ENERGY", "SICK_LEAVE_HOURS", "SICK_LEAVE_PENALTY",
+    "PUBLIC_ROLES", "PUBLIC_WORKS_RESERVE", "SALARY_HOUR", "SHIFT_ENERGY", "SICK_LEAVE_HOURS",
+    "SICK_LEAVE_PENALTY",
     "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
     "STARTING_TIES", "STARTING_CONTRACTS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
-    "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "GOLF_LESSON_FEE", "KETTLE_LOW",
+    "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "STARTING_REGIME",
+    "GOLF_LESSON_FEE", "KETTLE_LOW",
     "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
     "VOTE_RULES",
     "WAGE_FALLBACK", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
@@ -59,10 +61,13 @@ STARTING_TIES = (("finch", "kodi", 85, 85, 90), ("waffles", "finch", 75, 75, 0),
 MARKET_STOCK = {"flour": 12, "vegetables": 12, "construction_material": 4, "bread": 12,
                 "apple": 12, "fish": 8, "tea": 6, "medicine": 2, "book": 2, "parts": 4,
                 "flowers": 3, "backpack": 1}  # fmt: skip
-MANIFEST = {"tea": 8, "medicine": 6, "book": 1, "construction_material": 3, "parts": 2}
+# Doc 34: the boat brings food too (the island makes too little). Older saves keep their cargo.
+MANIFEST = {"tea": 8, "medicine": 6, "book": 1, "construction_material": 3, "parts": 2,
+            "flour": 10, "vegetables": 10, "fish": 6, "apple": 6}  # fmt: skip
 MARKET_SCARCE = 2  # at or below this many on the stall, prices rise by half
-# The Kettle's shelf on day one (older worlds are topped up to this once).
-KETTLE_STOCK = (("stew", 18), ("soup", 12), ("bread", 30), ("vegetables", 18), ("fish", 12))
+# The Kettle's shelf on day one (older worlds are topped up to this once). Doc 34: about a day
+# of meals; the cook buys what she cooks with.
+KETTLE_STOCK = (("stew", 6), ("soup", 6), ("bread", 10), ("vegetables", 10))
 # How a round plays (plan 31): "turns" one villager at a time, "dynamic" villagers at
 # different places at the same time.
 TURN_MODE = "turns"
@@ -74,7 +79,7 @@ CONDITION_START_RANGE = (85, 100)  # each building starts somewhere in here, per
 # --- Rules the Overseer can change in the running world (these are the fallbacks) ----------
 
 ECON_RULES = {
-    "wage": 5,  # a guide for hiring wages
+    "wage": 14,  # a guide for hiring wages (doc 34: the economy model's figure)
     "meal": 3,  # a hot meal at the Kettle
     "upkeep": 2,  # each villager's house, a day, to the Treasury
     "salary": 15,  # a public servant, a day, from the Treasury (for a full 8-shift day)
@@ -82,7 +87,7 @@ ECON_RULES = {
     "mayor_salary": 10,
     "councillor_salary": 5,
     "bank_capital": 200,  # the Bank's own money when it opens
-    "banker_wage": 8,  # paid to the banker each day from the Bank's reserve
+    "banker_wage": 12,  # paid to the banker each day from the Bank's reserve
     "loan_interest": 10,  # percent, added when a loan is made
     "max_loan": 100,
     "lend_share": 0.5,  # most of its reserve the Bank may have out on loan
@@ -97,15 +102,17 @@ ECON_RULES = {
 # Villagers with a public role and no workplace of their own: their salary a full day, and
 # where they work. They are paid like other public servants, by the share of the day worked.
 PUBLIC_ROLES = {
-    "kodi": {"place": "workshop", "salary": 8, "title": "island maintenance electrician"},
-    "waffles": {"place": "town_hall", "salary": 8, "title": "treasurer and clerk"},
-    "moba": {"place": "park", "salary": 8, "title": "Park groundskeeper"},
+    "kodi": {"place": "workshop", "salary": 14, "title": "island maintenance electrician"},
+    "waffles": {"place": "town_hall", "salary": 14, "title": "treasurer and clerk"},
+    "moba": {"place": "park", "salary": 14, "title": "Park groundskeeper"},
 }
 # Jobs that exist when a world starts: (employer, worker, place, daily wage, days).
-STARTING_CONTRACTS = (("tilly", "finch", "cafe", 6, 14),)
+STARTING_CONTRACTS = (("tilly", "finch", "cafe", 14, 14),)
 STARTING_OFFICES = {"mayor": "", "treasurer": "waffles"}  # filled once, when vacant ("" none)
 STARTING_COUNCIL: list[str] = []  # up to two councillors on day one
-STARTING_LAWS: list[str] = []  # laws in force on day one, one text each
+# Laws in force on day one: a text, or {"kind", "text", "details"} of any law kind (doc 34).
+STARTING_LAWS: list = []
+STARTING_REGIME = "democracy"  # democracy, emergency rule or dictatorship (doc 34 presets)
 GOLF_LESSON_FEE = 3  # what a pupil pays Moba for a lesson in the Park
 KETTLE_LOW = 8  # when the Kettle's shelf holds fewer items, the cook is told to restock
 SELL_HINT_AT = 3  # holding this many of a sellable good prompts a "where to sell" line
@@ -118,6 +125,8 @@ VOTE_RULES = {
     "absence_fine": 2,  # euros to the Treasury for not voting by the close
 }  # fmt: skip
 SLEEP_RULES = {"bed_from": 22, "bed_to": 5, "faint_wake": 40}
+HUNGER = {"awake": 4, "asleep": 2}  # fullness lost an hour (doc 34, O7: less while asleep)
+PUBLIC_WORKS_RESERVE = 600  # above this, the Treasury pays for public works (doc 34, O5)
 MAX_SOLO_TAX, MAX_SOLO_SPEND = 10, 20  # what the governor may do alone
 
 # --- Work and pay ----------------------------------------------------------------------------
@@ -154,7 +163,7 @@ BANK_BAN_HOURS = 7 * 24
 CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim)
     "insulted": (2, 0, 0), "shoved": (5, 0, 0), "punched": (20, 6, 5), "stole": (0, 4, 0),
     "broke_in": (5, 4, 0), "vandalised": (5, 0, 0), "attacked": (20, 10, 5),
-    "killed": (100, 48, 0),
+    "killed": (100, 48, 0), "broke_curfew": (5, 2, 0),
 }  # fmt: skip
 
 # --- The calendar ----------------------------------------------------------------------------

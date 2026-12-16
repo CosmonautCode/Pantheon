@@ -15,7 +15,7 @@
   const tablet = (law, i) => `<article class="lw-tablet">
       <span class="ch-role">Article ${roman(i + 1)}</span>
       <p class="lw-text">${esc(law.text)}</p>
-      <span class="lw-meta">${esc(law.kind.replace(/_/g, " "))} | in force since ${esc(Desk.time(law.round))}</span></article>`;
+      <span class="lw-meta">${esc(law.kind.replace(/_/g, " "))} | ${law.data?.founding ? "since day one" : `in force since ${esc(Desk.time(law.round))}`}</span></article>`;
 
   function render(t, p, people) {
     const n = t.nation || {};

@@ -13,6 +13,7 @@ from app.world.governance_service.functions import laws as gov_laws
 from app.world.governance_service.functions import mayor as gov_mayor
 from app.world.governance_service.functions import mayor_desk as gov_mayor_desk
 from app.world.governance_service.functions import nation as gov_nation
+from app.world.governance_service.functions import presets as gov_presets
 from app.world.governance_service.functions import public_jobs as gov_public_jobs
 from app.world.governance_service.functions import public_notice as gov_public_notice
 from app.world.governance_service.functions import regime as gov_regime
@@ -56,6 +57,10 @@ class GovernanceManager:
                 + gov_council.todo(slug) + gov_clerk.open_votes(slug, round_no)
                 + gov_clerk.my_votes(slug)
                 + gov_ads.todo(slug, round_no))  # fmt: skip
+
+    def presets(self) -> dict:
+        """Doc 34: the government presets, the law kinds and the actions, for the setup page."""
+        return gov_presets.catalogue()
 
     def laws_text(self) -> list[str]:
         return gov_nation.laws_lines() + gov_laws.laws_text()

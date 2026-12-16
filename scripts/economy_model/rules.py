@@ -1,8 +1,10 @@
 """The model's rules: the game's own numbers, with the options of doc 34 laid on top.
 
 The numbers come from ``app.defaults``, the item catalogue and the employment table, so the
-model cannot drift from the game. The behaviour knobs (shifts worked, how often a hungry
-villager manages to eat) are calibrated against two real runs (doc 34, step 4a).
+model cannot drift from the game. The baseline is the game before doc 34: the numbers that
+older saves keep (``numbers.OLD``); the options lay the new ones on top. The behaviour knobs
+(shifts worked, how often a hungry villager manages to eat) are calibrated against two real
+runs (doc 34, step 4a).
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from app import defaults
+from app.fleet.runtime_service.functions.numbers import OLD
 from app.world.item_service.functions import catalogue
 from app.world.work_service.functions import employment
 
@@ -56,7 +59,7 @@ class Rules:
     hunger_awake: int = 4
     hunger_asleep: int = 4
     meal_fullness: int = 40
-    wage_guide: int = defaults.ECON_RULES["wage"]
+    wage_guide: int = OLD["ECON_RULES"]["wage"]
     salary: int = defaults.ECON_RULES["salary"]
     role_salary: int = 8
     upkeep: int = defaults.ECON_RULES["upkeep"]
@@ -68,9 +71,9 @@ class Rules:
     treasury: int = defaults.TREASURY_START
     start_cash: int = defaults.BODY["credits"]
     start_fullness: int = defaults.BODY["fullness"]
-    kettle_stock: tuple = defaults.KETTLE_STOCK
+    kettle_stock: tuple = tuple(tuple(x) for x in OLD["KETTLE_STOCK"])
     market_stock: dict = field(default_factory=lambda: dict(defaults.MARKET_STOCK))
-    manifest: dict = field(default_factory=lambda: dict(defaults.MANIFEST))
+    manifest: dict = field(default_factory=lambda: {k: n for k, n in OLD["MANIFEST"].items() if n})
     farm_output: int = defaults.FARM_OUTPUT_PER_SHIFT
     produce: dict = field(default_factory=lambda: dict(employment.PRODUCE))
     kettle_buys: bool = False  # O3
@@ -84,8 +87,8 @@ class Rules:
     reserve: int = 600
     hire_hands: bool = False  # O8
     hands_per_owner: int = 1
-    contract_wage: int = defaults.STARTING_CONTRACTS[0][3]  # Finch at the Kettle
-    banker_wage: int = defaults.ECON_RULES["banker_wage"]
+    contract_wage: int = OLD["STARTING_CONTRACTS"][0][3]  # Finch at the Kettle
+    banker_wage: int = OLD["ECON_RULES"]["banker_wage"]
     governor: str = ""
     council: tuple = ()
     governor_salary: int = defaults.ECON_RULES["mayor_salary"]

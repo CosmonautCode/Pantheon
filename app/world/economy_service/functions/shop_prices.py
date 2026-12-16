@@ -10,7 +10,8 @@ from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["HIGH", "LOW", "SHOPS", "get", "override", "owner_of", "set_owners", "set_price"]
+__all__ = ["HIGH", "LOW", "SHOPS", "get", "override", "owner_of", "owners", "set_owners",
+           "set_price"]  # fmt: skip
 
 LOW, HIGH = 0.5, 3.0
 SHOPS = ("cafe", "market", "tavern", "black_market", "press")
@@ -24,6 +25,10 @@ def set_owners(workplaces: dict[str, str]) -> None:
 
 def owner_of(place: str) -> str | None:
     return _owners.get(place)
+
+
+def owners() -> set[str]:
+    return set(_owners.values())
 
 
 def _load() -> dict[str, dict[str, int]]:

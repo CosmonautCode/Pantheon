@@ -73,6 +73,7 @@ def wire() -> None:
     turns.add_round_hook(_economy_round)
     for hook in (
         get_village_manager().on_round,
+        work.on_round,  # doc 34: work blocks play their shifts before turns are chosen
         get_item_manager().on_round,
         a2a.on_round,
         gov.on_round,

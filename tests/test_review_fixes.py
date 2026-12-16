@@ -36,10 +36,10 @@ def test_a_new_world_starts_with_the_defaults(world):
 async def test_public_roles_are_paid_and_the_governor_with_them(world):
     town.set_office("mayor", "cyrus", 0)
     bodies.update("kodi", place="workshop", credits=0, energy=80)
-    for r in (3, 4, 5, 7):  # four shifts: half of Kodi's €8
+    for r in (3, 4, 5, 7):  # four shifts: half of Kodi's €14 (doc 34)
         await _turn(world, "kodi", call("work"), round_no=r)
     await wiring._economy_round(12)  # 18:00, payday
-    assert bodies.get("kodi").credits == 4
+    assert bodies.get("kodi").credits == 7
     assert bodies.get("cyrus").credits >= 20 + 10
 
 
@@ -48,7 +48,7 @@ async def test_the_bank_pays_its_banker(world):
     for r in (3, 4, 5, 7):
         await _turn(world, "hugo", call("work"), round_no=r)
     await wiring._economy_round(12)
-    assert bodies.get("hugo").credits == 4  # half of the €8 banker's wage
+    assert bodies.get("hugo").credits == 6  # half of the €12 banker's wage (doc 34)
 
 
 async def test_readers_buy_the_morning_paper_from_the_press(world):
@@ -80,7 +80,7 @@ def test_producers_are_told_where_to_sell_and_the_cook_when_to_restock(world):
 
 async def test_the_kettle_and_market_start_stocked_for_nineteen(world):
     await get_item_manager().on_round(1)
-    assert get_item_manager().place_stock("cafe")["stew"] == 18
+    assert get_item_manager().place_stock("cafe")["stew"] == 6  # about a day (doc 34, O3)
     assert get_village_manager().market_stock()["bread"] >= 12
 
 

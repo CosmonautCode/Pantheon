@@ -29,6 +29,7 @@ __all__ = [
     "buy_wholesale",
     "sell_to_boat",
     "trader_todo",
+    "wholesale_price",
 ]
 
 EXPORTS = (
@@ -60,7 +61,7 @@ def _docked() -> None:
         raise Refused("The boat is not in. It docks at 06:00 most mornings and leaves at 09:00.")
 
 
-def _wholesale_price(kind: str) -> int:
+def wholesale_price(kind: str) -> int:
     return max(1, round(_base(kind) * WHOLESALE))
 
 
@@ -86,7 +87,7 @@ async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
     for _ in range(min(max(1, count), have, 20)):
         try:
             spent += economy.import_purchase(
-                run.slug, _wholesale_price(found.kind), run.round, f"Wholesale {found.kind}"
+                run.slug, wholesale_price(found.kind), run.round, f"Wholesale {found.kind}"
             )
         except Refused:
             break
@@ -94,7 +95,7 @@ async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
         village.add_to_market(found.kind)
         bought += 1
     if not bought:
-        raise Refused(f"You cannot afford a {found.kind} at €{_wholesale_price(found.kind)}.")
+        raise Refused(f"You cannot afford a {found.kind} at €{wholesale_price(found.kind)}.")
     events.record(
         run,
         "wholesale",
@@ -110,9 +111,7 @@ def trader_todo(slug: str, round_no: int) -> list[str]:
     if economy.shop_owner("market") != slug or not village.boat_docked():
         return []
     cargo = (
-        ", ".join(
-            f"{n} {k} at €{_wholesale_price(k)}" for k, n in village.boat_cargo().items() if n
-        )
+        ", ".join(f"{n} {k} at €{wholesale_price(k)}" for k, n in village.boat_cargo().items() if n)
         or "nothing left"
     )
     stall = village.market_stock()

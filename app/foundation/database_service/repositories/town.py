@@ -7,8 +7,8 @@ from app.foundation.database_service.repositories.rows import as_dicts, dumps, l
 
 __all__ = [
     "active_laws", "add_comment", "add_law", "add_notice", "add_proposal", "cast_vote",
-    "comments_on", "get_proposal", "holder", "notices", "offices", "proposals",
-    "set_office", "set_proposal_status", "votes_on",
+    "comments_on", "end_law", "get_proposal", "holder", "laws_of", "notices", "offices",
+    "proposals", "set_office", "set_proposal_status", "votes_on",
 ]  # fmt: skip
 
 
@@ -100,6 +100,18 @@ def active_laws() -> list[dict]:
     for row in found:
         row["data"] = loads(row["data"], {})
     return found
+
+
+def laws_of(kind: str) -> list[dict]:
+    """The laws in force of one kind (doc 34: each domain reads the kinds it enforces)."""
+    return [law for law in active_laws() if law["kind"] == kind]
+
+
+def end_law(law_id: int) -> bool:
+    """A law is repealed. True when it was in force."""
+    with world_db.write() as conn:
+        cursor = conn.execute("UPDATE laws SET active = 0 WHERE id = ? AND active = 1", (law_id,))
+    return cursor.rowcount > 0
 
 
 def set_office(office: str, holder: str | None, round_no: int) -> None:

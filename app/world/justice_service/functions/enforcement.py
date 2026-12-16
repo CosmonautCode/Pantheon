@@ -32,6 +32,8 @@ def broken(event: dict) -> str | None:
     """The law ``event`` breaks, or ``None``."""
     if event["kind"] == "killed":
         return "Killing a villager"
+    if event["kind"] == "broke_curfew":  # doc 34
+        return "Breaking the curfew"
     for ban in _bans():
         if event["kind"] in ban["kinds"] and ban["place"] in (None, "", event["place"]):
             return ban["text"]

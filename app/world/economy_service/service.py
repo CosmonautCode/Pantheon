@@ -10,6 +10,7 @@ from app.world.economy_service.functions import bank_tools as economy_bank_tools
 from app.world.economy_service.functions import econ_rules as economy_rules
 from app.world.economy_service.functions import ledger as economy_ledger
 from app.world.economy_service.functions import payroll as economy_payroll
+from app.world.economy_service.functions import public_works as economy_public_works
 from app.world.economy_service.functions import shop_prices as economy_shop_prices
 from app.world.economy_service.functions import tools as economy_tools
 from app.world.economy_service.functions import workday as economy_workday
@@ -113,7 +114,15 @@ class EconomyManager:
         economy_payroll.on_round(round_no, workplaces, on_leave, event)
 
     def todo(self, slug: str, round_no: int, banker: str | None) -> list[str]:
-        return economy_payroll.todo(slug, round_no, banker)
+        return economy_payroll.todo(slug, round_no, banker) + economy_public_works.todo(slug)
+
+    # --- Public works (doc 34, O5) ---------------------------------------------------------
+
+    def public_works_post(self, slug: str) -> str | None:
+        return economy_public_works.post(slug)
+
+    def public_works_harvest(self, goods: str, count: int) -> None:
+        economy_public_works.harvest(goods, count)
 
     def flags(self, run: TurnRun, banker: str | None) -> set[str]:
         return {"banker"} if banker and run.slug == banker else set()

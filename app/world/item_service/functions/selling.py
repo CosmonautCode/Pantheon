@@ -38,9 +38,9 @@ def _kettle_line(slug: str) -> str | None:
     if shelf >= defaults.KETTLE_LOW:
         return None
     return (
-        f"The Kettle's shelf is low ({shelf} items). Buy bread, vegetables or fish at the "
-        "Market or from the farmer and the fisherwoman, then stock_shelf; or cook soup and "
-        "stew from vegetables and fish."
+        f"The Kettle's shelf is low ({shelf} items): each meal uses one. Post a buy order here "
+        "(post_buy_order: the farmer and the fisherwoman sell to it), buy at the Market or "
+        "off the boat, then stock_shelf; or cook soup and stew from vegetables and fish."
     )
 
 

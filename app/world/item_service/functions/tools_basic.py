@@ -41,18 +41,37 @@ async def check_inventory(ctx: RunContext[TurnRun]) -> str:
     return text
 
 
-async def eat(ctx: RunContext[TurnRun], item: str) -> str:
-    """Eat, drink or use something you carry (at home, also from your pantry).
+def _best_food(slug: str, at_home: bool) -> catalogue.Item | None:
+    """Doc 34, O9: the most filling food you carry (at home, also in the pantry)."""
+    held = [i["kind"] for i in items.held(slug, "hand")]
+    held += [i["kind"] for i in items.held(slug, "home")] if at_home else []
+    food = [catalogue.get(k) for k in set(held) if catalogue.is_food(k)]
+    return max(food, key=lambda i: i.eat.get("fullness", 0), default=None)
+
+
+async def eat(ctx: RunContext[TurnRun], item: str = "") -> str:
+    """Eat, drink or use something you carry (at home, also from your pantry). With no item,
+    or food you do not have, you eat the most filling food you do have.
 
     Args:
-        item: What to eat, e.g. "bread", "apple", "medicine".
+        item: What to eat, e.g. "bread", "apple", "medicine" (empty: your best food).
     """
     run = ctx.deps
-    found = _item(item)
-    if not found.eat:
-        raise Refused(f"You cannot eat or use {found.kind} on yourself.")
     me = bodies.get(run.slug)
     at_home = me is not None and run.place == me.home_place
+    found = catalogue.get(item) if item.strip() else None
+    held = found is not None and items.count(run.slug, found.kind, "hand")
+    has = held or (found is not None and at_home and items.count(run.slug, found.kind, "home"))
+    swap = ""
+    if not has and (found is None or catalogue.is_food(found.kind)):
+        best = _best_food(run.slug, at_home)
+        if best is None:
+            raise Refused("You have no food. Buy a meal at the Kettle (buy_meal) or food at the "
+                          "Market, or ask a villager for some.")  # fmt: skip
+        swap = f"You have no {item.strip()}, so you eat your {best.kind}. " if item.strip() else ""
+        found = best
+    if not found.eat:
+        raise Refused(f"You cannot eat or use {found.kind} on yourself.")
     item_id = items.take_one(run.slug, found.kind, "hand")
     if item_id is None and at_home:
         item_id = items.take_one(run.slug, found.kind, "home")  # from the pantry
@@ -66,7 +85,7 @@ async def eat(ctx: RunContext[TurnRun], item: str) -> str:
     if found.consumed and found.eat.get("fullness", 0) > 0:
         metric_flows.add(run.round, food_consumed=1)
     events.record(run, "ate", f"{me.first_name if me else run.slug} ate some {found.kind}.")
-    return f"You eat the {found.kind}. Fullness {after.fullness}, energy {after.energy}."
+    return f"{swap}You eat the {found.kind}. Fullness {after.fullness}, energy {after.energy}."
 
 
 async def give_item(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
@@ -127,6 +146,9 @@ async def use_on(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
     """
     run = ctx.deps
     found = _item(item)
+    if not found.target and catalogue.is_food(found.kind):  # doc 34, O14
+        raise Refused("To feed someone, give_item the food to them, or buy_meal for them at the "
+                      "Kettle.")  # fmt: skip
     if not found.target:
         raise Refused(f"A {found.kind} cannot be used on someone else.")
     slug = agents.slug_for(villager)
