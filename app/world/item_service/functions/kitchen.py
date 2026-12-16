@@ -19,6 +19,7 @@ DISHES = {  # dish: ingredients (taken from your hands or your pantry)
     "stew": {"fish": 1, "vegetables": 1},
 }
 FOOD = ("bread", "apple", "fish", "stew", "soup", "vegetables")
+_KITCHENS = {"cafe": "the Kettle", "tavern": "the Anchor"}  # places with a kitchen at work
 
 
 def pantry(slug: str) -> dict[str, int]:
@@ -41,16 +42,19 @@ def _use(slug: str, kind: str) -> None:
 
 async def cook(ctx: RunContext[TurnRun], dish: str) -> str:
     """Cook at home from ingredients in your hands or pantry: bread (1 flour), soup
-    (2 vegetables) or stew (1 fish, 1 vegetables). Cooking skill makes an extra portion.
+    (2 vegetables) or stew (1 fish, 1 vegetables). Cooking skill makes an extra portion. The
+    keeper of the Kettle or the Anchor cooks at work, onto the shelf.
 
     Args:
         dish: bread, soup or stew.
     """
     run = ctx.deps
     me = bodies.get(run.slug)
-    cook_here = run.place == "cafe" and get_economy_manager().shop_owner("cafe") == run.slug
+    at_work = run.place in _KITCHENS  # doc 35: the Anchor has a kitchen too
+    cook_here = at_work and get_economy_manager().shop_owner(run.place) == run.slug
     if not (run.place == getattr(me, "home_place", None) or cook_here):
-        raise Refused("Cook in your own kitchen at home, or at the Kettle if you run it.")
+        raise Refused("Cook in your own kitchen at home, or at the Kettle or the Anchor if you "
+                      "run it.")  # fmt: skip
     dish = dish.strip().lower()
     if dish not in DISHES:
         raise Refused(f"You can cook: {', '.join(DISHES)}.")
@@ -60,13 +64,14 @@ async def cook(ctx: RunContext[TurnRun], dish: str) -> str:
         for _ in range(n):
             _use(run.slug, kind)
     portions = 2 if me and me.skill("cooking") >= 1 else 1
-    shelf = "shop" if run.place == "cafe" else "home"  # the cook fills the Kettle's shelf
+    shelf = "shop" if cook_here else "home"  # the cook fills the kitchen's shelf
     for _ in range(portions):
         items.add(dish, run.slug, held_in=shelf)
     metric_flows.add(run.round, food_produced=portions)
-    events.record(run, "cooked", f"{me.first_name if me else run.slug} cooked {dish} at home.")
+    where = _KITCHENS[run.place] if cook_here else "home"
+    events.record(run, "cooked", f"{me.first_name if me else run.slug} cooked {dish} at {where}.")
     if shelf == "shop":
-        return f"You cook {portions} {dish} and put it on the Kettle's shelf for customers."
+        return f"You cook {portions} {dish} and put it on {_KITCHENS[run.place]}'s shelf."
     return f"You cook {portions} {dish} and put it in your pantry. Eat it any time at home."
 
 
@@ -87,10 +92,10 @@ def todo(slug: str, round_no: int) -> list[str]:
     return [
         "Your pantry is nearly empty and the shops shut tonight: buy food or ingredients "
         "(flour, vegetables, fish) at the Market before 22:00 and store it at home. The "
-        "Kettle stops serving at 20:00."
+        "Kettle stops serving at 20:00; the Anchor serves meals until 22:00."
     ]
 
 
 TOOLS = (
-    ToolDef(cook, tier="place", places=frozenset({"home", "cafe"}), minutes=30),
+    ToolDef(cook, tier="place", places=frozenset({"home", "cafe", "tavern"}), minutes=30),
 )  # fmt: skip
