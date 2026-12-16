@@ -12,7 +12,7 @@ from app.foundation.sim_settings_service.functions import descriptions
 __all__ = ["GROUPS", "catalogue", "kind_of", "validate"]
 
 GROUPS = ("Pace", "Starting state", "Economy", "Work and pay", "Government", "Health and sleep",
-          "Bank and justice", "Village life")  # fmt: skip
+          "Bank and justice", "Disasters", "Village life")  # fmt: skip
 
 
 def kind_of(value: Any) -> str:

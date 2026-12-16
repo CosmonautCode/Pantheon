@@ -26,23 +26,26 @@ __all__ = [
     "BANK_LOW_STANDING", "BODY", "CALENDAR", "CARRY_LIMIT",
     "CONDITION_START_RANGE", "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS",
     "ECON_RULES", "FAINT_REST", "BED_REST",
-    "FARM_OUTPUT_PER_SHIFT", "FULL_DAY", "HARVEST_BASE", "HUNGER", "KETTLE_STOCK", "LOW_ENERGY",
+    "FARM_OUTPUT_PER_SHIFT", "FIRE_CHANCE", "FISH_CHANCE", "FULL_DAY", "HARVEST_BASE", "HUNGER",
+    "KETTLE_STOCK", "LOW_ENERGY",
     "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS",
-    "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERTIME", "PRICES",
-    "PUBLIC_ROLES", "PUBLIC_WORKS_RESERVE", "SALARY_HOUR", "SHIFT_ENERGY", "SICK_LEAVE_HOURS",
+    "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERGROWTH", "OVERTIME",
+    "PRICES",
+    "PUBLIC_ROLES", "PUBLIC_WORKS_RESERVE", "SALARY_HOUR", "SHIFT_ENERGY", "SHIFT_OUTPUT",
+    "SICK_LEAVE_HOURS",
     "SICK_LEAVE_PENALTY",
     "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
     "STARTING_TIES", "STARTING_CONTRACTS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
     "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "STARTING_REGIME",
-    "GOLF_LESSON_FEE", "KETTLE_LOW",
+    "GOLF_LESSON_FEE", "KETTLE_LOW", "TAVERN_STOCK",
     "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
     "VOTE_RULES",
-    "WAGE_FALLBACK", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
+    "WAGE_FALLBACK", "WEAR_FLOOR", "WORKSHOP_FINISHED", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
 ]  # fmt: skip
 
 # --- A new world -----------------------------------------------------------------------------
 
-TREASURY_START = 1000  # the Treasury's cash when the world begins
+TREASURY_START = 2000  # the Treasury's cash when the world begins (doc 35: was 1000)
 NATION = {"id": "halden", "name": "Lemonos Republic", "kind": "island republic", "tax_rate": 10,
           "flag": "#2b8fd6"}  # fmt: skip
 # Every villager's body when they arrive (Body model defaults).
@@ -68,6 +71,8 @@ MARKET_SCARCE = 2  # at or below this many on the stall, prices rise by half
 # The Kettle's shelf on day one (older worlds are topped up to this once). Doc 34: about a day
 # of meals; the cook buys what she cooks with.
 KETTLE_STOCK = (("stew", 6), ("soup", 6), ("bread", 10), ("vegetables", 10))
+# Doc 35: the Anchor serves food too. Older saves get no Tavern stock.
+TAVERN_STOCK = (("stew", 4), ("bread", 6))
 # How a round plays (plan 31): "turns" one villager at a time, "dynamic" villagers at
 # different places at the same time.
 TURN_MODE = "turns"
@@ -93,9 +98,9 @@ ECON_RULES = {
     "lend_share": 0.5,  # most of its reserve the Bank may have out on loan
     "savings_rate": 1,  # percent a day on savings
     "import_duty": 10,  # percent customs on goods bought from the boat
-    "export_duty": 5,  # percent on goods sold to the boat
+    "export_duty": 10,  # percent on goods sold to the boat (doc 35: was 5)
     "stall_fee": 1,  # paid to the Market trader by anyone who lists goods at the Market
-    "boat_buys": 12,  # most items the boat buys from the island a day
+    "boat_buys": 30,  # most items the boat buys from the island a day (doc 35: was 12)
     "paper_price": 1,  # a reader pays the Press this for the morning paper
     "gig_fee": 5,  # the Treasury pays a performer at each calendar event
 }
@@ -136,8 +141,12 @@ LUNCH_HOUR = 12  # nobody works from 12:00 to 13:00
 WORK_FROM, WORK_TO, OVERTIME = 8, 17, 1.25  # normal hours; outside them a shift pays 25% more
 FULL_DAY = 8  # shifts in a full working day; pay is for the share of it worked
 WAGE_FALLBACK = 5
-FARM_OUTPUT_PER_SHIFT = 4  # of the rotating crop
-HARVEST_BASE = 4  # apples picked, plus Farming skill
+FARM_OUTPUT_PER_SHIFT = 6  # of the rotating crop (doc 35: was 4)
+HARVEST_BASE = 6  # apples picked, plus Farming skill (doc 35: was 4)
+# Doc 35: goods a shift makes elsewhere (1 where not listed). Workshop +1 with Crafting 2.
+SHIFT_OUTPUT = {"port": 2, "olive_grove": 2, "workshop": 2}
+FISH_CHANCE = 0.65  # a rod off the pier catches a fish this often (doc 35: was 0.5)
+WORKSHOP_FINISHED = True  # every third Workshop shift makes a chair, lantern or toolkit
 UPKEEP_HOUR, SALARY_HOUR = 7, 18
 DEBT_WARN_DAYS, DEBT_BANK_DAYS = 3, 5  # unpaid upkeep: a public notice, then the Bank takes it
 PRICES = {"meal": 3, "drink": 1, "treatment": 4}
@@ -164,7 +173,14 @@ CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim
     "insulted": (2, 0, 0), "shoved": (5, 0, 0), "punched": (20, 6, 5), "stole": (0, 4, 0),
     "broke_in": (5, 4, 0), "vandalised": (5, 0, 0), "attacked": (20, 10, 5),
     "killed": (100, 48, 0), "broke_curfew": (5, 2, 0),
+    "arson": (30, 24, 0), "refused_evacuation": (10, 0, 0), "fraud": (30, 12, 0),  # doc 35
 }  # fmt: skip
+
+# --- Disasters (doc 35) --------------------------------------------------------------------
+
+FIRE_CHANCE = 0.10  # a random fire somewhere on the island, a day (doubled in a heatwave)
+WEAR_FLOOR = 10  # weather and age never take a place below this; only fire and the like do
+OVERGROWTH = True  # neglected places and roads grow over (off for older saves)
 
 # --- The calendar ----------------------------------------------------------------------------
 

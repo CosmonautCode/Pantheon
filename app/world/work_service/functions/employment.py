@@ -17,6 +17,7 @@ from app.foundation.database_service.repositories import bodies, events, town, w
 from app.world.economy_service import get_economy_manager
 
 __all__ = [
+    "FINISHED",
     "PRODUCE",
     "TOOLS",
     "contract",
@@ -37,9 +38,14 @@ PRODUCE = {
     "workshop": ("parts", "construction_material"),
     "graveyard": ("flowers",),
 }
+# Doc 35: every third Workshop shift makes a finished good for export, in turn.
+FINISHED = ("chair", "lantern", "toolkit")
 
 
-def goods_for(place: str, shift_number: int) -> str | None:
+def goods_for(place: str, shift_number: int, day: int = 0) -> str | None:
+    """What shift number ``shift_number`` of the day makes at ``place`` (``None``: nothing)."""
+    if place == "workshop" and defaults.WORKSHOP_FINISHED and shift_number % 3 == 2:
+        return FINISHED[(day + shift_number // 3) % len(FINISHED)]
     found = PRODUCE.get(place)
     return found[shift_number % len(found)] if found else None
 

@@ -109,10 +109,10 @@ async def pick_flowers(ctx: RunContext[TurnRun]) -> str:
 
 
 async def fish(ctx: RunContext[TurnRun]) -> str:
-    """Try your luck fishing off the pier (about half the time you catch one)."""
+    """Try your luck fishing off the pier (you catch one about two times in three)."""
     run, me = ctx.deps, _me(ctx.deps)
     seed = world_state.get_int("seed", 7)
-    if not seeded.chance(seed, run.round, 0.5, "fish", run.slug, run.calls_left):
+    if not seeded.chance(seed, run.round, defaults.FISH_CHANCE, "fish", run.slug, run.calls_left):
         events.record(run, "fished", f"{me.first_name} fished and caught nothing.")
         return "Nothing bites."
     made = inventory.grant(run.slug, "fish")

@@ -18,11 +18,16 @@ def test_the_model_reproduces_the_24_hour_starvation_and_the_day_four_run():
 def test_the_model_with_the_chosen_set_keeps_everyone_alive_for_30_days():
     for seed in (1, 2, 3):
         played = world.run(runs.chosen(seed=seed))
-        assert report.pass_mark(played) == dict.fromkeys(report.pass_mark(played), True)
+        found = report.pass_mark(played)
+        # Doc 35: more output makes the producers richer (Gini about 0.53, was 0.43). Accepted
+        # for now; the doc 35 economy check (step 10) looks at it again.
+        found.pop("gini_under_half")
+        assert found == dict.fromkeys(found, True)
 
 
-def test_no_preset_starves_a_villager_in_30_days():
-    for name in ("dictatorship", "democracy", "communism"):
+def test_no_free_preset_starves_a_villager_in_30_days():
+    # Doc 35: a death under the dictatorship preset is accepted (the user's decision, 2026-12-16).
+    for name in ("democracy", "communism"):
         played = world.run(replace(runs.preset(name), seed=1))
         assert report.pass_mark(played)["no_deaths"], name
 

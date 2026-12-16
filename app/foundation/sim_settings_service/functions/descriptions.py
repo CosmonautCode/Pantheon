@@ -23,6 +23,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "STARTING_REGIME": ("Starting state", "Government", "How the island is governed on day one", False),
     "MARKET_STOCK": ("Starting state", "Market stall", "The Market trader's stock on day one", False),
     "KETTLE_STOCK": ("Starting state", "Kettle shelf", "The Kettle's shelf on day one", False),
+    "TAVERN_STOCK": ("Starting state", "Tavern shelf", "The Anchor's food shelf on day one", False),
     "CONDITION_START_RANGE": ("Starting state", "Building condition", "Each building starts in this range (0 to 100)", False),
     "STOCK_TOPUP": ("Starting state", "Stock top-up", "Raise to top up the Kettle and the Market once more", True),
     "MANIFEST": ("Economy", "Boat cargo", "What the supply boat brings each morning", True),
@@ -43,6 +44,9 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "WAGE_FALLBACK": ("Work and pay", "Fallback wage", "Used only when no wage is set (€)", True),
     "FARM_OUTPUT_PER_SHIFT": ("Work and pay", "Farm output", "Crops made by a shift at the Farm", True),
     "HARVEST_BASE": ("Work and pay", "Apple harvest", "Apples picked, plus Farming skill", True),
+    "SHIFT_OUTPUT": ("Work and pay", "Shift output", "Goods a shift makes at the Harbour, the Olive Grove and the Workshop", True),
+    "WORKSHOP_FINISHED": ("Work and pay", "Workshop goods", "Every third Workshop shift makes a chair, lantern or toolkit for export", True),
+    "FISH_CHANCE": ("Work and pay", "Fishing luck", "How often a rod off the pier catches a fish (0 to 1)", True),
     "UPKEEP_HOUR": ("Work and pay", "Upkeep hour", "When house upkeep is taken", True),
     "SALARY_HOUR": ("Work and pay", "Payday hour", "When wages and salaries are paid", True),
     "DEBT_WARN_DAYS": ("Work and pay", "Debt notice", "Days of unpaid upkeep before a public notice", True),
@@ -72,6 +76,9 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "BANK_DEFAULT_GRACE": ("Bank and justice", "Default after", "Hours past due before a loan defaults", True),
     "BANK_BAN_HOURS": ("Bank and justice", "Borrowing ban", "Hours a defaulter cannot borrow", True),
     "CRIMES": ("Bank and justice", "Crimes", "For each crime: fine (€), hours detained, damages (€)", True),
+    "FIRE_CHANCE": ("Disasters", "Random fires", "Chance of a fire somewhere on the island each day (0 to 1); doubled in a heatwave", True),
+    "WEAR_FLOOR": ("Disasters", "Wear floor", "Weather and age never take a building below this condition", True),
+    "OVERGROWTH": ("Disasters", "Overgrowth", "Neglected places and roads grow over", True),
     "CALENDAR": ("Village life", "Calendar", "Weekly events: name, place, from, to, what it gives", True),
 }  # fmt: skip
 

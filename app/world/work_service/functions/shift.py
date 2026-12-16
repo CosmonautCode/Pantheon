@@ -71,14 +71,29 @@ def check(slug: str, place: str, round_no: int) -> dict:
     return {"own": own, "public": public, "hired": hired, "works": works, "keeper": keeper}
 
 
+def _output(slug: str, place: str, goods: str) -> int:
+    """How many a shift makes (doc 35). A finished good is always one; a skilled Workshop hand
+    (Crafting 2 or more) makes one more part or material. Public works make the same."""
+    if goods in employment.FINISHED:
+        return 1
+    if place == "farm":
+        return defaults.FARM_OUTPUT_PER_SHIFT
+    made = int(defaults.SHIFT_OUTPUT.get(place, 1))
+    me = bodies.get(slug)
+    if place == "workshop" and made > 1 and me and me.skill("crafting") >= 2:
+        made += 1
+    return made
+
+
 def _goods(slug: str, place: str, keeper: str | None, works: bool, round_no: int) -> str:
     """Make what the shift makes: for the owner (or its employer), or for the Market stall on
     public works. Returns a note for the worker."""
     count = shifts_today(slug, round_no)
-    goods = employment.goods_for(place, count) if keeper or works else None
+    day = village_time.day_of(round_no)
+    goods = employment.goods_for(place, count, day) if keeper or works else None
     if not goods:
         return ""
-    quantity = defaults.FARM_OUTPUT_PER_SHIFT if place == "farm" and not works else 1
+    quantity = _output(slug, place, goods)
     if works:
         get_economy_manager().public_works_harvest(goods, quantity)
         produced, where = quantity, " It goes to the Market stall."
