@@ -76,7 +76,10 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
 .menu-panel.wide { height: 100%; }
 .setup { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(380px, 7fr); grid-template-rows: minmax(0, 1fr); gap: 20px; flex: 1 1 auto; min-height: 0; }
 .setup > section { min-height: 0; }
-.setup .options { overflow-y: auto; }
+.setup .options { overflow-y: auto; overscroll-behavior: contain; will-change: scroll-position; contain: paint; transform: translateZ(0); }
+/* Smooth scrolling on New simulation: a blur this wide over the animated statue is recomputed on
+   every frame and every scroll step, so this panel is near-opaque with no blur instead. */
+.menu-panel.wide { backdrop-filter: none; background: rgba(8, 16, 22, 0.95); }
 .setup .preview { display: flex; flex-direction: column; }
 .setup .preview .map-box { flex: 1 1 auto; min-height: 120px; display: flex; }
 .map-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
