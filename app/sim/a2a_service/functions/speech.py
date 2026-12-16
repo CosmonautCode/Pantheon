@@ -8,7 +8,7 @@ from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDe
 from app.foundation.database_service.repositories import bodies, events, social_links
 from app.sim.a2a_service.functions import chatter, common, feelings, grounding
 
-__all__ = ["TOOLS", "ask", "emote", "say_to", "speak_to_all", "whisper"]
+__all__ = ["TOOLS", "ask", "company", "emote", "say_to", "speak_to_all", "whisper"]
 
 EMOTES = ("wave", "smile", "frown", "laugh", "cry", "shrug", "nod", "sigh")
 _MAX_CHARS = 400
@@ -120,6 +120,11 @@ async def speak_to_all(ctx: RunContext[TurnRun], text: str) -> str:
     return "Your voice carries across the square." + grounding.check(line)
 
 
+def company(slug: str, place: str) -> bool:
+    """Another villager awake at ``place``: only then is a wave or a nod seen."""
+    return any(b.slug != slug and b.status == "awake" for b in bodies.at_place(place))
+
+
 async def emote(ctx: RunContext[TurnRun], kind: str, villager: str | None = None) -> str:
     """Show a feeling with your body: wave, smile, frown, laugh, cry, shrug, nod or sigh.
 
@@ -129,6 +134,8 @@ async def emote(ctx: RunContext[TurnRun], kind: str, villager: str | None = None
     """
     run = ctx.deps
     kind = kind.strip().lower()
+    if not company(run.slug, run.place):  # nobody to see it (or you walked on)
+        raise Refused("Nobody is here to see it.")
     if kind not in EMOTES:
         raise Refused(f"Choose one of: {', '.join(EMOTES)}.")
     body = common.here(run, villager, awake=False) if villager else None
@@ -148,5 +155,5 @@ TOOLS = (
     ToolDef(ask, minutes=2, kinds=ANY_TURN),
     ToolDef(whisper, minutes=2, kinds=ANY_TURN),
     ToolDef(speak_to_all, tier="place", places=frozenset({"square"}), minutes=5),
-    ToolDef(emote, minutes=1, kinds=ANY_TURN),
+    ToolDef(emote, tier="situational", needs=frozenset({"company"}), minutes=1, kinds=ANY_TURN),
 )

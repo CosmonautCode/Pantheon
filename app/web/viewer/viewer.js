@@ -145,7 +145,7 @@ function onWorldEvent(e) {
   const a = state.agents[e.actor];
   Poses.note(a, e);  // doc 34: talk, work and eat poses
   if (a && e.kind in SPEECH) { a.bubble = SPEECH[e.kind] ? e.data.line : "..."; a.bubbleUntil = performance.now() + 8000; }
-  else if (a && e.kind === "emoted") { a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000; }
+  else if (a && e.kind === "emoted" && !a.moving) { a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000; }
   if (e.kind === "overseer_appeared") {
     setOverseer(e.data.to);
     if (state.overseer && e.data.line) { state.overseer.bubble = e.data.line; state.overseer.bubbleUntil = performance.now() + 10000; }
