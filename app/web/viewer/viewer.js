@@ -70,7 +70,7 @@ function placeAgents(animate) {
 
 // ``keepCamera``: a map that changed under the camera (a place built) keeps its zoom and view.
 function applyWorld(world, animate, keepCamera = false) {
-  state.world = { ...(state.world || {}), ...world };
+  state.world = Buildings.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
   // doc 35: each place's live state (open, condition, state, fire, overgrowth) on every refresh
   for (const [key, live] of Object.entries(world.place_states || {})) if (state.places[key]) Object.assign(state.places[key], live);

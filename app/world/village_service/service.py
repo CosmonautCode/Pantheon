@@ -19,6 +19,7 @@ from app.world.village_service.functions import market as village_market
 from app.world.village_service.functions import overgrowth as village_overgrowth
 from app.world.village_service.functions import populate as village_populate
 from app.world.village_service.functions import prices as village_prices
+from app.world.village_service.functions import regime_style as village_regime_style
 from app.world.village_service.functions import replay as village_replay
 from app.world.village_service.functions import snapshot as village_snapshot
 
@@ -27,6 +28,10 @@ __all__ = ["VillageManager"]
 
 class VillageManager:
     """Reads and moves the world clock; stateless."""
+
+    def government_style(self) -> str:
+        """The government type the banners show."""
+        return village_regime_style.style()
 
     def current_round(self) -> int:
         return village_clock.current_round()

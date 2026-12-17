@@ -2,20 +2,15 @@
 // the Governor under the nation's banner, the Council below, then the Treasurer and the
 // Watchman (and the Constable when there is one), with the government type and the wage tax on
 // plinths at the foot, and between them the floor of the house: the ballot (ballot.js). Drawn
-// in HTML and CSS; the banners are inline SVG.
+// in HTML and CSS; the banners are inline SVG (viewer/banners.js).
 "use strict";
 (() => {
   const { esc } = Desk;
 
-  // The temple emblem in gold on a hanging cloth in the flag's colour, with a fringe.
-  const banner = (cls) => `<svg class="${cls}" viewBox="0 0 120 200" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
-    <rect x="2" y="0" width="116" height="6" rx="3" class="pole"/>
-    <path d="M10 6 H110 V170 L60 196 L10 170 Z" class="cloth"/>
-    <path d="M10 6 H110 V170 L60 196 L10 170 Z" class="trim"/>
-    <g class="emblem" transform="translate(60 92)">
-      <path d="M-30 -14 L0 -34 L30 -14 Z"/><rect x="-32" y="-12" width="64" height="5"/>
-      ${[-24, -12, 0, 12, 24].map((x) => `<rect x="${x - 3}" y="-5" width="6" height="30"/>`).join("")}
-      <rect x="-34" y="26" width="68" height="5"/><rect x="-38" y="32" width="76" height="5"/></g></svg>`;
+  // The banners of the government type (viewer/banners.js): town.js says which before it draws.
+  let flown = ["democracy", null];
+  const fly = (style, own) => { flown = [style, own]; };
+  const banner = (cls) => Banners.banner(cls, ...flown);
 
   // A seat: its title, who holds it, and a note (a term, an open election).
   function seat(role, slug, people, { rank = "", note = "", empty = "vacant" } = {}) {
@@ -53,9 +48,9 @@
         <div class="ch-tier">${council}</div>${ruler ? "" : Ballot.council(p.council_record)}
         <div class="ch-tier ch-wide">${seat("Treasurer", offices.treasurer, people)}${constable}${seat("Watchman", t.watchman, people)}</div>
         ${floor(t, p, rules, people)}
-        <div class="ch-floor">${plinth("Government", regime, "How the island is governed")}${plinth("Wage tax", `${n.tax_rate ?? 0}%`, "Paid on wages into the Treasury")}${plinth("Budget this week", Ballot.budget(p.budget), "The governor's weekly spending limits", "ch-small")}</div>
+        <div class="ch-floor">${plinth("Government", p.style || regime, "How the island is governed")}${plinth("Wage tax", `${n.tax_rate ?? 0}%`, "Paid on wages into the Treasury")}${plinth("Budget this week", Ballot.budget(p.budget), "The governor's weekly spending limits", "ch-small")}</div>
       </div>`;
   }
 
-  window.Chamber = { render, banner };
+  window.Chamber = { render, banner, fly };
 })();

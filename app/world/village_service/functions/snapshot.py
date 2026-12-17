@@ -8,7 +8,7 @@ from typing import Any
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import bodies, custom_items, items, world_state
 from app.world.map_service import get_map_manager
-from app.world.village_service.functions import boat, clock, closures, conditions
+from app.world.village_service.functions import boat, clock, closures, conditions, regime_style
 
 __all__ = ["snapshot"]
 
@@ -45,6 +45,9 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
     data["guns"] = {s: kind for kind in _guns() for s in items.holders(kind)}  # worn at the hip
     grown = json.loads(world_state.get("overgrowth") or "{}").get("roads", {})
     data["overgrown_roads"] = {k: v for k, v in grown.items() if v > 20}
+    data["government"] = regime_style.style()  # the flags on the map
+    nation = json.loads(world_state.get("nations") or "{}").get("halden", {})
+    data["flag"] = nation.get("flag")
     shut = frozenset(closures.closed_now(round_no))
     states = _place_states(maps, round_no, weather, shut)
     data["place_states"] = states  # doc 35: sent every time, so the viewer sees changes live

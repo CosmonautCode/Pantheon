@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 vm.runInContext(`window.Iso = { Cam: { zoom: 1 }, screen: (x, y, z = 0) => [x * 16 - y * 16, (x + y) * 8 - z],
   depth: (x, y) => x + y, W: 64, H: 64 };`, context);
-for (const file of ["ground.js", "wear.js", "open_wear.js", "buildings.js"]) {
+for (const file of ["ground.js", "wear.js", "open_wear.js", "banners.js", "buildings.js"]) {
   vm.runInContext(fs.readFileSync(path.join(webDir, "viewer", file), "utf8"), context);
 }
 const { Buildings, OpenWear, Wear } = context.window;

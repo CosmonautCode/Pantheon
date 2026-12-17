@@ -183,8 +183,7 @@ function grand(ctx, p, st, night, now) {
   ctx.beginPath(); ctx.ellipse(sx, sy - 5 * z, 9 * z, 9 * z, 0, Math.PI, 0); ctx.fill(); // the dome
   ctx.strokeStyle = "#444"; ctx.lineWidth = z; // the flag, from the top of the dome
   ctx.beginPath(); ctx.moveTo(sx, sy - 14 * z); ctx.lineTo(sx, sy - 30 * z); ctx.stroke();
-  const wave = Math.sin(now / 250) * 2 * z;
-  poly(ctx, [[sx, sy - 30 * z], [sx + 10 * z, sy - 27 * z + wave], [sx, sy - 24 * z]], "#d9483b");
+  Banners.flag(ctx, sx, sy - 30 * z, z, now, Buildings.world, 1.2);
 }
 
 // The Hall as a ruin: the podium, broken columns of uneven height, no roof, no dome.
@@ -239,8 +238,7 @@ function flag(ctx, x, y, zTop, now) {
   const z = Iso.Cam.zoom, [sx, sy] = S(x, y, zTop);
   ctx.strokeStyle = "#444"; ctx.lineWidth = z;
   ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 18 * z); ctx.stroke();
-  const wave = Math.sin(now / 250) * 2 * z;
-  poly(ctx, [[sx, sy - 18 * z], [sx + 10 * z, sy - 15 * z + wave], [sx, sy - 12 * z]], "#d9483b");
+  Banners.flag(ctx, sx, sy - 18 * z, z, now, Buildings.world);
 }
 
 function cross(ctx, x, y, zTop) {
@@ -288,5 +286,5 @@ function label(ctx, p) {
   ctx.fillText(text, sx - w / 2 + 5, sy - 1);
 }
 
-window.Buildings = { STYLE, building, label };
+window.Buildings = { STYLE, building, label, world: null };  // world: whose flags fly (viewer.js)
 })();

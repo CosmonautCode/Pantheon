@@ -34,9 +34,6 @@
 .ch-crest { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; }
 .ch-banner { height: clamp(80px, 21cqh, 300px); width: calc(clamp(80px, 21cqh, 300px) * 0.6); }
 .chamber .pole { fill: #8a6f3a; }
-.chamber .cloth { fill: var(--flag); }
-.chamber .trim { fill: none; stroke: var(--gold); stroke-width: 3; }
-.chamber .emblem { fill: var(--gold-2); }
 .chamber h2.ch-name { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
   font-size: clamp(20px, 3.4cqh, 40px); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); text-align: center; }
 

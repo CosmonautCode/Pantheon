@@ -19,6 +19,7 @@ from app.world.governance_service.functions import public_notice as gov_public_n
 from app.world.governance_service.functions import regime as gov_regime
 from app.world.governance_service.functions import tools as gov_tools
 from app.world.governance_service.functions import vote_rules as gov_vote_rules
+from app.world.village_service import get_village_manager
 
 __all__ = ["GovernanceManager"]
 
@@ -40,6 +41,7 @@ class GovernanceManager:
     def politics(self, round_no: int) -> dict:
         return {
             "regime": gov_regime.get(),
+            "style": get_village_manager().government_style(),  # what the banners show
             "council": gov_council.members(),
             "council_items": gov_council.pending(),
             "council_record": gov_council.record(),
