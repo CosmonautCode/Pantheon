@@ -2,9 +2,10 @@
 
 All notable changes to Pantheon are in this file.
 
-Versioning: each feature branch merged into `main` starts a new major version. Each fix branch
-merged into `main` on its own is a patch version. Work committed straight to `main` before the
-first feature branch is in version 1, in minor versions by milestone. Dates are commit dates.
+Versioning: Pantheon is in alpha, so every version is 0.x until 1.0.0 is reached. Each feature
+branch merged into `main` starts a new minor version (0.4.0, 0.5.0). Each fix branch merged into
+`main` on its own is a patch version (0.4.1). Work committed straight to `main` before the first
+feature branch is in 0.0.1 and 0.1.x, one version for each milestone. Dates are commit dates.
 
 ## [0.4.1] - 2026-12-14
 
@@ -17,7 +18,7 @@ Merge of `fix/watch-ledger`.
   column one or two words wide.
 
 ### Changed
-- The main menu shows "Alpha 4.0.1" (`APP_VERSION` in `app/config.py`).
+- The main menu shows "Alpha 0.4.1" (`APP_VERSION` in `app/config.py`).
 
 ## [0.4.0] - 2026-12-14
 
@@ -157,7 +158,7 @@ Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements
 ### Fixed
 - At start, a program that holds the app's port is stopped, and the stop is logged.
 
-## [0.3.0] - 2026-12-09
+## [0.1.3] - 2026-12-09
 
 ### Added
 - More than one NVIDIA key. Each key has its own rate limit, keys rotate between turns, and a
@@ -177,7 +178,7 @@ Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements
 - Rate limiting of requests per minute.
 - Layering of the code, and startup and shutdown.
 
-## [0.2.0] - 2026-12-04
+## [0.1.2] - 2026-12-04
 
 ### Added
 - The east quarter: Tavern, Bank, Graveyard and Black Market, with new villagers and homes.
