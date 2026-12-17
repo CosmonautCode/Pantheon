@@ -6,6 +6,7 @@ from __future__ import annotations
 from app.foundation.common_service import agents, seeded
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, events
+from app.sim.turn_service import get_turn_manager
 from app.world.construction_service import get_construction_manager
 from app.world.disaster_service import get_disaster_manager
 from app.world.map_service import get_map_manager
@@ -56,10 +57,12 @@ def put_out_fire(round_no: int, place: str, message: str) -> int:
 
 
 def send_aid(round_no: int, key: str, message: str) -> int:
-    """Aid from the Mainland, free and at once (lands on the Square without a Helipad)."""
+    """Aid from the Mainland, free and at once (lands on the Square without a Helipad).
+    The governor is alerted and decides: direct them, or send them away."""
     if key not in _AID:
         raise ValueError(f"aid is one of {', '.join(_AID)}")
-    get_disaster_manager().send_aid(key, round_no)
+    for slug, text in get_disaster_manager().send_aid(key, round_no).items():
+        get_turn_manager().alert(slug, text)
     return _say(round_no, "overseer_aid", message or f"A helicopter is coming with {key}.")
 
 

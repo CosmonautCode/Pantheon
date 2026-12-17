@@ -56,8 +56,6 @@ report.walking = w.moving && w.gx < 25;
 step(20000);
 report.arrived = !w.moving && Math.hypot(w.gx - 32, w.gy - 32) < 5; report.stillThere = crafts().length === 1 && !crafts()[0].flying;
 Crew.fire("workshop", now);
-const el = { innerHTML: "", classList: { toggle() {} } };
-Heli.banner(el, world, places, now); report.banner = el.innerHTML;
 world.flights = []; world.visitors = [];
 step(2000);
 const [c] = crafts();

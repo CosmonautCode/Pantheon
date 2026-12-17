@@ -24,5 +24,4 @@ def test_a_helicopter_waits_for_its_crew_and_then_flies_home():
     assert found["outWhileFlying"] == 0 and found["flying"]
     assert found["outAfterLanding"] == 4 and found["waits"]
     assert found["walking"] and found["arrived"] and found["stillThere"]
-    assert "Firefighters: at workshop" in found["banner"]
     assert found["crewAboard"] and found["noseFirst"] and found["gone"]

@@ -80,7 +80,7 @@ const EFFECTS = [
     fields: [{ kind: "choice", name: "place", label: "Building", values: BUILDINGS, labels: BUILDINGS.map((p) => p.replace(/_/g, " ")) }, f.slider("amount", "Fire", 5, 100, 30), f.text()] },
   { id: "putout", group: "Disasters", name: "Quench", cast: "Put out", about: "Put out one fire, or every fire on the island at once.",
     fields: [{ kind: "choice", name: "place", label: "Which fire", values: ["all", ...BUILDINGS], labels: ["every fire", ...BUILDINGS.map((p) => p.replace(/_/g, " "))] }, f.text()] },
-  { id: "aid", group: "Disasters", name: "Mainland aid", cast: "Send", about: "A helicopter brings aid at once, free: medics, firefighters, a food crate or four soldiers (who obey the governor). Without a Helipad it lands on the Square.",
+  { id: "aid", group: "Disasters", name: "Mainland aid", cast: "Send", about: "A helicopter brings aid at once, free: medics, firefighters, a food crate or soldiers. The governor is told at once, commands them and can send them away. Without a Helipad it lands on the Square.",
     fields: [f.choice("key", "Aid", ["medics", "firefighters", "food", "soldiers"]), f.text()] },
   { id: "recall", group: "Disasters", name: "Recall aid", cast: "Recall", about: "The Mainland's people fly home at once.", fields: [f.text()] },
   { id: "build", group: "Disasters", name: "Raise", cast: "Place on the map", about: "Spawn a building: any kind the island lacks, or a new house. Its outline follows your mouse on the map, green where it can stand; click to raise it there, right-click or Esc to cancel. A ruin is made whole where it stands. The world must be on its own copy of a map.",

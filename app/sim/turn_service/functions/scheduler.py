@@ -25,7 +25,7 @@ from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
 from app.world.work_service import get_work_manager
 
-__all__ = ["add_round_hook", "order", "reset_hooks", "run_round", "take_turn"]
+__all__ = ["add_round_hook", "order", "play_alerts", "reset_hooks", "run_round", "take_turn"]
 
 logger = logging.getLogger(__name__)
 RoundHook = Callable[[int], Awaitable[None]]
@@ -152,6 +152,12 @@ async def _panic(round_no: int) -> list[TurnOutcome]:
 async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
     """One villager's turn with its reactions and conversations, through the runner."""
     return await lanes.run([slug], lambda job: _play(job, round_no))
+
+
+async def play_alerts() -> list[TurnOutcome]:
+    """The turns of those just alerted (``alerts.py``), when no hour is being played."""
+    round_no = get_village_manager().current_round()
+    return await lanes.run([], lambda job: _play(job, round_no))
 
 
 async def run_round() -> list[TurnOutcome]:

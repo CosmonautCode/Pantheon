@@ -9,7 +9,15 @@ from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, custom_items, events, items, turns
 from app.sim.turn_service import get_turn_manager
 from app.sim.turn_service.functions import ending, scheduler
-from app.world.disaster_service.functions import noise, outbreak, panic, troops, visitors
+from app.world.disaster_service import get_disaster_manager
+from app.world.disaster_service.functions import (
+    flights,
+    noise,
+    outbreak,
+    panic,
+    troops,
+    visitors,
+)
 from tests.fakes import call
 
 END = [call("end_turn", mood="fine", intention="carry on")]
@@ -77,8 +85,32 @@ def test_a_soldiers_shot_carries_no_bite(world):
     _zombie("vince", place="square")
     visitors.arrive("soldier", 3, "square")
     before = dict(outbreak.infected())
-    assert troops._shoot(visitors.all_(), "vince", None, 8)
+    assert troops.defend(visitors.all_(), 8)
     assert bodies.get("vince").is_dead and outbreak.infected() == before  # nobody bitten
+
+
+def test_a_soldier_fires_until_the_place_is_clear(world):
+    for slug in ("vince", "rex", "kodi"):
+        _zombie(slug, place="park")
+    for slug in ("vince", "rex", "kodi"):
+        bodies.update(slug, place="park")
+    visitors.arrive("soldier", 1, "park")
+    troops.defend(visitors.all_(), 8)
+    assert outbreak.zombies_at("park") == []
+    assert all(bodies.get(slug).is_dead for slug in ("vince", "rex", "kodi"))
+
+
+def test_soldiers_clear_the_place_they_land_at_before_they_go_anywhere(world):
+    get_disaster_manager().send_aid("soldiers", 8)
+    landed_at = visitors.all_()[0]["place"]
+    _zombie("vince", place=landed_at)
+    elsewhere = [b.slug for b in bodies.all_bodies() if b.slug != "vince"]
+    for n, slug in enumerate(elsewhere):  # four busier places draw every soldier away
+        bodies.update(slug, place=("market", "town_hall", "port", "park")[n % 4], status="awake")
+    for _ in range(flights.LANDING + 1):
+        get_disaster_manager().mission_tick(8)
+    assert landed_at not in {v["place"] for v in visitors.all_()}  # they have left it
+    assert bodies.get("vince").is_dead
 
 
 def test_a_zombie_walks_toward_a_gunshot(world):

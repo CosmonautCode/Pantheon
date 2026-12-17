@@ -15,6 +15,7 @@ State: ``world_state["visitors"]`` [{id, flight, role, place}] and ``world_state
 from __future__ import annotations
 
 import json
+import math
 
 from pydantic_ai import RunContext
 
@@ -25,11 +26,13 @@ from app.world.disaster_service.functions import fire
 from app.world.map_service import get_map_manager
 
 __all__ = [
-    "CRATE", "DOUSE", "TOOLS", "all_", "arrive", "at", "drop_crate", "flags", "open_crate", "save",
-    "work",
+    "CRATE", "DOUSE", "TICK", "TOOLS", "all_", "arrive", "at", "drop_crate", "flags", "open_crate",
+    "save", "walk_ticks", "work",
 ]  # fmt: skip
 
 CRATE, TAKE = 40, 4
+_WALK, _LONGEST = 3.2, 10  # tiles a second (the viewer's walkers), most ticks a walk may take
+TICK = 2.0  # seconds a step of a mission
 DOUSE, HEAL = 5, 25  # a firefighter's part of one step of work; a patient's gain from one
 _FOOD = ("bread", "fish", "apple", "bread")
 _LOOKS = {"medic": "medics in white", "firefighter": "firefighters in red helmets",
@@ -50,6 +53,15 @@ def arrive(role: str, count: int, place: str, flight: int = 0) -> None:
     found += [{"id": start + n, "flight": flight, "role": role, "place": place}
               for n in range(1, count + 1)]  # fmt: skip
     save(found)
+
+
+def walk_ticks(a: str, b: str) -> int:
+    """How many steps of a mission the walk from ``a`` to ``b`` takes."""
+    try:
+        tiles = get_map_manager().distance(a, b)
+    except KeyError:
+        return 1
+    return max(1, min(_LONGEST, math.ceil((tiles / _WALK + 1) / TICK)))
 
 
 def at(place: str) -> str | None:

@@ -15,7 +15,7 @@ SHORT_TURN_TOOLS = frozenset(
     "apologise forgive hug insult shove punch defend flee accept_conversation "
     "decline_conversation end_conversation accept_loan save_memory check_self end_turn go_to "
     "look_around join_group speak_to_all use_on inspect_place board_up_home unboard_home "
-    "shoot_zombie".split()
+    "shoot_zombie direct_aid dismiss_aid order_troops".split()
 )
 
 

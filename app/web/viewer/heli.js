@@ -139,27 +139,5 @@ function crate(ctx, c, places) {
   ctx.fillStyle = "#e8e2d0"; ctx.fillRect(sx - 6 * z, sy - 7 * z, 12 * z, 2 * z);
 }
 
-// The banner in the top right of the map: aid on its way (a governor's call: its ETA, or
-// grounded by a storm), and what each helicopter and its crew are doing now.
-const NAMES = { medics: "Medics", firefighters: "Firefighters", food: "Food aid", soldiers: "Soldiers" };
-function banner(el, world, places, now) {
-  if (!el) return;
-  const lines = (world.aid_inbound || []).map((c) => {
-    const eta = Math.max(0, c.due - world.round);
-    return `${NAMES[c.kind] || c.kind} inbound by helicopter: ${c.grounded ? "grounded by the storm, waiting" : `ETA ${eta ? `${eta} h` : "this hour"}`}`;
-  });
-  for (const c of fleet?.values() || []) {
-    const f = c.flight, who = NAMES[f.kind] || "Aid", eta = Math.ceil(IN - (now - c.came) / 1000);
-    const at = [...new Set((world.visitors || []).filter((v) => v.flight === f.id && v.place !== f.place).map((v) => places[v.place]?.name.replace(/^the /, "") || v.place))];
-    if (c.left !== null) lines.push(`${who}: the helicopter is flying home`);
-    else if (eta > 0) lines.push(`${who} inbound: landing in ${eta} s`);
-    else if (f.phase === "boarding") lines.push(`${who}: returning to the helicopter`);
-    else lines.push(`${who}: ${at.length ? `at ${at.join(", ")}` : "landed"}`);
-  }
-  const html = lines.map((l) => `<div>${l}</div>`).join("");
-  if (el.innerHTML !== html) el.innerHTML = html;
-  el.classList.toggle("hidden", !lines.length);
-}
-
-window.Heli = { pad, body, update, offset, landed, craft, crate, banner };
+window.Heli = { pad, body, update, offset, landed, craft, crate };
 })();

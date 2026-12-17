@@ -4,7 +4,8 @@ The governor calls it at the Radio Station or the Government Hall; the Treasury 
 needs a Helipad. It lands 2 hours later, unless a storm grounds it (it waits for the first hour
 without one). The Overseer can send aid free, at once, even with no Helipad (it lands on the
 Square). What comes is in ``KINDS``: four scripted visitors (``visitors.py``), who walk to their
-work and back; the helicopter waits for them (``flights.py``). ``dismiss_aid`` sends them home.
+work and back; the helicopter waits for them (``flights.py``). The governor directs them or sends
+them home (``command.py``).
 
 State: ``world_state["aid_calls"]`` [{kind, due, free}].
 """
@@ -22,7 +23,7 @@ from app.world.disaster_service.functions import flights
 from app.world.economy_service import get_economy_manager
 from app.world.map_service import get_map_manager
 
-__all__ = ["DELAY", "KINDS", "TOOLS", "call_aid", "dismiss_aid", "flags", "on_round", "pad", "send"]
+__all__ = ["DELAY", "KINDS", "TOOLS", "call_aid", "on_round", "pad", "send"]
 
 KINDS = {  # kind: (cost, the most hours they stay, role); four come in each helicopter
     "medics": (250, 24, "medic"),
@@ -111,32 +112,8 @@ def _land(kind: str, round_no: int) -> None:
                   data={"reach": "village", "kind": kind})  # fmt: skip
 
 
-async def dismiss_aid(ctx: RunContext[TurnRun], kind: str) -> str:
-    """As governor: send the Mainland's people home. They walk back to their helicopter and fly
-    off.
-
-    Args:
-        kind: medics, firefighters, soldiers, or all.
-    """
-    run = ctx.deps
-    kind = kind.strip().lower()
-    if town.holder("mayor") != run.slug:
-        raise Refused("Only the governor can dismiss the Mainland's people.")
-    if kind not in (*KINDS, "all"):
-        raise Refused("Dismiss medics, firefighters, soldiers or all.")
-    count = flights.dismiss(None if kind == "all" else kind, run.round)
-    if not count:
-        raise Refused("None of them are here, or they are already leaving.")
-    return "They salute and walk back to the helicopter."
-
-
-def flags(run: TurnRun) -> set[str]:
-    return {"has_aid"} if flights.all_() and town.holder("mayor") == run.slug else set()
-
-
 TOOLS = (
     ToolDef(
         call_aid, tier="place", places=frozenset({"radio_station", "town_hall"}), minutes=10
     ),  # fmt: skip
-    ToolDef(dismiss_aid, tier="situational", needs=frozenset({"has_aid"}), minutes=2),
 )

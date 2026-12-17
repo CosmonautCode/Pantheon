@@ -3,6 +3,7 @@ firefighters, food, soldiers) and evacuation."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from app.foundation.common_service import agents
@@ -17,7 +18,14 @@ from app.foundation.database_service.repositories import (
 )
 from app.sim.narrator_service import get_narrator_manager
 from app.sim.turn_service import get_turn_manager
-from app.sim.turn_service.functions import ending, perceive, scheduler
+from app.sim.turn_service.functions import (
+    alerts,
+    clock_loop,
+    ending,
+    lanes,
+    perceive,
+    scheduler,
+)
 from app.world.disaster_service import get_disaster_manager
 from app.world.disaster_service.functions import (
     aid,
@@ -29,7 +37,7 @@ from app.world.disaster_service.functions import (
     visitors,
 )
 from app.world.economy_service import get_economy_manager
-from app.world.village_service import get_village_manager
+from app.world.map_service import get_map_manager
 from tests.fakes import call
 
 END = [call("end_turn", mood="fine", intention="carry on")]
@@ -145,17 +153,85 @@ async def test_the_food_crate_gives_four_food_each(world):
     assert json.loads(world_state.get("aid_crate"))["left"] == visitors.CRATE - 4
 
 
-async def test_soldiers_shoot_on_the_governors_order_and_the_village_knows(world):
+async def _hunt_for_vince(world, place: str, order: str = "shoot") -> None:
+    """Soldiers are on the island, and the governor orders them to find Vince, at ``place``."""
     town.set_office("mayor", "cyrus", 1)
-    visitors.arrive("soldier", 4, "square")
     bodies.update("cyrus", place="town_hall")
-    found = await _act(world, "cyrus", call("order_troops", order="shoot", target="Vince"))
+    get_disaster_manager().send_aid("soldiers", 3)
+    for _ in range(flights.LANDING + 1):
+        get_disaster_manager().mission_tick(3)
+    bodies.update("vince", place=place, health=100, status="awake")
+    found = await _act(world, "cyrus", call("order_troops", order=order, target="Vince"))
     assert found[0]["refused"] == 0
-    bodies.update("vince", place="park", health=100)
-    troops.on_round(4)
-    assert bodies.get("vince").is_dead
-    shot = events.latest(5, kind="shot")[-1]
-    assert "Cyrus" in shot["text"] and shot["data"]["reach"] == "village"
+
+
+async def test_soldiers_search_for_the_villager_and_the_one_who_finds_them_fires(world):
+    await _hunt_for_vince(world, "graveyard")
+    assert bodies.get("vince").health == 100  # nobody knows where Vince is yet
+    looked, health = set(), []
+    for _ in range(400):
+        get_disaster_manager().mission_tick(3)  # all in the same hour
+        looked |= {v["place"] for v in visitors.all_()}
+        health.append(bodies.get("vince").health)
+        if bodies.get("vince").is_dead:
+            break
+    assert bodies.get("vince").is_dead and bodies.get("vince").home_place in looked
+    assert [h for h in dict.fromkeys(health) if h > 0] == [100, 60, 20]  # one shot at a time
+    shots = events.latest(50, kind="shot")
+    assert len(shots) == 3 and all("A soldier shot Vince" in s["text"] for s in shots)
+    assert all("Cyrus" in s["text"] for s in shots)
+    assert sum(s["data"].get("reach") == "village" for s in shots) == 1  # told once
+    assert troops.orders()["order"] == "spread"
+
+
+async def test_a_soldier_already_beside_the_villager_fires_at_once(world):
+    await _hunt_for_vince(world, "park")
+    bodies.update("vince", place=visitors.all_()[0]["place"])
+    get_disaster_manager().mission_tick(3)
+    assert bodies.get("vince").health == 60
+
+
+async def test_soldiers_hunt_nobody_while_the_world_is_paused(world):
+    await _hunt_for_vince(world, "park")
+    bodies.update("vince", place=visitors.all_()[0]["place"])
+    for _ in range(20):
+        get_disaster_manager().mission_tick(3, playing=False)
+    assert bodies.get("vince").health == 100
+
+
+async def test_soldiers_wait_at_the_door_of_a_boarded_up_home(world):
+    home = bodies.get("vince").home_place
+    await _hunt_for_vince(world, home)
+    get_map_manager().board(home, 3)
+    for _ in range(60):
+        get_disaster_manager().mission_tick(3)
+    assert bodies.get("vince").health == 100 and home in {v["place"] for v in visitors.all_()}
+    get_map_manager().unboard(home)
+    get_disaster_manager().mission_tick(3)
+    assert bodies.get("vince").health == 60
+
+
+async def test_soldiers_search_for_the_villager_they_must_arrest(world):
+    await _hunt_for_vince(world, "graveyard", "arrest")
+    troops.on_round(4)  # a new hour does not find Vince for them
+    assert bodies.get("vince").status == "awake"
+    for _ in range(400):
+        get_disaster_manager().mission_tick(4)
+        if bodies.get("vince").status == "detained":
+            break
+    vince = bodies.get("vince")
+    assert vince.status == "detained" and vince.health == 100 and vince.status_until == 16
+    assert vince.place in {v["place"] for v in visitors.all_()}  # one soldier goes along
+    assert len(events.latest(50, kind="detained")) == 1 and troops.orders()["order"] == "spread"
+
+
+async def test_soldiers_cannot_arrest_someone_behind_boards(world):
+    home = bodies.get("vince").home_place
+    await _hunt_for_vince(world, home, "arrest")
+    get_map_manager().board(home, 3)
+    for _ in range(60):
+        get_disaster_manager().mission_tick(3)
+    assert bodies.get("vince").status == "awake" and home in {v["place"] for v in visitors.all_()}
 
 
 async def test_only_the_governor_commands_the_soldiers(world):
@@ -221,7 +297,70 @@ def test_the_overseers_aid_is_sent_to_the_map_at_once(world, monkeypatch):
     assert [d["event"]["kind"] for d in sent if "event" in d].count("aid_landed") == 1
 
 
-def test_a_governors_call_shows_as_inbound_with_its_eta(world):
-    aid.send("medics", 3, free=False)
-    inbound = get_village_manager().snapshot(include_map=False)["aid_inbound"]
-    assert inbound == [{"kind": "medics", "due": 3 + aid.DELAY, "free": False}]
+async def test_the_governor_is_told_at_once_and_decides_about_the_overseers_aid(world):
+    town.set_office("mayor", "cyrus", 1)
+    bodies.update("cyrus", place="town_hall", status="asleep")
+    world.script["cyrus"] = [[call("order_troops", order="guard", target="market")], END]
+    get_narrator_manager().god("send_aid", key="soldiers", message="")
+    told = events.latest(1, kind="aid_alert")[0]
+    assert told["target"] == "cyrus" and "under your control" in told["text"]
+    assert bodies.get("cyrus").status == "awake"  # a call from the Mainland wakes him
+    played = await scheduler.play_alerts()  # between hours: no waiting for his next turn
+    assert [(o.slug, o.kind) for o in played] == [("cyrus", "reaction")]
+    assert {v["place"] for v in visitors.all_()} == {"market"}
+    assert await scheduler.play_alerts() == []
+
+
+async def test_an_alert_goes_before_the_turns_still_waiting(world):
+    played = []
+
+    async def play(job):
+        played.append((job.slug, job.kind))
+        if job.slug == "mira":
+            alerts.add("cyrus", "The Mainland has sent medics.")
+        return [], []
+
+    await lanes.run(["mira", "kodi"], play)
+    assert played == [("mira", "regular"), ("cyrus", "reaction"), ("kodi", "regular")]
+
+
+async def test_the_clock_plays_an_alert_between_hours_without_starting_the_next(world, monkeypatch):
+    played = []
+
+    async def play_alerts():
+        played.append(alerts.take())
+
+    monkeypatch.setattr(clock_loop.scheduler, "play_alerts", play_alerts)
+    waiting = asyncio.create_task(clock_loop._between_hours(30))
+    await asyncio.sleep(0.05)
+    get_turn_manager().alert("cyrus", "The Mainland has sent medics.")
+    await asyncio.sleep(0.05)
+    assert len(played) == 1 and not waiting.done()
+    clock_loop.wake()
+    await asyncio.wait_for(waiting, 1)
+
+
+async def test_the_governor_directs_medics_and_can_send_them_away(world):
+    town.set_office("mayor", "cyrus", 1)
+    bodies.update("cyrus", place="town_hall")
+    for body in bodies.all_bodies():
+        bodies.update(body.slug, health=100, sick=False)
+    get_disaster_manager().send_aid("medics", 3)
+    assert any("under your control" in line for line in get_disaster_manager().todo("cyrus"))
+    found = await _act(world, "cyrus", call("direct_aid", kind="medics", place="library"))
+    assert found[0]["refused"] == 0
+    been = set()
+    for _ in range(12):
+        get_disaster_manager().mission_tick(3)
+        been |= {v["place"] for v in visitors.all_()}
+    assert "library" in been
+    get_disaster_manager().send_aid("firefighters", 3)
+    found = await _act(world, "cyrus", call("dismiss_aid", kind="all"))
+    assert found[0]["refused"] == 0
+    assert {f["phase"] for f in flights.all_()} == {"boarding"}
+
+
+def test_nobody_is_alerted_when_the_island_has_no_governor(world):
+    if town.holder("mayor"):
+        bodies.update(town.holder("mayor"), status="away")
+    assert get_disaster_manager().send_aid("medics", 3) == {}

@@ -7,6 +7,7 @@ from typing import Any
 from app.agent.llm_service.service import Sampling
 from app.foundation.common_service.models.tools import ToolDef
 from app.sim.turn_service.errors import NotYourTurn
+from app.sim.turn_service.functions import alerts as turn_alerts
 from app.sim.turn_service.functions import budgets as turn_budgets
 from app.sim.turn_service.functions import clock_loop as turn_clock
 from app.sim.turn_service.functions import ending as turn_ending
@@ -43,6 +44,12 @@ class TurnManager:
     def deliver(self) -> int:
         return turn_perceive.deliver_new()
 
+    def alert(self, slug: str, text: str) -> None:
+        """``slug`` must act on this now: a reaction turn before every turn still waiting."""
+        turn_alerts.add(slug, text)
+        turn_lanes.wake()
+        turn_clock.nudge()
+
     def add_round_hook(self, hook) -> None:
         turn_scheduler.add_round_hook(hook)
 
@@ -57,6 +64,7 @@ class TurnManager:
         await turn_timelapse.stop()
         await turn_missions.stop()
         await turn_clock.stop()
+        turn_alerts.reset()
 
     def step(self, rounds: int = 1) -> None:
         turn_clock.step(rounds)

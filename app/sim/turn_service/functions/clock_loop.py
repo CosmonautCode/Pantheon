@@ -11,14 +11,15 @@ import logging
 import time
 
 from app.foundation.events_service import get_event_hub
-from app.sim.turn_service.functions import ending, gate, scheduler
+from app.sim.turn_service.functions import alerts, ending, gate, scheduler
 from app.world.village_service import get_village_manager
 
-__all__ = ["is_running", "start", "step", "stop", "wake"]
+__all__ = ["is_running", "nudge", "reset", "start", "step", "stop", "wake"]
 
 logger = logging.getLogger(__name__)
 _task: asyncio.Task | None = None
 _wake: asyncio.Event | None = None
+_called = False  # ``wake`` was called: stop waiting (a ``nudge`` only plays the alerts)
 _steps = 0
 _default_speed = 240.0
 
@@ -31,8 +32,16 @@ def _event() -> asyncio.Event:
 
 
 def wake() -> None:
+    global _called
+    _called = True
     _event().set()
     gate.wake()
+
+
+def nudge() -> None:
+    """An alert waits: play it now if the world is between hours (no clock: nobody to wake)."""
+    if _wake is not None:
+        _wake.set()
 
 
 def step(rounds: int = 1) -> None:
@@ -49,6 +58,26 @@ async def _sleep(seconds: float) -> None:
         await asyncio.wait_for(event.wait(), timeout=max(0.0, seconds))
     except TimeoutError:
         pass
+
+
+async def _between_hours(gap: float) -> None:
+    """Wait for the next hour, and play what cannot wait for it."""
+    global _called
+    _called, until = False, time.monotonic() + gap
+    while not _called and (left := until - time.monotonic()) > 0:
+        if alerts.waiting():
+            try:
+                await scheduler.play_alerts()
+            except Exception:  # noqa: BLE001 - log and keep the world alive
+                logger.exception("An alert failed")
+            continue
+        if left > 1:
+            get_event_hub().publish(
+                "system.status", state="between_hours",
+                text="The hour is played. The next one starts at the chosen speed.",
+                until_ms=int((time.time() + left) * 1000),
+            )  # fmt: skip
+        await _sleep(left)
 
 
 async def _loop() -> None:
@@ -78,13 +107,7 @@ async def _loop() -> None:
             _steps -= 1
             continue
         gap = village.speed(_default_speed) - (time.monotonic() - started)
-        if gap > 1:
-            get_event_hub().publish(
-                "system.status", state="between_hours",
-                text="The hour is played. The next one starts at the chosen speed.",
-                until_ms=int((time.time() + gap) * 1000),
-            )  # fmt: skip
-        await _sleep(gap)
+        await _between_hours(gap)
 
 
 def start(default_speed: float) -> None:
@@ -95,15 +118,19 @@ def start(default_speed: float) -> None:
 
 
 async def stop() -> None:
-    global _task, _wake, _steps
     if _task is not None:
         _task.cancel()
         try:
             await _task
         except asyncio.CancelledError:
             pass
-    _task, _wake, _steps = None, None, 0
+    reset()
     gate.reset()
+
+
+def reset() -> None:
+    global _task, _wake, _called, _steps
+    _task, _wake, _called, _steps = None, None, False, 0
 
 
 def is_running() -> bool:

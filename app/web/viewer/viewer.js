@@ -260,7 +260,7 @@ function groundDepth(p) {
 const EVENT_SOUNDS = { shot: "shot", zombie_shot: "shot", zombie_here: "groan", fire_alarm: "bell", aid_landed: "siren" };
 function sounds(e) {
   const name = EVENT_SOUNDS[e.kind], p = state.places[e.place];
-  if (!name || !p) return;
+  if (!name || !p || (name === "siren" && !["medics", "firefighters"].includes(e.data?.kind))) return;
   const [sx, sy] = Iso.screen(p.x + p.w / 2, p.y + p.h / 2);
   WorldSound.play(name, sx, sy, state.view.w, state.view.h);
 }
@@ -270,7 +270,7 @@ function ambience(now, craft) {
   const at = (x, y) => Iso.screen(x, y), { w, h } = state.view;
   for (const p of Object.values(state.places)) {
     if (p.fire) WorldSound.play("fire", ...at(p.x + p.w / 2, p.y + p.h / 2), w, h, now);
-    if (p.kind === "site" && Object.values(state.agents).some((a) => a.body?.place === p.key)) WorldSound.play("hammer", ...at(p.x, p.y), w, h, now);
+    if ((p.kind === "site" || p.building) && Object.values(state.agents).some((a) => a.body?.place === p.key && a.body.status === "awake")) WorldSound.play("hammer", ...at(p.x, p.y), w, h, now);
   }
   for (const a of Object.values(state.agents)) if (a.body?.status === "zombie" && a.gx !== undefined) WorldSound.play("groan", ...at(a.gx, a.gy), w, h, now);
   for (const c of craft) if (c.rotor > 0) WorldSound.play("rotor", ...at(c[0], c[1]), w, h, now);
@@ -373,7 +373,6 @@ function frame(now) {
     const { list, night } = objects(now);
     list.forEach(([, draw]) => draw());
     Placer.draw(ctx);  // doc 35: a building being placed by hand
-    if (state.replay === null) Heli.banner($("aid-banner"), state.world, state.places, now);  // aid on its way
     Life.sky(ctx, state.replay !== null ? state.replayWorld : state.world, w, h, now);
     if (night) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";

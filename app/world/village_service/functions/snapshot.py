@@ -38,7 +38,6 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
     # the disaster domain in world_state; read here, so the village does not import it)
     data["visitors"] = json.loads(world_state.get("visitors") or "[]")
     data["flights"] = json.loads(world_state.get("flights") or "[]")  # helicopters on the ground
-    data["aid_inbound"] = json.loads(world_state.get("aid_calls") or "[]")  # paid calls on the way
     data["crate"] = json.loads(world_state.get("aid_crate") or "null")
     outbreak = json.loads(world_state.get("outbreak") or "{}")
     data["zombies"] = sorted(outbreak.get("zombies", {}))

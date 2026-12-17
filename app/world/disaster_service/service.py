@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
 from app.world.disaster_service.functions import aid as disaster_aid
+from app.world.disaster_service.functions import command as disaster_command
 from app.world.disaster_service.functions import evacuation as disaster_evacuation
 from app.world.disaster_service.functions import fire as disaster_fire
 from app.world.disaster_service.functions import fire_roll as disaster_fire_roll
@@ -44,11 +45,11 @@ class DisasterManager:
     def flags(self, run: TurnRun) -> set[str]:
         return (disaster_notice.flags(run) | disaster_visitors.flags(run)
                 | disaster_troops.flags(run) | disaster_outbreak_tools.flags(run)
-                | disaster_evacuation.flags(run) | disaster_aid.flags(run))  # fmt: skip
+                | disaster_evacuation.flags(run) | disaster_command.flags(run))  # fmt: skip
 
     def todo(self, slug: str) -> list[str]:
         return (disaster_notice.todo(slug) + disaster_outbreak_tools.todo(slug)
-                + disaster_evacuation.todo(slug))  # fmt: skip
+                + disaster_evacuation.todo(slug) + disaster_command.todo(slug))  # fmt: skip
 
     def seen(self, place: str, viewer: str) -> list[str]:
         """What a villager at ``place`` sees of the disasters: responders, zombies."""
@@ -75,16 +76,19 @@ class DisasterManager:
 
     # --- Aid, the outbreak, evacuation (the Overseer) -------------------------------------
 
-    def send_aid(self, kind: str, round_no: int) -> None:
+    def send_aid(self, kind: str, round_no: int) -> dict[str, str]:
+        """The Overseer's aid. Returns who must be told at once, and what: the governor."""
         disaster_aid.send(kind, round_no, free=True)
+        return disaster_command.alert(kind, round_no)
 
     def recall_aid(self, round_no: int) -> int:
         """Every crew walks back to its helicopter. Returns how many helicopters will leave."""
         return disaster_flights.dismiss(None, round_no)
 
-    def mission_tick(self, round_no: int) -> bool:
+    def mission_tick(self, round_no: int, playing: bool = True) -> bool:
         """A step of the helicopters' missions (real time). True when the map changed."""
-        return disaster_flights.tick(round_no)
+        return disaster_flights.tick(round_no, playing)
+
     def visitors(self) -> list[dict]:
         return disaster_visitors.all_()
 
@@ -122,6 +126,7 @@ class DisasterManager:
 
     def tools(self) -> tuple[ToolDef, ...]:
         return (disaster_fire_tools.TOOLS + disaster_insurance.TOOLS + disaster_radio.TOOLS
-                + disaster_aid.TOOLS + disaster_visitors.TOOLS + disaster_troops.TOOLS
+                + disaster_aid.TOOLS + disaster_command.TOOLS
+                + disaster_visitors.TOOLS + disaster_troops.TOOLS
                 + disaster_outbreak_tools.TOOLS + disaster_panic.TOOLS
                 + disaster_evacuation.TOOLS)  # fmt: skip

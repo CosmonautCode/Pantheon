@@ -1,6 +1,7 @@
 """The Mainland's helicopter missions in real time (doc 35 section 2c): while a world is open,
 a step every couple of seconds (``disaster_service`` ``flights.tick``), between and during the
-hours and while the world is paused, so help that was called comes and works while you watch.
+hours and while the world is paused, so help that was called comes and works while you watch. Only a
+hunt for a villager stands still while the world is paused.
 
 Module-level state: the task.
 """
@@ -11,7 +12,7 @@ import asyncio
 import logging
 
 from app.foundation.events_service import get_event_hub
-from app.sim.turn_service.functions import perceive
+from app.sim.turn_service.functions import gate, perceive
 from app.world.disaster_service import get_disaster_manager
 from app.world.village_service import get_village_manager
 
@@ -25,7 +26,7 @@ _task: asyncio.Task | None = None
 def step() -> bool:
     """One step of every mission. The map is told when anything changed."""
     round_no = get_village_manager().current_round()
-    if not get_disaster_manager().mission_tick(round_no):
+    if not get_disaster_manager().mission_tick(round_no, gate.playing()):
         return False
     perceive.deliver_new()
     get_event_hub().publish("aid.moved", round=round_no)
