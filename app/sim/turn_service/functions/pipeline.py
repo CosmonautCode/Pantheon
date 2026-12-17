@@ -15,6 +15,8 @@ from app.foundation.events_service import get_event_hub
 from app.mind.social_service import get_social_manager
 from app.sim.turn_service.functions import budgets, live, perceive, prompts, view
 from app.sim.turn_service.models.turn import TurnOutcome
+from app.world.disaster_service import get_disaster_manager
+from app.world.map_service import get_map_manager
 
 __all__ = ["configure", "run_turn"]
 
@@ -72,11 +74,14 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
             where=prepared.where, who=prepared.who, who_slugs=prepared.who_slugs,
             tools=prepared.tools_text, recently=prepared.recently, laws=prepared.laws,
             extra_todo=prepared.todo, query=prepared.query, round_no=round_no,
+            places=frozenset(p.key for p in get_map_manager().places()),
         )  # fmt: skip
         composed = social.compose(layers)
         shared, own = social.split(composed)
         request = GenerationRequest(
-            user_text=prompts.opening(kind, round_no, trigger), instructions=shared, context=own,
+            user_text=prompts.opening(kind, round_no, trigger,
+                                      get_disaster_manager().danger(slug)),
+            instructions=shared, context=own,
             history_json=tuple(turns.history(_history_turns)), sampling=_sampling, deps=run,
             request_limit=calls + 3 + FREE_REFUSALS,  # refused calls are given back
             model=agents.profile(slug).model,

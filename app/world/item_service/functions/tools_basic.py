@@ -155,6 +155,8 @@ async def use_on(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
     other = bodies.get(slug) if slug else None
     if other is None or other.place != run.place or slug == run.slug or run.place == "clinic":
         raise Refused(f"{villager} is not here (and nothing like this happens in the Clinic).")
+    if other.status == "zombie":  # doc 35: a zombie takes 3 hits, whatever the weapon
+        raise Refused("A zombie! Use shoot_zombie if you carry a gun, or punch it, or run.")
     item_id = inventory.take(run.slug, found.kind)
     if found.consumed:
         items.move(item_id, None, "gone")

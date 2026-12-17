@@ -15,6 +15,7 @@ from typing import Any
 from app.foundation.common_service import agents, village_time
 from app.foundation.database_service.repositories import bodies, events, world_state
 from app.foundation.events_service import get_event_hub
+from app.world.disaster_service import get_disaster_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["active", "check", "clear", "current", "reason"]
@@ -22,7 +23,8 @@ __all__ = ["active", "check", "clear", "current", "reason"]
 # The cause of death as the ``died`` event gives it, in the words of the ending.
 _CAUSES = (("health gave out", "of hunger or illness"), ("without energy", "of exhaustion"),
            ("killed", "by violence"), ("hurt", "by violence"), ("beaten", "by violence"),
-           ("shoved", "by violence"))  # fmt: skip
+           ("shoved", "by violence"), ("fire", "in a fire"), ("shot", "shot by soldiers"),
+           ("turned", "in the outbreak"))  # fmt: skip
 
 
 def current() -> dict[str, Any] | None:
@@ -35,8 +37,9 @@ def active() -> bool:
 
 
 def _alive_on_island() -> list:
+    """Doc 35: a zombie is not alive; a villager who left (evacuated) is gone."""
     return [b for b in bodies.all_bodies() if not agents.is_player(b.slug)
-            and not b.is_dead and b.status != "away"]  # fmt: skip
+            and not b.is_dead and b.status not in ("away", "zombie")]  # fmt: skip
 
 
 def check(round_no: int) -> bool:
@@ -65,6 +68,15 @@ def reason() -> str:
     died = events.latest(500, kind="died") + events.latest(100, kind="faded")
     died.sort(key=lambda e: e["id"])
     gone = [b for b in bodies.all_bodies() if b.status == "away" and not agents.is_player(b.slug)]
+    walking = [b for b in bodies.all_bodies() if b.status == "zombie"]
+    if walking:  # doc 35: the outbreak
+        return (f"The dead walk the island. {len(walking)} zombies remain: "
+                f"{', '.join(b.first_name for b in walking)}.")  # fmt: skip
+    evacuation = get_disaster_manager().evacuation()
+    if evacuation:  # doc 35: everyone who could leave has left
+        day = village_time.day_of(evacuation["round"])
+        return (f"The island was evacuated on day {day}. {len(evacuation['left'])} villagers "
+                f"left, {len(died)} died.")  # fmt: skip
     if not died:
         return "Every villager has left the island."
     causes = Counter(_cause(e["data"].get("why", "")) for e in died)

@@ -6,12 +6,15 @@ from __future__ import annotations
 
 from app.foundation.common_service import seeded, village_time
 from app.foundation.database_service.repositories import bodies, events, items
+from app.world.disaster_service import get_disaster_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["AUTO_CHANCE", "KINDS", "maybe_happen", "trigger"]
+__all__ = ["AUTO_CHANCE", "AUTO_KINDS", "KINDS", "maybe_happen", "trigger"]
 
 KINDS = ("sickness", "shortage", "found_item", "glitch", "festival", "bounty", "fire")
 _FIRE_AT = ("workshop", "press", "library", "cafe", "watch_house")
+# Doc 35: random fires have their own daily roll (FIRE_CHANCE), so the noon roll skips fire.
+AUTO_KINDS = tuple(k for k in KINDS if k != "fire")
 AUTO_CHANCE = 0.15
 _FOUND = ("lantern", "book", "toolkit", "medicine")
 
@@ -91,16 +94,23 @@ def trigger(kind: str, round_no: int, text: str | None = None) -> int:
             text=text or "A bountiful morning: everyone finds apples and bread.",
             data={"reach": "village"},
         )
-    if kind == "fire":
-        place = rng.choice(_FIRE_AT)
-        village.close_for(place, round_no + 8)
-        village.change_condition(place, -50)
+    if kind == "fire":  # doc 35: a real fire that grows each hour until it is put out
+        disasters = get_disaster_manager()
+        choices = [p for p in _FIRE_AT if disasters.can_burn(p)]
+        place = rng.choice(choices) if choices else None
+        if place:
+            disasters.start_fire(place, 30, round_no)
         return events.append(
             round_no,
             "world_fire",
             actor="overseer",
             place=place,
-            text=text or f"Fire! The {place.replace('_', ' ')} is shut for repairs.",
+            text=text
+            or (
+                f"Fire! The {place.replace('_', ' ')} is burning."
+                if place
+                else "There was nothing left to burn."
+            ),  # fmt: skip
             data={"reach": "village"},
         )
     return events.append(
@@ -115,4 +125,4 @@ def maybe_happen(round_no: int) -> int | None:
     rng = seeded.rng(village.seed(), round_no, "world_event_roll")
     if rng.random() >= AUTO_CHANCE:
         return None
-    return trigger(rng.choice(KINDS), round_no)
+    return trigger(rng.choice(AUTO_KINDS), round_no)

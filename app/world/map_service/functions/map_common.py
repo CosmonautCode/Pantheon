@@ -6,7 +6,10 @@ import math
 
 from app.world.map_service.models.place import Place
 
-__all__ = ["OPTIONAL_KEYS", "PLACE_KEYS", "build", "describe", "hash01", "wobble"]
+__all__ = [
+    "BUILDABLE_KEYS", "CORE_KEYS", "OPTIONAL_KEYS", "PLACE_KEYS", "SITE", "build", "describe",
+    "hash01", "wobble",
+]  # fmt: skip
 
 # key: (name, kind, indoor, hours, capacity, blurb). Most businesses close at 22:00; the Watch
 # House, the Clinic (emergency care) and the open spaces never close.
@@ -89,12 +92,35 @@ _OPTIONAL = {
         None,
         "silver olive trees and a stone press: olives and olive oil",
     ),
+    # Doc 35: places the village can build (no built-in map has them).
+    "radio_station": (
+        "the Radio Station",
+        True,
+        (6, 22),
+        None,
+        "a lattice mast and a shack: order goods by radio for the next boat, call for aid",
+    ),
+    "helipad": ("the Helipad", False, None, None, "a concrete pad with an H for helicopters"),
+    "fire_station": (
+        "the Fire Station",
+        True,
+        None,
+        None,
+        "red brick, a wide door, buckets, a hand pump and a bell",
+    ),
 }
+SITE = ("the building site", False, None, None, "a building site: pegs, string and a sign")
 _ALL = {**_SPEC, **_OPTIONAL}
 
-# Every map has each of these places, once (the game's tools, jobs and rules name them).
+# The places of the built-in maps (the game's tools, jobs and rules name them).
 PLACE_KEYS: tuple[str, ...] = tuple(_SPEC)
 OPTIONAL_KEYS: tuple[str, ...] = tuple(_OPTIONAL)
+# Doc 35 section 2a: a map must have these (food, government, a meeting place; and houses). Every
+# other place may be left out, and the village may build it later.
+CORE_KEYS: tuple[str, ...] = ("square", "port", "town_hall", "market", "farm")
+BUILDABLE_KEYS: tuple[str, ...] = tuple(
+    k for k in (*PLACE_KEYS, *OPTIONAL_KEYS) if k not in CORE_KEYS
+)
 
 
 def describe(key: str) -> dict:
@@ -119,12 +145,13 @@ def build(homes: list[tuple[int, int]], spots: dict[str, tuple[int, int, int, in
         for n, (x, y) in enumerate(homes, start=1)
     ]
     for key, (x, y, w, h) in spots.items():
-        name, indoor, hours, capacity, blurb = _ALL[key]
+        site = key.startswith("site_")  # doc 35: a building site while something is built
+        name, indoor, hours, capacity, blurb = SITE if site else _ALL[key]
         found.append(
             Place(
                 key,
                 name,
-                key,
+                "site" if site else key,
                 x,
                 y,
                 w,

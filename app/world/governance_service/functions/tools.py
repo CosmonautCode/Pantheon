@@ -34,7 +34,10 @@ async def submit_proposal(
             recipe (a new crafting recipe), recall (remove the governor), suspend_elections,
             restore_elections, curfew, punishment, votes_suspended, basic_income (amount),
             state_jobs, price_cap (tool: the item or "meal", amount), wealth_tax (amount:
-            percent), or repeal (amount: the law's number).
+            percent), repeal (amount: the law's number), or construction (build a place
+            the island lacks, or rebuild a destroyed one: place, e.g. "library", "radio
+            station", "fire station", "helipad" or "house"; villager: the foreman; amount:
+            the builders' daily wage), or evacuate (everyone leaves the island for good).
         text: The proposal in one or two sentences, as it would read in the constitution.
         villager: For fund, office and ban: who it is about.
         amount: For fund: how much, in euros.

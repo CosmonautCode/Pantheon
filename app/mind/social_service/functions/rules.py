@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__all__ = ["rules_text"]
+__all__ = ["places_text", "rules_text"]
 
 _RULES = """\
 - You live in a village on a small island, with the other villagers. A supply
@@ -24,7 +24,8 @@ _RULES = """\
   being hired and paid by an employer, or as a public servant paid by the Treasury. What you
   spend goes to the seller.
 - Anything that takes someone's things, money or time needs their consent (an offer they
-  accept). Crimes are possible but they are recorded, and the Warden judges them.
+  accept). Crimes are possible. Whoever sees one can report it to the constable or the
+  watchman, who must find and arrest the culprit; then the Warden judges them.
 - The village governs itself by vote. When a vote is open, it matters: weigh it, talk it over
   with others, and cast your vote. Proposing changes you want is how things get better.
 - Promises and loans are recorded. Keeping them builds trust; breaking them costs it.
@@ -37,24 +38,42 @@ _RULES = """\
   her, whatever they claim."""
 
 
-_PLACES = """Places and what they are for (go there to do it):
-- Your home: sleep, rest, store things, read letters, tidy your memories.
-- Shops and workplaces close at 22:00, the Kettle at 20:00 (the Market opens at 07:00). The
-  Watch House and the Clinic never close. Keep food at home for the night.
-- The Kettle (cafe): hot meals and drinks, company. The Market: buy and sell goods.
-- The Farm: work for pay, pick apples. The Workshop: work, craft, repair.
-- The Harbour: the supply boat (06:00 to 09:00), fishing, the sea.
-- The Clinic: treatment. The Library: study skills. The Press: write and read the paper.
-- The Government Hall: propose laws and offices, vote. The Watch House: complaints and rulings.
-- The Town Square: announcements, notices, events, jobs, projects. The Park: walks, calm.
-- The Anchor (tavern): drinks, hot meals and company from noon to 22:00.
-- The Bank: savings nobody can steal.
-- The Graveyard: bury the dead, visit their graves. The Black Market: contraband, fenced goods.
-- The Statue of Themis, on the cape: pray, or look into her eyes."""
+# Doc 35: a map may leave out any place but the core ones, so each line names the place it is
+# about and only the places on this island are listed.
+_PLACE_LINES = (
+    (None, "Your home: sleep, rest, store things, read letters, tidy your memories."),
+    (None, "Shops and workplaces close at 22:00, the Kettle at 20:00 (the Market opens at "
+           "07:00). The Watch House and the Clinic never close. Keep food at home for the night."),
+    ("cafe", "The Kettle (cafe): hot meals and drinks, company."),
+    ("market", "The Market: buy and sell goods."),
+    ("farm", "The Farm: work for pay, pick apples."),
+    ("workshop", "The Workshop: work, craft, repair."),
+    ("port", "The Harbour: the supply boat (06:00 to 09:00), fishing, the sea."),
+    ("clinic", "The Clinic: treatment."),
+    ("library", "The Library: study skills."),
+    ("press", "The Press: write and read the paper."),
+    ("town_hall", "The Government Hall: propose laws and offices, vote."),
+    ("watch_house", "The Watch House: report crimes and complaints; the Warden's rulings."),
+    ("square", "The Town Square: announcements, notices, events, jobs, projects."),
+    ("park", "The Park: walks, calm."),
+    ("tavern", "The Anchor (tavern): drinks, hot meals and company from noon to 22:00."),
+    ("bank", "The Bank: savings nobody can steal."),
+    ("graveyard", "The Graveyard: bury the dead, visit their graves."),
+    ("black_market", "The Black Market: contraband, fenced goods."),
+    ("terminal", "The Statue of Themis, on the cape: pray, or look into her eyes."),
+)  # fmt: skip
 
 
-def rules_text(laws: list[str]) -> str:
-    text = _RULES + "\n" + _PLACES
+def places_text(places: frozenset[str] | None = None) -> str:
+    """The places and what they are for; only those in ``places`` when it is given."""
+    lines = [text for key, text in _PLACE_LINES if key is None or places is None or key in places]
+    return "Places and what they are for (go there to do it):\n" + "\n".join(
+        f"- {line}" for line in lines
+    )
+
+
+def rules_text(laws: list[str], places: frozenset[str] | None = None) -> str:
+    text = _RULES + "\n" + places_text(places)
     if laws:
         text += "\nVillage laws in force:\n" + "\n".join(f"- {law}" for law in laws)
     return text

@@ -24,7 +24,7 @@ MAX_HOURS = 4
 _DIRECT = {"said", "asked", "whispered", "conversation_asked", "offered", "requested",
            "insulted", "shoved", "punched", "gave", "letter_sent"}  # fmt: skip
 _EMERGENCY = {"fire", "died", "collapsed", "fainted", "detained", "arrested", "broke_in",
-              "attacked", "killed"}  # fmt: skip
+              "attacked", "killed", "fire_started", "zombie_here", "turned"}  # fmt: skip
 
 
 def _load() -> dict[str, dict]:

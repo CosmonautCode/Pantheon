@@ -60,6 +60,7 @@ async def build(
     extra_todo: list[str],
     query: str,
     round_no: int,
+    places: frozenset[str] | None = None,
 ) -> PromptLayers:
     dropped: dict[str, int] = {}
     people, dropped["people"] = fit_lines(
@@ -73,7 +74,7 @@ async def build(
     todo, dropped["todo"] = fit_lines(extra_todo + _todo(), BUDGETS["todo"])
     return PromptLayers(
         soul=_soul(),
-        rules=rules.rules_text(laws),
+        rules=rules.rules_text(laws, places),
         tools=tools,
         where=where,
         who=who,

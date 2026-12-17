@@ -23,7 +23,12 @@ def routine(slug: str, round_no: int) -> list[str]:
     body = bodies.get(slug)
     if place is None or body is None:
         return []
-    name = get_map_manager().place(place).name
+    found = get_map_manager().place(place)
+    if found is None:  # doc 35: the island has no such place (yet): it could be built
+        missing = place.replace("_", " ")
+        return [f"Your trade has no workplace on this island: there is no {missing}. Find other "
+                "work, or ask the Government Hall to build one."]  # fmt: skip
+    name = found.name
     hour = village_time.hour_of(round_no)
     line = f"Your usual day: your work is at {name} from 08:00 to 17:00, with a lunch break "
     line += "from 12:00 to 13:00 (work outside those hours is paid 25% more as overtime). "

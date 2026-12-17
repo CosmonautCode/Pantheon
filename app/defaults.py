@@ -63,7 +63,7 @@ STARTING_TIES = (("finch", "kodi", 85, 85, 90), ("waffles", "finch", 75, 75, 0),
 # Sized for 19 villagers (about half as much again as for 15).
 MARKET_STOCK = {"flour": 12, "vegetables": 12, "construction_material": 4, "bread": 12,
                 "apple": 12, "fish": 8, "tea": 6, "medicine": 2, "book": 2, "parts": 4,
-                "flowers": 3, "backpack": 1}  # fmt: skip
+                "flowers": 3, "backpack": 1, "lighter": 3, "bucket": 4}  # fmt: skip
 # Doc 34: the boat brings food too (the island makes too little). Older saves keep their cargo.
 MANIFEST = {"tea": 8, "medicine": 6, "book": 1, "construction_material": 3, "parts": 2,
             "flour": 10, "vegetables": 10, "fish": 6, "apple": 6}  # fmt: skip

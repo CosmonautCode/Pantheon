@@ -12,8 +12,8 @@ from app.world.map_service.models.mapspec import MapSpec
 from app.world.map_service.models.place import Place
 
 __all__ = [
-    "ISLAND", "MAPS", "PLACES", "current", "get", "height", "home_key", "keys", "kinds",
-    "resolve", "select", "width",
+    "ISLAND", "MAPS", "PLACES", "current", "exists", "get", "height", "home_key", "keys", "kinds",
+    "or_fallback", "resolve", "select", "width",
 ]  # fmt: skip
 
 ISLAND = "Halden"
@@ -53,6 +53,21 @@ select("halden")
 
 def keys() -> list[str]:
     return list(PLACES)
+
+
+def exists(key: str) -> bool:
+    """Doc 35: a map may leave out any place but the core ones."""
+    return key in PLACES
+
+
+# Where a villager goes when a place is missing (doc 35 section 2a): held at the Government
+# Hall when there is no Watch House, revived on the Square when there is no Graveyard.
+_FALLBACK = {"watch_house": "town_hall", "graveyard": "square", "clinic": "square"}
+
+
+def or_fallback(key: str) -> str:
+    """``key`` if the island has it, else the core place that stands in for it."""
+    return key if key in PLACES else _FALLBACK.get(key, "square")
 
 
 def get(key: str) -> Place | None:

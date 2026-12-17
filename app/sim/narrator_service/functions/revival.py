@@ -11,6 +11,7 @@ from __future__ import annotations
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, events
 from app.sim.turn_service import get_turn_manager
+from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["dead", "revive"]
@@ -40,10 +41,11 @@ def revive(slug: str) -> dict:
     village = get_village_manager()
     round_no = village.current_round()
     home = _home(slug, body.home)
-    bodies.update(slug, status="awake", status_until=None, place="graveyard", buried_round=None,
+    where = get_map_manager().or_fallback("graveyard")  # doc 35: a map may have no Graveyard
+    bodies.update(slug, status="awake", status_until=None, buried_round=None, place=where,
                   zero_energy_since=None, needs_round=round_no, **WAKE)  # fmt: skip
     village.move_in(slug, home, round_no)
-    events.append(round_no, "revived", actor=slug, place="graveyard", data={"reach": "village"},
+    events.append(round_no, "revived", actor=slug, place=where, data={"reach": "village"},
                   text=f"A mysterious event: {body.name} walked out of the Graveyard, alive. Some "
                   "say the Statue of Themis on the cape was glowing that night.")  # fmt: skip
     events.append(round_no, "revived_memory", actor="overseer", target=slug, place=None,

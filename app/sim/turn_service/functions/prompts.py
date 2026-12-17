@@ -7,8 +7,14 @@ from app.foundation.common_service import village_time
 __all__ = ["opening"]
 
 
-def opening(kind: str, round_no: int, trigger: list[dict]) -> str:
+def opening(kind: str, round_no: int, trigger: list[dict], danger: str | None = None) -> str:
+    """``danger``: a zombie is at their place (doc 35). Nothing else is asked of them then."""
     when = village_time.label(round_no)
+    if danger:
+        return (
+            f"{when}. {danger}\nAct on it NOW, with your first action. If you run home, board it "
+            "up in the same turn. Then call end_turn."
+        )
     if kind == "reaction" and trigger:
         what = " ".join(e["text"] for e in trigger if e.get("text"))
         return (

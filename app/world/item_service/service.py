@@ -79,6 +79,9 @@ class ItemManager:
     def catalogue(self) -> list[dict]:
         return item_catalogue.all_kinds()
 
+    def wholesale_price(self, kind: str) -> int:
+        return item_boat_trade.wholesale_price(kind)
+
     def known(self, kind: str) -> str | None:
         found = item_catalogue.get(kind)
         return found.kind if found else None

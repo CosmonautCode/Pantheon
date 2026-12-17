@@ -126,4 +126,5 @@ def spread_sickness(round_no: int, seed: int) -> list[str]:
 def tick_all(round_no: int) -> list[Body]:
     spread_sickness(round_no, world_state.get_int("seed", 7))
     # The user's villager does not get hungry or tired while away from the island (plan 27).
-    return [tick(b, round_no) for b in bodies.all_bodies() if not b.is_dead and b.status != AWAY]
+    return [tick(b, round_no) for b in bodies.all_bodies()
+            if not b.is_dead and b.status not in (AWAY, "zombie")]  # doc 35: no needs  # fmt: skip

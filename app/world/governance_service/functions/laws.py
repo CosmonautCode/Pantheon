@@ -5,6 +5,8 @@ from __future__ import annotations
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import town
+from app.world.construction_service import get_construction_manager
+from app.world.disaster_service import get_disaster_manager
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import elections, regime, votes
 from app.world.justice_service import get_justice_manager
@@ -41,6 +43,16 @@ def enact(proposal: dict, round_no: int) -> str:
         return "Democracy is restored."
     if kind == "restore":  # open in a save from before doc 24: death is now final
         return "The dead do not come back. The proposal has no effect."
+    if kind == "construction":  # doc 35: the Treasury sets the budget aside
+        try:
+            get_construction_manager().open(details["build"], details.get("villager"),
+                                            int(details.get("amount") or 14), round_no)  # fmt: skip
+        except Refused as err:
+            return f"It cannot be built after all: {err}"
+        return "The building contract is open."
+    if kind == "evacuate":  # doc 35: each villager may still choose to stay
+        get_disaster_manager().evacuate(round_no, None, forced=False)
+        return "The island is to be evacuated. Board, or choose to stay."
     if kind == "repeal":
         law = int(details.get("law", 0))
         return f"Law {law} is repealed." if town.end_law(law) else f"There is no law {law}."

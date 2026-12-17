@@ -35,7 +35,7 @@ class WorkManager:
 
     def flags(self, run) -> set[str]:
         golfer = {"golfer"} if items.count(run.slug, "golf_club") else set()  # lessons need a club
-        return golfer | work_burial.flags(run)
+        return golfer | work_burial.flags(run) | work_upkeep.flags(run)
 
     def payday(self, round_no: int, pay, shifts_at) -> list[str]:
         return work_employment.payday(round_no, pay, shifts_at)

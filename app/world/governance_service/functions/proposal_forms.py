@@ -5,8 +5,10 @@ from __future__ import annotations
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
+from app.world.construction_service import get_construction_manager
 from app.world.governance_service.functions import law_forms, votes
 from app.world.item_service import get_item_manager
+from app.world.map_service import get_map_manager
 
 __all__ = ["details"]
 
@@ -62,6 +64,20 @@ def _pairs(text: str | None) -> dict[str, str]:
     return found
 
 
+def _construction(place: str | None, villager: str | None, amount: int | None) -> dict:
+    """Doc 35: build ``place`` (a kind: library, radio station, house ...) with ``villager`` as
+    foreman and ``amount`` as the builders' daily wage. Refuses what cannot be built now."""
+    wanted = "_".join((place or "").strip().lower().removeprefix("the ").split())
+    kind = "home" if wanted in ("house", "home", "a_house", "new_house") else wanted
+    kind = get_map_manager().resolve(kind) or kind
+    budget = get_construction_manager().check(kind)
+    found = {"build": kind, "budget": budget, "amount": max(14, int(amount or 14))}
+    slug = agents.slug_for(villager) if villager else None
+    if villager and slug is None:
+        raise Refused(f"There is no villager called {villager} to be foreman.")
+    return found | ({"villager": slug} if slug else {})
+
+
 _AMOUNT = {"basic_income": "amount", "price_cap": "amount", "wealth_tax": "percent",
            "repeal": "law"}  # fmt: skip
 
@@ -69,6 +85,8 @@ _AMOUNT = {"basic_income": "amount", "price_cap": "amount", "wealth_tax": "perce
 def details(kind: str, villager: str | None, amount: int | None, place: str | None,
             tool: str | None, office: str | None, extra: str | None) -> dict:  # fmt: skip
     """Raises ``Refused`` when the proposal is incomplete."""
+    if kind == "construction":
+        return _construction(place, villager, amount)
     found = _basic(kind, villager, amount, place, tool, office)
     if kind not in law_forms.KINDS or kind in ("law", "recipe", "close_place"):
         return found

@@ -12,11 +12,13 @@ from app.sim.turn_service.functions import clock_loop as turn_clock
 from app.sim.turn_service.functions import ending as turn_ending
 from app.sim.turn_service.functions import extras as turn_extras
 from app.sim.turn_service.functions import lanes as turn_lanes
+from app.sim.turn_service.functions import missions as turn_missions
 from app.sim.turn_service.functions import perceive as turn_perceive
 from app.sim.turn_service.functions import pipeline as turn_pipeline
 from app.sim.turn_service.functions import player as turn_player
 from app.sim.turn_service.functions import player_view as turn_player_view
 from app.sim.turn_service.functions import scheduler as turn_scheduler
+from app.sim.turn_service.functions import timelapse as turn_timelapse
 from app.sim.turn_service.functions import tools as turn_tools
 from app.sim.turn_service.models import TurnOutcome
 
@@ -49,8 +51,11 @@ class TurnManager:
 
     def start(self, default_speed: float) -> None:
         turn_clock.start(default_speed)
+        turn_missions.start()  # doc 35: the Mainland's helicopters work in real time
 
     async def stop(self) -> None:
+        await turn_timelapse.stop()
+        await turn_missions.stop()
         await turn_clock.stop()
 
     def step(self, rounds: int = 1) -> None:
@@ -111,3 +116,14 @@ class TurnManager:
 
     def player_end(self, mood: str | None = None, intention: str | None = None) -> None:
         turn_player.end(mood, intention)
+
+    # --- Watch the island (doc 35) ------------------------------------------------------
+
+    def timelapse_start(self) -> bool:
+        return turn_timelapse.start()
+
+    async def timelapse_stop(self) -> None:
+        await turn_timelapse.stop()
+
+    def timelapse_running(self) -> bool:
+        return turn_timelapse.running()

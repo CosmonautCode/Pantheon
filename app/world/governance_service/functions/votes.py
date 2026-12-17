@@ -39,6 +39,8 @@ KINDS = (
     "price_cap",
     "wealth_tax",
     "repeal",
+    "construction",  # doc 35: build a place (place: its kind; villager: the foreman)
+    "evacuate",  # doc 35: leave the island for good (in a democracy, by vote)
 )  # at the Hall (doc 34: any law kind)
 ALL_KINDS = (*KINDS, "appeal")
 OFFICES = ("mayor", "treasurer", "constable")  # "mayor" is the governor (the stored key)

@@ -16,6 +16,7 @@ from app.world.village_service.functions import conditions as village_conditions
 from app.world.village_service.functions import housing as village_housing
 from app.world.village_service.functions import log as village_log
 from app.world.village_service.functions import market as village_market
+from app.world.village_service.functions import overgrowth as village_overgrowth
 from app.world.village_service.functions import populate as village_populate
 from app.world.village_service.functions import prices as village_prices
 from app.world.village_service.functions import replay as village_replay
@@ -94,6 +95,12 @@ class VillageManager:
     def destroyed(self, place: str) -> bool:
         return village_conditions.destroyed(place)
 
+    def overgrowth(self, place: str) -> int:
+        return village_overgrowth.level(place)
+
+    def clear_overgrowth(self, place: str, amount: int, round_no: int) -> int:
+        return village_overgrowth.clear(place, amount, round_no)
+
     def paused_agents(self) -> set[str]:
         return village_clock.paused_agents()
 
@@ -115,6 +122,7 @@ class VillageManager:
         places = [p.key for p in maps.places()]  # houses wear too
         weather = maps.weather(village_clock.seed(), round_no)
         village_conditions.on_hour(places, weather, village_time.hour_of(round_no) == 0)
+        village_overgrowth.on_hour(round_no)  # doc 35
 
     # --- Housing (doc 34) ----------------------------------------------------------------
 

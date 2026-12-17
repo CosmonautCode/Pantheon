@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from app.foundation.common_service import village_time
-from app.foundation.database_service.repositories import bodies, world_state
+from app.foundation.database_service.repositories import bodies, custom_items, items, world_state
 from app.world.map_service import get_map_manager
 from app.world.village_service.functions import boat, clock, closures, conditions
 
@@ -34,6 +34,18 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
         },  # fmt: skip
         "agents": [b.model_dump() for b in bodies.all_bodies()],
     }
+    # doc 35: the Mainland's people, the helicopter's last landing and the outbreak (kept by
+    # the disaster domain in world_state; read here, so the village does not import it)
+    data["visitors"] = json.loads(world_state.get("visitors") or "[]")
+    data["flights"] = json.loads(world_state.get("flights") or "[]")  # helicopters on the ground
+    data["aid_inbound"] = json.loads(world_state.get("aid_calls") or "[]")  # paid calls on the way
+    data["crate"] = json.loads(world_state.get("aid_crate") or "null")
+    outbreak = json.loads(world_state.get("outbreak") or "{}")
+    data["zombies"] = sorted(outbreak.get("zombies", {}))
+    data["infected"] = sorted(outbreak.get("infected", {}))
+    data["guns"] = {s: kind for kind in _guns() for s in items.holders(kind)}  # worn at the hip
+    grown = json.loads(world_state.get("overgrowth") or "{}").get("roads", {})
+    data["overgrown_roads"] = {k: v for k, v in grown.items() if v > 20}
     shut = frozenset(closures.closed_now(round_no))
     states = _place_states(maps, round_no, weather, shut)
     data["place_states"] = states  # doc 35: sent every time, so the viewer sees changes live
@@ -48,11 +60,21 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
     return data
 
 
+def _guns() -> list[str]:
+    """The item kinds that kill when used on someone."""
+    return [i["kind"] for i in custom_items.all_items()
+            if i["target_effects"].get("health", 0) <= -100]  # fmt: skip
+
+
 def _place_states(maps: Any, round_no: int, weather: str, shut: frozenset[str]) -> dict:
     """Each place's live state: open, condition and its state word, fire and overgrowth (the
     last two are filled by doc 35's fire and overgrowth steps)."""
     fires = json.loads(world_state.get("fires") or "{}")
     overgrown = json.loads(world_state.get("overgrowth") or "{}").get("places", {})
+    boarded = json.loads(world_state.get("boarded") or "{}")
+    burnt = json.loads(world_state.get("burnt") or "{}")
+    building = {c["site"]: c for c in json.loads(world_state.get("build_contracts") or "[]")
+                if c["status"] == "building" and c.get("site")}  # fmt: skip
     found = {}
     for p in maps.places():
         value = conditions.get(p.key)
@@ -61,6 +83,12 @@ def _place_states(maps: Any, round_no: int, weather: str, shut: frozenset[str]) 
             "condition": value,
             "state": conditions.state(value),
             "fire": int(fires.get(p.key, 0)),
+            "burnt": p.key in burnt,
+            "boarded": p.key in boarded,
             "overgrowth": int(overgrown.get(p.key, 0)),
         }
+        if p.key in building:  # doc 35: a building site, or a ruin being rebuilt
+            c = building[p.key]
+            found[p.key]["building"] = c["kind"]
+            found[p.key]["progress"] = round(c["have"]["hours"] / max(1, c["need"]["hours"]), 2)
     return found

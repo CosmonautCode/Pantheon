@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
+from app.world.map_service.functions import boards as map_boards
 from app.world.map_service.functions import check as map_check
 from app.world.map_service.functions import custom as map_custom
 from app.world.map_service.functions import hearing as map_hearing
@@ -61,6 +62,24 @@ class MapManager:
 
     def places(self) -> list[Place]:
         return list(map_places.PLACES.values())
+
+    def exists(self, key: str) -> bool:
+        return map_places.exists(key)
+
+    def boarded(self, place: str | None) -> bool:
+        return map_boards.boarded(place)
+
+    def board(self, place: str, round_no: int) -> None:
+        map_boards.board(place, round_no)
+
+    def unboard(self, place: str) -> None:
+        map_boards.unboard(place)
+
+    def tidy_boards(self) -> list[str]:
+        return map_boards.tidy()
+
+    def or_fallback(self, key: str) -> str:
+        return map_places.or_fallback(key)
 
     def place(self, key: str) -> Place | None:
         return map_places.get(key)

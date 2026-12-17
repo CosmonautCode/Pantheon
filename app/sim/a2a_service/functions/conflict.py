@@ -20,6 +20,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.a2a_service.functions import common, feelings
+from app.world.disaster_service import get_disaster_manager
 from app.world.economy_service import get_economy_manager
 from app.world.needs_service import get_needs_manager
 
@@ -58,6 +59,24 @@ def _me(run: TurnRun) -> str:
     return agents.name_of(run.slug).split()[0]
 
 
+def _zombie(run: TurnRun, villager: str, verb: str) -> str | None:
+    """Doc 35: a blow at a zombie is a fight for your life, not a crime. It counts as one of the
+    3 hits that put it down, and it may bite back (30%). ``None`` when it is no zombie."""
+    slug = agents.slug_for(villager)
+    disasters = get_disaster_manager()
+    if slug is None or slug not in disasters.zombies():
+        return None
+    body = bodies.get(slug)
+    if body is None or body.place != run.place:
+        raise Refused(f"{villager} is not here.")
+    bitten = disasters.zombie_hit(slug, run.slug, run.round)
+    events.record(run, "fought_zombie", f"{_me(run)} fought off {body.first_name} (a zombie).",
+                  target=slug)  # fmt: skip
+    down = slug not in disasters.zombies()
+    line = f"You {verb} {body.first_name}." + (" It goes down for good." if down else "")
+    return line + (" It bit you. You feel the cold spreading." if bitten else "")
+
+
 async def insult(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
     """Insult a villager here, to their face.
 
@@ -83,6 +102,8 @@ async def shove(ctx: RunContext[TurnRun], villager: str) -> str:
         villager: Who you shove.
     """
     run = ctx.deps
+    if (fought := _zombie(run, villager, "shove")) is not None:
+        return fought
     body = _victim(run, villager, "shove")
     bodies.add_stats(body.slug, health=-3, mood=-4)
     events.record(run, "shoved", f"{_me(run)} shoved {body.first_name}.", target=body.slug,
@@ -103,6 +124,8 @@ async def punch(ctx: RunContext[TurnRun], villager: str) -> str:
     me = bodies.get(run.slug)
     if me is None or me.health < 30:
         raise Refused("You are too weak to fight.")
+    if (fought := _zombie(run, villager, "punch")) is not None:
+        return fought
     body = _victim(run, villager, "punch")
     bodies.add_stats(body.slug, health=-12, mood=-8)
     bodies.add_stats(run.slug, energy=-3)
