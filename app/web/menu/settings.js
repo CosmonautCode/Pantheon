@@ -17,13 +17,13 @@
       <div class="control"><input id="music-on" type="checkbox" ${m.on ? "checked" : ""}></div></div>
     <div class="setting"><div class="lbl"><b>Volume</b><small>Applies at once</small></div>
       <div class="control"><input id="music-volume" type="range" min="0" max="100" step="1" value="${Math.round(m.volume * 100)}" ${m.on ? "" : "disabled"}></div></div>
-    <div class="setting"><div class="lbl"><b>World sounds</b><small>Fire, bells, the helicopter, shots, zombies, hammering. Off until you turn it up</small></div>
+    <div class="setting"><div class="lbl"><b>World sounds</b><small>Fire, bells, the helicopter, shots, zombies, hammering, when you can see where they come from</small></div>
       <div class="control"><input id="world-sound" type="range" min="0" max="100" step="1" value="${Math.round(worldSound() * 100)}"></div></div></section>`;
 
   // Doc 35: kept in this browser, read by the viewer's sound.js.
   const SOUND_KEY = "pantheon.worldSound";
   function worldSound() {
-    try { const v = Number(JSON.parse(localStorage.getItem(SOUND_KEY) || "{}").volume); return Number.isFinite(v) ? v : 0; } catch { return 0; }
+    try { const v = Number(JSON.parse(localStorage.getItem(SOUND_KEY) || "{}").volume); return Number.isFinite(v) ? v : 0.5; } catch { return 0.5; }
   }
 
   function show(el, back) {

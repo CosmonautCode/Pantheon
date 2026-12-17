@@ -1,5 +1,5 @@
-"""Doc 35 section 9: world sounds are made in the browser (no files to download), are off until
-the player turns them up on the Settings page, and every new viewer script is loaded."""
+"""Doc 35 section 9: world sounds are made in the browser (no files to download), play at half
+volume until the player changes it on the Settings page, and every new viewer script is loaded."""
 
 from __future__ import annotations
 
@@ -26,10 +26,11 @@ def test_the_viewer_loads_every_doc_35_script_before_the_viewer():
         assert html.index(f"../viewer/{name}.js") < html.index("../viewer/viewer.js")
 
 
-def test_world_sounds_need_no_files_and_start_off():
+def test_world_sounds_need_no_files_and_start_at_half_volume():
     sound = (WEB / "viewer" / "sound.js").read_text("utf-8")
     assert "AudioContext" in sound and ".mp3" not in sound and ".ogg" not in sound
-    assert "return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0" in sound
+    settings = (WEB / "menu" / "settings.js").read_text("utf-8")
+    assert "DEFAULT = 0.5" in sound and "Number.isFinite(v) ? v : 0.5" in settings
     assert not list((WEB).glob("sounds/*"))
 
 
