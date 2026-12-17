@@ -1,4 +1,4 @@
-"""Doc 35 section 9: world sounds are made in the browser (no files to download), play at half
+"""Doc 35 section 9: world sounds are made in the browser but for the zombie groans, play at half
 volume until the player changes it on the Settings page, and every new viewer script is loaded."""
 
 from __future__ import annotations
@@ -26,12 +26,17 @@ def test_the_viewer_loads_every_doc_35_script_before_the_viewer():
         assert html.index(f"../viewer/{name}.js") < html.index("../viewer/viewer.js")
 
 
-def test_world_sounds_need_no_files_and_start_at_half_volume():
+def test_the_zombie_groans_are_recordings_with_their_licence_beside_them():
     sound = (WEB / "viewer" / "sound.js").read_text("utf-8")
-    assert "AudioContext" in sound and ".mp3" not in sound and ".ogg" not in sound
+    files = sorted(f.name for f in (WEB / "sounds").glob("*.mp3"))
+    assert files == [f"zombie_{n}.mp3" for n in range(1, 7)] and "zombie_${n}.mp3" in sound
+    assert "CC0" in (WEB / "sounds" / "CREDITS.md").read_text("utf-8")
+
+
+def test_world_sounds_start_at_half_volume():
+    sound = (WEB / "viewer" / "sound.js").read_text("utf-8")
     settings = (WEB / "menu" / "settings.js").read_text("utf-8")
     assert "DEFAULT = 0.5" in sound and "Number.isFinite(v) ? v : 0.5" in settings
-    assert not list((WEB).glob("sounds/*"))
 
 
 def test_the_settings_page_has_a_world_sound_slider():

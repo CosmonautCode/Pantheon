@@ -1,6 +1,6 @@
-// World sounds (doc 35, section 9), made in the browser with Web Audio, so no sound files are
-// needed: a fire's crackle, the fire bell, the helicopter's rotor, a siren, rifle shots, zombie
-// groans and hammering. A sound plays only when its source is on screen and is quieter the
+// World sounds (doc 35, section 9), made in the browser with Web Audio: a fire's crackle, the
+// fire bell, the helicopter's rotor, a siren, rifle shots and hammering. Only the zombie groans
+// are recordings. A sound plays only when its source is on screen and is quieter the
 // further it is from the middle. The volume is set on the Settings page, and starts at half.
 (() => {
 "use strict";
@@ -18,7 +18,7 @@ function volume() {
 function ready() {
   if (volume() <= 0) return null;
   const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!audio && Ctx) audio = new Ctx();
+  if (!audio && Ctx) { audio = new Ctx(); loadGroans(audio).catch((e) => console.warn("No zombie groans:", e)); }
   if (audio?.state === "suspended") audio.resume().catch(() => {});
   return audio?.state === "running" ? audio : null;
 }
@@ -65,24 +65,26 @@ function tone(ctx, type, from, to, gain, at, seconds) {
   osc.start(at); osc.stop(at + seconds);
 }
 
-// A throat: a wavering low note shaped by two vowel filters, with breath. A bare note buzzes.
+// Zombie groans are recordings (web/sounds/CREDITS.md), fetched once when the sound starts.
+const GROANS = [1, 2, 3, 4, 5, 6].map((n) => `../sounds/zombie_${n}.mp3`), groans = [];
+async function loadGroans(ctx) {
+  await Promise.all(GROANS.map(async (url) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    const buffer = await ctx.decodeAudioData(await r.arrayBuffer()), data = buffer.getChannelData(0);
+    const rms = Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length);
+    const peak = data.reduce((most, v) => Math.max(most, Math.abs(v)), 0.01);
+    groans.push({ buffer, level: Math.min(0.2 / Math.max(rms, 0.01), 1 / peak) });  // about equally loud, never distorted
+  }));
+}
+
+// A different voice each time: any of the recordings, a little slower and deeper.
 function groan(ctx, k, at) {
-  const seconds = 1.6 + Math.random() * 0.9, pitch = 78 + Math.random() * 30;
-  const osc = ctx.createOscillator(), waver = ctx.createOscillator(), depth = ctx.createGain();
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(pitch, at);
-  osc.frequency.linearRampToValueAtTime(pitch * 1.25, at + seconds * 0.35);
-  osc.frequency.linearRampToValueAtTime(pitch * 0.7, at + seconds);
-  waver.frequency.value = 5 + Math.random() * 2; depth.gain.value = 5;
-  waver.connect(depth); depth.connect(osc.frequency);
-  for (const [from, to, gain] of [[320, 520, 2.4], [750, 1000, 2.2]]) {  // "uh" opening to "aah"
-    const vowel = ctx.createBiquadFilter();
-    vowel.type = "bandpass"; vowel.Q.value = 3;
-    vowel.frequency.setValueAtTime(from, at); vowel.frequency.linearRampToValueAtTime(to, at + seconds * 0.5);
-    osc.connect(vowel); vowel.connect(out(ctx, gain * k, at, seconds, seconds * 0.35));
-  }
-  noise(ctx, 0.07 * k, at, seconds, 600, "bandpass", seconds * 0.4);
-  for (const o of [osc, waver]) { o.start(at); o.stop(at + seconds); }
+  if (!groans.length) return;
+  const { buffer, level } = groans[Math.floor(Math.random() * groans.length)];
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buffer; src.playbackRate.value = 0.7 + Math.random() * 0.3; g.gain.value = level * k;
+  src.connect(g); g.connect(ctx.destination); src.start(at);
 }
 
 // Each sound, at loudness ``k`` (0 to 1), from the audio time ``at``.
@@ -112,5 +114,5 @@ function set(value) {
   try { localStorage.setItem(KEY, JSON.stringify({ volume: Math.min(1, Math.max(0, value)) })); } catch { /* private mode */ }
 }
 
-window.WorldSound = { KEY, SOUNDS, play, volume, set };
+window.WorldSound = { KEY, SOUNDS, loadGroans, play, volume, set };
 })();
