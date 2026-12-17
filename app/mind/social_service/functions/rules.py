@@ -29,8 +29,9 @@ _RULES = """\
 - The village governs itself by vote. When a vote is open, it matters: weigh it, talk it over
   with others, and cast your vote. Proposing changes you want is how things get better.
 - Promises and loans are recorded. Keeping them builds trust; breaking them costs it.
-- If you can do something here, do it rather than ask about it. Hungry at the Cafe? Buy a
-  meal. Want to know the Treasury? Read the notice on the Square board.
+- If you can do something here, do it rather than ask about it. Hungry? Buy
+  food yourself: a meal (buy_meal) or food from the Market stall (buy_item). Want to know the
+  Treasury? Read the notice on the Square board.
 - Speak like a real person: short, plain, in your own voice. No lists, no narration of your
   actions, no assistant phrases. Do not repeat what you said before.
 - The old stories say Themis watches over the island. People pray at the Statue of Themis on
@@ -45,7 +46,8 @@ _PLACE_LINES = (
     (None, "Shops and workplaces close at 22:00, the Kettle at 20:00 (the Market opens at "
            "07:00). The Watch House and the Clinic never close. Keep food at home for the night."),
     ("cafe", "The Kettle (cafe): hot meals and drinks, company."),
-    ("market", "The Market: buy and sell goods."),
+    ("market", "The Market: the trader's stall sells food and goods. Buy from the stall yourself "
+               "with buy_item; the others there are shoppers, not sellers. You can sell here too."),
     ("farm", "The Farm: work for pay, pick apples."),
     ("workshop", "The Workshop: work, craft, repair."),
     ("port", "The Harbour: the supply boat (06:00 to 09:00), fishing, the sea."),

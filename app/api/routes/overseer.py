@@ -68,6 +68,7 @@ _PARAMS = {
     "destroy": ("place", "message"),
     "outbreak": ("agent", "message"),  # agent: patient zero, or empty for anyone
     "cure_outbreak": ("message",),
+    "remove_villager": ("agent", "message"),  # agent: empty for all the dead
     "create_item": (
         "name",
         "price",

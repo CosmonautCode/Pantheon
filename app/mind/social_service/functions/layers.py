@@ -26,7 +26,7 @@ __all__ = ["BUDGETS", "SHARED", "build", "compose", "split"]
 # The same for every villager: the system prompt. The rest goes in the turn's own message, so
 # the engine reads the shared start (with the tool list after it) once and keeps it (plan 29).
 SHARED = ("rules",)
-BUDGETS = {"people": 400, "memories": 625, "recently": 700, "todo": 200}
+BUDGETS = {"people": 400, "memories": 625, "recently": 700, "todo": 450}
 
 
 def _soul() -> str:

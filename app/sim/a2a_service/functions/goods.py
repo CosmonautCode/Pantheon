@@ -38,6 +38,7 @@ def parse(text: str | None) -> dict[str, int]:
         count, word = int(match.group(1) or 1), match.group(2).strip()
         if word in _MEALS or chunk.strip() in _MEALS:
             raise Refused("Meals are bought at the Kettle with buy_meal (you may treat someone). "
+                          "Food is also sold at the Market stall with buy_item. "
                           "To trade food, name it: bread, apple, fish, stew, soup.")  # fmt: skip
         cash_words = (
             "credit", "credits", "cash", "euro", "euros", "pound", "pounds", "money",

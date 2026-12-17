@@ -96,7 +96,18 @@ class TurnManager:
         return turn_ending.current()
 
     def check_ending(self, round_no: int) -> bool:
-        return turn_ending.check(round_no)
+        ended = turn_ending.check(round_no)
+        if ended:
+            turn_clock.nudge()  # the clock says so now, not at the next hour
+        return ended
+
+    def run_on(self) -> None:
+        """Let the ended, empty island run on: the hours pass, with no turns."""
+        turn_ending.carry_on()
+        turn_clock.wake()
+
+    def deserted(self) -> bool:
+        return turn_ending.deserted()
 
     def clear_ending(self) -> None:
         turn_ending.clear()

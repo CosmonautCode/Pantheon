@@ -98,6 +98,10 @@ class DisasterManager:
     def cure_outbreak(self, round_no: int) -> int:
         return disaster_outbreak.cure_all(round_no)
 
+    def forget(self, slug: str) -> None:
+        """``slug`` is no longer infected or a zombie (the Overseer struck them down)."""
+        disaster_outbreak.forget(slug)
+
     def zombies(self) -> dict[str, int]:
         return disaster_outbreak.zombies()
 

@@ -8,6 +8,7 @@ const { esc } = Desk;
 
 let seenInbox = 0; // the newest message shown so far; later ones are marked new
 let chosen = "announce", side = "Inbox";
+const CHANGES_WHO = new Set(["summon", "revive", "remove", "influence"]); // these change who can be picked: draw the page again
 const casts = []; // this session's casts, newest first
 let justice = null; // the backdrop, made on first use (Statue.engine, menu/statue.js)
 
@@ -35,6 +36,9 @@ const SEND = {
   gift: (f) => ["/api/overseer/god", { action: "gift", agent: f.agent, item: f.item, count: Number(f.count), message: f.message }],
   event: (f) => ["/api/overseer/world_event", { kind: f.kind, text: f.message }],
   appear: (f) => ["/api/overseer/appear", { place: f.place, text: f.message }],
+  summon: (f) => ["/api/overseer/newcomer", { slug: f.agent }],
+  revive: (f) => ["/api/overseer/revive", { slug: f.agent }],
+  remove: (f) => ["/api/overseer/god", { action: "remove_villager", agent: f.agent || null, message: f.message }],
   weather: (f) => ["/api/overseer/god", { action: "set_weather", key: f.kind, hours: Number(f.hours), message: f.message }],
   condition: (f) => ["/api/overseer/god", { action: "set_condition", place: f.place, amount: Number(f.value), message: f.message }],
   fire: (f) => ["/api/overseer/god", { action: "start_fire", place: f.place, amount: Number(f.amount), message: f.message }],
@@ -95,7 +99,7 @@ Desk.register("Overseer", async (el) => {
     Desk.api("/api/overseer/dead"), Desk.api("/api/overseer/newcomers"),
     Desk.api("/api/overseer/buildable").catch(() => []),  // doc 35: what can be raised
   ]);
-  const fx = Desk.overseerFx, ctx = { agents, kinds, buildable };
+  const fx = Desk.overseerFx, ctx = { agents, kinds, buildable, dead, newcomers };
   const held = new Set(world.paused_agents || []);
   Desk.people(agents);
   const letters = [...inbox].sort((x, y) => (y.id || 0) - (x.id || 0)); // newest first
@@ -129,6 +133,8 @@ Desk.register("Overseer", async (el) => {
         Placer.start({ kind: raise.key, name: raise.name, w: raise.w, h: raise.h, message: fields.message });
         return;
       }
+      const choice = effect().fields.find((x) => x.kind === "someone");
+      if (choice && fields.agent === undefined) { form.querySelector(".done").textContent = choice.none; return; }
       const [path, body] = SEND[form.dataset.form](fields);
       const note = form.querySelector(".done"), name = fx.EFFECTS.find((x) => x.id === form.dataset.form).name;
       const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -137,6 +143,7 @@ Desk.register("Overseer", async (el) => {
         note.textContent = "Cast"; note.className = "done ok"; casts.unshift({ name, note: "done", ok: true, when });
         form.classList.remove("cast"); void form.offsetWidth; form.classList.add("cast"); // the burst plays again
         backdrop()?.pulse(0.9); // and she flares
+        if (CHANGES_WHO.has(form.dataset.form)) setTimeout(() => { if (Desk.current === "Overseer") Desk.show("Overseer"); }, 500);
       } catch (err) {
         note.textContent = String(err.detail || "refused"); note.className = "done bad"; casts.unshift({ name, note: String(err.detail || "refused"), ok: false, when });
       }

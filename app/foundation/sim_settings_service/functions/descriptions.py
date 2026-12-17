@@ -24,6 +24,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "MARKET_STOCK": ("Starting state", "Market stall", "The Market trader's stock on day one", False),
     "KETTLE_STOCK": ("Starting state", "Kettle shelf", "The Kettle's shelf on day one", False),
     "TAVERN_STOCK": ("Starting state", "Tavern shelf", "The Anchor's food shelf on day one", False),
+    "TAVERN_DRINKS": ("Starting state", "Tavern drinks", "Drinks behind the Anchor's bar on day one, and when it is full", False),
     "CONDITION_START_RANGE": ("Starting state", "Building condition", "Each building starts in this range (0 to 100)", False),
     "STOCK_TOPUP": ("Starting state", "Stock top-up", "Raise to top up the Kettle and the Market once more", True),
     "MANIFEST": ("Economy", "Boat cargo", "What the supply boat brings each morning", True),

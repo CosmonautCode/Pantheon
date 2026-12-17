@@ -91,7 +91,7 @@ def rehome() -> list[str]:
 
 
 def populated() -> bool:
-    return bool(bodies.all_bodies())
+    return bool(bodies.all_bodies() or bodies.removed())
 
 
 REVOLVER = "revolver"

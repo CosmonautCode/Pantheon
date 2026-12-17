@@ -4,6 +4,10 @@ The user's own villager (the player) does not count, and a villager who left the
 gone. When the world ends, it is paused, nothing more is played (no turns, no newspaper, no
 boat), and the reason is saved in ``world_state["ending"]``. Reviving a villager or bringing a
 newcomer clears the ending; the old one stays in ``world_state["endings"]``.
+
+The Overseer may also let the empty island run on (``carry_on``): the hours pass with nobody on
+it, the buildings wear and the plants take over, and it does not end again until villagers have
+lived there once more.
 """
 
 from __future__ import annotations
@@ -18,13 +22,15 @@ from app.foundation.events_service import get_event_hub
 from app.world.disaster_service import get_disaster_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["active", "check", "clear", "current", "reason"]
+__all__ = ["active", "carry_on", "check", "clear", "current", "deserted", "reason"]
+
+_RUNS_EMPTY = "runs_empty"  # world_state: the Overseer let the empty island run on
 
 # The cause of death as the ``died`` event gives it, in the words of the ending.
 _CAUSES = (("health gave out", "of hunger or illness"), ("without energy", "of exhaustion"),
            ("killed", "by violence"), ("hurt", "by violence"), ("beaten", "by violence"),
            ("shoved", "by violence"), ("fire", "in a fire"), ("shot", "shot by soldiers"),
-           ("turned", "in the outbreak"))  # fmt: skip
+           ("turned", "in the outbreak"), ("Themis", "by the will of Themis"))  # fmt: skip
 
 
 def current() -> dict[str, Any] | None:
@@ -42,12 +48,21 @@ def _alive_on_island() -> list:
             and not b.is_dead and b.status not in ("away", "zombie")]  # fmt: skip
 
 
+def deserted() -> bool:
+    """Nobody is left alive on the island."""
+    return not _alive_on_island()
+
+
 def check(round_no: int) -> bool:
     """After a round: end the world when no villager is left. True when it has ended."""
     if active():
         return True
-    villagers = [b for b in bodies.all_bodies() if not agents.is_player(b.slug)]
-    if not villagers or _alive_on_island():
+    if not deserted():
+        if world_state.get(_RUNS_EMPTY):
+            world_state.set_value(_RUNS_EMPTY, "")  # villagers live here again
+        return False
+    known = [b for b in bodies.all_bodies() + bodies.removed() if not agents.is_player(b.slug)]
+    if not known or world_state.get(_RUNS_EMPTY):
         return False
     found = {"round": round_no, "day": village_time.day_of(round_no), "reason": reason()}
     world_state.set_value("ending", json.dumps(found))
@@ -89,8 +104,15 @@ def reason() -> str:
     )
 
 
+def carry_on() -> None:
+    """The empty island runs on: the ending moves into the history."""
+    clear()
+    world_state.set_value(_RUNS_EMPTY, "1")
+
+
 def clear() -> None:
     """A villager lives again: the ending moves into the history and the world may play."""
+    world_state.set_value(_RUNS_EMPTY, "")
     found = current()
     if found is None:
         return

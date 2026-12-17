@@ -18,7 +18,7 @@ from typing import Any
 from pydantic_ai import RunContext, Tool
 
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnOver, TurnRun
-from app.foundation.database_service.repositories import events, turns
+from app.foundation.database_service.repositories import bodies, events, turns
 from app.foundation.events_service import get_event_hub
 
 __all__ = ["build", "invoke"]
@@ -56,6 +56,9 @@ async def invoke(defn: ToolDef, ctx: Any, kwargs: dict[str, Any]) -> str:
     run = ctx.deps
     refused = True
     try:
+        me = bodies.get(run.slug)
+        if me is not None and me.is_dead:  # struck down during their own turn
+            raise TurnOver("You have died. Your turn is over.")
         run.take_call(free=defn.free)
         try:
             run.spend(defn.minutes)

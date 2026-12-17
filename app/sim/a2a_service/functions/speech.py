@@ -7,6 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, social_links
 from app.sim.a2a_service.functions import chatter, common, feelings, grounding
+from app.world.item_service import get_item_manager
 
 __all__ = ["TOOLS", "ask", "company", "emote", "say_to", "speak_to_all", "whisper"]
 
@@ -77,7 +78,8 @@ async def ask(ctx: RunContext[TurnRun], villager: str, question: str) -> str:
     social_links.add_question(run.slug, body.slug, line, run.round)
     chatter.talked(run.slug, body.slug, run.round)
     await feelings.heard(body.slug, run.slug, line, run.round, event_id)
-    return f"You asked {body.first_name}." + grounding.check(line)
+    hint = get_item_manager().stall_hint(run.slug, line)
+    return f"You asked {body.first_name}." + grounding.check(line) + hint
 
 
 async def whisper(ctx: RunContext[TurnRun], villager: str, text: str) -> str:

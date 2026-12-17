@@ -1,6 +1,7 @@
 // The end of a world (doc 34): when no villager is left alive, the world pauses and this popup
 // shows why, with the run's stats. From it the Overseer can go back to the menu, look around the
-// still world, save the stats, revive a villager, or bring a newcomer from the character library.
+// still world, save the stats, revive a villager, bring a newcomer from the character library, or
+// let the empty island run on.
 "use strict";
 (() => {
   if (document.documentElement.dataset.readOnly === "1") return;
@@ -34,13 +35,17 @@
       <div class="end-buttons">
         <button id="end-revive" title="A dead villager wakes at the Graveyard">Revive a villager</button>
         <button id="end-newcomer" title="A villager from the character library arrives by boat">Bring a newcomer</button>
+        <button id="end-run" title="The hours go on with nobody here: see how the island wears. You can bring villagers in later from the Overseer page.">Let the world run on</button>
         <button id="end-save" title="Save these stats as a file">Save the stats</button>
         <button id="end-watch" title="Watch the island go back to nature, quickly. No villager acts, no model is called.">Watch the island</button>
-        <button id="end-look" title="Close this; the world stays still">Look around</button>
+        <button id="end-look" title="Close this; the world stays still until you press Run">Look around</button>
         <button id="end-menu" title="Close this simulation and go to the main menu">Back to menu</button></div>
       <p id="end-note" class="muted"></p>`;
     box.querySelector("#end-look").onclick = close;
     box.querySelector("#end-watch").onclick = watch;
+    box.querySelector("#end-run").onclick = async () => {
+      try { await post("/api/overseer/resume"); close(); } catch (e) { box.querySelector("#end-note").textContent = String(e.detail || "It did not work."); }
+    };
     box.querySelector("#end-menu").onclick = async () => { await post("/api/sims/close").catch(() => {}); location.href = "../menu/menu.html"; };
     box.querySelector("#end-save").onclick = save;
     box.querySelector("#end-revive").onclick = () => pick("Revive a villager", "/api/overseer/dead", "/api/overseer/revive");
@@ -106,7 +111,11 @@
   function close() { veil?.remove(); veil = null; }
 
   async function check() {
-    const found = await (await fetch("/api/world/ending")).json().catch(() => ({ ended: false }));
+    const answer = await fetch("/api/world/ending").catch(() => null);
+    if (!answer) return false;
+    // The stats failed: the world may still have ended, so say so without them.
+    const found = answer.ok ? await answer.json() : { ended: true, reason: "Nobody is left alive. (The stats of this run could not be read.)" };
+    if (!answer.ok && answer.status !== 500) return false;
     if (found.ended) show(found);
     return found.ended;
   }

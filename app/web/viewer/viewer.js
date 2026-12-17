@@ -69,6 +69,24 @@ function placeAgents(animate) {
 }
 
 // ``keepCamera``: a map that changed under the camera (a place built) keeps its zoom and view.
+function leave(slug) {
+  delete state.agents[slug];
+  document.querySelector(`#feed-filter option[value="${slug}"]`)?.remove();
+  if (state.selected === slug) { state.selected = null; $("card").classList.add("hidden"); }
+  if (Cam.follow === slug) Cam.follow = null;
+}
+
+// Someone new came onto the island: their colour, and their line in the feed's filter.
+async function learnFaces() {
+  for (const p of await api("/api/agents")) {
+    const a = state.agents[p.slug];
+    if (!a || a.known) continue;
+    Object.assign(a, { colour: p.colour, hair: hair(p.colour), known: true });
+    if (!document.querySelector(`#feed-filter option[value="${p.slug}"]`)) $("feed-filter").insertAdjacentHTML("beforeend", `<option value="${p.slug}">${esc(p.name)}</option>`);
+  }
+  Panels.renderBadges(state);
+}
+
 function applyWorld(world, animate, keepCamera = false) {
   state.world = Buildings.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
@@ -89,6 +107,9 @@ function applyWorld(world, animate, keepCamera = false) {
       if (ch === "." && Ground.hash(x, y) < 0.07) state.lamps.push([x, y]);
     }));
   }
+  const here = new Set(world.agents.map((b) => b.slug));
+  for (const slug of Object.keys(state.agents)) if (!here.has(slug)) leave(slug);  // the Overseer took them out
+  if (world.agents.some((b) => !state.agents[b.slug])) learnFaces();
   for (const body of world.agents) {
     const a = (state.agents[body.slug] ||= { colour: "#8fbf8f", hair: "#333" });
     a.body = body;
@@ -185,7 +206,8 @@ function renderClock() {
 // Doc 35: events that change what the map shows at once (a landing, a fire, a building).
 const NOW_EVENTS = new Set(["aid_landed", "aid_left", "fire_started", "fire_out", "overseer_fire",
   "overseer_fire_out", "place_built", "place_destroyed", "overseer_built", "site_chosen", "turned",
-  "outbreak_cured", "evacuated", "aid_returning", "zombie_here", "zombie_down", "boarded_up", "unboarded"]);
+  "outbreak_cured", "evacuated", "aid_returning", "zombie_here", "zombie_down", "boarded_up", "unboarded",
+  "overseer_influence", "overseer_money", "overseer_removed", "revived", "newcomer_arrived"]);
 
 function onWorldEvent(e) {
   if (state.replay !== null) return;
@@ -523,7 +545,7 @@ async function start() {
     return;
   }
   const [world, agents, events] = await Promise.all([api("/api/world"), api("/api/agents"), api("/api/world/events?limit=150")]);
-  for (const a of agents) state.agents[a.slug] = { colour: a.colour, hair: hair(a.colour), body: a.body };
+  for (const a of agents) state.agents[a.slug] = { colour: a.colour, hair: hair(a.colour), body: a.body, known: true };
   agents.forEach((a) => $("feed-filter").insertAdjacentHTML("beforeend", `<option value="${a.slug}">${esc(a.name)}</option>`));
   applyWorld(world, false);
   events.forEach((e) => Panels.addFeed(state, e));

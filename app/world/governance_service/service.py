@@ -30,6 +30,10 @@ class GovernanceManager:
     def settle(self, round_no: int) -> list[int]:
         return gov_clerk.settle(round_no)
 
+    def found(self, round_no: int) -> None:
+        """Put the chosen starting government in place (once per world)."""
+        gov_founding.seed(round_no)
+
     async def on_round(self, round_no: int) -> None:
         gov_clerk.settle(round_no)
         gov_clerk.announce(round_no)

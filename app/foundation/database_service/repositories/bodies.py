@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 
 from app.foundation.database_service.functions import world_db
-from app.foundation.database_service.models.body import AWAY, DEAD, STATS, Body
+from app.foundation.database_service.models.body import AWAY, DEAD, REMOVED, STATS, Body
 
 __all__ = [
-    "add_stats", "all_bodies", "at_place", "dead_at", "get", "insert", "living", "update",
+    "add_stats", "all_bodies", "at_place", "dead_at", "delete", "get", "insert", "living",
+    "removed", "update",
 ]  # fmt: skip
 
 _JSON_FIELDS = {"skills", "collapses"}
@@ -37,10 +38,25 @@ def get(slug: str) -> Body | None:
     return Body.model_validate(dict(row)) if row else None
 
 
-def all_bodies() -> list[Body]:
+def _rows() -> list[Body]:
     with world_db.connect() as conn:
         rows = conn.execute("SELECT * FROM bodies ORDER BY home").fetchall()
     return [Body.model_validate(dict(row)) for row in rows]
+
+
+def all_bodies() -> list[Body]:
+    """Everyone in the simulation, living and dead, but not those the Overseer took out."""
+    return [b for b in _rows() if b.place != REMOVED]
+
+
+def removed() -> list[Body]:
+    """Those the Overseer took out of the simulation."""
+    return [b for b in _rows() if b.place == REMOVED]
+
+
+def delete(slug: str) -> None:
+    with world_db.write() as conn:
+        conn.execute("DELETE FROM bodies WHERE slug = ?", (slug,))
 
 
 def living() -> list[Body]:
