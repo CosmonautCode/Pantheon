@@ -24,7 +24,10 @@ __all__ = ["detail", "summary", "turn"]
 
 def summary() -> list[dict[str, Any]]:
     found, standing = [], get_relationship_manager().all_standing()
+    gone = {b.slug for b in bodies.removed()}
     for profile in agents.profiles():
+        if profile.slug in gone:
+            continue  # the Overseer took them out
         body = bodies.get(profile.slug)
         found.append({
             "slug": profile.slug, "name": profile.name, "role": profile.role,

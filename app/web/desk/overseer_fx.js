@@ -42,6 +42,9 @@ const ICONS = {
   destroy: "M4 20h16 M6 20l2-8 3 2 2-6 3 4 2 8 M9 6l1-2 M15 5l1-2 M12 4V2",
   outbreak: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8.5 10h.01 M15.5 10h.01 M8 15.5c2.5-1.5 5.5-1.5 8 0",
   cure: "M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z",
+  summon: "M3 16h18l-2.5 4h-13z M12 16V4 M12 5l6 8h-6 M12 8l-4 5h4",
+  revive: "M12 21v-9 M12 12c-4 0-6-2.5-6-6 4 0 6 2.5 6 6z M12 12c4 0 6-2.5 6-6-4 0-6 2.5-6 6z M6 21h12",
+  remove: "M7 21V9a5 5 0 0 1 10 0v12z M4 21h16 M10 12l4 4 M14 12l-4 4",
 };
 const icon = (id, size = 26) => `<svg class="os-ico" viewBox="0 0 24 24" width="${size}" height="${size}"><path d="${ICONS[id]}"/></svg>`;
 
@@ -52,6 +55,7 @@ const f = {
   choice: (name, label, values, labels) => ({ kind: "choice", name, label, values, labels }),
   slider: (name, label, min, max, value, step = 1, unit = "") => ({ kind: "slider", name, label, min, max, value, step, unit }),
   toggle: (name, label) => ({ kind: "toggle", name, label }),
+  someone: (from, label, none) => ({ kind: "someone", name: "agent", label, from, none }),
   text: (ph = "message they read (optional: a plain default is used)") => ({ kind: "text", name: "message", label: "Message", ph }),
 };
 
@@ -66,6 +70,12 @@ const EFFECTS = [
     fields: [f.choice("stat", "Need", STATS), f.slider("amount", "Strength", -100, 100, 10), f.who(), f.text()] },
   { id: "gift", group: "Mortals", name: "Offerings", cast: "Bestow", about: "Items appear with the villagers.",
     fields: [f.choice("item", "Item", ITEMS, ITEMS.map((i) => i.replace(/_/g, " "))), f.slider("count", "How many", 1, 10, 1), f.who(), f.text()] },
+  { id: "summon", group: "Mortals", name: "Bring in", cast: "Bring in", about: "A villager who is not in this simulation arrives by boat: one you left out at the start, one of your own from the library, or one you took out. It works at any time, also after everyone has died.",
+    fields: [f.someone("newcomers", "Who arrives", "Everyone in the library is already here.")] },
+  { id: "revive", group: "Mortals", name: "Revive", cast: "Revive", about: "A dead villager walks out of the Graveyard, alive, with what they had.",
+    fields: [f.someone("dead", "Who lives again", "Nobody has died.")] },
+  { id: "remove", group: "Mortals", name: "Take away", cast: "Take away", about: "Remove a villager from the simulation, or clear away the dead. Their body and their box go at once, and their cash goes to the Treasury. Bring in can return them later.",
+    fields: [f.someone("anyone", "Who goes", "Nobody is here."), f.text()] },
   { id: "weather", group: "Fate", name: "The sky", cast: "Command the sky", about: "Override the weather for some hours. It changes mood, energy, walking, the boat and wear on buildings.",
     fields: [f.choice("kind", "Weather", WEATHER), f.slider("hours", "Hours", 1, 72, 6), f.text()] },
   { id: "event", group: "Fate", name: "Omen", cast: "Unleash", about: "Something happens to the island, with real effects.",
@@ -107,6 +117,16 @@ function field(x, ctx) {
   if (x.kind === "who") {
     const chips = (x.everyone ? [chip("agent", "", "Everyone", true)] : []).concat(ctx.agents.map((a, i) =>
       chip("agent", a.slug, `<i class="sw" style="background:${esc(a.colour)}"></i>${esc(a.name.split(" ")[0])}`, !x.everyone && !i, ` title="${esc(a.name)}"`)));
+    return `<div class="os-field">${head()}<div class="os-chips">${chips.join("")}</div></div>`;
+  }
+  if (x.kind === "someone") {  // a list that changes: newcomers, the dead, or anyone (the dead first)
+    const dead = ctx.dead || [], gone = new Set(dead.map((d) => d.slug));
+    const list = x.from === "newcomers" ? ctx.newcomers || [] : x.from === "dead" ? dead
+      : [...dead, ...ctx.agents.filter((a) => !gone.has(a.slug) && a.slug !== "player")];
+    if (!list.length) return `<div class="os-field">${head()}<p class="muted">${esc(x.none)}</p></div>`;
+    const all = x.from === "anyone" && dead.length ? [chip("agent", "", `All the dead (${dead.length})`, true)] : [];
+    const chips = all.concat(list.map((a, i) => chip("agent", a.slug, `${esc(a.name.split(" ")[0])}${x.from === "anyone" && gone.has(a.slug) ? " (dead)" : ""}`,
+      !all.length && !i, ` title="${esc(a.name)}${a.role ? `, ${esc(a.role)}` : ""}"`)));
     return `<div class="os-field">${head()}<div class="os-chips">${chips.join("")}</div></div>`;
   }
   if (x.values === "buildable") {  // doc 35: the kinds the island can raise now, from the server

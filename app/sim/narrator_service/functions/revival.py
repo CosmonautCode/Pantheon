@@ -52,4 +52,5 @@ def revive(slug: str) -> dict:
                   public=False, text="You woke among the graves. The last thing you remember is "
                   "your death. You feel that the Statue watched over you.")  # fmt: skip
     get_turn_manager().clear_ending()
+    get_turn_manager().deliver()  # the map shows it now, also while paused
     return {"slug": slug, "home": home}

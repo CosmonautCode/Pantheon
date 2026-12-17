@@ -23,7 +23,7 @@ def dead() -> list[dict]:
 
 
 @router.post("/revive")
-def revive(body: Villager) -> dict:
+async def revive(body: Villager) -> dict:
     try:
         return get_narrator_manager().revive(body.slug)
     except ValueError as err:
@@ -36,7 +36,7 @@ def newcomers(request: Request) -> list[dict]:
 
 
 @router.post("/newcomer")
-def newcomer(body: Villager, request: Request) -> dict:
+async def newcomer(body: Villager, request: Request) -> dict:
     try:
         return get_runtime_manager().bring_newcomer(request.app.state.settings, body.slug)
     except ValueError as err:

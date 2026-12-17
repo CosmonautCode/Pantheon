@@ -38,6 +38,8 @@ class RuntimeManager:
         get_village_manager().set_paused(True)
 
     def resume(self) -> None:
+        if get_turn_manager().ending() is not None:
+            get_turn_manager().run_on()  # play in an ended world: the empty island runs on
         get_village_manager().set_paused(False)
         get_turn_manager().wake()
 

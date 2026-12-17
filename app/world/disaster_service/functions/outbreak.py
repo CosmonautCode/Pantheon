@@ -25,7 +25,7 @@ from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 
 __all__ = [
-    "BITE", "HITS", "PUNCH_BITE", "TURN", "attack", "bite", "cure_all", "hit", "infected",
+    "BITE", "HITS", "PUNCH_BITE", "TURN", "attack", "bite", "cure_all", "forget", "hit", "infected",
     "on_punch", "on_round", "shoot", "start", "state", "zombies", "zombies_at",
 ]  # fmt: skip
 
@@ -47,6 +47,15 @@ def infected() -> dict[str, int]:
 
 def zombies() -> dict[str, int]:
     return state()["zombies"]
+
+
+def forget(slug: str) -> None:
+    """``slug`` is no longer part of the outbreak (the Overseer struck them down)."""
+    found = state()
+    if slug in found["infected"] or slug in found["zombies"]:
+        found["infected"].pop(slug, None)
+        found["zombies"].pop(slug, None)
+        _save(found)
 
 
 def zombies_at(place: str) -> list[str]:

@@ -15,6 +15,7 @@ from app.sim.narrator_service.functions import scripts as narrator_scripts
 from app.sim.narrator_service.functions import statue as narrator_statue
 from app.sim.narrator_service.functions import summary as narrator_summary
 from app.sim.narrator_service.functions import world_events as narrator_world_events
+from app.sim.turn_service import get_turn_manager
 
 __all__ = ["NarratorManager"]
 
@@ -80,6 +81,8 @@ class NarratorManager:
         """The Printer at 07:00, the night work at 02:00."""
         narrator_world_events.maybe_happen(round_no)
         narrator_scripts.run_due(round_no)
+        if get_turn_manager().deserted():
+            return  # nobody to write for or to write about: no paper, summary or diaries
         await narrator_summary.summarise_due(round_no)
         await narrator_printer.print_due(round_no)
         await narrator_night.night_due(round_no)

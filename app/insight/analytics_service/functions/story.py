@@ -84,10 +84,12 @@ def run_stats() -> dict[str, Any]:
     last_round = days[-1]["round"] if days else 0
     proposals = stats.status_counts("proposals")
     accused = story.top_accused()
-    hungriest = min(days, key=lambda d: d.get("avg_fullness", 100)) if days else None
+    # An hour with nobody alive has no average: it is no day to compare, and 0 on the chart.
+    fed = [d for d in days if d.get("avg_fullness") is not None]
+    hungriest = min(fed, key=lambda d: d["avg_fullness"]) if fed else None
     found = {"cards": [
         _card("The run", [
-            ("Days lived", village_time.day_of(last_round) + 1),
+            ("Days lived", village_time.day_of(last_round)),
             ("Real time played", f"{round((last - first) / 3_600_000, 1)} hours"),
             ("Model calls", (days[-1].get("model") or {}).get("calls", 0) if days else 0),
         ]),
@@ -95,7 +97,7 @@ def run_stats() -> dict[str, Any]:
         _card("Food", [
             ("Meals and snacks eaten", kinds["ate"]), ("Food made", flows["made"]),
             ("Hungriest day", f"day {village_time.day_of(hungriest['round'])} (fullness "
-             f"{round(hungriest.get('avg_fullness', 0))})" if hungriest else "-"),
+             f"{round(hungriest['avg_fullness'])})" if hungriest else "-"),
         ]),
         _money(days),
         _talk(),
@@ -113,7 +115,7 @@ def run_stats() -> dict[str, Any]:
     ], "charts": {
         "days": [village_time.day_of(d["round"]) for d in days],
         "living": [d.get("living", 0) for d in days],
-        "fullness": [round(d.get("avg_fullness", 0)) for d in days],
+        "fullness": [round(d.get("avg_fullness") or 0) for d in days],
         "cash": [sum((d.get("credits") or {}).values()) for d in days],
     }}  # fmt: skip
     if get_turn_manager().ending():

@@ -22,6 +22,7 @@ _wake: asyncio.Event | None = None
 _called = False  # ``wake`` was called: stop waiting (a ``nudge`` only plays the alerts)
 _steps = 0
 _default_speed = 240.0
+EMPTY_PACE = 1.0  # seconds an hour at least when nobody lives here (no turn slows the clock)
 
 
 def _event() -> asyncio.Event:
@@ -64,7 +65,8 @@ async def _between_hours(gap: float) -> None:
     """Wait for the next hour, and play what cannot wait for it."""
     global _called
     _called, until = False, time.monotonic() + gap
-    while not _called and (left := until - time.monotonic()) > 0:
+    await asyncio.sleep(0)  # at top speed there is no gap: let the server answer all the same
+    while not _called and not ending.active() and (left := until - time.monotonic()) > 0:
         if alerts.waiting():
             try:
                 await scheduler.play_alerts()
@@ -107,6 +109,8 @@ async def _loop() -> None:
             _steps -= 1
             continue
         gap = village.speed(_default_speed) - (time.monotonic() - started)
+        if ending.deserted():
+            gap = max(gap, EMPTY_PACE)
         await _between_hours(gap)
 
 
