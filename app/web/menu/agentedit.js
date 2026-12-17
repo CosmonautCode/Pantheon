@@ -47,50 +47,74 @@
       temperament: v("temperament").trim(), model: v("model").trim() || null, persona: v("persona"), skills };
   }
 
-  function draw(note = "") {
-    const { el } = state, a = state.agents.find((x) => x.slug === state.slug);
-    el.innerHTML = `<div class="menu-panel wide editor"><div class="page-head"><h2>Agent editor</h2><span class="count">${state.agents.length} agents</span></div>
-      <div class="ed-layout"><aside class="card2 ed-list scroll"><button class="primary ed-new" id="ae-new">+ New agent</button>${list()}</aside>
-      <section class="card2 scroll" id="ae-form">${a ? form(a) : '<p class="muted">Choose an agent.</p>'}</section></div>
-      <div class="action-bar"><span class="grow" id="ae-note">${esc(note)}</span>
-        ${a && !a.builtin ? '<button class="danger" id="ae-delete">Delete</button>' : ""}
-        ${a ? `<button id="ae-copy" class="${a.builtin ? "primary" : ""}">Duplicate</button>` : ""}
-        ${a && !a.builtin ? '<button class="primary" id="ae-save">Save</button>' : ""}
+  const current = () => state.agents.find((x) => x.slug === state.slug);
+  const note = (t) => (state.el.querySelector("#ae-note").textContent = t);
+  const count = () => { const t = state.el.querySelector('[data-f="persona"]'); if (t) state.el.querySelector("#ae-count").textContent = `${t.value.length} / 2000`; };
+
+  // The page is drawn once (``shell``); after that only its parts change, so saving, making,
+  // copying or deleting an agent never redraws the panel: no flash, and the list keeps its place.
+  function shell() {
+    state.el.innerHTML = `<div class="menu-panel wide editor"><div class="page-head"><h2>Agent editor</h2><span class="count" id="ae-total"></span></div>
+      <div class="ed-layout"><aside class="card2 ed-list scroll"><button class="primary ed-new" id="ae-new">+ New agent</button><div id="ae-list"></div></aside>
+      <section class="card2 scroll" id="ae-form"></section></div>
+      <div class="action-bar"><span class="grow" id="ae-note"></span><span id="ae-actions"></span>
         <button class="back" id="back">Back</button></div></div>`;
-    bind(a);
+    bind();
   }
 
-  function bind(a) {
-    const { el } = state, note = (t) => (el.querySelector("#ae-note").textContent = t);
-    const count = () => { const t = el.querySelector('[data-f="persona"]'); if (t) el.querySelector("#ae-count").textContent = `${t.value.length} / 2000`; };
-    count();
+  // ``form``: redraw the form too (another agent is shown); false keeps what is being typed.
+  function draw(text = "", formToo = true) {
+    const { el } = state, a = current();
+    if (!el.querySelector("#ae-form")) shell();
+    el.querySelector("#ae-total").textContent = `${state.agents.length} agents`;
+    el.querySelector("#ae-list").innerHTML = list();
+    if (formToo) {
+      el.querySelector("#ae-form").innerHTML = a ? form(a) : '<p class="muted">Choose an agent.</p>';
+      count();
+    }
+    el.querySelector("#ae-actions").innerHTML = `${a && !a.builtin ? '<button class="danger" id="ae-delete">Delete</button>' : ""}
+      ${a ? `<button id="ae-copy" class="${a.builtin ? "primary" : ""}">Duplicate</button>` : ""}
+      ${a && !a.builtin ? '<button class="primary" id="ae-save">Save</button>' : ""}`;
+    note(text);
+  }
+
+  // Every handler is bound once, on parts that stay, and reads the agent shown now.
+  function bind() {
+    const { el } = state;
     el.querySelector("#back").onclick = async () => { if (await mayLeave()) state.back(); };
-    el.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = async () => {
-      if (!(await mayLeave())) return;
+    el.querySelector("#ae-list").onclick = async (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (!b || b.dataset.pick === state.slug || !(await mayLeave())) return;
       state.slug = b.dataset.pick; state.dirty = false; draw();
-    }));
+    };
     el.querySelector("#ae-form").addEventListener("input", () => {
+      const a = current();
       if (!a || a.builtin) return;
       state.dirty = true; note("Unsaved changes"); count();
       el.querySelector("#ae-preview").innerHTML = card(read(a));
     });
     el.querySelector("#ae-new").onclick = async () => {
+      if (!(await mayLeave())) return;
       const taken = new Set(state.agents.map((x) => x.slug));
       let slug = "new_agent", n = 2;
       while (taken.has(slug)) slug = `new_agent_${n++}`;
       await save({ slug, name: "New agent", role: "", colour: "#7fb7d9", temperament: "", skills: {}, persona: NEW_PERSONA, model: null, home: 0 }, "Made a new agent");
     };
-    el.querySelector("#ae-copy")?.addEventListener("click", async () => {
-      try { const made = await call(`/api/editor/agents/${a.slug}/copy`, "POST", { name: `${a.name} (copy)` }); await reload(made.slug, `Made ${made.name}`); }
-      catch (e) { note(e.message); }
-    });
-    el.querySelector("#ae-save")?.addEventListener("click", () => save(read(a), "Saved"));
-    el.querySelector("#ae-delete")?.addEventListener("click", async (e) => {
-      if (!(await Confirm.ask({ title: `Delete ${a.name}?`, text: "This agent is removed from your library for good. Simulations that already use it keep their copy.", yes: "Delete", danger: true }))) return;
-      await call(`/api/editor/agents/${a.slug}`, "DELETE");
-      state.dirty = false;
-      await reload(null, `Deleted ${a.name}`);
-    });
+    el.querySelector("#ae-actions").onclick = async (e) => {
+      const a = current(), id = e.target.closest("button")?.id;
+      if (!a || !id) return;
+      if (id === "ae-save") await save(read(a), "Saved");
+      if (id === "ae-copy") {
+        try { const made = await call(`/api/editor/agents/${a.slug}/copy`, "POST", { name: `${a.name} (copy)` }); await reload(made.slug, `Made ${made.name}`); }
+        catch (err) { note(err.message); }
+      }
+      if (id === "ae-delete") {
+        if (!(await Confirm.ask({ title: `Delete ${a.name}?`, text: "This agent is removed from your library for good. Simulations that already use it keep their copy.", yes: "Delete", danger: true }))) return;
+        try { await call(`/api/editor/agents/${a.slug}`, "DELETE"); } catch (err) { note(err.message); return; }
+        state.dirty = false;
+        await reload(null, `Deleted ${a.name}`);
+      }
+    };
   }
 
   // Leaving with unsaved changes asks first, in a popup.
@@ -106,13 +130,16 @@
       const made = await call(`/api/editor/agents/${agent.slug}`, "PUT", agent);
       state.dirty = false;
       await reload(made.slug, done);
-    } catch (e) { state.el.querySelector("#ae-note").textContent = `Not saved: ${e.message}`; }
+    } catch (e) { note(`Not saved: ${e.message}`); }
   }
 
-  async function reload(slug, note) {
+  // The list again from the server. The form is redrawn only when another agent is shown, so
+  // saving the agent you are editing leaves the form (and the cursor in it) as it is.
+  async function reload(slug, text) {
+    const before = state.slug;
     state.agents = await call("/api/editor/agents");
     state.slug = slug ?? state.agents.find((x) => !x.builtin)?.slug ?? state.agents[0]?.slug;
-    draw(note);
+    draw(text, state.slug !== before);
   }
 
   async function show(el, back) {
