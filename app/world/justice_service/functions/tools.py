@@ -7,6 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, justice, town
+from app.world.map_service import get_map_manager
 
 __all__ = ["TOOLS", "appeal", "detain", "file_complaint", "give_statement", "read_rulings"]
 
@@ -18,7 +19,8 @@ def _me(run: TurnRun) -> str:
 
 
 async def file_complaint(ctx: RunContext[TurnRun], villager: str, what: str) -> str:
-    """Complain to the Warden about a villager who wronged you. The Warden checks the record.
+    """Complain at the Watch House about a villager who wronged you. The watch must then find
+    and arrest them; the Warden checks the record and rules.
 
     Args:
         villager: Who you accuse.
@@ -29,11 +31,13 @@ async def file_complaint(ctx: RunContext[TurnRun], villager: str, what: str) -> 
     if slug is None or slug == run.slug:
         raise Refused(f"You cannot accuse {villager}.")
     cid = justice.add_complaint(run.slug, slug, what.strip()[:300], run.round)
+    justice.set_status(cid, "reported")  # doc 35: waits for an arrest
     events.record(
         run, "complaint_filed", f"{_me(run)} filed complaint #{cid} against "
         f"{agents.name_of(slug)}: {what.strip()}", target=slug, data={"complaint": cid},
     )  # fmt: skip
-    return f"Complaint #{cid} is filed. The Warden rules within the hour."
+    return (f"Complaint #{cid} is filed. The constable or the watchman must now find and "
+            f"arrest {agents.name_of(slug).split()[0]}; then the Warden rules.")
 
 
 async def give_statement(ctx: RunContext[TurnRun], complaint_id: int, text: str) -> str:
@@ -68,7 +72,8 @@ async def detain(ctx: RunContext[TurnRun], villager: str, reason: str) -> str:
     body = bodies.get(slug) if slug else None
     if body is None or body.place != run.place or body.status != "awake":
         raise Refused(f"{villager} is not here.")
-    bodies.update(slug, status="detained", status_until=run.round + 2, place="watch_house")
+    bodies.update(slug, status="detained", status_until=run.round + 2,
+                  place=get_map_manager().or_fallback("watch_house"))  # fmt: skip
     events.record(
         run, "detained", f"Constable {_me(run)} detained {body.first_name}: {reason}",
         target=slug, data={"public_record": True},
