@@ -69,6 +69,7 @@ function villager(ctx, a, now) {
   const z = Iso.Cam.zoom, b = a.body;
   if (b.status === "dead" && b.buried_round != null) return null; // buried: a headstone shows it
   let [sx, sy] = S(a.gx, a.gy, Ground.height(a.gx, a.gy));
+  if (a.shutIn && !a.moving && b.status !== "dead") return [sx, sy - 24 * z];  // doc 35: behind the boards, out of sight
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath(); ctx.ellipse(sx, sy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
   if (a.acting || a.selected) {
@@ -94,13 +95,24 @@ function villager(ctx, a, now) {
   ctx.fillStyle = "#3b3b4a";
   ctx.fillRect(sx - 3 * z, sy - 6 * z + step, 2 * z, 6 * z);
   ctx.fillRect(sx + 1 * z, sy - 6 * z - step, 2 * z, 6 * z);
+  const zombie = b.status === "zombie", infected = !!a.infected;
   ctx.fillStyle = a.colour; ctx.fillRect(sx - 4 * z, sy - 15 * z, 8 * z, 9 * z);
-  ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx - 3 * z, sy - 21 * z, 6 * z, 6 * z);
+  ctx.fillStyle = zombie ? "#8fa88a" : infected ? "#d8c9a0" : "#f1c27d";  // doc 35: grey-green, or pale
+  ctx.fillRect(sx - 3 * z, sy - 21 * z, 6 * z, 6 * z);
   ctx.fillStyle = a.hair; ctx.fillRect(sx - 3 * z + pose.head * z, sy - 22 * z, 6 * z, 2 * z);
+  if (zombie) {  // arms out in front, and a bite mark
+    ctx.fillStyle = "#8fa88a"; ctx.fillRect(sx + 2 * z, sy - 14 * z + step, 8 * z, 2 * z); ctx.fillRect(sx + 2 * z, sy - 11 * z - step, 8 * z, 2 * z);
+    ctx.fillStyle = "#9b2b2b"; ctx.fillRect(sx - 3 * z, sy - 13 * z, 2 * z, 2 * z);
+    return [sx, sy - 24 * z];
+  }
   Poses.draw(ctx, a, sx, sy, z, now);
   if (a.working) {  // doc 34: at work in a block, with the hours left
     ctx.fillStyle = "#f3d98b"; ctx.font = `${Math.round(9 * z)}px Segoe UI, sans-serif`;
     ctx.fillText(`\u2692 ${a.working}h`, sx + 5 * z, sy - 24 * z);
+  }
+  if (a.panic) {  // doc 35: a zombie is here
+    ctx.fillStyle = "#e03b2f"; const up = Math.abs(Math.sin(now / 140)) * 2;
+    ctx.fillRect(sx - 0.9 * z, sy - (32 + up) * z, 1.8 * z, 5 * z); ctx.fillRect(sx - 0.9 * z, sy - (26 + up) * z, 1.8 * z, 1.8 * z);
   }
   if (b.status === "detained") {
     ctx.fillStyle = "#888";

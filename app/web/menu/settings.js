@@ -16,7 +16,15 @@
     <div class="setting"><div class="lbl"><b>Music</b><small>The theme on the main menu, and quieter in a simulation</small></div>
       <div class="control"><input id="music-on" type="checkbox" ${m.on ? "checked" : ""}></div></div>
     <div class="setting"><div class="lbl"><b>Volume</b><small>Applies at once</small></div>
-      <div class="control"><input id="music-volume" type="range" min="0" max="100" step="1" value="${Math.round(m.volume * 100)}" ${m.on ? "" : "disabled"}></div></div></section>`;
+      <div class="control"><input id="music-volume" type="range" min="0" max="100" step="1" value="${Math.round(m.volume * 100)}" ${m.on ? "" : "disabled"}></div></div>
+    <div class="setting"><div class="lbl"><b>World sounds</b><small>Fire, bells, the helicopter, shots, zombies, hammering. Off until you turn it up</small></div>
+      <div class="control"><input id="world-sound" type="range" min="0" max="100" step="1" value="${Math.round(worldSound() * 100)}"></div></div></section>`;
+
+  // Doc 35: kept in this browser, read by the viewer's sound.js.
+  const SOUND_KEY = "pantheon.worldSound";
+  function worldSound() {
+    try { const v = Number(JSON.parse(localStorage.getItem(SOUND_KEY) || "{}").volume); return Number.isFinite(v) ? v : 0; } catch { return 0; }
+  }
 
   function show(el, back) {
     el.innerHTML = `<div class="menu-panel settings-page"><div class="page-head"><h2>Settings</h2></div>
@@ -26,6 +34,9 @@
     const vol = el.querySelector("#music-volume");
     el.querySelector("#music-on").onchange = (e) => { Music.set({ on: e.target.checked }); vol.disabled = !e.target.checked; };
     vol.oninput = () => Music.set({ volume: Number(vol.value) / 100 });
+    el.querySelector("#world-sound").oninput = (e) => {
+      try { localStorage.setItem(SOUND_KEY, JSON.stringify({ volume: Number(e.target.value) / 100 })); } catch { /* private mode */ }
+    };
   }
 
   window.AppSettings = { show, call, esc };

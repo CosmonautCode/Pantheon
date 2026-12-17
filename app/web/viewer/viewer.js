@@ -68,15 +68,19 @@ function placeAgents(animate) {
   }
 }
 
-function applyWorld(world, animate) {
+// ``keepCamera``: a map that changed under the camera (a place built) keeps its zoom and view.
+function applyWorld(world, animate, keepCamera = false) {
   state.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
   // doc 35: each place's live state (open, condition, state, fire, overgrowth) on every refresh
   for (const [key, live] of Object.entries(world.place_states || {})) if (state.places[key]) Object.assign(state.places[key], live);
+  // A place was built, or a building site came or went: the map itself changed, so fetch it whole.
+  const live = Object.keys(world.place_states || {});
+  if (!world.places && live.length && (live.some((k) => !state.places[k]) || Object.keys(state.places).some((k) => !world.place_states[k]))) reloadMap();
   if (world.map) {
     Ground.setGrid(world.map.grid);
     Paths.setGrid(world.map.grid, world.map.walkable);
-    Iso.fit(state.view.w, state.view.h);
+    if (!keepCamera) Iso.fit(state.view.w, state.view.h);
     state.trees = []; state.lamps = [];
     state.pier = [];
     world.map.grid.forEach((row, y) => [...row].forEach((ch, x) => {
@@ -89,10 +93,34 @@ function applyWorld(world, animate) {
     const a = (state.agents[body.slug] ||= { colour: "#8fbf8f", hair: "#333" });
     a.body = body;
     a.working = world.working?.[body.slug] || 0;  // doc 34: hours left in a work block
+    a.infected = (world.infected || []).includes(body.slug);  // doc 35: looks pale
+    a.gun = world.guns?.[body.slug] || null;
+    a.shutIn = !!state.places[body.place]?.boarded;
+    a.panic = body.status === "awake" && (world.zombies || []).some((z) => world.agents.find((b) => b.slug === z)?.place === body.place);
   }
+  Paths.setOvergrown(world.overgrown_roads);  // doc 35: overgrown roads are slow
   placeAgents(animate);
   renderClock();
   Panels.renderBadges(state);
+}
+
+// Doc 35: the whole map again (its grid and places), when a place is built or removed. The map
+// fades out, the new one is drawn at the same zoom and view, and it fades back in.
+const FADE_MS = 280;
+let reloading = false;
+async function reloadMap() {
+  if (reloading) return;
+  reloading = true;
+  try {
+    canvas.style.transition = `opacity ${FADE_MS}ms ease`;
+    canvas.style.opacity = "0";
+    const [world] = await Promise.all([api("/api/world"), new Promise((r) => setTimeout(r, FADE_MS))]);
+    state.places = {};
+    applyWorld(world, true, true);  // walkers carry on; the camera does not move
+    requestAnimationFrame(() => (canvas.style.opacity = "1"));
+  } catch {
+    canvas.style.opacity = "1";
+  } finally { reloading = false; }
 }
 
 async function refresh(animate = true) {
@@ -154,11 +182,19 @@ function renderClock() {
     `${w.time} | ${w.weather}${w.night ? " | night" : ""}${w.boat ? " | boat in" : ""} | round ${w.round}`;
 }
 
+// Doc 35: events that change what the map shows at once (a landing, a fire, a building).
+const NOW_EVENTS = new Set(["aid_landed", "aid_left", "fire_started", "fire_out", "overseer_fire",
+  "overseer_fire_out", "place_built", "place_destroyed", "overseer_built", "site_chosen", "turned",
+  "outbreak_cured", "evacuated", "aid_returning", "zombie_here", "zombie_down", "boarded_up", "unboarded"]);
+
 function onWorldEvent(e) {
   if (state.replay !== null) return;
   Panels.addFeed(state, e, true);
   const a = state.agents[e.actor];
   Poses.note(a, e);  // doc 34: talk, work and eat poses
+  if (e.actor === "soldiers" && (e.kind === "shot" || e.kind === "zombie_shot")) Crew.fire(e.place, performance.now());  // the soldiers there
+  sounds(e);  // doc 35: shots, the fire bell, the siren
+  if (NOW_EVENTS.has(e.kind)) refresh(true);  // doc 35: the Overseer's acts show at once, not next hour
   if (a && e.kind in SPEECH) { a.bubble = SPEECH[e.kind] ? e.data.line : "..."; a.bubbleUntil = performance.now() + 8000; }
   else if (a && e.kind === "emoted" && !a.moving) { a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000; }
   if (e.kind === "overseer_appeared") {
@@ -206,7 +242,7 @@ function onMessage(msg) {
     }
     return;
   }
-  if (msg.type.startsWith("round.")) refresh(true);
+  if (msg.type.startsWith("round.") || msg.type === "aid.moved") refresh(true);  // aid.moved: the crews walk on
 }
 
 // Only what is on screen is drawn: a big island has thousands of trees.
@@ -220,12 +256,35 @@ function groundDepth(p) {
   return Math.min(...[[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].map(([x, y]) => Iso.depth(x, y))) - 0.5;
 }
 
+// Doc 35: one-off sounds from events, from where they happen.
+const EVENT_SOUNDS = { shot: "shot", zombie_shot: "shot", zombie_here: "groan", fire_alarm: "bell", aid_landed: "siren" };
+function sounds(e) {
+  const name = EVENT_SOUNDS[e.kind], p = state.places[e.place];
+  if (!name || !p) return;
+  const [sx, sy] = Iso.screen(p.x + p.w / 2, p.y + p.h / 2);
+  WorldSound.play(name, sx, sy, state.view.w, state.view.h);
+}
+
+// Doc 35: sounds that go on while their source is on screen.
+function ambience(now, craft) {
+  const at = (x, y) => Iso.screen(x, y), { w, h } = state.view;
+  for (const p of Object.values(state.places)) {
+    if (p.fire) WorldSound.play("fire", ...at(p.x + p.w / 2, p.y + p.h / 2), w, h, now);
+    if (p.kind === "site" && Object.values(state.agents).some((a) => a.body?.place === p.key)) WorldSound.play("hammer", ...at(p.x, p.y), w, h, now);
+  }
+  for (const a of Object.values(state.agents)) if (a.body?.status === "zombie" && a.gx !== undefined) WorldSound.play("groan", ...at(a.gx, a.gy), w, h, now);
+  for (const c of craft) if (c.rotor > 0) WorldSound.play("rotor", ...at(c[0], c[1]), w, h, now);
+}
+
 function objects(now) {
   const night = !!(state.replay !== null ? state.replayWorld?.night : state.world.night);
   const list = [];
   for (const p of Object.values(state.places)) {
     if (!onScreen(p.x + p.w / 2, p.y + p.h / 2, 260)) continue;
-    if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
+    if (p.kind === "site" || p.building) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Construction.draw(ctx, p, now)]);  // doc 35
+    else if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
+    if ((p.overgrowth || 0) >= 20) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.02, () => Overgrowth.place(ctx, p)]);  // doc 35
+    if (p.fire || p.burnt) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.01, () => Fire.draw(ctx, p, now, night)]);  // doc 35
     else if (Wear.rank(p) >= 2) list.push([groundDepth(p), () => OpenWear.draw(ctx, p)]);  // doc 35: litter, bare ground
     if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
     if (p.kind === "square") {
@@ -248,6 +307,7 @@ function objects(now) {
       for (let x = p.x + 0.5; x < p.x + p.w - 2; x += 1.6) for (let y = p.y + 0.4; y < p.y + p.h - 0.5; y += 1.5) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, Math.floor(x), Math.floor(y), now)]);
       list.push([Iso.depth(p.x + p.w - 1, p.y + 1), () => Life.box(ctx, p.x + p.w - 1.6, p.y + 0.4, p.x + p.w - 0.3, p.y + 1.6, 6, 12, "#b9ad96")]);
     }
+    if (p.kind === "helipad") list.push([groundDepth(p) + 0.2, () => Heli.pad(ctx, p, night, now)]);  // doc 35
     if (p.kind === "port") for (let x = p.x + 0.3; x < p.x + 3; x += 0.9) list.push([Iso.depth(x + 0.3, p.y + 0.4), () => Life.box(ctx, x, p.y + 0.1, x + 0.6, p.y + 0.7, 9, 15, "#a87a46")]);
   }
   const zoom = Iso.Cam.zoom;
@@ -276,6 +336,16 @@ function objects(now) {
     Paths.step(a, now);
     list.push([atDoorDepth(a) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
   }
+  // Doc 35: the Mainland's people, the food crate and the helicopter.
+  const w = state.world;
+  Heli.update(w.flights, now);
+  Crew.update(w, state.places, now);
+  list.push(...Crew.items(ctx, state.places, now));
+  const c = w.crate && state.places[w.crate.place];
+  if (c) list.push([Iso.depth(c.x + c.w / 2, c.y + c.h / 2), () => Heli.crate(ctx, w.crate, state.places)]);
+  const craft = Heli.craft(state.places, now);
+  ambience(now, craft);
+  for (const c of craft) list.push([Iso.depth(c[0], c[1]) + (c.flying ? 0.5 : 0), () => { const [sx, sy] = Iso.screen(c[0], c[1], c[2]); Heli.body(ctx, sx, sy, now, c); }]);
   if (state.overseer && state.replay === null) list.push([Iso.depth(state.overseer.gx, state.overseer.gy), () => (state.overseer.anchor = Life.overseer(ctx, state.overseer, now))]);
   list.sort((p, q) => p[0] - q[0]);
   return { list, night };
@@ -299,8 +369,11 @@ function frame(now) {
     follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);
+    Overgrowth.roads(ctx, state.world.overgrown_roads);  // doc 35: roads going green
     const { list, night } = objects(now);
     list.forEach(([, draw]) => draw());
+    Placer.draw(ctx);  // doc 35: a building being placed by hand
+    if (state.replay === null) Heli.banner($("aid-banner"), state.world, state.places, now);  // aid on its way
     Life.sky(ctx, state.replay !== null ? state.replayWorld : state.world, w, h, now);
     if (night) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -380,6 +453,11 @@ function bindCamera() {
   window.onmouseup = (e) => {
     if (!drag) return;
     canvas.classList.remove("dragging");
+    if (!drag.moved && Placer.active()) {  // doc 35: a left click places it (a right click cancels)
+      if (e.button === 0) Placer.click(reloadMap);
+      drag = null;
+      return;
+    }
     if (!drag.moved) {
       const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
       const slug = pick(sx, sy);
@@ -400,6 +478,7 @@ function bindCamera() {
       }
       return;
     }
+    if (Placer.active()) { const [gx, gy] = Iso.unproject(sx, sy); Placer.move(gx, gy, state.places); return; }  // doc 35
     const slug = pick(sx, sy);
     Object.entries(state.agents).forEach(([s, a]) => (a.hover = s === slug));
     const p = slug ? null : placeAt(sx, sy), tip = $("tip");
@@ -425,7 +504,9 @@ function bindCamera() {
     w: () => Iso.pan(0, 60), s: () => Iso.pan(0, -60), a: () => Iso.pan(60, 0), d: () => Iso.pan(-60, 0),
     arrowup: () => Iso.pan(0, 60), arrowdown: () => Iso.pan(0, -60), arrowleft: () => Iso.pan(60, 0), arrowright: () => Iso.pan(-60, 0),
   };
+  canvas.addEventListener("contextmenu", (e) => { if (Placer.active()) { e.preventDefault(); Placer.cancel(); } });
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && Placer.active()) { Placer.cancel(); return; }  // doc 35
     if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
     const fn = act[e.key.toLowerCase()];
     if (fn) { e.preventDefault(); fn(); }

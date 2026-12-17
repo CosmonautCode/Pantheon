@@ -11,8 +11,10 @@ const ACTIONS = {
   set_price: ["price_key", "factor", "message"], close_place: ["place", "hours", "message"],
   gift: ["agent", "item", "count", "message"], set_weather: ["weather_key", "hours", "message"],
   set_condition: ["place", "condition_value", "message"], world_event: ["kind", "message"],
+  start_fire: ["building", "fire_level", "message"], put_out_fire: ["fire_place", "message"],  // doc 35
+  send_aid: ["aid_key", "message"], outbreak: ["agent", "message"], cure_outbreak: ["message"],
 };
-const LABEL = { announce: "announcement", money: "money in or out", influence: "influence people", thought: "plant a thought", set_price: "change a price", close_place: "close a place", gift: "gifts", set_weather: "weather", set_condition: "building condition", world_event: "world event" };
+const LABEL = { announce: "announcement", money: "money in or out", influence: "influence people", thought: "plant a thought", set_price: "change a price", close_place: "close a place", gift: "gifts", set_weather: "weather", set_condition: "building condition", world_event: "world event", start_fire: "start a fire", put_out_fire: "put out a fire", send_aid: "aid from the Mainland", outbreak: "zombie outbreak", cure_outbreak: "cure the outbreak" };
 const EVENT_KINDS = ["sold", "bought", "worked", "crafted", "fished", "harvested", "voted", "event_held", "said", "repaired", "stole", "punched", "treated", "helped"];
 const roundAt = (day, hour) => (day - 1) * 24 + hour - 6;
 const dayOf = (round) => Math.floor((6 + round) / 24) + 1;
@@ -33,6 +35,12 @@ function field(prefix, name, ctx) {
     case "place": { const keys = ["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "terminal"];
       return sel(keys, keys.map((k) => (k === "terminal" ? "statue" : k.replace(/_/g, " ")))); }
     case "kind": return sel(ctx.kinds);
+    case "building": { const keys = ["cafe", "tavern", "library", "workshop", "press", "town_hall", "watch_house", "clinic", "bank", "black_market"];
+      return sel(keys, keys.map((k) => k.replace(/_/g, " "))); }
+    case "fire_place": { const keys = ["all", "cafe", "tavern", "library", "workshop", "press", "town_hall", "watch_house", "clinic", "bank", "black_market"];
+      return sel(keys, keys.map((k) => (k === "all" ? "every fire" : k.replace(/_/g, " ")))); }
+    case "aid_key": return sel(["medics", "firefighters", "food", "soldiers"]);
+    case "fire_level": return `<input id="${id}" type="number" min="1" max="100" value="30" title="Fire level 1 to 100">`;
     case "condition_value": return `<input id="${id}" type="number" min="0" max="100" value="40" title="Condition 0 to 100">`;
     case "factor": return `<input id="${id}" type="number" step="0.1" min="0" max="20" value="1.5" title="1 is normal">`;
     case "item": return `<input id="${id}" placeholder="item, e.g. bread" maxlength="30">`;
@@ -60,8 +68,8 @@ function readStep(el, prefix) {
   for (const f of ACTIONS[action]) {
     const input = el.querySelector(`#${prefix}-${f}`);
     const value = input.type === "checkbox" ? input.checked : input.value;
-    const key = { price_key: "key", weather_key: "key", condition_value: "amount" }[f] || f;
-    params[key] = ["amount", "hours", "count", "factor", "condition_value"].includes(f) ? Number(value) : value;
+    const key = { price_key: "key", weather_key: "key", condition_value: "amount", building: "place", fire_place: "place", fire_level: "amount", aid_key: "key" }[f] || f;
+    params[key] = ["amount", "hours", "count", "factor", "condition_value", "fire_level"].includes(f) ? Number(value) : value;
   }
   if (params.agent === "") params.agent = null;
   return { action, params };

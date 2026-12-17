@@ -42,6 +42,19 @@ function planks(ctx, quad) {
   ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.moveTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.stroke();
 }
 
+// Three rough boards nailed across a window or a door (doc 35: a boarded-up home).
+function nailed(ctx, quad) {
+  const [a, b, c, d] = quad, mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  poly(ctx, quad, "#2a1f16");
+  [[0.04, 0.12], [0.38, 0.32], [0.7, 0.78]].forEach(([l, r], i) => {
+    const low = mix(a, d, l), right = mix(b, c, r), top = 0.24, out = 0.12;
+    const p = mix(low, right, -out), q = mix(low, right, 1 + out), up = [(d[0] - a[0]) * top, (d[1] - a[1]) * top];
+    poly(ctx, [p, q, [q[0] + up[0], q[1] + up[1]], [p[0] + up[0], p[1] + up[1]]], ["#9a7448", "#86623a", "#a67f50"][i]);
+    ctx.fillStyle = "#3a3a3a";
+    for (const e of [mix(p, q, 0.1), mix(p, q, 0.9)]) ctx.fillRect(e[0] + up[0] / 2 - 0.4 * Iso.Cam.zoom, e[1] + up[1] / 2, 0.8 * Iso.Cam.zoom, 0.8 * Iso.Cam.zoom);
+  });
+}
+
 // Cracks down a wall from its top, at fixed places per building.
 function cracks(ctx, a, b, base, top, p, wall) {
   const n = [0, 0, 1, 2, 3, 3][rank(p)];
@@ -120,5 +133,5 @@ function fade(ctx, p, now, draw) {
   if (k >= 1) { p._shown = p.state; p._since = undefined; }
 }
 
-window.Wear = { RANK, rank, tint, hex: rgbHex, boarded, planks, cracks, roofGaps, rubble, shell, fade };
+window.Wear = { RANK, rank, tint, hex: rgbHex, boarded, planks, nailed, cracks, roofGaps, rubble, shell, fade };
 })();

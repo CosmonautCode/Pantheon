@@ -6,7 +6,7 @@
 (() => {
   const NORMAL = 3.2; // tiles a second
   const MOVES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  let rows = [], walk = new Set(), cache = new Map(), deadline = 0;
+  let rows = [], walk = new Set(), cache = new Map(), deadline = 0, grown = {};
 
   function setGrid(grid, walkable) {
     rows = grid || [];
@@ -28,7 +28,13 @@
   // What a step onto a tile costs: villagers keep to the roads (path, cobbles, planks, doors),
   // cross a place's lawn or field when they must, and grass or sand only as a last resort.
   const COST = { ".": 1, P: 1, W: 1, D: 1, ",": 2, F: 2 };
-  const cost = (x, y) => COST[rows[y][x]] || 5;
+  // Doc 35: a road grown over past 50 is as slow as grass.
+  const cost = (x, y) => ((grown[`${x},${y}`] || 0) > 50 ? 5 : COST[rows[y][x]] || 5);
+
+  function setOvergrown(found) {
+    const next = found || {};
+    if (JSON.stringify(next) !== JSON.stringify(grown)) { grown = next; cache = new Map(); }
+  }
 
   // The cheapest way along walkable tiles (Dijkstra, with a small binary heap).
   function search(from, to) {
@@ -131,5 +137,5 @@
   // The tiles of the walk from one point to another (for checks), or null.
   const tiles = (x0, y0, x1, y1) => { const a = near(x0, y0), b = near(x1, y1); return a && b ? search(a, b) : null; };
 
-  window.Paths = { setGrid, route, tiles, length, start, step, setDeadline };
+  window.Paths = { setOvergrown, setGrid, route, tiles, length, start, step, setDeadline };
 })();

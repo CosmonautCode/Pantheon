@@ -191,3 +191,8 @@ html.fade-in body { animation: page-in 0.8s ease both; }
 .end-card p { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; font-size: 12px; }
 .end-card p span { color: var(--dim); }
 .end-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+/* Doc 35: the time-lapse bar (ending.js). */
+.timelapse-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-radius: 8px; background: rgba(8, 16, 22, 0.88); color: #d8e7ef; border: 1px solid rgba(120, 190, 220, 0.25); font-size: 13px; }
+/* Doc 35: aid on its way, top right of the map (heli.js). */
+.aid-banner { position: absolute; right: 12px; top: 12px; z-index: 6; max-width: 320px; padding: 8px 12px; border-radius: 8px; background: rgba(8, 16, 22, 0.86); color: #f3e6c8; border: 1px solid rgba(240, 180, 90, 0.45); font-size: 13px; line-height: 1.45; pointer-events: none; }
+.aid-banner.hidden { display: none; }

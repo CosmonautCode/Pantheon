@@ -16,6 +16,8 @@ const STYLE = {
   graveyard: { wall: "#9a9a92", roof: "#5f6b5f", h: 4, r: 2 },
   black_market: { wall: "#4a4038", roof: "#2a2320", h: 14, r: 6 },
   terminal: { wall: "#d9d3c4", roof: "#f1ede4", h: 32, r: 0, statue: true }, // the Statue of Themis (doc 23); h places the label
+  radio_station: { wall: "#d8d2c4", roof: "#5a6b7a", h: 12, r: 6, mast: true }, // doc 35
+  fire_station: { wall: "#a8432f", roof: "#3e3e46", h: 18, r: 8, bell: true }, // doc 35
 };
 
 const S = (x, y, z) => Iso.screen(x, y, z);
@@ -75,10 +77,15 @@ function drawBuilding(ctx, p, night, now) {
     for (let t = 0.7 / len; t < 1 - 0.4 / len; t += 1.3 / len) {
       if (doorWall && Math.abs(t - doorT) < 0.9 / len) continue;
       const pane = wallQuad(a, b, t, t + 0.35 / len, base + st.h * 0.45, base + st.h * 0.75);
-      if (Wear.boarded(p, win++)) Wear.planks(ctx, pane);
+      if (p.boarded) Wear.nailed(ctx, pane);  // doc 35: boarded up from inside
+      else if (Wear.boarded(p, win++)) Wear.planks(ctx, pane);
       else poly(ctx, pane, night ? "#ffd36b" : st.tower ? "#7cc8ff" : "#9cc8e8");
     }
-    if (doorWall && doorT >= 0) poly(ctx, wallQuad(a, b, doorT - 0.28 / len, doorT + 0.28 / len, base, base + 11), "#5a3b22");
+    if (doorWall && doorT >= 0) {
+      const door = wallQuad(a, b, doorT - 0.28 / len, doorT + 0.28 / len, base, base + 11);
+      poly(ctx, door, "#5a3b22");
+      if (p.boarded) Wear.nailed(ctx, door);
+    }
     Wear.cracks(ctx, a, b, base, top, p, side);
   });
   if (st.tower) return tower(ctx, x0, y0, x1, y1, top, night, now);
@@ -87,6 +94,8 @@ function drawBuilding(ctx, p, night, now) {
   if (st.chimney && Wear.rank(p) < 3) chimney(ctx, x0 + 0.5, y0 + 0.4, top, st.r, now);
   if (st.flag) flag(ctx, (x0 + x1) / 2, (y0 + y1) / 2, top + st.r, now);
   if (st.cross) cross(ctx, (x0 + x1) / 2, (y0 + y1) / 2, top + st.r + 4);
+  if (st.mast) mast(ctx, x1 - 0.6, y0 + 0.6, top, night, now);
+  if (st.bell) bell(ctx, (x0 + x1) / 2, y1, top);
   if (Wear.rank(p) >= 3) Wear.rubble(ctx, p, 3);  // unsafe: stone already falling
 }
 
@@ -191,6 +200,25 @@ function grandRuin(ctx, p, x0, y0, x1, y1, base, top) {
     }
   }
   Wear.rubble(ctx, p, 14);
+}
+
+// Doc 35: the Radio Station's lattice mast, with a red light that blinks at night.
+function mast(ctx, x, y, top, night, now) {
+  const z = Iso.Cam.zoom, [bx, by] = S(x, y, top), h = 46 * z;
+  ctx.strokeStyle = "#6f7780"; ctx.lineWidth = Math.max(1, z);
+  ctx.beginPath(); ctx.moveTo(bx - 4 * z, by); ctx.lineTo(bx, by - h); ctx.lineTo(bx + 4 * z, by); ctx.stroke();
+  for (let k = 1; k < 6; k++) {
+    const yy = by - (h * k) / 6, w = 4 * z * (1 - k / 6);
+    ctx.beginPath(); ctx.moveTo(bx - w, yy); ctx.lineTo(bx + w, yy - h / 12); ctx.stroke();
+  }
+  if (night && Math.floor(now / 700) % 2 === 0) { ctx.fillStyle = "#ff3b30"; ctx.fillRect(bx - 1.5 * z, by - h - 2 * z, 3 * z, 3 * z); }
+}
+
+// Doc 35: the Fire Station's bell over the door.
+function bell(ctx, x, y, top) {
+  const z = Iso.Cam.zoom, [sx, sy] = S(x, y, top - 2);
+  ctx.fillStyle = "#c9a23a";
+  ctx.beginPath(); ctx.moveTo(sx - 3 * z, sy); ctx.quadraticCurveTo(sx, sy - 8 * z, sx + 3 * z, sy); ctx.closePath(); ctx.fill();
 }
 
 function chimney(ctx, x, y, top, r, now) {

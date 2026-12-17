@@ -35,10 +35,12 @@
         <button id="end-revive" title="A dead villager wakes at the Graveyard">Revive a villager</button>
         <button id="end-newcomer" title="A villager from the character library arrives by boat">Bring a newcomer</button>
         <button id="end-save" title="Save these stats as a file">Save the stats</button>
+        <button id="end-watch" title="Watch the island go back to nature, quickly. No villager acts, no model is called.">Watch the island</button>
         <button id="end-look" title="Close this; the world stays still">Look around</button>
         <button id="end-menu" title="Close this simulation and go to the main menu">Back to menu</button></div>
       <p id="end-note" class="muted"></p>`;
     box.querySelector("#end-look").onclick = close;
+    box.querySelector("#end-watch").onclick = watch;
     box.querySelector("#end-menu").onclick = async () => { await post("/api/sims/close").catch(() => {}); location.href = "../menu/menu.html"; };
     box.querySelector("#end-save").onclick = save;
     box.querySelector("#end-revive").onclick = () => pick("Revive a villager", "/api/overseer/dead", "/api/overseer/revive");
@@ -84,6 +86,21 @@
       document.body.appendChild(veil);
     }
     home();
+  }
+
+  // Doc 35: the time-lapse. The popup closes; a small bar with a stop button stays.
+  async function watch() {
+    await post("/api/world/timelapse").catch(() => {});
+    close();
+    const bar = document.createElement("div");
+    bar.className = "timelapse-bar";
+    bar.innerHTML = `<span>Watching the island go back to nature</span><button id="tl-stop">Stop</button>`;
+    document.body.appendChild(bar);
+    bar.querySelector("#tl-stop").onclick = async () => {
+      await fetch("/api/world/timelapse", { method: "DELETE" }).catch(() => {});
+      bar.remove();
+      check();
+    };
   }
 
   function close() { veil?.remove(); veil = null; }

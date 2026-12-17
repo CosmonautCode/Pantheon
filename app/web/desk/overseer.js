@@ -37,6 +37,14 @@ const SEND = {
   appear: (f) => ["/api/overseer/appear", { place: f.place, text: f.message }],
   weather: (f) => ["/api/overseer/god", { action: "set_weather", key: f.kind, hours: Number(f.hours), message: f.message }],
   condition: (f) => ["/api/overseer/god", { action: "set_condition", place: f.place, amount: Number(f.value), message: f.message }],
+  fire: (f) => ["/api/overseer/god", { action: "start_fire", place: f.place, amount: Number(f.amount), message: f.message }],
+  putout: (f) => ["/api/overseer/god", { action: "put_out_fire", place: f.place, message: f.message }],
+  aid: (f) => ["/api/overseer/god", { action: "send_aid", key: f.key, message: f.message }],
+  recall: (f) => ["/api/overseer/god", { action: "recall_aid", message: f.message }],
+  build: (f) => ["/api/overseer/god", { action: "build_now", place: f.place, message: f.message }],  // a ruin, rebuilt where it stands
+  destroy: (f) => ["/api/overseer/god", { action: "destroy", place: f.place, message: f.message }],
+  outbreak: (f) => ["/api/overseer/god", { action: "outbreak", agent: f.agent || null, message: f.message }],
+  cure: (f) => ["/api/overseer/god", { action: "cure_outbreak", message: f.message }],
   item: (f) => {
     const pick = (prefix) => Object.fromEntries(["health", "energy", "fullness", "mood", "social"].map((s) => [s, Number(f[prefix + s] || 0)]).filter(([, v]) => v));
     return ["/api/overseer/god", { action: "create_item", name: f.name, price: Number(f.price), about: f.about,
@@ -81,12 +89,13 @@ function sidePanel(agents, letters, held, seen, dead, newcomers) {
 }
 
 Desk.register("Overseer", async (el) => {
-  const [agents, inbox, world, kinds, eco, dead, newcomers] = await Promise.all([
+  const [agents, inbox, world, kinds, eco, dead, newcomers, buildable] = await Promise.all([
     Desk.api("/api/agents"), Desk.api("/api/overseer/inbox"), Desk.api("/api/world?include_map=false"),
     Desk.api("/api/overseer/world_event_kinds"), Desk.api("/api/economy"),
     Desk.api("/api/overseer/dead"), Desk.api("/api/overseer/newcomers"),
+    Desk.api("/api/overseer/buildable").catch(() => []),  // doc 35: what can be raised
   ]);
-  const fx = Desk.overseerFx, ctx = { agents, kinds };
+  const fx = Desk.overseerFx, ctx = { agents, kinds, buildable };
   const held = new Set(world.paused_agents || []);
   Desk.people(agents);
   const letters = [...inbox].sort((x, y) => (y.id || 0) - (x.id || 0)); // newest first
@@ -114,7 +123,13 @@ Desk.register("Overseer", async (el) => {
     };
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const [path, body] = SEND[form.dataset.form](Object.fromEntries(new FormData(form).entries()));
+      const fields = Object.fromEntries(new FormData(form).entries());
+      const raise = form.dataset.form === "build" && (ctx.buildable || []).find((b) => b.key === fields.place);
+      if (raise && !raise.rebuild) {  // doc 35: placed by hand on the map, with its outline on the mouse
+        Placer.start({ kind: raise.key, name: raise.name, w: raise.w, h: raise.h, message: fields.message });
+        return;
+      }
+      const [path, body] = SEND[form.dataset.form](fields);
       const note = form.querySelector(".done"), name = fx.EFFECTS.find((x) => x.id === form.dataset.form).name;
       const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       try {
