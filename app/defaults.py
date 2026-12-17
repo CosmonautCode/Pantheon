@@ -94,7 +94,7 @@ ECON_RULES = {
     "councillor_salary": 5,
     "bank_capital": 200,  # the Bank's own money when it opens
     "banker_wage": 12,  # paid to the banker each day from the Bank's reserve
-    "loan_interest": 10,  # percent, added when a loan is made
+    "loan_interest": 20,  # percent, added when a loan is made (was 10: the Bank pays its banker)
     "max_loan": 100,
     "lend_share": 0.5,  # most of its reserve the Bank may have out on loan
     "savings_rate": 1,  # percent a day on savings

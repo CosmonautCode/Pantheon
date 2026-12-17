@@ -71,7 +71,7 @@ async def test_the_banker_decides_loans_and_overdue_wages_repay_a_third(world):
     await _turn(world, "hugo", call("approve_loan", villager="Silas"))
     assert bodies.get("silas").credits == 40
     loan = bank.loans_of("silas")[0]
-    assert loan["amount"] == 44  # 10% interest
+    assert loan["amount"] == 48  # 20% interest
     taken = get_economy_manager().garnish("silas", 10, loan["due_round"] + 1)
     assert taken == 3  # a third of a €10 wage goes to the Bank once overdue
 
