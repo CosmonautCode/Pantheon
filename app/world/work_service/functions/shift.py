@@ -72,16 +72,16 @@ def check(slug: str, place: str, round_no: int) -> dict:
 
 
 def _output(slug: str, place: str, goods: str) -> int:
-    """How many a shift makes (doc 35). A finished good is always one; a skilled Workshop hand
-    (Crafting 2 or more) makes one more part or material. Public works make the same."""
+    """How many a shift makes (doc 35). A finished good is always one. Level 2 in the trade's
+    skill makes one more, level 3 two more (doc 36). Public works make the same."""
     if goods in employment.FINISHED:
         return 1
-    if place == "farm":
-        return defaults.FARM_OUTPUT_PER_SHIFT
-    made = int(defaults.SHIFT_OUTPUT.get(place, 1))
     me = bodies.get(slug)
-    if place == "workshop" and made > 1 and me and me.skill("crafting") >= 2:
-        made += 1
+    if place == "farm":
+        return defaults.FARM_OUTPUT_PER_SHIFT + (max(0, me.skill("farming") - 1) if me else 0)
+    made = int(defaults.SHIFT_OUTPUT.get(place, 1))
+    if place == "workshop" and made > 1 and me:
+        made += max(0, me.skill("crafting") - 1)
     return made
 
 

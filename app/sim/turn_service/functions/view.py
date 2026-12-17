@@ -17,6 +17,7 @@ from app.world.disaster_service import get_disaster_manager
 from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
+from app.world.work_service import get_work_manager
 
 __all__ = ["gates", "prepare", "recently", "where_text"]
 
@@ -90,6 +91,8 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     carried = Counter(item["kind"] for item in items.held(me.slug))
     held = ", ".join(f"{n} {k}" if n > 1 else k for k, n in carried.items())
     lines.append(f"You carry: {held or 'nothing'}.")
+    if run.kind == "regular":
+        lines.append(get_work_manager().describe_skills(me))  # doc 36
     return "\n".join(lines)
 
 

@@ -29,6 +29,7 @@ def _held(slug: str, kind: str) -> int:
 
 def test_a_farm_shift_makes_six_of_the_crop(world):
     _ready("jonas", "farm")
+    bodies.update("jonas", skills={})
     _, found = shift.play("jonas", "farm", NINE)
     assert "You made 6 " in found["note"]
 

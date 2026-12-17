@@ -6,9 +6,15 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
-from app.foundation.common_service import village_time
+from app.foundation.common_service import seeded, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, items, metric_flows
+from app.foundation.database_service.repositories import (
+    bodies,
+    events,
+    items,
+    metric_flows,
+    world_state,
+)
 from app.world.economy_service import get_economy_manager
 
 __all__ = ["DISHES", "FOOD", "TOOLS", "cook", "pantry", "todo"]
@@ -42,7 +48,7 @@ def _use(slug: str, kind: str) -> None:
 
 async def cook(ctx: RunContext[TurnRun], dish: str) -> str:
     """Cook at home from ingredients in your hands or pantry: bread (1 flour), soup
-    (2 vegetables) or stew (1 fish, 1 vegetables). Cooking skill makes an extra portion. The
+    (2 vegetables) or stew (1 fish, 1 vegetables). Cooking skill makes extra portions. The
     keeper of the Kettle or the Anchor cooks at work, onto the shelf.
 
     Args:
@@ -63,7 +69,7 @@ async def cook(ctx: RunContext[TurnRun], dish: str) -> str:
     for kind, n in DISHES[dish].items():
         for _ in range(n):
             _use(run.slug, kind)
-    portions = 2 if me and me.skill("cooking") >= 1 else 1
+    portions = _portions(me.skill("cooking") if me else 0, run)
     shelf = "shop" if cook_here else "home"  # the cook fills the kitchen's shelf
     for _ in range(portions):
         items.add(dish, run.slug, held_in=shelf)
@@ -73,6 +79,13 @@ async def cook(ctx: RunContext[TurnRun], dish: str) -> str:
     if shelf == "shop":
         return f"You cook {portions} {dish} and put it on {_KITCHENS[run.place]}'s shelf."
     return f"You cook {portions} {dish} and put it in your pantry. Eat it any time at home."
+
+
+def _portions(level: int, run: TurnRun) -> int:
+    """One, two with Cooking 1, a third half the time with Cooking 2, always with Cooking 3."""
+    seed = world_state.get_int("seed", 7)
+    lucky = level == 2 and seeded.chance(seed, run.round, 0.5, "cook", run.slug, run.calls_left)
+    return min(level, 1) + 1 + (1 if level >= 3 or lucky else 0)
 
 
 def _count(slug: str, kind: str) -> int:

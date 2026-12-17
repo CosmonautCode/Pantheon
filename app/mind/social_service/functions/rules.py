@@ -50,7 +50,8 @@ _PLACE_LINES = (
     ("workshop", "The Workshop: work, craft, repair."),
     ("port", "The Harbour: the supply boat (06:00 to 09:00), fishing, the sea."),
     ("clinic", "The Clinic: treatment."),
-    ("library", "The Library: study skills."),
+    ("library", "The Library: study a skill (two hours teach the basics of medicine, cooking, "
+                "crafting, farming, writing or trading). Daily work teaches you too, slowly."),
     ("press", "The Press: write and read the paper."),
     ("town_hall", "The Government Hall: propose laws and offices, vote."),
     ("watch_house", "The Watch House: report crimes and complaints; the Warden's rulings."),

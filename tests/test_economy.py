@@ -33,7 +33,7 @@ async def test_a_shift_makes_goods_at_your_own_place_and_nothing_unhired_elsewhe
     await get_turn_manager().run_turn("jonas", "regular", 2)
     await get_turn_manager().run_turn("odette", "regular", 2)
     assert bodies.get("jonas").credits == 20 and bodies.get("odette").credits == 20
-    assert get_item_manager().carried("jonas")["apple"] == 1 + 6  # one carried, 6 made
+    assert get_item_manager().carried("jonas")["apple"] == 1 + 7  # 6 made, 1 for Farming 2
 
 
 async def test_buying_needs_credits_and_trading_skill_lowers_prices(world):

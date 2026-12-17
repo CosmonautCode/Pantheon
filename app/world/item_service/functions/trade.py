@@ -119,7 +119,8 @@ async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
 
 
 async def list_for_sale(ctx: RunContext[TurnRun], item: str, price: int) -> str:
-    """Put something you carry on sale at the Market at your price (a small stall fee).
+    """Put something you carry on sale at the Market at your price (a small stall fee; none with
+    Trading skill).
 
     Args:
         item: What to sell.
@@ -130,7 +131,8 @@ async def list_for_sale(ctx: RunContext[TurnRun], item: str, price: int) -> str:
     if found is None or price < 1:
         raise Refused("Name a real item and a price of at least €1.")
     fee = int(get_economy_manager().rules()["stall_fee"])
-    if trader and trader != run.slug and fee:
+    skilled = bodies.get(run.slug).skill("trading") >= 1  # doc 36
+    if trader and trader != run.slug and fee and not skilled:
         get_economy_manager().sale(run.slug, trader, fee, "The stall fee")
     item_id = inventory.take(run.slug, found.kind)
     items.move(item_id, run.slug, "listed")

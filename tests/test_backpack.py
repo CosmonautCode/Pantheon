@@ -36,7 +36,7 @@ def test_jonas_starts_with_a_backpack_and_fifteen_carry_slots(world):
 
 
 async def test_jonas_farms_until_his_fifteen_slots_are_full(world):
-    bodies.update("jonas", place="farm", energy=80)
+    bodies.update("jonas", place="farm", energy=80, skills={})
     for round_no in (2, 3, 4):
         world.script["jonas"] = [
             [call("work")],

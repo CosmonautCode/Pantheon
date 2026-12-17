@@ -52,7 +52,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "DEBT_WARN_DAYS": ("Work and pay", "Debt notice", "Days of unpaid upkeep before a public notice", True),
     "DEBT_BANK_DAYS": ("Work and pay", "Debt to the Bank", "Days of unpaid upkeep before the Bank takes it", True),
     "SKILL_MAX_LEVEL": ("Work and pay", "Top skill level", "Highest level of a skill", True),
-    "SKILL_XP_PER_LEVEL": ("Work and pay", "Practice per level", "Practice needed for a skill level", True),
+    "SKILL_XP_PER_LEVEL": ("Work and pay", "Practice per level", "Practice for level 1; level 2 takes twice that and level 3 three times (an hour of study gives 2)", True),
     "GOLF_LESSON_FEE": ("Work and pay", "Golf lesson", "What a pupil pays for a lesson (€)", True),
     "SELL_HINT_AT": ("Work and pay", "Selling prompt", "Holding this many of a good prompts where to sell it", True),
     "KETTLE_LOW": ("Work and pay", "Kettle restock prompt", "Below this many items the cook restocks", True),

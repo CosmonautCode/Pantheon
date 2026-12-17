@@ -69,17 +69,24 @@ async def work(ctx: RunContext[TurnRun]) -> str:
 
 
 async def study_skill(ctx: RunContext[TurnRun], skill: str) -> str:
-    """Study a skill at the Library: medicine, farming, crafting, cooking, writing or trading.
+    """Study a skill at the Library, an hour at a time. Two hours bring a new skill to level 1;
+    levels 2 and 3 take longer. Medicine: treat and revive people, work at the Clinic. Farming,
+    crafting: make more goods, repair better. Cooking: more portions. Writing: readers pay you
+    more. Trading: no stall fee, better prices. Working at a skill teaches it too, but slowly.
 
     Args:
-        skill: The skill to study.
+        skill: medicine, farming, crafting, cooking, writing or trading.
     """
     run = ctx.deps
-    level, raised = skills.practise(run.slug, skill, 1)
+    skill = skill.strip().lower()
+    level, raised = skills.practise(run.slug, skill, skills.STUDY)
     bodies.add_stats(run.slug, energy=-4)
     me = _me(run.slug)
     events.record(run, "studied", f"{me.first_name} studied {skill} at the Library.")
-    return f"Your {skill} is now level {level}." if raised else f"You learn a little {skill}."
+    if raised:
+        return f"Your {skill} is now level {level}: {skills.benefit(skill, level)}."
+    return (f"You learn some {skill}. Hours of study left to level {level + 1}: "
+            f"{skills.study_hours(run.slug, skill)}.")  # fmt: skip
 
 
 async def treat_agent(ctx: RunContext[TurnRun], villager: str) -> str:
@@ -111,7 +118,7 @@ async def teach(ctx: RunContext[TurnRun], villager: str, skill: str) -> str:
     skill = skill.strip().lower()
     if me.skill(skill) <= student.skill(skill):
         raise Refused(f"You do not know {skill} better than {student.first_name}.")
-    level, raised = skills.practise(student.slug, skill, 2)
+    level, raised = skills.practise(student.slug, skill, skills.LESSON)
     events.record(run, "taught", f"{me.first_name} taught {student.first_name} some {skill}.",
                   target=student.slug, data={"deed": "taught", "skill": skill})  # fmt: skip
     return f"{student.first_name} learns {skill}" + (f" (now level {level})." if raised else ".")

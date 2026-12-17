@@ -1,5 +1,5 @@
 """The Press: articles by villagers and the daily paper (doc 08). Each new reader pays the
-author €1, from the Press fund.
+author €1, €2 with Writing 1 and €3 with Writing 3 (doc 36).
 """
 
 from __future__ import annotations
@@ -17,7 +17,8 @@ __all__ = ["TOOLS", "read_newspaper", "write_article"]
 
 
 async def write_article(ctx: RunContext[TurnRun], title: str, text: str) -> str:
-    """Write an article for the Press. It goes into tomorrow's paper; readers pay you.
+    """Write an article for the Press. It goes into tomorrow's paper; readers pay you
+    (more with Writing skill).
 
     Args:
         title: The headline.
@@ -48,6 +49,17 @@ def _buy_paper(run: TurnRun, day: int) -> None:
         world_state.set_value(f"paper_{day}", json.dumps([*bought, run.slug]))
 
 
+def _buy_article(run: TurnRun, author: str) -> None:
+    """The reader buys it from the writer (plan 15); good writing pays better (doc 36)."""
+    reader, writer = bodies.get(run.slug), bodies.get(author)
+    level = writer.skill("writing") if writer else 0
+    if reader and reader.credits >= 1:
+        price = min(reader.credits, 1 + (level + 1) // 2)
+        get_economy_manager().sale(run.slug, author, price, "The paper")
+    if level >= 2:
+        bodies.add_stats(run.slug, mood=2)
+
+
 async def read_newspaper(ctx: RunContext[TurnRun]) -> str:
     """Read today's paper and the newest articles."""
     run = ctx.deps
@@ -57,9 +69,7 @@ async def read_newspaper(ctx: RunContext[TurnRun]) -> str:
         _buy_paper(run, paper["day"])
     for article in public.articles_since(run.round - 36)[-4:]:
         if article["author"] != run.slug and public.add_reader(article["id"], run.slug):
-            reader = bodies.get(run.slug)
-            if reader and reader.credits >= 1:  # the reader buys it from the writer (plan 15)
-                get_economy_manager().sale(run.slug, article["author"], 1, "The paper")
+            _buy_article(run, article["author"])
         parts.append(f"{article['title']} (by {agents.name_of(article['author'])}, "
                      f"{village_time.label(article['round'])})\n{article['text']}")  # fmt: skip
     return "\n\n".join(parts) or "There is no paper yet."

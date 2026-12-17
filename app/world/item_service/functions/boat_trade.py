@@ -12,6 +12,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import (
+    bodies,
     custom_items,
     events,
     items,
@@ -47,7 +48,7 @@ EXPORTS = (
     "olives",
     "olive_oil",
 )
-WHOLESALE, EXPORT_SHARE = 0.7, 0.8  # of the island price
+WHOLESALE, EXPORT_SHARE, MASTER_SHARE = 0.7, 0.8, 0.9  # of the island price (Trading 3)
 _PORT = frozenset({"port"})
 
 
@@ -175,8 +176,9 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
         raise Refused(f"The boat has bought all it will today ({cap} items).")
     item_id = inventory.take(run.slug, found.kind)
     items.move(item_id, None, "gone")
+    share = MASTER_SHARE if bodies.get(run.slug).skill("trading") >= 3 else EXPORT_SHARE
     kept = get_economy_manager().export_sale(
-        run.slug, max(1, round(_base(found.kind) * EXPORT_SHARE)), run.round, f"A {found.kind}"
+        run.slug, max(1, round(_base(found.kind) * share)), run.round, f"A {found.kind}"
     )
     day = str(village_time.day_of(run.round))
     counts = json.loads(world_state.get("boat_bought") or "{}")

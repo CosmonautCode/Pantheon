@@ -12,14 +12,19 @@ from app.world.village_service import get_village_manager
 from app.world.work_service.functions import employment
 from app.world.work_service.functions.tools import WORKPLACES
 
-__all__ = ["routine"]
+__all__ = ["routine", "workplace"]
+
+
+def workplace(slug: str) -> str | None:
+    """Their own place, their public role's, or where they are hired."""
+    contract = next((c for c in employment.contracts_of(slug)), None)
+    role = defaults.PUBLIC_ROLES.get(slug)
+    return WORKPLACES.get(slug) or (role or {}).get("place") or (contract or {}).get("place")
 
 
 def routine(slug: str, round_no: int) -> list[str]:
     role = defaults.PUBLIC_ROLES.get(slug)
-    place = WORKPLACES.get(slug) or (role or {}).get("place")
-    contract = next((c for c in employment.contracts_of(slug)), None)
-    place = place or (contract or {}).get("place")
+    place = workplace(slug)
     body = bodies.get(slug)
     if place is None or body is None:
         return []
