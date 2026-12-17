@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.foundation.database_service.models import Body
 from app.world.economy_service.functions import accounts as economy_accounts
 from app.world.economy_service.functions import bank as economy_bank
 from app.world.economy_service.functions import bank_requests as economy_bank_requests
@@ -98,6 +99,10 @@ class EconomyManager:
     def meal_price(self, place: str) -> int:
         """What a hot meal costs a guest at the Kettle (``cafe``) or the Anchor (``tavern``)."""
         return economy_tools.meal_price(place)
+
+    def serve_meal(self, buyer: str, place: str) -> tuple[str, int, Body]:
+        """A hot meal bought and eaten at the Kettle or the Anchor: (dish, cash left, body)."""
+        return economy_tools.serve_meal(buyer, place)
 
     def meal_kinds(self) -> tuple[str, ...]:
         """The goods on a kitchen's shelf that serve as a meal."""

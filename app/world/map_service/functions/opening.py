@@ -11,7 +11,7 @@ from app.world.map_service.functions import places
 
 __all__ = ["closed_reason", "hours_of", "is_open", "reset_hours", "set_hours"]
 
-_RAIN_CLOSES = {"market": "The Market stalls are shut in bad weather."}
+_STORM_CLOSES = {"market": "The Market stalls are shut in the storm."}  # rain leaves them open
 
 
 def closed_reason(
@@ -21,8 +21,8 @@ def closed_reason(
     place = places.PLACES[key]
     if key in closed_by_law:
         return f"{place.name.capitalize()} is closed by village law."
-    if weather in ("rain", "storm") and key in _RAIN_CLOSES:
-        return _RAIN_CLOSES[key]
+    if weather == "storm" and key in _STORM_CLOSES:
+        return _STORM_CLOSES[key]
     hours = hours_of(key)
     if hours is None:
         return None

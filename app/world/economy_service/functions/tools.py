@@ -7,6 +7,7 @@ from pydantic_ai import RunContext
 from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
+from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import (
     bodies,
     events,
@@ -25,7 +26,7 @@ from app.world.village_service import get_village_manager
 
 __all__ = [
     "FOOD", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash", "meal_cost_key",
-    "meal_price",
+    "meal_price", "serve_meal",
 ]  # fmt: skip
 
 _CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
@@ -84,6 +85,20 @@ def _use_stock(place: str) -> str:
                   "vegetables or fish. Do not wait: buy food at the Market.")  # fmt: skip
 
 
+def serve_meal(buyer: str, place: str, eater: str | None = None) -> tuple[str, int, Body]:
+    """Serve one hot meal at a kitchen: the buyer pays, the eater is fed. The money is checked
+    before the shelf is used, so a refused meal loses no stock. Returns the dish, the buyer's
+    cash left and the eater's body."""
+    cost = _cost("meal", place)
+    cash = bodies.get(buyer).credits
+    if _owner(place) != buyer and cash < cost:
+        raise Refused(f"A meal here costs €{cost} and you have €{cash}.")
+    dish = _use_stock(place)
+    left = _pay_owner(buyer, place, cost, "A meal")
+    after = bodies.add_stats(eater or buyer, fullness=40, energy=8, health=2, mood=2)
+    return dish, left, after
+
+
 def _name(slug: str) -> str:
     return agents.name_of(slug).split()[0]
 
@@ -123,9 +138,7 @@ async def buy_meal(ctx: RunContext[TurnRun], for_villager: str | None = None) ->
         body = bodies.get(eater)
         if body is None or body.place != run.place or eater == run.slug:
             raise Refused(f"{for_villager} is not here.")
-    dish = _use_stock(run.place)
-    left = _pay_owner(run.slug, run.place, _cost("meal", run.place), "A meal")
-    after = bodies.add_stats(eater, fullness=40, energy=8, health=2, mood=2)
+    dish, left, after = serve_meal(run.slug, run.place, eater)
     if eater == run.slug:
         metric_flows.add(run.round, food_consumed=1)
         where = "the Cafe" if run.place == "cafe" else "the Tavern"

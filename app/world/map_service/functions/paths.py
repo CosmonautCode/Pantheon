@@ -48,5 +48,5 @@ def walk_minutes(a: str, b: str, *, storm: bool = False) -> int:
 
 
 def walk_energy(a: str, b: str) -> int:
-    """Energy a walk costs: 1 next door, 3 across the village."""
-    return 0 if a == b else 1 + min(2, distance(a, b) // 25)
+    """Energy a walk costs: 1 for most walks, 2 across the village."""
+    return 0 if a == b else 1 + min(1, distance(a, b) // 50)

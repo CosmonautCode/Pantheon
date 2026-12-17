@@ -37,7 +37,8 @@ def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, 
     asleep = body.status == "asleep"
     at_home = body.place == body.home_place
     hunger = defaults.HUNGER
-    deltas = {"fullness": -int(hunger["asleep" if asleep else "awake"]),
+    resting = asleep or body.status == "unconscious"  # a faint burns food like sleep
+    deltas = {"fullness": -int(hunger["asleep" if resting else "awake"]),
               "social": 0 if asleep else -2}  # fmt: skip
     if asleep:
         snug = at_home and body.home > 0 and conditions_of(body.home_place) >= defaults.DAMP_HOUSE

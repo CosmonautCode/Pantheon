@@ -37,11 +37,12 @@ def test_weather_is_repeatable_from_the_seed():
     assert first != [maps.weather(8, r) for r in range(48)]
 
 
-def test_the_market_closes_at_night_and_in_the_rain():
+def test_the_market_closes_at_night_and_in_a_storm_but_not_in_rain():
     maps = get_map_manager()
     assert maps.closed_reason("market", 4, "clear") is None  # 10:00
     assert maps.closed_reason("market", 16, "clear")  # 22:00
-    assert maps.closed_reason("market", 4, "rain")
+    assert maps.closed_reason("market", 4, "rain") is None
+    assert maps.closed_reason("market", 4, "storm")
     assert maps.resolve("the kettle") == "cafe" and maps.resolve("home", own_home=3) == "home_3"
 
 
