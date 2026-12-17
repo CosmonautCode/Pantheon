@@ -7,6 +7,128 @@ branch merged into `main` starts a new minor version (0.4.0, 0.5.0). Each fix br
 `main` on its own is a patch version (0.4.1). Work committed straight to `main` before the first
 feature branch is in 0.0.1 and 0.1.x, one version for each milestone. Dates are commit dates.
 
+## [0.5.0] - 2026-12-17
+
+Merge of `enhancements` (with `feat/enhancements`, `feat/disasters-and-building`, `feat/skills`
+and `fix/food-reaches-people`).
+
+### Added
+- Disasters:
+  - Fire. A burning building has a fire level that grows each hour, burns the building down,
+    scorches the people there and can spread to buildings within 2 tiles. Villagers fight it
+    with buckets (`fetch_water`, `douse_fire`). `set_fire` is arson, a crime. A random fire
+    has a 10% chance each day, 20% in a heatwave. Kitchens and houses catch fire more often.
+  - The village knows about a fire: people at or near it see it at once, and the alarm reaches
+    everyone (at night, an empty building is seen only when the fire is big).
+  - Fire insurance at the Bank, for shops, houses and public buildings. The premium is 2% of
+    the rebuild cost a week. After a fire the Bank pays the share that burned. Arson by the
+    insured pays nothing.
+  - The zombie outbreak. Only the Overseer starts and ends it. A bitten villager turns within
+    the hour. Zombies follow the loudest noise they hear and cannot get into a boarded-up home.
+    Everyone at the place reacts before a zombie attacks. One shot or three punches put a
+    zombie down.
+  - Boarding up: a villager can board up their home and must take the boards down to leave.
+  - Overgrowth. Places and roads that nobody uses grow over. Heavy overgrowth wears buildings
+    down. `clear_weeds` cuts it back.
+  - Evacuation: leaving the island by helicopter or on the morning boat. How it starts depends
+    on the government (a vote, an emergency order or a decree).
+  - Watch the island: after a world ends, hours play quickly with no villager turns, so you can
+    see the island decay.
+- Aid from the Mainland by helicopter: medics, firefighters, soldiers and food crates. The
+  governor calls it at the Radio Station or the Government Hall and the Treasury pays. It needs
+  a Helipad and lands 2 hours later (a storm grounds it). The Overseer can send aid at once and
+  free. The governor is told at once when aid arrives and gives the crews their orders.
+  - Crews of four walk from the helicopter to the job and back. The helicopter waits for them.
+  - Soldiers stay 48 hours. Orders: spread out, patrol, guard, arrest, enforce the curfew,
+    clear a place of zombies, or shoot a villager. They fire at zombies until a place is clear,
+    also when they land. To arrest or shoot a villager, they search for them, the villager's
+    home first.
+- New places: the Fire Station, the Helipad and the Radio Station. At the Radio Station a
+  villager orders goods for the next boat (wholesale price plus a 20% fee).
+- Building. The governor opens a contract for a new place, or to rebuild a destroyed one at
+  half the cost. The foreman picks one of three free sites, which the game names in plain
+  words. Anyone delivers materials and works at the site for the contract's wage. The Overseer
+  can place a building, with a live outline of where it will go.
+- Building condition is shown on the map: fine, worn, damaged, unsafe, a ruin, or destroyed.
+  Walls fade, windows are boarded up, roofs open and ruins lie in rubble. A building below
+  condition 10 is closed. At 0 it is destroyed and must be rebuilt.
+- Map: helicopters, soldier, gun and tool models, fire, building sites and boarded homes.
+- World sounds, on at half volume by default. Zombie groans are recordings (CC0, by saturn91).
+- Crime and arrest. Witnesses report a crime to the constable or the watchman. An officer must
+  find and arrest the suspect, and the Warden rules within the hour after the arrest. A crime
+  nobody reports, or a suspect nobody catches, goes unpunished.
+- Skills matter. Every level of medicine, farming, crafting, cooking, writing and trading
+  brings something. Work teaches a skill slowly, study at the Library teaches it fast, and
+  villagers are told what each skill is good for.
+- The end of a world. When no villager is alive, the world pauses and a popup shows the run's
+  stats, with small charts. From it you can go back to the menu, look around, save the stats,
+  revive a villager, bring a newcomer, or let the world run on empty. The save list says
+  "ended on day N".
+- The Overseer brings people in and takes them out, at any time:
+  - Bring in a newcomer from the character library. It arrives on the pier by charter boat.
+  - Revive a dead villager. It wakes at the Graveyard.
+  - Take a villager away: this removes them, or a dead body, from the simulation.
+  - A newcomer takes an empty house. If none is free, it may pay a resident to share, or
+    leaves on the boat after 48 hours. Upkeep is per house, split among its residents.
+- Government presets for a new simulation: Default, Democracy, Communism and Dictatorship, each
+  a box in its own colour, with editable starting laws. Any law kind can be a starting law:
+  bans, curfew, punishments, votes suspended, basic income, state jobs, price caps and wealth
+  tax.
+- Banners and flags follow the government: red for communism, black for a dictatorship.
+- Votes: the Town page shows who voted yes, no or abstain on each proposal and election. A
+  villager knows its own votes, and a second identical vote is refused.
+- The Anchor serves hot meals from its keeper's shelf, and its keeper cooks there. Its drinks
+  have a stock count.
+- Work blocks (`start_shift`): a villager works several hours with no model turns. Talking to
+  them ends the block. The map marks a villager at work with the hours left.
+- Buy orders (`post_buy_order`, `sell_to_order`), with the buyer's money held until a sale.
+- The Market trader restocks the stall when the boat docks. Public works on the common field
+  are paid by the Treasury while it holds more than €600.
+- Walks follow the roads. Villagers have idle poses and work poses. The supply boat is a modern
+  cargo ferry that sails in bow first.
+- Bottom bar: a dead villager's box is red, with a DEAD label.
+- An economy model (`python -m scripts.economy_model`) plays the game's money and food rules
+  with no LLM, for testing the economy over many days.
+
+### Changed
+- More food and goods: a Farm shift makes 6, an apple harvest 6, a Harbour or Olive Grove shift
+  2, and a Workshop shift 2. Every third Workshop shift makes an item for export. A rod catches
+  a fish two times in three. The boat buys up to 30 items a day.
+- Money: export duty is 10%, the Treasury starts with €2,000, and loan interest is 20%. Wages
+  and roles start at €14, and the banker's wage at €12. Tax is counted on a day's takings, so
+  small sales are taxed. Hunger is slower while asleep.
+- The Kettle's and the Anchor's meal prices follow what is on their shelves.
+- The chosen government is in place as soon as a new world opens, not at its first hour.
+- Only a storm shuts the Market stalls. Rain leaves them open.
+- Walks cost 1 energy, or 2 across the village (was up to 3).
+- Older saves keep their own numbers: they get no random fires and no overgrowth, and keep
+  their output, exports and duty.
+- The main menu shows "Alpha 0.5.0" (`APP_VERSION` in `app/config.py`).
+
+### Fixed
+- Hunger hints follow the real stock, so nobody is sent to an empty kitchen. At the Market it
+  is clear that food comes from the trader's stall, not from other shoppers.
+- A shopkeeper can buy from and eat their own stock. A villager can buy several of one item at
+  once.
+- Buying with full hands took the money and lost the item. Hands are now checked first.
+- `eat` with empty hands inside an open Kettle or Anchor now buys a hot meal. Before, villagers
+  called `eat` again and again, or paid the cook and got nothing.
+- A refused meal (not enough money) no longer uses up the shelf's food.
+- Villagers below 25 energy in the daytime are told to go home and sleep, so fewer faint before
+  bedtime. A fainted villager gets hungry at the sleeping rate.
+- A death shows at once, also when the world is paused.
+- The end-of-world popup did not open. The run's stats failed when nobody was alive. "Days
+  lived" was one too high.
+- The clock no longer starves the app at top speed when turns fail.
+- Villagers walk home before they lie down to sleep. They no longer slide along the road lying
+  down.
+- Villagers at a busy door no longer vanish behind the building.
+- No waves or nods when nobody is there to see them.
+- The Overseer tab loads in milliseconds: the database keeps one connection open.
+- The agent editor no longer redraws the panel when an agent is saved or deleted.
+- New simulation: smoother scrolling in the settings.
+- The world-sound groan no longer buzzes.
+
 ## [0.4.1] - 2026-12-14
 
 Merge of `fix/watch-ledger`.
