@@ -6,7 +6,7 @@ Versioning: each feature branch merged into `main` starts a new major version. E
 merged into `main` on its own is a patch version. Work committed straight to `main` before the
 first feature branch is in version 1, in minor versions by milestone. Dates are commit dates.
 
-## [4.0.1] - 2026-12-14
+## [0.4.1] - 2026-12-14
 
 Merge of `fix/watch-ledger`.
 
@@ -19,7 +19,7 @@ Merge of `fix/watch-ledger`.
 ### Changed
 - The main menu shows "Alpha 4.0.1" (`APP_VERSION` in `app/config.py`).
 
-## [4.0.0] - 2026-12-14
+## [0.4.0] - 2026-12-14
 
 Merge of `feat/desktop-bridge` (with `fix/acting-vs-waiting`).
 
@@ -48,7 +48,7 @@ Merge of `feat/desktop-bridge` (with `fix/acting-vs-waiting`).
 - The status line could show more villagers acting than the dynamic-mode cap. The extra
   villagers were walkers waiting at a door, which send nothing to the model.
 
-## [3.0.0] - 2026-12-14
+## [0.3.0] - 2026-12-14
 
 Merge of `feat/dynamic-mode`.
 
@@ -80,7 +80,7 @@ Merge of `feat/dynamic-mode`.
 - Town > Chamber: the vote bars of the proposals line up. The proposal text has a fixed
   four-line box, and the full text shows when you hover over it.
 
-## [2.0.0] - 2026-12-14
+## [0.2.0] - 2026-12-14
 
 Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements`,
 `feat/system-live-logs` and `fix/free-refused-actions`.
@@ -115,7 +115,7 @@ Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements
 - A second engine start during a first start no longer moves the model to the processor.
 - Kettle: the cook is told that the shelf is sold with `buy_meal`.
 
-## [1.5.0] - 2026-12-11
+## [0.1.5] - 2026-12-11
 
 ### Added
 - Olive Grove and Press: Jonas's second field on Lemonos and Mancia. Shifts make olives and
@@ -127,7 +127,7 @@ Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements
 - Esc menu: fast presses no longer stack menus, and the clock always matches the menu.
 - Payroll: a public servant is paid only for shifts at their own post.
 
-## [1.4.0] - 2026-12-10
+## [0.1.4] - 2026-12-10
 
 ### Added
 - Desk UI polish: no page scrolls as a whole, and panels scroll inside themselves.
@@ -157,7 +157,7 @@ Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements
 ### Fixed
 - At start, a program that holds the app's port is stopped, and the stop is logged.
 
-## [1.3.0] - 2026-12-09
+## [0.3.0] - 2026-12-09
 
 ### Added
 - More than one NVIDIA key. Each key has its own rate limit, keys rotate between turns, and a
@@ -177,7 +177,7 @@ Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements
 - Rate limiting of requests per minute.
 - Layering of the code, and startup and shutdown.
 
-## [1.2.0] - 2026-12-04
+## [0.2.0] - 2026-12-04
 
 ### Added
 - The east quarter: Tavern, Bank, Graveyard and Black Market, with new villagers and homes.
@@ -191,7 +191,7 @@ Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements
 ### Changed
 - Votes happen at the Town Hall, and a majority of the votes cast decides.
 
-## [1.1.0] - 2026-12-04
+## [0.1.0] - 2026-12-04
 
 ### Added
 - Halden island in 2.5D: an isometric Viewer with a free camera, a harbour with a supply boat,
@@ -205,7 +205,7 @@ Merge of `feat/ai-page`, which also brought in `feat/player-and-llm-improvements
 - A Market with limited stock that the supply boat restocks.
 - A pistol for the watchman.
 
-## [1.0.0] - 2026-12-04
+## [0.0.1] - 2026-12-04
 
 The first version of the village.
 
