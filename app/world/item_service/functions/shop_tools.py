@@ -61,11 +61,12 @@ async def set_price(ctx: RunContext[TurnRun], item: str, price: int) -> str:
     return f"{key} now costs €{new} here (usual €{base})."
 
 
-async def stock_shelf(ctx: RunContext[TurnRun], item: str) -> str:
+async def stock_shelf(ctx: RunContext[TurnRun], item: str, count: int = 1) -> str:
     """Put food you carry on your own shop's shelf (the Cafe cooks meals from its shelf).
 
     Args:
         item: What to stock: bread, vegetables, fish, apple, flour, soup or stew.
+        count: How many (1 to 15).
     """
     run = ctx.deps
     if get_economy_manager().shop_owner(run.place) != run.slug:
@@ -74,8 +75,12 @@ async def stock_shelf(ctx: RunContext[TurnRun], item: str) -> str:
     if found is None:
         raise Refused(f"There is no {item} on the island.")
     items.move(inventory.take(run.slug, found.kind), run.slug, "shop")
+    put = 1
+    while put < min(int(count), 15) and items.count(run.slug, found.kind):
+        items.move(inventory.take(run.slug, found.kind), run.slug, "shop")
+        put += 1
     left = len(items.held(run.slug, "shop"))
-    return f"The {found.kind} is on your shelf. {left} things on the shelf now."
+    return f"{put} {found.kind} put on your shelf. {left} things on the shelf now."
 
 
 TOOLS = (

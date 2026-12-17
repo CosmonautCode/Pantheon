@@ -7,7 +7,7 @@ from collections import Counter
 
 from app.foundation.database_service.repositories import bodies, items
 from app.world.economy_service import get_economy_manager
-from app.world.item_service.functions import catalogue
+from app.world.item_service.functions import bar, catalogue
 from app.world.village_service import get_village_manager
 
 __all__ = ["set_prices", "set_stock", "stock_of"]
@@ -28,11 +28,14 @@ def stock_of(place: str) -> dict[str, int]:
     if place == "port":
         return get_village_manager().boat_manifest()
     owner, held_in = _holder(place)
-    return dict(Counter(i["kind"] for i in items.held(owner, held_in))) if owner else {}
+    held = dict(Counter(i["kind"] for i in items.held(owner, held_in))) if owner else {}
+    return held | ({bar.DRINK: bar.count()} if place == "tavern" else {})
 
 
 def set_stock(place: str, counts: dict[str, int]) -> dict[str, int]:
     """Set how many of each item the building holds (unknown items are refused)."""
+    counts = dict(counts)
+    drinks = counts.pop(bar.DRINK, None) if place == "tavern" else None
     unknown = [k for k in counts if catalogue.get(k) is None]
     if unknown:
         raise ValueError(f"unknown items: {', '.join(unknown)}")
@@ -41,6 +44,10 @@ def set_stock(place: str, counts: dict[str, int]) -> dict[str, int]:
         return get_village_manager().set_market_stock(clean)
     if place == "port":
         return get_village_manager().set_boat_manifest(clean)
+    if drinks is not None:
+        bar.set_count(drinks)
+        if not clean:
+            return stock_of(place)
     owner, held_in = _holder(place)
     if owner is None:
         raise ValueError("nobody keeps goods here")

@@ -9,7 +9,7 @@ from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import items
 from app.world.item_service.functions import shelf
 
-__all__ = ["carried", "carry_limit", "describe", "give", "grant", "take"]
+__all__ = ["carried", "carry_limit", "check_room", "describe", "give", "grant", "take"]
 
 
 def carried(slug: str, held_in: str = "hand") -> Counter[str]:
@@ -26,8 +26,8 @@ def carry_limit(slug: str) -> int:
     return defaults.CARRY_LIMIT + bonus
 
 
-def grant(slug: str, kind: str, count: int = 1) -> int:
-    """Give new items to ``slug``. Refuses when the hands are full. Returns how many."""
+def check_room(slug: str, kind: str) -> int:
+    """How many more ``kind`` the hands can take. Refuses when there is no room."""
     if kind == "backpack" and items.count(slug, "backpack"):
         raise Refused("You already carry a backpack.")
     limit = carry_limit(slug)
@@ -36,7 +36,12 @@ def grant(slug: str, kind: str, count: int = 1) -> int:
     room = limit - items.count(slug)
     if room <= 0:
         raise Refused(f"Your hands are full ({limit} items). Store or give something away first.")
-    made = min(room, count)
+    return room
+
+
+def grant(slug: str, kind: str, count: int = 1) -> int:
+    """Give new items to ``slug``. Refuses when the hands are full. Returns how many."""
+    made = min(check_room(slug, kind), count)
     if kind == "backpack":
         made = min(made, 1)
     for _ in range(made):

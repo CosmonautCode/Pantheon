@@ -37,7 +37,7 @@ __all__ = [
     "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
     "STARTING_TIES", "STARTING_CONTRACTS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
     "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "STARTING_REGIME",
-    "GOLF_LESSON_FEE", "KETTLE_LOW", "TAVERN_STOCK",
+    "GOLF_LESSON_FEE", "KETTLE_LOW", "TAVERN_DRINKS", "TAVERN_STOCK",
     "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
     "VOTE_RULES",
     "WAGE_FALLBACK", "WEAR_FLOOR", "WORKSHOP_FINISHED", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
@@ -73,6 +73,7 @@ MARKET_SCARCE = 2  # at or below this many on the stall, prices rise by half
 KETTLE_STOCK = (("stew", 6), ("soup", 6), ("bread", 10), ("vegetables", 10))
 # Doc 35: the Anchor serves food too. Older saves get no Tavern stock.
 TAVERN_STOCK = (("stew", 4), ("bread", 6))
+TAVERN_DRINKS = 24  # drinks behind a full bar at the Anchor; a shift there puts more out
 # How a round plays (plan 31): "turns" one villager at a time, "dynamic" villagers at
 # different places at the same time.
 TURN_MODE = "turns"
@@ -144,7 +145,7 @@ WAGE_FALLBACK = 5
 FARM_OUTPUT_PER_SHIFT = 6  # of the rotating crop (doc 35: was 4)
 HARVEST_BASE = 6  # apples picked, plus Farming skill (doc 35: was 4)
 # Doc 35: goods a shift makes elsewhere (1 where not listed). Workshop +1 with Crafting 2.
-SHIFT_OUTPUT = {"port": 2, "olive_grove": 2, "workshop": 2}
+SHIFT_OUTPUT = {"port": 2, "olive_grove": 2, "workshop": 2, "tavern": 6}  # tavern: drinks
 FISH_CHANCE = 0.65  # a rod off the pier catches a fish this often (doc 35: was 0.5)
 WORKSHOP_FINISHED = True  # every third Workshop shift makes a chair, lantern or toolkit
 UPKEEP_HOUR, SALARY_HOUR = 7, 18

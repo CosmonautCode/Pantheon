@@ -95,6 +95,14 @@ class EconomyManager:
     def override_price(self, place: str, item: str, price: int) -> None:
         economy_shop_prices.override(place, item, price)
 
+    def meal_price(self, place: str) -> int:
+        """What a hot meal costs a guest at the Kettle (``cafe``) or the Anchor (``tavern``)."""
+        return economy_tools.meal_price(place)
+
+    def meal_kinds(self) -> tuple[str, ...]:
+        """The goods on a kitchen's shelf that serve as a meal."""
+        return economy_tools.FOOD
+
     def shop_owner(self, place: str) -> str | None:
         return economy_shop_prices.owner_of(place)
 

@@ -14,7 +14,7 @@ from app.foundation.database_service.repositories import (
     items,
 )
 from app.world.economy_service import get_economy_manager
-from app.world.item_service.functions import catalogue, inventory
+from app.world.item_service.functions import bar, catalogue, inventory
 from app.world.village_service import get_village_manager
 
 __all__ = [
@@ -46,10 +46,13 @@ async def order_a_round(ctx: RunContext[TurnRun]) -> str:
     """Buy a drink at the Tavern bar: it lifts your mood and loosens your tongue, at a small
     cost to your health."""
     run = ctx.deps
+    if not bar.count():
+        bar.pour()  # refuses
     price = get_economy_manager().shop_price("tavern", "drink", DRINK_PRICE)
     if get_village_manager().calendar_active("Tavern night", run.round):
         price = max(1, price // 2)
     left = _pay_keeper(run.slug, "tavern", price, "A drink at the Tavern")
+    bar.pour()
     bodies.add_stats(run.slug, mood=10, health=-2, energy=-2)
     events.record(run, "drank", f"{_name(run)} had a drink at the Tavern.")
     return f"You drink. It warms you. You have €{left}."

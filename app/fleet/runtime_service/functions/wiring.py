@@ -50,6 +50,10 @@ def wire() -> None:
     turns.add_view_provider(
         todo=lambda slug: get_needs_manager().todo(slug, village.current_round())
     )
+    # Then food: the to-do is cut from the end, and these lines must not be lost.
+    turns.add_view_provider(
+        todo=lambda slug: get_item_manager().urgent_todo(slug, village.current_round())
+    )
     turns.add_view_provider(flags=a2a.flags, todo=a2a.todo)
     turns.add_view_provider(
         flags=gov.flags, laws=gov.laws_text, closed=gov.closed_places, banned=gov.banned

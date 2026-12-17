@@ -8,6 +8,8 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, offers
 from app.sim.a2a_service.functions import common, feelings, goods, sharing
+from app.world.item_service import get_item_manager
+from app.world.village_service import get_village_manager
 
 __all__ = ["OPEN_LIMIT", "TOOLS", "accept", "decline", "expire", "offer", "request", "see_offers"]
 
@@ -16,6 +18,15 @@ OPEN_LIMIT, LIFETIME = 3, 6
 
 def _first(slug: str) -> str:
     return agents.name_of(slug).split()[0]
+
+
+def _buy_it_instead(wanted: dict[str, int]) -> None:
+    """Cash offered to anyone for goods the stall sells would only be held for hours."""
+    stock = get_village_manager().market_stock()
+    if wanted and all(stock.get(kind, 0) > 0 for kind in wanted):
+        names = ", ".join(wanted)
+        raise Refused(f"The Market stall here sells {names} now: use buy_item and you have it at "
+                      "once. An offer would only hold your money.")  # fmt: skip
 
 
 async def offer(ctx: RunContext[TurnRun], villager: str, give: str, want: str = "nothing") -> str:
@@ -36,6 +47,8 @@ async def offer(ctx: RunContext[TurnRun], villager: str, give: str, want: str = 
     given, wanted = goods.parse(give), goods.parse(want)
     if not given:
         raise Refused("Offer something.")
+    if public and set(given) == {"credits"}:
+        _buy_it_instead(wanted)
     goods.hold(run.slug, given)
     to_slug = body.slug if body else None
     offer_id = offers.create(
@@ -63,7 +76,7 @@ async def request(ctx: RunContext[TurnRun], villager: str, want: str, reason: st
     wanted = goods.parse(want)
     text = f'{_first(run.slug)} asked {body.first_name} for {goods.describe(wanted)}: "{reason}"'
     events.record(run, "requested", text, target=body.slug, data={"want": wanted})
-    return f"You asked {body.first_name}."
+    return f"You asked {body.first_name}." + get_item_manager().stall_hint(run.slug, want)
 
 
 def _mine(run: TurnRun, offer_id: int) -> dict:

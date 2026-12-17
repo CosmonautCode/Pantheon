@@ -88,6 +88,9 @@ def _output(slug: str, place: str, goods: str) -> int:
 def _goods(slug: str, place: str, keeper: str | None, works: bool, round_no: int) -> str:
     """Make what the shift makes: for the owner (or its employer), or for the Market stall on
     public works. Returns a note for the worker."""
+    if place == "tavern" and keeper:
+        poured = get_item_manager().refill_bar()
+        return f" You put {poured} drinks behind the bar." if poured else " The bar is full."
     count = shifts_today(slug, round_no)
     day = village_time.day_of(round_no)
     goods = employment.goods_for(place, count, day) if keeper or works else None

@@ -1,6 +1,6 @@
 """The Market as a place to trade (plan 15). The trader's stall sells its stock; any villager
-may list their own goods at their own price (paying the trader a stall fee). A buyer pays the
-seller of the cheapest offer. Selling to the stall means the trader buys with his own cash.
+may list their own goods at their own price (paying the trader a stall fee). Buying is in
+``buying.py``. Selling to the stall means the trader buys with his own cash.
 """
 
 from __future__ import annotations
@@ -16,7 +16,10 @@ from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue, inventory, tools_places
 from app.world.village_service import get_village_manager
 
-__all__ = ["TOOLS", "buy_item", "check_prices", "list_for_sale", "listings", "sell_item", "unlist"]
+__all__ = [
+    "TOOLS", "check_prices", "list_for_sale", "listings", "offers_for", "remove_listing",
+    "sell_item", "unlist",
+]  # fmt: skip
 
 _MARKET = frozenset({"market"})
 
@@ -37,12 +40,20 @@ def _first(slug: str) -> str:
     return agents.name_of(slug).split()[0]
 
 
-def _offers(kind: str, me) -> list[tuple[int, str, dict | None]]:
-    """``(price, seller, listing)`` for ``kind``: the stall's offer and every listing."""
-    found = [(x["price"], x["seller"], x) for x in listings() if x["kind"] == kind]
+def remove_listing(listing_id: int) -> None:
+    _save([x for x in listings() if x["id"] != listing_id])
+
+
+def offers_for(kind: str, slug: str) -> list[tuple[int, str, dict | None]]:
+    """``(price, seller, listing)`` for ``kind``, the cheapest first: the stall's offer and every
+    listing but the buyer's own. The trader's own stall is free to the trader."""
+    me = bodies.get(slug)
+    found = [(x["price"], x["seller"], x) for x in listings()
+             if x["kind"] == kind and x["seller"] != slug]  # fmt: skip
     trader, item = _trader(), catalogue.get(kind)
     if trader and item and get_village_manager().market_stock().get(kind, 0) > 0:
-        found.append((tools_places.stall_price(item, me, False), trader, None))
+        price = 0 if trader == slug else tools_places.stall_price(item, me, False)
+        found.append((price, trader, None))
     return sorted(found, key=lambda o: o[0])
 
 
@@ -62,36 +73,6 @@ async def check_prices(ctx: RunContext[TurnRun]) -> str:
     for x in listings():
         lines.append(f"- {x['kind']}: €{x['price']} from {_first(x['seller'])} (listing)")
     return "\n".join(lines) or "Nothing is for sale. Farmers, fishers and makers sell here."
-
-
-async def buy_item(ctx: RunContext[TurnRun], item: str) -> str:
-    """Buy the cheapest offer of something at the Market. You pay the seller.
-
-    Args:
-        item: What to buy (check_prices lists the offers).
-    """
-    run, me = ctx.deps, bodies.get(ctx.deps.slug)
-    found = catalogue.get(item)
-    offers = [o for o in _offers(found.kind, me) if o[1] != run.slug] if found else []
-    if not offers:
-        raise Refused(f"Nobody is selling {item} here now. Use check_prices.")
-    price, seller, listing = offers[0]
-    economy = get_economy_manager()
-    economy.sale(run.slug, seller, price, f"A {found.kind}")
-    if listing is None:
-        get_village_manager().take_from_market(found.kind)
-        inventory.grant(run.slug, found.kind)
-    else:
-        _save([x for x in listings() if x["id"] != listing["id"]])
-        items.move(listing["item_id"], run.slug, "hand")
-    events.record(
-        run,
-        "bought",
-        f"{me.first_name} bought a {found.kind} from {_first(seller)} at the Market.",
-        target=seller,
-        data={"price": price},
-    )
-    return f"You bought a {found.kind} from {_first(seller)} for €{price}."
 
 
 async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
@@ -173,7 +154,6 @@ async def unlist(ctx: RunContext[TurnRun], item: str) -> str:
 
 TOOLS = (
     ToolDef(check_prices, tier="place", places=_MARKET, minutes=1),
-    ToolDef(buy_item, tier="place", places=_MARKET, minutes=5),
     ToolDef(sell_item, tier="place", places=_MARKET, minutes=5),
     ToolDef(list_for_sale, tier="place", places=_MARKET, minutes=5),
     ToolDef(unlist, tier="place", places=_MARKET, minutes=2),

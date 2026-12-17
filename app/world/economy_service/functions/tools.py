@@ -25,6 +25,7 @@ from app.world.village_service import get_village_manager
 
 __all__ = [
     "FOOD", "TOOLS", "buy_drink", "buy_meal", "get_treatment", "give_cash", "meal_cost_key",
+    "meal_price",
 ]  # fmt: skip
 
 _CAFE, _CLINIC = frozenset({"cafe"}), frozenset({"clinic"})
@@ -45,6 +46,10 @@ def _cost(key: str, place: str = "cafe") -> int:
     price = get_village_manager().price(key, base)
     found = shop_prices.get(place, key, price) if key in ("meal", "drink") else price
     return money_laws.capped(key, found)  # doc 34: a price cap
+
+
+def meal_price(place: str) -> int:
+    return _cost("meal", place)
 
 
 FOOD = ("stew", "soup", "bread", "vegetables", "fish", "apple", "flour")  # served in this order
@@ -76,7 +81,7 @@ def _use_stock(place: str) -> str:
                 kind, f"a hot plate ({kind})"
             )
     raise Refused(f"{_KITCHEN_NAMES[place]}'s kitchen is empty: the cook needs bread, "
-                  "vegetables or fish (from shifts, the Market or the boat).")  # fmt: skip
+                  "vegetables or fish. Do not wait: buy food at the Market.")  # fmt: skip
 
 
 def _name(slug: str) -> str:

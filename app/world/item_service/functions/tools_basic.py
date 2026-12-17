@@ -7,7 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items, metric_flows
-from app.world.item_service.functions import catalogue, inventory
+from app.world.item_service.functions import catalogue, food_sources, inventory, own_stock
 from app.world.needs_service import get_needs_manager
 
 __all__ = [
@@ -50,8 +50,9 @@ def _best_food(slug: str, at_home: bool) -> catalogue.Item | None:
 
 
 async def eat(ctx: RunContext[TurnRun], item: str = "") -> str:
-    """Eat, drink or use something you carry (at home, also from your pantry). With no item,
-    or food you do not have, you eat the most filling food you do have.
+    """Eat, drink or use something you carry (at home, also from your pantry; at your own shop,
+    also from your own stock). With no item, or food you do not have, you eat the most filling
+    food you do have.
 
     Args:
         item: What to eat, e.g. "bread", "apple", "medicine" (empty: your best food).
@@ -62,12 +63,12 @@ async def eat(ctx: RunContext[TurnRun], item: str = "") -> str:
     found = catalogue.get(item) if item.strip() else None
     held = found is not None and items.count(run.slug, found.kind, "hand")
     has = held or (found is not None and at_home and items.count(run.slug, found.kind, "home"))
+    has = has or (found is not None and own_stock.foods(run.slug, run.place).get(found.kind, 0))
     swap = ""
     if not has and (found is None or catalogue.is_food(found.kind)):
-        best = _best_food(run.slug, at_home)
+        best = _best_food(run.slug, at_home) or own_stock.best_food(run.slug, run.place)
         if best is None:
-            raise Refused("You have no food. Buy a meal at the Kettle (buy_meal) or food at the "
-                          "Market, or ask a villager for some.")  # fmt: skip
+            raise Refused(f"You have no food. {food_sources.where(run.slug, run.round)}")
         swap = f"You have no {item.strip()}, so you eat your {best.kind}. " if item.strip() else ""
         found = best
     if not found.eat:
@@ -75,10 +76,11 @@ async def eat(ctx: RunContext[TurnRun], item: str = "") -> str:
     item_id = items.take_one(run.slug, found.kind, "hand")
     if item_id is None and at_home:
         item_id = items.take_one(run.slug, found.kind, "home")  # from the pantry
-    if item_id is None:
+    if item_id is not None:
+        if found.consumed:
+            items.move(item_id, None, "gone")
+    elif not own_stock.use(run.slug, run.place, found.kind):  # a shopkeeper's own shelf
         raise Refused(f"You have no {found.kind}" + (" in hand or pantry." if at_home else "."))
-    if found.consumed:
-        items.move(item_id, None, "gone")
     after = bodies.add_stats(run.slug, **found.eat)
     if found.cures:
         bodies.update(run.slug, sick=False)

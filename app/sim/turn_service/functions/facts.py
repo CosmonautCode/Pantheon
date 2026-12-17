@@ -10,47 +10,47 @@ from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
-from app.world.village_service import get_village_manager
 
-__all__ = ["FOOD_PLACES", "facts"]
+__all__ = ["facts"]
 
-FOOD_PLACES = {"cafe": "a hot meal", "market": "bread, apples and fish", "tavern": "a drink"}
+_KITCHENS = {"cafe": ("The Kettle", 20), "tavern": ("The Anchor", 22)}  # name, closes at
+
+
+def _kitchen_line(me: Body) -> str:
+    """The Kettle or the Anchor: what its shelf really holds, and how a meal is had."""
+    economy, goods = get_economy_manager(), get_item_manager()
+    name, closes = _KITCHENS[me.place]
+    meal, kinds = economy.meal_price(me.place), economy.meal_kinds()
+    shelf = {k: n for k, n in goods.place_stock(me.place).items() if k in kinds}
+    menu = ", ".join(f"{n} {k}" for k, n in sorted(shelf.items())) or "nothing: no meals"
+    bar = ""
+    if me.place == "tavern":
+        drink = economy.shop_price("tavern", "drink", 3)
+        bar = f" Behind the bar: {goods.drinks()} drinks at €{drink} (order_a_round)."
+    if economy.shop_owner(me.place) == me.slug:
+        return (
+            f"You run {name.replace('The', 'the')}. Its shelf holds {menu}. The shelf is not in "
+            "your hands: you cannot offer or give it. Customers buy a meal from it themselves "
+            f"with buy_meal (€{meal}, paid to you). To feed someone yourself, use buy_meal with "
+            "for_villager: free for you, it uses your stock. Fill the shelf with stock_shelf "
+            f"or cook.{bar}"
+        )
+    if not shelf:
+        return (f"{name}'s shelf holds nothing: no meals here now, and waiting will not bring "
+                f"one.{bar}")  # fmt: skip
+    return (
+        f"{name} serves a hot meal (stew or soup when made, else a plate) for "
+        f"€{meal} until {closes}:00: use buy_meal. Its shelf holds {menu}.{bar}"
+    )
 
 
 def _place_line(me: Body) -> str | None:
-    economy, village = get_economy_manager(), get_village_manager()
     if me.place == "market":
-        stock = village.market_stock()
-        prices = {i["kind"]: i["price"] for i in get_item_manager().catalogue()}
-
-        def cost(k: str) -> int:
-            return economy.shop_price("market", k, village.price(k, prices.get(k, 1)))
-
-        listed = ", ".join(
-            f"{k} {n} left at about €{cost(k)}"
-            for k, n in sorted(stock.items())
-            if n and k in prices
-        )
-        return f"The Market stalls really hold: {listed or 'nothing'}."
-    if me.place == "cafe":
-        meal = economy.shop_price("cafe", "meal", village.price("meal", economy.rules()["meal"]))
-        cook = economy.shop_owner("cafe")
-        shelf = get_item_manager().place_stock("cafe") if cook else {}
-        menu = ", ".join(f"{n} {k}" for k, n in sorted(shelf.items())) or "nothing: no meals"
-        if cook == me.slug:
-            return (
-                f"You run the Kettle. Its shelf holds {menu}. The shelf is not in your hands: "
-                "you cannot offer or give it. Customers buy a meal from it themselves with "
-                f"buy_meal (€{meal}, paid to you). To feed someone yourself, use buy_meal with "
-                "for_villager: free for you, it uses your stock. Fill the shelf with stock_shelf "
-                "or cook."
-            )
-        return (
-            f"The Kettle serves a hot meal (stew or soup when made, else a plate) for "
-            f"€{meal} until 20:00: use buy_meal. Its shelf holds {menu}."
-        )
+        return get_item_manager().stall_line(me.slug)
+    if me.place in _KITCHENS:
+        return _kitchen_line(me)
     if me.place == "bank":
-        bank = economy.bank_view()
+        bank = get_economy_manager().bank_view()
         return f"The Bank's reserve is €{bank['reserve']}; it can lend €{bank['lendable']} now."
     return None
 
@@ -74,8 +74,9 @@ def facts(me: Body) -> str:
     place = _place_line(me)
     if place:
         lines.append(place)
-    if me.fullness < 30 and me.place in FOOD_PLACES:
-        lines.append(f"You are hungry and you can buy {FOOD_PLACES[me.place]} here now: do it.")
+    hungry = get_item_manager().eat_here(me.slug) if me.fullness < 30 else None
+    if hungry:
+        lines.append(hungry)
     kinds = sorted(i["kind"].replace("_", " ") for i in get_item_manager().catalogue())
     lines.append(f"Things that exist on the island: {', '.join(kinds)}. Nothing else does: "
                  "there is no copper, solder, seals, timber, nails or tools.")  # fmt: skip
