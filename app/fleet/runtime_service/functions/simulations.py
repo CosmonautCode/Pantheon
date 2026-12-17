@@ -19,7 +19,7 @@ from app.fleet.registry_service import get_registry_manager
 from app.fleet.runtime_service.functions import cast
 from app.foundation.common_service import village_time
 from app.foundation.database_service import get_database_manager
-from app.foundation.database_service.functions import world_db
+from app.foundation.database_service.functions import sqlite, world_db
 from app.foundation.database_service.repositories import world_state
 from app.foundation.sim_settings_service import get_sim_settings_manager
 
@@ -142,6 +142,7 @@ def close() -> None:
 def delete(settings: Settings, sim_id: str) -> None:
     if current()[0] == sim_id:
         close()
+    sqlite.close_all()  # nothing of it may stay open: Windows would keep the files
     shutil.rmtree(settings.SIMS_DIR / _clean(sim_id), ignore_errors=True)
 
 

@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app.config import Settings
 from app.foundation.common_service import village_time
+from app.foundation.database_service.functions import sqlite as db_sqlite
 from app.foundation.database_service.repositories import world_state
 
 __all__ = ["delete_world", "list_saves", "restore", "save", "save_dir"]
@@ -80,6 +81,7 @@ def list_saves(settings: Settings) -> list[dict]:
 
 def delete_world(settings: Settings) -> None:
     """Remove the live world and every agent's stores (the registry stays)."""
+    db_sqlite.close_all()  # kept-open connections would lock the files on Windows
     for path in (settings.WORLD_PATH, *settings.DATA_DIR.glob("world.db-*")):
         path.unlink(missing_ok=True)
     shutil.rmtree(settings.DATA_DIR / "agents", ignore_errors=True)

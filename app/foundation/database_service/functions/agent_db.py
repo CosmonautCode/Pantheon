@@ -24,6 +24,7 @@ def configure(db_path: Path) -> None:
 
 
 def reset() -> None:
+    sqlite.close_all()
     _path.reset()
 
 

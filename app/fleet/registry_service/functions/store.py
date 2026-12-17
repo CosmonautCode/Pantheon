@@ -78,6 +78,7 @@ ROSTER_VERSION = 7  # 2: five villagers; 3: Vince a criminal; 4: Moba; 5: Finch,
 
 def reset() -> None:
     global _path
+    sqlite.close_all()
     _path = None
 
 
