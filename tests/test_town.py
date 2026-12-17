@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from app.foundation.database_service.repositories import bodies, events, items, public, town
+from app.foundation.database_service.repositories import (
+    bodies,
+    events,
+    items,
+    justice,
+    public,
+    town,
+)
 from app.sim.narrator_service import get_narrator_manager
 from app.sim.turn_service import get_turn_manager
 from app.world.economy_service import get_economy_manager
@@ -107,6 +114,8 @@ async def test_the_warden_upholds_from_the_log_and_detention_removes_turns(world
         END,
     ]
     await get_turn_manager().run_turn("bram", "regular", 3)
+    for case in justice.complaints("reported"):
+        justice.set_status(case["id"], "open")  # doc 35: both arrested; now the Warden rules
     await get_justice_manager().on_round(4)
     rulings = [e["text"] for e in events.latest(20) if e["kind"] == "ruling"]
     assert any("Upheld" in r and "detained for 6 hours" in r for r in rulings)

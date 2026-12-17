@@ -32,6 +32,8 @@ async def test_breaking_a_law_files_a_complaint_and_the_fine_goes_to_the_treasur
     town.add_law(1, "law", "No fighting in the Square.", {"tool": "fight", "place": "square"}, 1)
     world_state.set_value("treasury", 100)
     bodies.update("rex", credits=50)
+    town.set_office("constable", "kodi", 1)
+    bodies.update("kodi", place="square")  # doc 35: an officer sees it, and reports it
     eid = events.append(
         3,
         "punched",
@@ -43,8 +45,9 @@ async def test_breaking_a_law_files_a_complaint_and_the_fine_goes_to_the_treasur
     )
     justice_mgr = get_justice_manager()
     await justice_mgr.on_round(4)
-    charged = [c for c in justice.complaints("open") if c["accused"] == "rex"]
+    charged = [c for c in justice.complaints("reported") if c["accused"] == "rex"]
     assert charged and f"event #{eid}" in charged[0]["what"]
+    justice.set_status(charged[0]["id"], "open")  # arrested (test_reporting.py shows how)
     await justice_mgr.on_round(5)  # the Warden rules an hour later
     assert bodies.get("rex").credits == 50 - 25  # €20 fine and €5 damages
     assert get_economy_manager().treasury() == 120
@@ -53,8 +56,11 @@ async def test_breaking_a_law_files_a_complaint_and_the_fine_goes_to_the_treasur
 
 async def test_a_fine_the_guilty_cannot_pay_becomes_a_debt(world):
     bodies.update("vince", credits=10)
+    bodies.update("rex", place="park")  # doc 35: the watchman sees it
     events.append(3, "killed", actor="vince", target="odette", place="park", text="killed", data={})
     await get_justice_manager().on_round(4)
+    for case in justice.complaints("reported"):
+        justice.set_status(case["id"], "open")  # arrested
     await get_justice_manager().on_round(5)
     assert get_economy_manager().upkeep_debts()["vince"]["owed"] == 90
 

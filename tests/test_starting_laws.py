@@ -76,6 +76,7 @@ def test_a_ban_for_everyone_refuses_the_tool_but_not_for_the_ruler(world):
 def test_the_curfew_charges_villagers_outdoors_at_night(world):
     town.add_law(None, "curfew", "Curfew.", {"from": 21, "to": 6}, 1)
     bodies.update("mira", place="square", status="awake")
+    bodies.update("rex", place="square", status="awake")  # doc 35: only an officer sees it
     assert "mira" in curfew.on_round(17)  # 23:00
     assert curfew.on_round(18) == [] or "mira" not in curfew.on_round(18)  # once a night
     assert events.latest(5, kind="broke_curfew")
