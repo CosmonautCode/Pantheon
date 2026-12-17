@@ -106,10 +106,10 @@ function onTurn(state, msg) {
 
 function renderBadges(state) {
   const html = Object.entries(state.agents).map(([slug, a]) => {
-    const b = a.body;
-    return `<div class="badge${a.acting ? " acting" : ""}" data-slug="${slug}" title="${esc(b.name)}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash €${b.credits}. Click for the full card.">
+    const b = a.body, dead = b.status === "dead";
+    return `<div class="badge${a.acting && !dead ? " acting" : ""}${dead ? " dead" : ""}" data-slug="${slug}" title="${esc(b.name)}${dead ? " (dead)" : ""}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash €${b.credits}. Click for the full card.">
       <span class="n"><i class="sw" style="background:${a.colour}"></i>${esc(b.name.split(" ")[0])}</span>
-      <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} €${b.credits} ${b.status === "awake" ? "" : b.status}</span></div>`;
+      <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} €${b.credits} ${b.status === "awake" ? "" : b.status}</span>${dead ? '<b class="gone">DEAD</b>' : ""}</div>`;
   }).join("");
   if (renderBadges.last === html) return; // unchanged: no reflow
   renderBadges.last = html;

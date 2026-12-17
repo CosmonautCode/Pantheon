@@ -71,6 +71,11 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 .badge { display: flex; flex-direction: column; min-width: 0; padding: 2px 7px; white-space: nowrap;
   border: 1px solid var(--line); cursor: pointer; background: var(--soft); border-radius: 6px; }
 .badge.acting { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(43,143,214,0.35); }
+.badge.dead { position: relative; background: #f6cfcb; border-color: #c0392b; }
+.badge.dead .n { color: #7a1f16; }
+.badge.dead .s { visibility: hidden; }  /* the label lies over the numbers: they mean nothing now */
+.badge .gone { position: absolute; left: 7px; right: 7px; bottom: 3px; text-align: center; color: #fff;
+  background: #b3261e; border-radius: 3px; font-size: 11px; line-height: 14px; letter-spacing: 2px; }
 .badge .n { font-weight: bold; }
 .badge .n, .badge .s { overflow: hidden; text-overflow: ellipsis; }
 .badge .s { color: var(--dim); font-size: 11px; letter-spacing: -0.2px; }
