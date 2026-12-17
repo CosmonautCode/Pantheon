@@ -73,8 +73,11 @@ def danger(slug: str) -> str | None:
     ways = ["go_to another place, now"]
     if body.place != body.home_place:
         ways.insert(0, "flee (run home), then board_up_home so it cannot get in")
-    ways.append("shoot_zombie" if gun_of(slug) else "punch it only if you cannot get away (30% "
-                "chance of a bite each time, 3 hits to put it down)")  # fmt: skip
+    if gun_of(slug):
+        ways.append("shoot_zombie (one shot puts it down)")
+    else:
+        ways.append("punch it only if you cannot get away (3 punches put it down, and each one "
+                    "has a 30% chance of a bite)")  # fmt: skip
     return (f"DANGER: {names} is a zombie and is HERE with you. It attacks this hour, and a bite "
             f"is death. Your life comes first; drop everything else. Ways out: {'; '.join(ways)}. "
             "Shout a warning if you can, but do not stay to talk or work.")  # fmt: skip
@@ -85,8 +88,8 @@ def banned(slug: str) -> set[str]:
 
 
 async def shoot_zombie(ctx: RunContext[TurnRun], villager: str = "") -> str:
-    """Shoot a zombie that is here with the gun you carry. It takes 3 shots to put one down. There
-    is no risk of a bite, but the noise draws others.
+    """Shoot a zombie that is here with the gun you carry. One shot puts it down, with no
+    risk of a bite, but the noise draws others.
 
     Args:
         villager: Which zombie (optional when there is only one).
@@ -98,10 +101,9 @@ async def shoot_zombie(ctx: RunContext[TurnRun], villager: str = "") -> str:
         raise Refused("You have no gun.")
     if target not in here:
         raise Refused("That is not a zombie here.")
-    down = outbreak.shoot(target, run.slug, run.round)
+    outbreak.shoot(target, run.slug, run.round)
     name = agents.name_of(target).split()[0]
-    return f"You fire the {gun}. " + (f"{name} goes down for good." if down else
-                                      f"{name} staggers but keeps coming.")  # fmt: skip
+    return f"You fire the {gun}. {name} goes down for good."
 
 
 TOOLS = (

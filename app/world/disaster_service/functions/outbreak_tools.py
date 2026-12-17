@@ -67,7 +67,7 @@ def seen(place: str, viewer: str) -> list[str]:
             continue
         if body.slug in turned:
             lines.append(f"{body.name} is a zombie: grey skin, empty eyes, coming at the living. "
-                         "Three hits put one down; every punch risks a bite.")  # fmt: skip
+                         "1 shot or 3 punches put it down. Punching risks bites.")  # fmt: skip
         elif body.slug in bitten:
             lines.append(f"{body.first_name} looks grey and is sweating.")
     return lines

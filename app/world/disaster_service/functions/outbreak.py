@@ -8,8 +8,8 @@ can cure it: a short, brutal run is the point.
   cannot get into a boarded-up home (``map_service`` boards).
 - When a zombie is at a place, everyone there is told at once and reacts (``panic.py``); then it
   attacks someone who is still there (``attack``).
-- A zombie goes down after 3 hits of any kind: a punch, a shove, a shot. Every punch or shove at
-  a zombie risks a bite (30%). A shot does not.
+- One shot puts a zombie down. With bare hands it takes 3 hits (a punch or a shove), and each
+  one risks a bite (30%). A shot does not.
 
 State: ``world_state["outbreak"]`` {infected: {slug: round it turns}, zombies: {slug: hits}}.
 """
@@ -90,12 +90,12 @@ def bite(zombie: str, victim: str, round_no: int, chance: float = BITE) -> bool:
     return True
 
 
-def hit(zombie: str, by: str, round_no: int) -> bool:
-    """One hit on a zombie. True when it goes down (the third hit)."""
+def hit(zombie: str, by: str, round_no: int, strength: int = 1) -> bool:
+    """A blow to a zombie. True when it goes down (``HITS`` punches, or one shot)."""
     found = state()
     if zombie not in found["zombies"]:
         return False
-    found["zombies"][zombie] += 1
+    found["zombies"][zombie] += strength
     down = found["zombies"][zombie] >= HITS
     if down:
         found["zombies"].pop(zombie)
@@ -111,13 +111,13 @@ def hit(zombie: str, by: str, round_no: int) -> bool:
 
 
 def shoot(zombie: str, by: str, round_no: int) -> bool:
-    """A shot at a zombie: one hit, heard across the island, with no risk of a bite."""
+    """A shot puts a zombie down at once. It is heard across the island, with no risk of a bite."""
     body = bodies.get(zombie)
     if body is not None:
         who = "Soldiers" if by == "soldiers" else agents.name_of(by).split()[0]
         events.append(round_no, "zombie_shot", actor=by, target=zombie, place=body.place,
                       text=f"{who} shot the zombie {body.first_name}.")  # fmt: skip
-    return hit(zombie, by, round_no)
+    return hit(zombie, by, round_no, strength=HITS)
 
 
 def on_punch(attacker: str, zombie: str, round_no: int) -> bool:

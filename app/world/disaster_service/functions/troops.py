@@ -4,9 +4,9 @@ the governor's orders (the ruler's, in a dictatorship) for 48 hours.
 Unless ordered otherwise they spread out, one at each of the busiest places. Orders: spread out,
 patrol a place, guard a place, arrest a villager, enforce the curfew, clear a place of zombies,
 or shoot a villager. Whatever the order, a soldier shoots at a zombie where it stands. A shot does
-40 damage to a villager (3 kill a healthy one) and counts as one of a zombie's 3 hits. Shooting a
+40 damage to a villager (3 kill a healthy one) and puts a zombie down. Shooting a
 villager is never quiet: the whole village hears it, it names the governor who gave the order, and
-everyone who saw it trusts the governor much less.A shot from range carries no risk of a bite.
+everyone who saw it trusts the governor much less. A shot from range carries no risk of a bite.
 
 State: ``world_state["troop_orders"]`` {order, target, by}.
 """

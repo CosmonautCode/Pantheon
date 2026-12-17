@@ -1,6 +1,6 @@
 """Doc 35 section 4: the zombie outbreak. Only the Overseer starts or cures it. The bitten turn
-within the hour with no cure; zombies take no model turns, follow noise, and go down after 3 hits;
-every punch at one risks a bite; a soldier's shot does not."""
+within the hour with no cure; zombies take no model turns, follow noise, and go down after one
+shot or 3 punches; every punch at one risks a bite; a soldier's shot does not."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def test_a_zombie_takes_no_model_turns(world):
     assert "vince" not in scheduler.order(7, bodies.all_bodies())
 
 
-def test_a_zombie_needs_three_hits(world):
+def test_a_zombie_needs_three_punches(world):
     _zombie("vince")
     assert not outbreak.hit("vince", "rex", 7)
     assert not outbreak.hit("vince", "rex", 7)
@@ -132,15 +132,14 @@ async def test_a_villager_beside_a_zombie_is_told_to_flee_and_cannot_just_work(w
     assert panic.danger("mira") is None and panic.banned("mira") == set()
 
 
-async def test_the_watchmans_gun_puts_a_zombie_down_in_three_shots_without_a_bite(world):
+async def test_the_watchmans_gun_puts_a_zombie_down_in_one_shot_without_a_bite(world):
     _zombie("vince")
     bodies.update("rex", place="park", status="awake", health=100)
     if panic.gun_of("rex") is None:
         custom_items.save("revolver", "Revolver", 50, "A gun.", {}, {"health": -100}, False, False)
         items.add("revolver", "rex")
-    shot = call("shoot_zombie")
-    found = await _act(world, "rex", shot, shot, shot, round_no=7)
-    assert [c["refused"] for c in found if c["name"] == "shoot_zombie"] == [0, 0, 0]
+    found = await _act(world, "rex", call("shoot_zombie"), round_no=7)
+    assert [c["refused"] for c in found if c["name"] == "shoot_zombie"] == [0]
     assert bodies.get("vince").is_dead and "rex" not in outbreak.infected()
 
 
