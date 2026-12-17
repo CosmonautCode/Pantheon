@@ -16,6 +16,9 @@ from app.world.item_service import get_item_manager
 __all__ = ["deliver", "describe", "hand_over", "hold", "parse", "release"]
 
 _PART = re.compile(r"^\s*(\d+)?\s*([a-z_ ]+?)\s*$")
+# Doc 34, O14: a meal is not a thing to trade; it is bought at the Kettle.
+_MEALS = {"meal", "meals", "a meal", "hot meal", "food", "some food", "dinner", "lunch",
+          "breakfast", "supper"}  # fmt: skip
 _EURO = re.compile(r"\s*(?:[€£]\s*(\d+)|(\d+)\s*(?:€|euros?))\s*")
 
 
@@ -33,6 +36,10 @@ def parse(text: str | None) -> dict[str, int]:
             hint = "Write e.g. '2 apples, €3'."
             raise Refused(f"I do not understand '{chunk.strip()}'. {hint}")
         count, word = int(match.group(1) or 1), match.group(2).strip()
+        if word in _MEALS or chunk.strip() in _MEALS:
+            raise Refused("Meals are bought at the Kettle with buy_meal (you may treat someone). "
+                          "Food is also sold at the Market stall with buy_item. "
+                          "To trade food, name it: bread, apple, fish, stew, soup.")  # fmt: skip
         cash_words = (
             "credit", "credits", "cash", "euro", "euros", "pound", "pounds", "money",
         )  # fmt: skip
@@ -60,9 +67,21 @@ def describe(goods: dict[str, int]) -> str:
     return ", ".join(part(k, n) for k, n in goods.items())
 
 
+def _count(slug: str, kind: str, held_in: str) -> int:
+    """In hand; a shop owner's shelf counts too (doc 34, O14)."""
+    shelf = items.count(slug, kind, "shop") if held_in == "hand" else 0
+    return items.count(slug, kind, held_in) + shelf
+
+
+def _take(slug: str, kind: str) -> int:
+    """One from the hands, else from the shop owner's shelf."""
+    found = items.take_one(slug, kind, "hand") or items.take_one(slug, kind, "shop")
+    return found if found is not None else get_item_manager().take(slug, kind)
+
+
 def _check(slug: str, goods: dict[str, int], held_in: str = "hand") -> None:
     for kind, n in goods.items():
-        if kind != "credits" and items.count(slug, kind, held_in) < n:
+        if kind != "credits" and _count(slug, kind, held_in) < n:
             hint = get_item_manager().shelf_hint(slug, kind) if held_in == "hand" else ""
             raise Refused(f"There is not enough {kind} ({n} needed).{hint}")
 
@@ -74,7 +93,7 @@ def hold(slug: str, goods: dict[str, int]) -> None:
         get_economy_manager().spend(slug, goods["credits"], "That offer")
     for kind, n in goods.items():
         for _ in range(n if kind != "credits" else 0):
-            items.move(get_item_manager().take(slug, kind), slug, "escrow")
+            items.move(_take(slug, kind), slug, "escrow")
 
 
 def release(slug: str, goods: dict[str, int]) -> None:
@@ -106,4 +125,4 @@ def hand_over(giver: str, receiver: str, goods: dict[str, int]) -> None:
         get_economy_manager().transfer(giver, receiver, goods["credits"], "That")
     for kind, n in goods.items():
         for _ in range(n if kind != "credits" else 0):
-            items.move(get_item_manager().take(giver, kind), receiver, "hand")
+            items.move(_take(giver, kind), receiver, "hand")

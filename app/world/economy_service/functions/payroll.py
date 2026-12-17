@@ -8,6 +8,7 @@ Upkeep a villager cannot pay becomes a debt; after 3 days the Clerk warns them i
 from __future__ import annotations
 
 import json
+from collections import Counter
 
 from app import defaults
 from app.foundation.common_service import agents, village_time
@@ -17,6 +18,8 @@ from app.world.economy_service.functions import (
     bank_requests,
     econ_rules,
     ledger,
+    money_laws,
+    public_works,
     workday,
 )
 
@@ -56,13 +59,17 @@ def _clerk(round_no: int, kind: str, text: str, **data: object) -> None:
 
 
 def _upkeep(round_no: int) -> None:
+    """Upkeep is per house, split among its living residents and rounded up (doc 34). A
+    villager with no home pays none."""
     rate = int(econ_rules.get()["upkeep"])
     found = debts()
-    for body in bodies.all_bodies():
-        if body.is_dead:
+    living = [b for b in bodies.all_bodies() if not b.is_dead]
+    sharers = Counter(b.home for b in living if b.home)
+    for body in living:
+        if not body.home:
             continue
         entry = found.get(body.slug, {"owed": 0, "days": 0})
-        due = entry["owed"] + rate
+        due = entry["owed"] + -(-rate // sharers[body.home])
         paid = min(due, body.credits)
         if paid:
             ledger.spend(body.slug, paid, "Upkeep")
@@ -98,10 +105,11 @@ def _upkeep(round_no: int) -> None:
 def _servants(workplaces: dict[str, str]) -> list[tuple[str, int, str]]:
     """``(villager, full-day salary, where they work)`` for every public servant."""
     rules = econ_rules.get()
+    state = money_laws.state_jobs()  # doc 34: every workplace is a public job
     found = [(s, int(rules["salary"]), place) for s, place in workplaces.items()
-             if place in rules["public_jobs"]]  # fmt: skip
+             if state or place in rules["public_jobs"]]  # fmt: skip
     found += [(s, int(r["salary"]), r["place"]) for s, r in defaults.PUBLIC_ROLES.items()]
-    return found
+    return found + public_works.servants()
 
 
 def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> None:
@@ -177,6 +185,8 @@ def on_round(
     hour = village_time.hour_of(round_no)
     if hour == defaults.UPKEEP_HOUR:
         _upkeep(round_no)
+        money_laws.morning()
+        public_works.assign(round_no, workplaces)
     if hour == defaults.SALARY_HOUR:
         _salaries(round_no, workplaces, on_leave or set())
         _banker_wage(round_no, workplaces)

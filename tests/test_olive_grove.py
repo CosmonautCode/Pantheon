@@ -50,6 +50,6 @@ async def test_jonas_picks_olives_and_presses_oil_that_the_boat_buys(world, lemn
         await get_turn_manager().run_turn("jonas", "regular", round_no)
 
     carried = inventory.carried("jonas")
-    assert carried["olives"] == 2
-    assert carried["olive_oil"] == 1
+    assert carried["olives"] == 4  # doc 35: two a shift
+    assert carried["olive_oil"] == 2
     assert {"olives", "olive_oil"} <= set(boat_trade.EXPORTS)

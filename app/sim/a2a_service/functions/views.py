@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import TurnRun
 from app.foundation.database_service.repositories import commitments, groups, offers, social_links
-from app.sim.a2a_service.functions import goods, jobs, loans, promises
+from app.sim.a2a_service.functions import goods, jobs, loans, promises, speech
 
 __all__ = ["flags", "todo"]
 
@@ -24,6 +24,8 @@ def flags(run: TurnRun) -> set[str]:
         found.add("promised_to")
     if groups.of(me):
         found.add("group_member")
+    if speech.company(me, run.place):
+        found.add("company")  # someone to see an emote
     if groups.of(me, "invited"):
         found.add("group_invited")
     for job in commitments.involving("jobs", me, ("open", "taken", "done")):

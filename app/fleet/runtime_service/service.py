@@ -9,6 +9,7 @@ from app.agent.llm_service import get_llm_manager
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
 from app.fleet.runtime_service.functions import ai as runtime_ai
+from app.fleet.runtime_service.functions import newcomer as runtime_newcomer
 from app.fleet.runtime_service.functions import player as runtime_player
 from app.fleet.runtime_service.functions import rounds as runtime_rounds
 from app.fleet.runtime_service.functions import sims as runtime_sims
@@ -37,6 +38,8 @@ class RuntimeManager:
         get_village_manager().set_paused(True)
 
     def resume(self) -> None:
+        if get_turn_manager().ending() is not None:
+            get_turn_manager().run_on()  # play in an ended world: the empty island runs on
         get_village_manager().set_paused(False)
         get_turn_manager().wake()
 
@@ -60,6 +63,13 @@ class RuntimeManager:
     def join_player(self, settings: Settings, name: str, colour: str) -> dict:
         """The user's own villager comes onto the island (plan 27)."""
         return runtime_player.join(settings, name, colour)
+
+    def newcomers(self, settings: Settings) -> list[dict]:
+        return runtime_newcomer.candidates(settings.LIBRARY_DIR)
+
+    def bring_newcomer(self, settings: Settings, slug: str) -> dict:
+        """Doc 34: a library villager arrives by boat. Raises ``ValueError``."""
+        return runtime_newcomer.bring(self.settings_for(settings), settings.LIBRARY_DIR, slug)
 
     def leave_player(self) -> None:
         turns = get_turn_manager()

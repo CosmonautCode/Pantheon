@@ -11,11 +11,11 @@ import re
 
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
-from app.fleet.runtime_service.functions import world
+from app.fleet.runtime_service.functions import arrival
 from app.foundation.common_service import agents
 from app.foundation.common_service.agents import PLAYER, AgentProfile
 from app.foundation.database_service.models import AWAY
-from app.foundation.database_service.repositories import bodies, events, relationships
+from app.foundation.database_service.repositories import bodies, events
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
@@ -51,16 +51,8 @@ def join(settings: Settings, name: str, colour: str) -> dict:
     before = next((p for p in known if p.slug == PLAYER), None)
     home = before.home if before else _free_home(known)
     profile = AgentProfile(slug=PLAYER, name=name, role=ROLE, home=home, colour=colour)
-    registry.add_agent(profile)
-    agents.register(registry.agents())
-    village = get_village_manager()
-    round_no = village.current_round()
-    village.populate([profile])
-    world.open_agent(settings, profile, agents.slugs())
-    for other in agents.slugs():
-        if other != PLAYER:
-            with agents.use(other):
-                relationships.ensure(PLAYER)
+    round_no = get_village_manager().current_round()
+    arrival.add_villager(settings, profile)
     body = bodies.get(PLAYER)
     if body is not None and body.status == AWAY:
         bodies.update(PLAYER, status="awake", place=body.home_place, needs_round=round_no)

@@ -36,8 +36,21 @@ function slot(place, i, n) {
     const cols = Math.max(1, Math.floor((p.w - 0.6) / 1.4));
     return [p.x + 0.7 + (i % cols) * 1.4, p.y + 0.6 + (Math.floor(i / cols) % Math.max(1, p.h)) * 1.1];
   }
-  const [dx, dy] = p.door;
-  return [dx + 0.5 + (i - (n - 1) / 2) * 0.7, dy + 0.55];
+  // In rows in front of the door, as wide as the building's front; more wrap into a row further out.
+  const [dx, dy] = p.door, per = Math.max(3, Math.floor(p.w / 0.7)), row = Math.floor(i / per);
+  const inRow = Math.min(per, n - row * per);
+  return [dx + 0.5 + ((i % per) - (inRow - 1) / 2) * 0.7, dy + 0.55 + row * 0.8];
+}
+
+// A villager at an indoor place's door sorts against its building as a whole: in front of it
+// when the door faces the camera, behind it when the door faces away. (Sorted by the building's
+// middle, the far end of a long row could fall behind the Hall in some views.)
+function atDoorDepth(a) {
+  const own = Iso.depth(a.gx, a.gy), p = state.places[a.body?.place];
+  if (!p?.indoor || a.moving || !p.door) return own;
+  const middle = Iso.depth(p.x + p.w / 2, p.y + p.h / 2);
+  const facing = Iso.depth(p.door[0], p.door[1] + 1) > Iso.depth(p.door[0], p.door[1]);
+  return facing ? Math.max(own, middle + 0.1) : Math.min(own, middle - 0.1);
 }
 
 function placeAgents(animate) {
@@ -50,20 +63,42 @@ function placeAgents(animate) {
     list.forEach((a, i) => {
       const [x, y] = slot(place, i, list.length);
       if (a.gx === undefined || !animate) { a.gx = a.tx = x; a.gy = a.ty = y; return; }
-      if (a.tx !== x || a.ty !== y) {
-        a.fx = a.gx; a.fy = a.gy; a.tx = x; a.ty = y; a.t0 = performance.now(); a.moving = true;
-        a.dur = Math.min(4000, 600 + Math.hypot(x - a.fx, y - a.fy) * 90);
-      }
+      if (a.tx !== x || a.ty !== y) Paths.start(a, x, y, performance.now());  // along the paths (doc 34)
     });
   }
 }
 
-function applyWorld(world, animate) {
-  state.world = { ...(state.world || {}), ...world };
+// ``keepCamera``: a map that changed under the camera (a place built) keeps its zoom and view.
+function leave(slug) {
+  delete state.agents[slug];
+  document.querySelector(`#feed-filter option[value="${slug}"]`)?.remove();
+  if (state.selected === slug) { state.selected = null; $("card").classList.add("hidden"); }
+  if (Cam.follow === slug) Cam.follow = null;
+}
+
+// Someone new came onto the island: their colour, and their line in the feed's filter.
+async function learnFaces() {
+  for (const p of await api("/api/agents")) {
+    const a = state.agents[p.slug];
+    if (!a || a.known) continue;
+    Object.assign(a, { colour: p.colour, hair: hair(p.colour), known: true });
+    if (!document.querySelector(`#feed-filter option[value="${p.slug}"]`)) $("feed-filter").insertAdjacentHTML("beforeend", `<option value="${p.slug}">${esc(p.name)}</option>`);
+  }
+  Panels.renderBadges(state);
+}
+
+function applyWorld(world, animate, keepCamera = false) {
+  state.world = Buildings.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
+  // doc 35: each place's live state (open, condition, state, fire, overgrowth) on every refresh
+  for (const [key, live] of Object.entries(world.place_states || {})) if (state.places[key]) Object.assign(state.places[key], live);
+  // A place was built, or a building site came or went: the map itself changed, so fetch it whole.
+  const live = Object.keys(world.place_states || {});
+  if (!world.places && live.length && (live.some((k) => !state.places[k]) || Object.keys(state.places).some((k) => !world.place_states[k]))) reloadMap();
   if (world.map) {
     Ground.setGrid(world.map.grid);
-    Iso.fit(state.view.w, state.view.h);
+    Paths.setGrid(world.map.grid, world.map.walkable);
+    if (!keepCamera) Iso.fit(state.view.w, state.view.h);
     state.trees = []; state.lamps = [];
     state.pier = [];
     world.map.grid.forEach((row, y) => [...row].forEach((ch, x) => {
@@ -72,13 +107,41 @@ function applyWorld(world, animate) {
       if (ch === "." && Ground.hash(x, y) < 0.07) state.lamps.push([x, y]);
     }));
   }
+  const here = new Set(world.agents.map((b) => b.slug));
+  for (const slug of Object.keys(state.agents)) if (!here.has(slug)) leave(slug);  // the Overseer took them out
+  if (world.agents.some((b) => !state.agents[b.slug])) learnFaces();
   for (const body of world.agents) {
     const a = (state.agents[body.slug] ||= { colour: "#8fbf8f", hair: "#333" });
     a.body = body;
+    a.working = world.working?.[body.slug] || 0;  // doc 34: hours left in a work block
+    a.infected = (world.infected || []).includes(body.slug);  // doc 35: looks pale
+    a.gun = world.guns?.[body.slug] || null;
+    a.shutIn = !!state.places[body.place]?.boarded;
+    a.panic = body.status === "awake" && (world.zombies || []).some((z) => world.agents.find((b) => b.slug === z)?.place === body.place);
   }
+  Paths.setOvergrown(world.overgrown_roads);  // doc 35: overgrown roads are slow
   placeAgents(animate);
   renderClock();
   Panels.renderBadges(state);
+}
+
+// Doc 35: the whole map again (its grid and places), when a place is built or removed. The map
+// fades out, the new one is drawn at the same zoom and view, and it fades back in.
+const FADE_MS = 280;
+let reloading = false;
+async function reloadMap() {
+  if (reloading) return;
+  reloading = true;
+  try {
+    canvas.style.transition = `opacity ${FADE_MS}ms ease`;
+    canvas.style.opacity = "0";
+    const [world] = await Promise.all([api("/api/world"), new Promise((r) => setTimeout(r, FADE_MS))]);
+    state.places = {};
+    applyWorld(world, true, true);  // walkers carry on; the camera does not move
+    requestAnimationFrame(() => (canvas.style.opacity = "1"));
+  } catch {
+    canvas.style.opacity = "1";
+  } finally { reloading = false; }
 }
 
 async function refresh(animate = true) {
@@ -140,12 +203,22 @@ function renderClock() {
     `${w.time} | ${w.weather}${w.night ? " | night" : ""}${w.boat ? " | boat in" : ""} | round ${w.round}`;
 }
 
+// Doc 35: events that change what the map shows at once (a landing, a fire, a building).
+const NOW_EVENTS = new Set(["aid_landed", "aid_left", "fire_started", "fire_out", "overseer_fire",
+  "overseer_fire_out", "place_built", "place_destroyed", "overseer_built", "site_chosen", "turned",
+  "outbreak_cured", "evacuated", "aid_returning", "zombie_here", "zombie_down", "boarded_up", "unboarded",
+  "overseer_influence", "overseer_money", "overseer_removed", "revived", "newcomer_arrived"]);
+
 function onWorldEvent(e) {
   if (state.replay !== null) return;
   Panels.addFeed(state, e, true);
   const a = state.agents[e.actor];
+  Poses.note(a, e);  // doc 34: talk, work and eat poses
+  if (e.actor === "soldiers" && (e.kind === "shot" || e.kind === "zombie_shot")) Crew.fire(e.place, performance.now());  // the soldiers there
+  sounds(e);  // doc 35: shots, the fire bell, the siren
+  if (NOW_EVENTS.has(e.kind)) refresh(true);  // doc 35: the Overseer's acts show at once, not next hour
   if (a && e.kind in SPEECH) { a.bubble = SPEECH[e.kind] ? e.data.line : "..."; a.bubbleUntil = performance.now() + 8000; }
-  else if (a && e.kind === "emoted") { a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000; }
+  else if (a && e.kind === "emoted" && !a.moving) { a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000; }
   if (e.kind === "overseer_appeared") {
     setOverseer(e.data.to);
     if (state.overseer && e.data.line) { state.overseer.bubble = e.data.line; state.overseer.bubbleUntil = performance.now() + 10000; }
@@ -157,7 +230,9 @@ function onMessage(msg) {
   window.Desk?.live(msg);
   Busy.seen(msg);
   if (msg.type === "world.event") return onWorldEvent(msg.event);
+  if (msg.type === "world.ended") return window.Ending?.check();  // doc 34: the popup
   if (msg.type === "system.status") {
+    Paths.setDeadline(msg.state === "between_hours" ? msg.until_ms : 0);
     const waiting = ["rate_limit", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
     return setStatus(msg.text, msg.until_ms || 0, waiting);
   }
@@ -189,7 +264,7 @@ function onMessage(msg) {
     }
     return;
   }
-  if (msg.type.startsWith("round.")) refresh(true);
+  if (msg.type.startsWith("round.") || msg.type === "aid.moved") refresh(true);  // aid.moved: the crews walk on
 }
 
 // Only what is on screen is drawn: a big island has thousands of trees.
@@ -198,19 +273,48 @@ function onScreen(x, y, margin = 140) {
   return sx > -margin && sy > -margin && sx < state.view.w + margin && sy < state.view.h + margin * 2;
 }
 
+// The depth of a place's far corner: its ground layer is drawn before anything on it.
+function groundDepth(p) {
+  return Math.min(...[[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].map(([x, y]) => Iso.depth(x, y))) - 0.5;
+}
+
+// Doc 35: one-off sounds from events, from where they happen.
+const EVENT_SOUNDS = { shot: "shot", zombie_shot: "shot", zombie_here: "groan", fire_alarm: "bell", aid_landed: "siren" };
+function sounds(e) {
+  const name = EVENT_SOUNDS[e.kind], p = state.places[e.place];
+  if (!name || !p || (name === "siren" && !["medics", "firefighters"].includes(e.data?.kind))) return;
+  const [sx, sy] = Iso.screen(p.x + p.w / 2, p.y + p.h / 2);
+  WorldSound.play(name, sx, sy, state.view.w, state.view.h);
+}
+
+// Doc 35: sounds that go on while their source is on screen.
+function ambience(now, craft) {
+  const at = (x, y) => Iso.screen(x, y), { w, h } = state.view;
+  for (const p of Object.values(state.places)) {
+    if (p.fire) WorldSound.play("fire", ...at(p.x + p.w / 2, p.y + p.h / 2), w, h, now);
+    if ((p.kind === "site" || p.building) && Object.values(state.agents).some((a) => a.body?.place === p.key && a.body.status === "awake")) WorldSound.play("hammer", ...at(p.x, p.y), w, h, now);
+  }
+  for (const a of Object.values(state.agents)) if (a.body?.status === "zombie" && a.gx !== undefined) WorldSound.play("groan", ...at(a.gx, a.gy), w, h, now);
+  for (const c of craft) if (c.rotor > 0) WorldSound.play("rotor", ...at(c[0], c[1]), w, h, now);
+}
+
 function objects(now) {
   const night = !!(state.replay !== null ? state.replayWorld?.night : state.world.night);
   const list = [];
   for (const p of Object.values(state.places)) {
     if (!onScreen(p.x + p.w / 2, p.y + p.h / 2, 260)) continue;
-    if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
-    if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
+    if (p.kind === "site" || p.building) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Construction.draw(ctx, p, now)]);  // doc 35
+    else if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
+    if ((p.overgrowth || 0) >= 20) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.02, () => Overgrowth.place(ctx, p)]);  // doc 35
+    if (p.fire || p.burnt) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.01, () => Fire.draw(ctx, p, now, night)]);  // doc 35
+    else if (Wear.rank(p) >= 2) list.push([groundDepth(p), () => OpenWear.draw(ctx, p)]);  // doc 35: litter, bare ground
+    if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
     if (p.kind === "square") {
       const [cx, cy] = [p.x + p.w / 2 - 0.5, p.y + p.h / 2 - 0.5];
       list.push([Iso.depth(cx + 0.5, cy + 0.5), () => Life.box(ctx, cx, cy, cx + 1, cy + 1, 6, 11, "#8d8d8d")]);
       list.push([Iso.depth(p.x + p.w - 1.5, p.y + 1), () => Life.box(ctx, p.x + p.w - 3, p.y + 0.2, p.x + p.w - 0.2, p.y + 1.6, 6, 10, "#8a5a32")]);
     }
-    if (p.kind === "park") for (let x = p.x + 1; x < p.x + p.w - 1; x += 3) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
+    if (p.kind === "park") for (let x = p.x + 1, i = 0; x < p.x + p.w - 1; x += 3, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
     if (p.kind === "graveyard") {
       // One headstone for each villager buried here (doc 24), in rows across the plot.
       const graves = Object.values(state.agents).filter((a) => a.body?.status === "dead" && a.body.buried_round != null)
@@ -225,29 +329,45 @@ function objects(now) {
       for (let x = p.x + 0.5; x < p.x + p.w - 2; x += 1.6) for (let y = p.y + 0.4; y < p.y + p.h - 0.5; y += 1.5) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, Math.floor(x), Math.floor(y), now)]);
       list.push([Iso.depth(p.x + p.w - 1, p.y + 1), () => Life.box(ctx, p.x + p.w - 1.6, p.y + 0.4, p.x + p.w - 0.3, p.y + 1.6, 6, 12, "#b9ad96")]);
     }
+    if (p.kind === "helipad") list.push([groundDepth(p) + 0.2, () => Heli.pad(ctx, p, night, now)]);  // doc 35
     if (p.kind === "port") for (let x = p.x + 0.3; x < p.x + 3; x += 0.9) list.push([Iso.depth(x + 0.3, p.y + 0.4), () => Life.box(ctx, x, p.y + 0.1, x + 0.6, p.y + 0.7, 9, 15, "#a87a46")]);
   }
   const zoom = Iso.Cam.zoom;
   for (const [x, y] of state.trees) if (zoom > 0.3 && onScreen(x, y)) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, x, y, now)]);
   for (const [x, y] of state.lamps) if (zoom > 0.4 && onScreen(x, y)) list.push([Iso.depth(x + 0.2, y + 0.2), () => Life.lamp(ctx, x, y, night)]);
   const port = state.places.port;
-  if (port && state.world.boat && state.replay === null && state.pier?.length) {
+  // The boat sails in along a lane from the sea to the pier end, about 6 seconds, and out again
+  // when it leaves (doc 34): k is 1 at the mooring, 0 out at sea.
+  const want = state.world.boat && state.replay === null ? 1 : 0, dt = Math.min(0.1, (now - (state.boatT ?? now)) / 1000);
+  state.boatT = now;
+  state.boatK = state.boatK === undefined ? want : state.boatK + Math.sign(want - state.boatK) * Math.min(Math.abs(want - state.boatK), dt / 6);
+  if (port && state.boatK > 0 && state.pier?.length) {
     // Moor at the far end of the pier, whichever way it runs.
     const [dx, dy] = port.door;
     const [px, py] = state.pier.reduce((a, b) => (Math.hypot(b[0] - dx, b[1] - dy) > Math.hypot(a[0] - dx, a[1] - dy) ? b : a));
     const west = px < dx - 1;
-    const bx = west ? px - 0.6 : px + 2.1, by = west ? py + 2.1 : py - 1.8;
-    list.push([Iso.depth(bx + 0.8, by + 1.8), () => Life.boat(ctx, bx, by, now)]);
+    const len = Math.hypot(px - dx, py - dy) || 1, [ox, oy] = [(px - dx) / len, (py - dy) / len], out = 30 * (1 - state.boatK) ** 2;
+    const cx = (west ? px + 0.2 : px + 2.9) + ox * out, cy = (west ? py + 3.9 : py) + oy * out;
+    // The bow points along the course: to the land sailing in, out to sea leaving.
+    const leaving = want === 0, moving = state.boatK > 0 && state.boatK < 1;
+    const dir = leaving ? [ox, oy] : [-ox, -oy];
+    list.push([Iso.depth(cx, cy), () => Boat.draw(ctx, cx, cy, now, dir, moving)]);
   }
   for (const a of Object.values(state.agents)) {
     if (!a.body || a.body.status === "away") { a.anchor = null; continue; }
-    if (a.moving) {
-      const k = Math.min(1, (now - a.t0) / a.dur);
-      a.gx = a.fx + (a.tx - a.fx) * k; a.gy = a.fy + (a.ty - a.fy) * k;
-      if (k >= 1) a.moving = false;
-    }
-    list.push([Iso.depth(a.gx, a.gy) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
+    Paths.step(a, now);
+    list.push([atDoorDepth(a) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
   }
+  // Doc 35: the Mainland's people, the food crate and the helicopter.
+  const w = state.world;
+  Heli.update(w.flights, now);
+  Crew.update(w, state.places, now);
+  list.push(...Crew.items(ctx, state.places, now));
+  const c = w.crate && state.places[w.crate.place];
+  if (c) list.push([Iso.depth(c.x + c.w / 2, c.y + c.h / 2), () => Heli.crate(ctx, w.crate, state.places)]);
+  const craft = Heli.craft(state.places, now);
+  ambience(now, craft);
+  for (const c of craft) list.push([Iso.depth(c[0], c[1]) + (c.flying ? 0.5 : 0), () => { const [sx, sy] = Iso.screen(c[0], c[1], c[2]); Heli.body(ctx, sx, sy, now, c); }]);
   if (state.overseer && state.replay === null) list.push([Iso.depth(state.overseer.gx, state.overseer.gy), () => (state.overseer.anchor = Life.overseer(ctx, state.overseer, now))]);
   list.sort((p, q) => p[0] - q[0]);
   return { list, night };
@@ -271,8 +391,10 @@ function frame(now) {
     follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);
+    Overgrowth.roads(ctx, state.world.overgrown_roads);  // doc 35: roads going green
     const { list, night } = objects(now);
     list.forEach(([, draw]) => draw());
+    Placer.draw(ctx);  // doc 35: a building being placed by hand
     Life.sky(ctx, state.replay !== null ? state.replayWorld : state.world, w, h, now);
     if (night) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -352,6 +474,11 @@ function bindCamera() {
   window.onmouseup = (e) => {
     if (!drag) return;
     canvas.classList.remove("dragging");
+    if (!drag.moved && Placer.active()) {  // doc 35: a left click places it (a right click cancels)
+      if (e.button === 0) Placer.click(reloadMap);
+      drag = null;
+      return;
+    }
     if (!drag.moved) {
       const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
       const slug = pick(sx, sy);
@@ -372,6 +499,7 @@ function bindCamera() {
       }
       return;
     }
+    if (Placer.active()) { const [gx, gy] = Iso.unproject(sx, sy); Placer.move(gx, gy, state.places); return; }  // doc 35
     const slug = pick(sx, sy);
     Object.entries(state.agents).forEach(([s, a]) => (a.hover = s === slug));
     const p = slug ? null : placeAt(sx, sy), tip = $("tip");
@@ -397,7 +525,9 @@ function bindCamera() {
     w: () => Iso.pan(0, 60), s: () => Iso.pan(0, -60), a: () => Iso.pan(60, 0), d: () => Iso.pan(-60, 0),
     arrowup: () => Iso.pan(0, 60), arrowdown: () => Iso.pan(0, -60), arrowleft: () => Iso.pan(60, 0), arrowright: () => Iso.pan(-60, 0),
   };
+  canvas.addEventListener("contextmenu", (e) => { if (Placer.active()) { e.preventDefault(); Placer.cancel(); } });
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && Placer.active()) { Placer.cancel(); return; }  // doc 35
     if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
     const fn = act[e.key.toLowerCase()];
     if (fn) { e.preventDefault(); fn(); }
@@ -415,12 +545,13 @@ async function start() {
     return;
   }
   const [world, agents, events] = await Promise.all([api("/api/world"), api("/api/agents"), api("/api/world/events?limit=150")]);
-  for (const a of agents) state.agents[a.slug] = { colour: a.colour, hair: hair(a.colour), body: a.body };
+  for (const a of agents) state.agents[a.slug] = { colour: a.colour, hair: hair(a.colour), body: a.body, known: true };
   agents.forEach((a) => $("feed-filter").insertAdjacentHTML("beforeend", `<option value="${a.slug}">${esc(a.name)}</option>`));
   applyWorld(world, false);
   events.forEach((e) => Panels.addFeed(state, e));
   setOverseer((await api("/api/overseer/where")).place);
   Pantheon.subscribe(onMessage);  // live events (transport.js)
+  window.Ending?.check();
   requestAnimationFrame(frame);
 }
 

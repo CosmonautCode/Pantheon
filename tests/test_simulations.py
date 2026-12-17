@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import time
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.fleet.runtime_service import get_runtime_manager
+from app.foundation.database_service.repositories import town
 from app.main import create_app
+from app.world.governance_service.functions.presets import PRESETS
 
 
 def _client(settings):
@@ -87,4 +90,31 @@ def test_the_menu_and_the_simulation_play_the_theme_music(settings, fake, monkey
         assert "music.js" in client.get("/").text and "music.js" in client.get("/sim").text
         theme = client.get("/static/music/main_theme.mp3")
         assert theme.status_code == 200 and theme.headers["content-type"] == "audio/mpeg"
+    get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("preset", "shown"), [("dictatorship", "dictatorship"), ("communism", "communism")]
+)
+def test_the_chosen_government_is_in_place_before_play_is_pressed(
+    settings, fake, monkeypatch, preset, shown
+):
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    with _client(settings) as client:
+        client.post("/api/ai/nvidia/keys", json={"key": "nvapi-test-key-0001"})
+        assert client.post("/api/sims", json={
+            "name": "Ruled Isle", "map": "lemnos", "seed": 3, "values": PRESETS[preset]["values"],
+        }).is_success  # fmt: skip
+        assert _wait(client)["state"] == "done"
+        world = client.get("/api/world").json()
+        assert world["paused"] and world["round"] == 0
+        assert world["government"] == shown
+        assert town.holder("mayor") == "cyrus"
+        laws = len(town.active_laws())
+        assert laws
+        client.post("/api/sims/close")
+        client.post("/api/sims/continue")
+        assert _wait(client)["state"] == "done"
+        assert len(town.active_laws()) == laws  # opening it again adds nothing
+        client.post("/api/sims/close")
     get_settings.cache_clear()

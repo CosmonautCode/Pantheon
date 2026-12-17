@@ -19,11 +19,13 @@ from app.foundation.events_service import get_event_hub
 from app.sim.a2a_service import get_a2a_manager
 from app.sim.turn_service.functions import gate, lanes, perceive, pipeline, player, reactions
 from app.sim.turn_service.models.turn import TurnOutcome
+from app.world.disaster_service import get_disaster_manager
 from app.world.gathering_service import get_gathering_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
+from app.world.work_service import get_work_manager
 
-__all__ = ["add_round_hook", "order", "reset_hooks", "run_round", "take_turn"]
+__all__ = ["add_round_hook", "order", "play_alerts", "reset_hooks", "run_round", "take_turn"]
 
 logger = logging.getLogger(__name__)
 RoundHook = Callable[[int], Awaitable[None]]
@@ -56,7 +58,7 @@ def _waiting(slug: str) -> bool:
 def order(round_no: int, living: list[Body]) -> list[str]:
     """Emergencies first, then agents with something waiting, then the rest rotating."""
     needs = get_needs_manager()
-    held = get_village_manager().paused_agents()
+    held = get_village_manager().paused_agents() | get_work_manager().working(round_no)
     awake = [b for b in living if b.status == "awake" and b.slug not in held]
     if not awake:
         return []
@@ -130,9 +132,32 @@ async def _play(job: lanes.Job, round_no: int) -> tuple[list[TurnOutcome], list[
     return [outcome], follow
 
 
+async def _panic(round_no: int) -> list[TurnOutcome]:
+    """Doc 35: a zombie is at a place. Everyone there gets a reaction turn at once, before any
+    other turn (to run, shout, shoot or fight); then it attacks someone who is still there."""
+    disasters = get_disaster_manager()
+    done: list[TurnOutcome] = []
+    seen = disasters.alarm(round_no)
+    perceive.deliver_new()
+    for slug, text in seen.items():
+        if disasters.danger(slug) is None:  # gone, or the zombie is down
+            continue
+        await gate.wait_if_paused()
+        done.append(await take_turn(slug, "reaction", round_no, [{"text": text}]))
+    disasters.zombies_attack(round_no)
+    perceive.deliver_new()
+    return done
+
+
 async def _turn_with_reactions(slug: str, round_no: int) -> list[TurnOutcome]:
     """One villager's turn with its reactions and conversations, through the runner."""
     return await lanes.run([slug], lambda job: _play(job, round_no))
+
+
+async def play_alerts() -> list[TurnOutcome]:
+    """The turns of those just alerted (``alerts.py``), when no hour is being played."""
+    round_no = get_village_manager().current_round()
+    return await lanes.run([], lambda job: _play(job, round_no))
 
 
 async def run_round() -> list[TurnOutcome]:
@@ -153,7 +178,8 @@ async def run_round() -> list[TurnOutcome]:
         except Exception:  # noqa: BLE001 - one broken system job must not stop the village
             logger.exception("Round hook %s failed", getattr(hook, "__name__", hook))
     perceive.deliver_new()
-    outcomes: list[TurnOutcome] = await _hold_events(round_no)
+    outcomes: list[TurnOutcome] = await _panic(round_no)
+    outcomes += await _hold_events(round_no)
     slugs = order(round_no, bodies.all_bodies())
     outcomes += await lanes.run(slugs, lambda job: _play(job, round_no))
     hub.publish("round.ended", round=round_no, turns=len(outcomes))

@@ -22,6 +22,7 @@ from app import defaults
 from app.foundation.common_service import walks
 from app.foundation.database_service.repositories import bodies
 from app.foundation.events_service import get_event_hub
+from app.sim.turn_service.functions import alerts
 from app.sim.turn_service.models.turn import TurnOutcome
 
 __all__ = ["DEFAULT_CAP", "VILLAGE", "Job", "Play", "dynamic", "hold", "idle", "release",
@@ -215,13 +216,13 @@ def _add_follow_ups(queue: list[Job], follow: list[Job]) -> None:
 
 
 async def run(slugs: list[str], play: Play) -> list[TurnOutcome]:
-    """Play a ``regular`` job for each agent in ``slugs`` order, and every follow-up."""
+    """Play a ``regular`` job for each of ``slugs``, every follow-up, and alerts first."""
     queue = [Job(slug, "regular") for slug in slugs]
     tasks: dict[asyncio.Task, Job] = {}
     outcomes: list[TurnOutcome] = []
     walks.set_hook(_cross)
     try:
-        while queue or tasks:
+        while (queue := [Job(*a) for a in alerts.take()] + queue) or tasks:
             for job, place in _startable(queue):
                 queue.remove(job)
                 _take(job, place)

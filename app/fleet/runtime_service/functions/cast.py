@@ -11,6 +11,7 @@ from pathlib import Path
 from app.config import Settings
 from app.fleet.library_service import MapData, get_library_manager
 from app.fleet.registry_service import get_registry_manager
+from app.world.construction_service import get_construction_manager
 from app.world.map_service import get_map_manager
 
 __all__ = ["MAP_FILE", "load_map", "prepare"]
@@ -44,4 +45,6 @@ def load_map(own: Settings) -> None:
     without a copy uses the map it names, as before."""
     path: Path = own.DATA_DIR / MAP_FILE
     if path.is_file():
-        get_map_manager().register_map(MapData.model_validate(json.loads(path.read_text("utf-8"))))
+        data = MapData.model_validate(json.loads(path.read_text("utf-8")))
+        # Doc 35: the places this world has built (or is building) stand again.
+        get_map_manager().register_map(get_construction_manager().overlay(data))

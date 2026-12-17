@@ -8,6 +8,7 @@ from app.insight.analytics_service.functions import breakdowns as analytics_brea
 from app.insight.analytics_service.functions import history as analytics_history
 from app.insight.analytics_service.functions import metrics as analytics_metrics
 from app.insight.analytics_service.functions import society as analytics_society
+from app.insight.analytics_service.functions import story as analytics_story
 from app.insight.analytics_service.functions import system as analytics_system
 
 __all__ = ["AnalyticsManager"]
@@ -34,6 +35,10 @@ class AnalyticsManager:
 
     def society(self) -> list[dict]:
         return analytics_society.health()
+
+    def ending(self) -> dict[str, Any]:
+        """Doc 34: whether the world has ended, and if so the reason and the run's stats."""
+        return analytics_story.ending()
 
     def system(self) -> dict[str, Any]:
         return analytics_system.system()

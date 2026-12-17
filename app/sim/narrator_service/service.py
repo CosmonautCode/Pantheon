@@ -10,10 +10,12 @@ from app.sim.narrator_service.functions import night as narrator_night
 from app.sim.narrator_service.functions import overseer as narrator_overseer
 from app.sim.narrator_service.functions import press as narrator_press
 from app.sim.narrator_service.functions import printer as narrator_printer
+from app.sim.narrator_service.functions import revival as narrator_revival
 from app.sim.narrator_service.functions import scripts as narrator_scripts
 from app.sim.narrator_service.functions import statue as narrator_statue
 from app.sim.narrator_service.functions import summary as narrator_summary
 from app.sim.narrator_service.functions import world_events as narrator_world_events
+from app.sim.turn_service import get_turn_manager
 
 __all__ = ["NarratorManager"]
 
@@ -35,6 +37,13 @@ class NarratorManager:
         if action not in handlers:
             raise ValueError(f"action must be one of {', '.join(handlers)}")
         return handlers[action](**params)
+
+    def dead(self) -> list[dict]:
+        return narrator_revival.dead()
+
+    def revive(self, slug: str) -> dict:
+        """Doc 34: the Overseer revives a dead villager. Raises ``ValueError``."""
+        return narrator_revival.revive(slug)
 
     def overseer_at(self) -> str | None:
         return narrator_avatar.where()
@@ -72,6 +81,8 @@ class NarratorManager:
         """The Printer at 07:00, the night work at 02:00."""
         narrator_world_events.maybe_happen(round_no)
         narrator_scripts.run_due(round_no)
+        if get_turn_manager().deserted():
+            return  # nobody to write for or to write about: no paper, summary or diaries
         await narrator_summary.summarise_due(round_no)
         await narrator_printer.print_due(round_no)
         await narrator_night.night_due(round_no)

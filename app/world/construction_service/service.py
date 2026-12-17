@@ -1,0 +1,61 @@
+"""Facade of the construction domain: contracts, sites, and the map changes they make."""
+
+from __future__ import annotations
+
+from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
+from app.world.construction_service.functions import contracts as build_contracts
+from app.world.construction_service.functions import kinds as build_kinds
+from app.world.construction_service.functions import place_add as build_place_add
+from app.world.construction_service.functions import sites as build_sites
+from app.world.construction_service.functions import tools as build_tools
+from app.world.map_service import MapData
+
+__all__ = ["ConstructionManager"]
+
+
+class ConstructionManager:
+    """Building contracts; stateless."""
+
+    def check(self, kind: str) -> int:
+        """The budget building ``kind`` needs. Raises ``Refused`` when it cannot be built."""
+        return build_contracts.check(kind)[0].budget
+
+    def open(self, kind: str, foreman: str | None, wage: int, round_no: int) -> dict:
+        return build_contracts.open_(kind, foreman, wage, round_no)
+
+    def build_now(self, kind: str, round_no: int, at: tuple[int, int] | None = None) -> str:
+        """The Overseer: the place stands at once. ``at`` is the top-left tile the Overseer
+        chose on the map; without it, the best free site. A ruin is rebuilt where it stands.
+        Raises ``Refused`` when it cannot be built (there)."""
+        cost, rebuild = build_contracts.check(kind)
+        spot = None
+        if at is not None and not rebuild:
+            try:
+                spot = build_sites.at(at[0], at[1], cost.w, cost.h)
+            except ValueError as err:
+                raise Refused(str(err)) from err
+        contract = build_contracts.open_(kind, None, 14, round_no, site=spot)
+        if contract["status"] == "site":
+            build_contracts.choose_site(contract["id"], 1, None, round_no)
+            contract = build_contracts.get(contract["id"])
+        where = f" It stands {contract['chosen']['name']}." if contract.get("chosen") else ""
+        return build_contracts.finish(contract, round_no) + where
+
+    def buildable(self) -> list[dict]:
+        """For the Overseer page: every kind the island lacks (or has in ruins), and houses."""
+        return build_kinds.buildable()
+
+    def contracts(self) -> list[dict]:
+        return build_contracts.all_()
+
+    def overlay(self, data: MapData) -> MapData:
+        return build_place_add.overlay(data)
+
+    def flags(self, run: TurnRun) -> set[str]:
+        return build_tools.flags(run)
+
+    def todo(self, slug: str) -> list[str]:
+        return build_tools.todo(slug)
+
+    def tools(self) -> tuple[ToolDef, ...]:
+        return build_tools.TOOLS

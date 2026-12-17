@@ -36,9 +36,12 @@ def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, 
     night = village_time.is_night(round_no)
     asleep = body.status == "asleep"
     at_home = body.place == body.home_place
-    deltas = {"fullness": -4, "social": 0 if asleep else -2}
+    hunger = defaults.HUNGER
+    resting = asleep or body.status == "unconscious"  # a faint burns food like sleep
+    deltas = {"fullness": -int(hunger["asleep" if resting else "awake"]),
+              "social": 0 if asleep else -2}  # fmt: skip
     if asleep:
-        snug = at_home and conditions_of(body.home_place) >= defaults.DAMP_HOUSE
+        snug = at_home and body.home > 0 and conditions_of(body.home_place) >= defaults.DAMP_HOUSE
         deltas["energy"] = 12 if snug else 6  # a damaged house sleeps like anywhere else
         deltas["health"] = 3 if at_home else 1
     elif body.status == "unconscious":
@@ -124,4 +127,5 @@ def spread_sickness(round_no: int, seed: int) -> list[str]:
 def tick_all(round_no: int) -> list[Body]:
     spread_sickness(round_no, world_state.get_int("seed", 7))
     # The user's villager does not get hungry or tired while away from the island (plan 27).
-    return [tick(b, round_no) for b in bodies.all_bodies() if not b.is_dead and b.status != AWAY]
+    return [tick(b, round_no) for b in bodies.all_bodies()
+            if not b.is_dead and b.status not in (AWAY, "zombie")]  # doc 35: no needs  # fmt: skip

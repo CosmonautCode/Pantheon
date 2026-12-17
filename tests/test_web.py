@@ -22,7 +22,14 @@ PATHS = (
     "/api/overseer/where", "/api/metrics/history?limit=400", "/api/overseer/world_event_kinds",
     "/api/days", "/api/system", "/api/overseer/sims", "/api/timeline",
     "/api/overseer/scripts/options", "/api/economy", "/api/society", "/api/metrics/breakdowns",
+    "/api/world/ending", "/api/overseer/dead", "/api/overseer/newcomers",
+    "/api/overseer/buildable",
 )  # fmt: skip
+# Doc 34: an ended world, so the viewer draws the ending popup too.
+ENDED = {"ended": True, "round": 230, "day": 9, "reason": "Every villager has died.",
+         "stats": {"cards": [{"title": "The run", "rows": [["Days lived", "10"]]}],
+                   "charts": {"days": [0, 1], "living": [17, 0], "fullness": [70, 0],
+                              "cash": [340, 0]}}}  # fmt: skip
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
@@ -44,6 +51,8 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     for key in ("/api/world", "/api/world?include_map=false"):
         fixtures[key].update(night=True, boat=True, hour=23)  # draw the night and the boat
     fixtures["/api/overseer/where"] = {"place": "square"}
+    assert fixtures["/api/world/ending"] == {"ended": False}
+    fixtures["/api/world/ending"] = ENDED
     get_settings.cache_clear()
     path = tmp_path / "fixtures.json"
     path.write_text(json.dumps(fixtures), encoding="utf-8")

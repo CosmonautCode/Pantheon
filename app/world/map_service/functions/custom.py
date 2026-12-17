@@ -6,7 +6,13 @@ built-in ones. Saving a map again under the same key clears the drawn grid and t
 from __future__ import annotations
 
 from app.world.map_service.functions import paths, places, tiles
-from app.world.map_service.functions.map_common import OPTIONAL_KEYS, PLACE_KEYS, build, describe
+from app.world.map_service.functions.map_common import (
+    CORE_KEYS,
+    OPTIONAL_KEYS,
+    PLACE_KEYS,
+    build,
+    describe,
+)
 from app.world.map_service.functions.map_halden import HALDEN
 from app.world.map_service.models.mapdata import MapData
 from app.world.map_service.models.mapspec import MapSpec
@@ -23,7 +29,8 @@ RETIRED = frozenset({"halden"})
 
 
 # Halden has no room for the optional place, so its usual size is kept here.
-_OPTIONAL_SIZES = {"olive_grove": (8, 4)}
+_OPTIONAL_SIZES = {"olive_grove": (8, 4), "radio_station": (4, 3), "helipad": (6, 5),
+                   "fire_station": (5, 4)}  # fmt: skip
 
 
 def _mask(spec: MapSpec) -> list[str]:
@@ -59,12 +66,13 @@ def kinds() -> list[dict]:
     the editor."""
     sizes = {p.key: (p.w, p.h) for p in HALDEN.places if p.kind != "home"} | _OPTIONAL_SIZES
     return [{"key": k, **describe(k), "w": sizes[k][0], "h": sizes[k][1],
-             "optional": k in OPTIONAL_KEYS} for k in PLACE_KEYS + OPTIONAL_KEYS]  # fmt: skip
+             "optional": k not in CORE_KEYS} for k in PLACE_KEYS + OPTIONAL_KEYS]  # fmt: skip
 
 
 def missing(data: MapData) -> list[str]:
-    """The places a map still lacks (a draft); empty when it is complete."""
-    return [k for k in PLACE_KEYS if k not in data.places]
+    """The core places a map still lacks (a draft); empty when it is playable. Doc 35: the other
+    places may be left out (the village can build them)."""
+    return [k for k in CORE_KEYS if k not in data.places]
 
 
 def blank(key: str, label: str, width: int, height: int) -> MapData:
@@ -76,7 +84,8 @@ def blank(key: str, label: str, width: int, height: int) -> MapData:
 def spec_of(data: MapData) -> MapSpec:
     """A playable map from data. Raises ``ValueError`` if a required place is missing."""
     known = PLACE_KEYS + OPTIONAL_KEYS
-    lacking, extra = missing(data), [k for k in data.places if k not in known]
+    lacking = missing(data)
+    extra = [k for k in data.places if k not in known and not k.startswith("site_")]
     if lacking or extra or not data.homes:
         raise ValueError(f"places missing: {lacking or 'none'}; unknown: {extra or 'none'}; "
                          f"houses: {len(data.homes)}")  # fmt: skip

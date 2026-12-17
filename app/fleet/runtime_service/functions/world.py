@@ -6,7 +6,7 @@ from app.agent.llm_service import get_llm_manager
 from app.agent.llm_service.service import Sampling
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
-from app.fleet.runtime_service.functions import ai, cast, wiring
+from app.fleet.runtime_service.functions import ai, cast, numbers, wiring
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.common_service import agents
 from app.foundation.database_service import get_database_manager
@@ -14,6 +14,7 @@ from app.foundation.database_service.repositories import journal, relationships
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.turn_service import get_turn_manager
+from app.world.governance_service import get_governance_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
@@ -88,6 +89,7 @@ def open_world(
     agents.register(profiles)
     get_database_manager().open_world(settings.WORLD_PATH)
     village = get_village_manager()
+    numbers.pin(village.populated())  # doc 34: older saves keep the numbers they played with
     village.set_seed(seed if seed is not None else settings.WORLD_SEED)
     if map_key and village.current_round() == 0 and not village.populated():
         village.set_map_key(map_key)
@@ -98,6 +100,8 @@ def open_world(
     for profile in profiles:
         open_agent(settings, profile, slugs)
     village.apply_ties(added)  # needs each villager's own store open
+    # Now, not at the first hour: a new world is paused, and its government must already show.
+    get_governance_manager().found(village.current_round())
     configure_model(settings)
     wiring.wire()
     return slugs

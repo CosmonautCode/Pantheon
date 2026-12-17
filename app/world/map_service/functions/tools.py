@@ -7,7 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, walks
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, relationships, world_state
-from app.world.map_service.functions import opening, paths, places, weather
+from app.world.map_service.functions import boards, opening, paths, places, weather
 
 __all__ = ["TOOLS", "go_to", "list_places", "look_around", "where_is"]
 
@@ -30,6 +30,10 @@ async def go_to(ctx: RunContext[TurnRun], place: str) -> str:
     if key == run.place:
         raise Refused("You are already here.")
     target = places.PLACES[key]
+    if boards.boarded(run.place):  # doc 35
+        raise Refused("The door is boarded up. Take the boards down first (unboard_home).")
+    if boards.boarded(key):
+        raise Refused(f"{target.name} is boarded up from inside. Nobody can get in.")
     if target.kind == "home" and key != me.home_place:
         owner = next((b for b in bodies.all_bodies() if b.home_place == key), None)
         if owner and owner.home_locked and owner.place != key:
@@ -50,6 +54,9 @@ async def go_to(ctx: RunContext[TurnRun], place: str) -> str:
     events.record(run, "moved", f"{me.first_name} arrived at {target.name}.",
                   data={"from": origin, "to": key, "minutes": minutes})  # fmt: skip
     note = opening.closed_reason(key, run.round, sky)
+    turned = [b.first_name for b in bodies.at_place(key) if b.status == "zombie"]
+    if turned:  # doc 35
+        return f"You reach {target.name}. ZOMBIE! {', '.join(turned)} is here. Get out now!"
     return f"You walk to {target.name} ({minutes} minutes)." + (f" {note}" if note else "")
 
 

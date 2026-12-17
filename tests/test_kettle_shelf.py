@@ -25,12 +25,10 @@ def _at_the_kettle() -> None:
     items.add("soup", "tilly", held_in="shop")
 
 
-async def test_an_offer_of_shelf_food_is_refused_with_how_to_serve_it(world):
-    _at_the_kettle()
+async def test_a_shop_owner_may_offer_food_from_the_shelf(world):
+    _at_the_kettle()  # doc 34, O14: the shelf counts for an offer
     first = (await _calls(world, "tilly", call("offer", villager="Mira", give="1 soup")))[0]
-    assert first["refused"] == 1
-    assert "Kettle's shelf, not in your hands" in first["result"]
-    assert "buy_meal" in first["result"]
+    assert first["refused"] == 0
 
 
 async def test_a_gift_of_shelf_food_is_refused_with_how_to_serve_it(world):

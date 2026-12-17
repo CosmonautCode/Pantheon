@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
+from app.world.item_service.functions import bar as item_bar
 from app.world.item_service.functions import boat_trade as item_boat_trade
+from app.world.item_service.functions import buy_orders as item_buy_orders
+from app.world.item_service.functions import buying as item_buying
 from app.world.item_service.functions import catalogue as item_catalogue
+from app.world.item_service.functions import food_sources as item_food_sources
+from app.world.item_service.functions import hunger as item_hunger
 from app.world.item_service.functions import inventory as item_inventory
 from app.world.item_service.functions import kitchen as item_kitchen
+from app.world.item_service.functions import menu_price as item_menu_price
 from app.world.item_service.functions import place_stock as item_place_stock
+from app.world.item_service.functions import restock as item_restock
 from app.world.item_service.functions import selling as item_selling
 from app.world.item_service.functions import shelf as item_shelf
 from app.world.item_service.functions import shop_tools as item_shop_tools
@@ -60,9 +67,35 @@ class ItemManager:
 
     async def on_round(self, round_no: int) -> None:
         item_shop_tools.seed_shelves()
+        item_restock.standing_order(round_no)  # doc 34, O4: once a day while the boat is in
+        item_menu_price.update()  # doc 34, O10
+
+    def urgent_todo(self, slug: str, round_no: int) -> list[str]:
+        """Hunger and an empty kitchen: kept near the top, where the to-do is never cut."""
+        return item_hunger.todo(slug, round_no) + item_selling.shelf_todo(slug)
+
+    def eat_here(self, slug: str) -> str | None:
+        return item_food_sources.eat_here(slug)
+
+    def where_to_eat(self, slug: str, round_no: int) -> str:
+        return item_food_sources.where(slug, round_no)
+
+    def stall_line(self, slug: str) -> str:
+        return item_food_sources.stall_line(slug)
+
+    def stall_hint(self, slug: str, text: str) -> str:
+        return item_food_sources.stall_hint(slug, text)
+
+    def drinks(self) -> int:
+        return item_bar.count()
+
+    def refill_bar(self) -> int:
+        return item_bar.refill()
 
     def pantry_todo(self, slug: str, round_no: int) -> list[str]:
-        return (item_kitchen.todo(slug, round_no) + item_boat_trade.trader_todo(slug, round_no)
+        return (item_kitchen.todo(slug, round_no)
+                + item_buy_orders.todo(slug)
+                + item_boat_trade.trader_todo(slug, round_no)
                 + item_selling.todo(slug, round_no))  # fmt: skip
 
     def pantry(self, slug: str) -> dict[str, int]:
@@ -70,6 +103,9 @@ class ItemManager:
 
     def catalogue(self) -> list[dict]:
         return item_catalogue.all_kinds()
+
+    def wholesale_price(self, kind: str) -> int:
+        return item_boat_trade.wholesale_price(kind)
 
     def known(self, kind: str) -> str | None:
         found = item_catalogue.get(kind)
@@ -83,5 +119,8 @@ class ItemManager:
             + item_shop_tools.TOOLS
             + item_kitchen.TOOLS
             + item_trade.TOOLS
+            + item_buying.TOOLS
             + item_boat_trade.TOOLS
+            + item_restock.TOOLS
+            + item_buy_orders.TOOLS
         )

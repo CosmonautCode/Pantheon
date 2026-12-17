@@ -5,11 +5,14 @@ from __future__ import annotations
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import town
+from app.world.construction_service import get_construction_manager
+from app.world.disaster_service import get_disaster_manager
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import elections, regime, votes
 from app.world.justice_service import get_justice_manager
 
-__all__ = ["banned", "closed_places", "enact", "laws_text", "offices_of"]
+__all__ = ["banned", "closed_places", "enact", "is_ruler", "laws_text", "offices_of",
+           "votes_suspended"]  # fmt: skip
 
 
 def enact(proposal: dict, round_no: int) -> str:
@@ -40,6 +43,19 @@ def enact(proposal: dict, round_no: int) -> str:
         return "Democracy is restored."
     if kind == "restore":  # open in a save from before doc 24: death is now final
         return "The dead do not come back. The proposal has no effect."
+    if kind == "construction":  # doc 35: the Treasury sets the budget aside
+        try:
+            get_construction_manager().open(details["build"], details.get("villager"),
+                                            int(details.get("amount") or 14), round_no)  # fmt: skip
+        except Refused as err:
+            return f"It cannot be built after all: {err}"
+        return "The building contract is open."
+    if kind == "evacuate":  # doc 35: each villager may still choose to stay
+        get_disaster_manager().evacuate(round_no, None, forced=False)
+        return "The island is to be evacuated. Board, or choose to stay."
+    if kind == "repeal":
+        law = int(details.get("law", 0))
+        return f"Law {law} is repealed." if town.end_law(law) else f"There is no law {law}."
     town.add_law(pid, kind, proposal["text"], details, round_no)
     if kind == "recipe":
         return f"The Workshop can now make a {details['item']}."
@@ -60,10 +76,21 @@ def closed_places() -> set[str]:
             if law["kind"] == "close_place" and law["data"].get("place")}  # fmt: skip
 
 
+def is_ruler(slug: str) -> bool:
+    """Doc 34 (P1): in a dictatorship the ruler is above the laws that bind everyone."""
+    return regime.get() == "dictatorship" and town.holder("mayor") == slug
+
+
 def banned(slug: str) -> set[str]:
-    return {law["data"]["tool"] for law in town.active_laws()
-            if law["kind"] == "ban" and law["data"].get("villager") == slug
-            and law["data"].get("tool")}  # fmt: skip
+    """Actions this villager may not use: bans on it, and bans on everyone (doc 34)."""
+    everyone = not is_ruler(slug)
+    return {law["data"]["tool"] for law in town.laws_of("ban") if law["data"].get("tool")
+            and (law["data"].get("villager") == slug
+                 or (everyone and law["data"].get("villager") == "everyone"))}  # fmt: skip
+
+
+def votes_suspended() -> bool:
+    return bool(town.laws_of("votes_suspended"))
 
 
 def offices_of(slug: str) -> set[str]:

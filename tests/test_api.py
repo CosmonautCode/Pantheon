@@ -38,8 +38,8 @@ def test_the_desk_read_models_and_metrics_answer(settings, fake, monkeypatch):
         matrix = client.get("/api/relationships/matrix").json()
         assert matrix["cells"]["mira"]["jonas"]["trust"] == 50
         assert "proposals" in client.get("/api/town").json()
-        assert client.get("/api/economy").json()["treasury"] == 1000
-        assert metrics["M8 economy"]["treasury"] == 1000
+        assert client.get("/api/economy").json()["treasury"] == 2000  # doc 35
+        assert metrics["M8 economy"]["treasury"] == 2000  # doc 35
         lines = client.get("/api/events/export").text.strip().splitlines()
         assert len(lines) == 17  # each villager woke up
     get_settings.cache_clear()

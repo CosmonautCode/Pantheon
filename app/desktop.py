@@ -137,7 +137,7 @@ def _boot(window: webview.Window, settings: config.Settings, log: Path, state: d
             ask_path=lambda name: _ask_path(window, name),
         )
         state["host"] = host
-        window.expose(host.call, host.save_event_log)  # window.pywebview.api.<name> in the page
+        window.expose(host.call, host.save_event_log, host.save_stats)  # pywebview.api.<name>
         host.start(START_TIMEOUT_S)
     except Exception as err:  # the boundary: a failed start is shown in the window, not lost
         _fail(window, log, err)

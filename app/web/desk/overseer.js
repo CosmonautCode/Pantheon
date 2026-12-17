@@ -8,6 +8,7 @@ const { esc } = Desk;
 
 let seenInbox = 0; // the newest message shown so far; later ones are marked new
 let chosen = "announce", side = "Inbox";
+const CHANGES_WHO = new Set(["summon", "revive", "remove", "influence"]); // these change who can be picked: draw the page again
 const casts = []; // this session's casts, newest first
 let justice = null; // the backdrop, made on first use (Statue.engine, menu/statue.js)
 
@@ -35,8 +36,19 @@ const SEND = {
   gift: (f) => ["/api/overseer/god", { action: "gift", agent: f.agent, item: f.item, count: Number(f.count), message: f.message }],
   event: (f) => ["/api/overseer/world_event", { kind: f.kind, text: f.message }],
   appear: (f) => ["/api/overseer/appear", { place: f.place, text: f.message }],
+  summon: (f) => ["/api/overseer/newcomer", { slug: f.agent }],
+  revive: (f) => ["/api/overseer/revive", { slug: f.agent }],
+  remove: (f) => ["/api/overseer/god", { action: "remove_villager", agent: f.agent || null, message: f.message }],
   weather: (f) => ["/api/overseer/god", { action: "set_weather", key: f.kind, hours: Number(f.hours), message: f.message }],
   condition: (f) => ["/api/overseer/god", { action: "set_condition", place: f.place, amount: Number(f.value), message: f.message }],
+  fire: (f) => ["/api/overseer/god", { action: "start_fire", place: f.place, amount: Number(f.amount), message: f.message }],
+  putout: (f) => ["/api/overseer/god", { action: "put_out_fire", place: f.place, message: f.message }],
+  aid: (f) => ["/api/overseer/god", { action: "send_aid", key: f.key, message: f.message }],
+  recall: (f) => ["/api/overseer/god", { action: "recall_aid", message: f.message }],
+  build: (f) => ["/api/overseer/god", { action: "build_now", place: f.place, message: f.message }],  // a ruin, rebuilt where it stands
+  destroy: (f) => ["/api/overseer/god", { action: "destroy", place: f.place, message: f.message }],
+  outbreak: (f) => ["/api/overseer/god", { action: "outbreak", agent: f.agent || null, message: f.message }],
+  cure: (f) => ["/api/overseer/god", { action: "cure_outbreak", message: f.message }],
   item: (f) => {
     const pick = (prefix) => Object.fromEntries(["health", "energy", "fullness", "mood", "social"].map((s) => [s, Number(f[prefix + s] || 0)]).filter(([, v]) => v));
     return ["/api/overseer/god", { action: "create_item", name: f.name, price: Number(f.price), about: f.about,
@@ -61,22 +73,33 @@ function castPanel(fx, ctx) {
     <div class="os-foot"><span class="done"></span><button type="submit" class="os-go">${esc(fx.castWord(e))}</button></div></form>`;
 }
 
-function sidePanel(agents, letters, held, seen) {
+// Doc 34: revive the dead, or bring a newcomer from the character library, at any time.
+function arrivals(dead, newcomers) {
+  const row = (p, act, label) => `<li><span><b>${esc(p.name)}</b> <small class="muted">${esc(p.role || "")}</small></span>
+    <button class="small" data-arrive="${act}" data-slug="${esc(p.slug)}">${label}</button></li>`;
+  return `<li class="os-label"><span>The dead</span></li>${dead.length ? dead.map((p) => row(p, "revive", "revive")).join("") : '<li class="muted">Nobody has died.</li>'}
+    <li class="os-label"><span>Newcomers by boat</span></li>${newcomers.length ? newcomers.map((p) => row(p, "newcomer", "bring")).join("") : '<li class="muted">Everyone in the library is here.</li>'}`;
+}
+
+function sidePanel(agents, letters, held, seen, dead, newcomers) {
   const inbox = letters.length ? letters.map((e) => `<li class="${e.id > seen ? "new" : ""}"><div><b>${Desk.who(e.actor)}</b><span>${esc(Desk.time(e.round))}</span></div>
     ${esc(e.data?.line || e.text)}</li>`).join("") : Desk.empty("No prayers yet. Villagers pray at the Statue of Themis.");
   const people = agents.map((a) => `<li><span>${Desk.who(a.slug, true)}</span><button class="small${held.has(a.slug) ? " held" : ""}" data-a="${a.slug}" data-held="${held.has(a.slug) ? 1 : 0}">
     ${held.has(a.slug) ? "resume" : "pause"}</button></li>`).join("");
-  return `<div class="os-side-tabs">${["Inbox", "Villagers"].map((t) => `<button data-side="${t}" class="${t === side ? "on" : ""}">${t === "Inbox" ? "Prayers" : t}</button>`).join("")}</div>
+  return `<div class="os-side-tabs">${["Inbox", "Villagers", "Arrivals"].map((t) => `<button data-side="${t}" class="${t === side ? "on" : ""}">${t === "Inbox" ? "Prayers" : t}</button>`).join("")}</div>
     <ul class="fit-scroll os-inbox"${side === "Inbox" ? "" : " hidden"}>${inbox}</ul>
-    <ul class="fit-scroll os-people"${side === "Villagers" ? "" : " hidden"}>${people}</ul>`;
+    <ul class="fit-scroll os-people"${side === "Villagers" ? "" : " hidden"}>${people}</ul>
+    <ul class="fit-scroll os-arrivals"${side === "Arrivals" ? "" : " hidden"}>${arrivals(dead, newcomers)}</ul>`;
 }
 
 Desk.register("Overseer", async (el) => {
-  const [agents, inbox, world, kinds, eco] = await Promise.all([
+  const [agents, inbox, world, kinds, eco, dead, newcomers, buildable] = await Promise.all([
     Desk.api("/api/agents"), Desk.api("/api/overseer/inbox"), Desk.api("/api/world?include_map=false"),
     Desk.api("/api/overseer/world_event_kinds"), Desk.api("/api/economy"),
+    Desk.api("/api/overseer/dead"), Desk.api("/api/overseer/newcomers"),
+    Desk.api("/api/overseer/buildable").catch(() => []),  // doc 35: what can be raised
   ]);
-  const fx = Desk.overseerFx, ctx = { agents, kinds };
+  const fx = Desk.overseerFx, ctx = { agents, kinds, buildable, dead, newcomers };
   const held = new Set(world.paused_agents || []);
   Desk.people(agents);
   const letters = [...inbox].sort((x, y) => (y.id || 0) - (x.id || 0)); // newest first
@@ -89,7 +112,7 @@ Desk.register("Overseer", async (el) => {
       ${fresh ? `<span class="os-new">${fresh} new message${fresh === 1 ? "" : "s"}</span>` : ""}</div>
     <div class="os-body"><nav class="os-book fit-scroll">${grimoire(fx)}</nav>
       <section class="os-cast">${castPanel(fx, ctx)}</section>
-      <aside class="os-side">${sidePanel(agents, letters, held, seen)}</aside></div></div>`;
+      <aside class="os-side">${sidePanel(agents, letters, held, seen, dead, newcomers)}</aside></div></div>`;
   seenInbox = Math.max(seenInbox, ...letters.map((e) => e.id || 0));
   const cast = el.querySelector(".os-cast");
   const bindCast = () => {
@@ -104,7 +127,15 @@ Desk.register("Overseer", async (el) => {
     };
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const [path, body] = SEND[form.dataset.form](Object.fromEntries(new FormData(form).entries()));
+      const fields = Object.fromEntries(new FormData(form).entries());
+      const raise = form.dataset.form === "build" && (ctx.buildable || []).find((b) => b.key === fields.place);
+      if (raise && !raise.rebuild) {  // doc 35: placed by hand on the map, with its outline on the mouse
+        Placer.start({ kind: raise.key, name: raise.name, w: raise.w, h: raise.h, message: fields.message });
+        return;
+      }
+      const choice = effect().fields.find((x) => x.kind === "someone");
+      if (choice && fields.agent === undefined) { form.querySelector(".done").textContent = choice.none; return; }
+      const [path, body] = SEND[form.dataset.form](fields);
       const note = form.querySelector(".done"), name = fx.EFFECTS.find((x) => x.id === form.dataset.form).name;
       const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       try {
@@ -112,6 +143,7 @@ Desk.register("Overseer", async (el) => {
         note.textContent = "Cast"; note.className = "done ok"; casts.unshift({ name, note: "done", ok: true, when });
         form.classList.remove("cast"); void form.offsetWidth; form.classList.add("cast"); // the burst plays again
         backdrop()?.pulse(0.9); // and she flares
+        if (CHANGES_WHO.has(form.dataset.form)) setTimeout(() => { if (Desk.current === "Overseer") Desk.show("Overseer"); }, 500);
       } catch (err) {
         note.textContent = String(err.detail || "refused"); note.className = "done bad"; casts.unshift({ name, note: String(err.detail || "refused"), ok: false, when });
       }
@@ -133,6 +165,12 @@ Desk.register("Overseer", async (el) => {
     el.querySelectorAll("[data-side]").forEach((x) => x.classList.toggle("on", x === b));
     el.querySelector(".os-inbox").hidden = side !== "Inbox";
     el.querySelector(".os-people").hidden = side !== "Villagers";
+    el.querySelector(".os-arrivals").hidden = side !== "Arrivals";
+  }));
+  el.querySelectorAll("[data-arrive]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try { await Desk.post(`/api/overseer/${b.dataset.arrive}`, { slug: b.dataset.slug }); } catch (err) { b.textContent = String(err.detail || "refused"); return; }
+    Desk.show("Overseer");
   }));
   el.querySelector("#pause-toggle").onclick = (e) => Busy.press(e.currentTarget, world.paused,
     () => Desk.post(`/api/overseer/${world.paused ? "resume" : "pause"}`).then(() => Desk.show("Overseer")));

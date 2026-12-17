@@ -13,10 +13,11 @@ from pydantic_ai import RunContext
 from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, world_state
+from app.foundation.database_service.repositories import bodies, events, town, world_state
 from app.world.economy_service import get_economy_manager
 
 __all__ = [
+    "FINISHED",
     "PRODUCE",
     "TOOLS",
     "contract",
@@ -37,9 +38,14 @@ PRODUCE = {
     "workshop": ("parts", "construction_material"),
     "graveyard": ("flowers",),
 }
+# Doc 35: every third Workshop shift makes a finished good for export, in turn.
+FINISHED = ("chair", "lantern", "toolkit")
 
 
-def goods_for(place: str, shift_number: int) -> str | None:
+def goods_for(place: str, shift_number: int, day: int = 0) -> str | None:
+    """What shift number ``shift_number`` of the day makes at ``place`` (``None``: nothing)."""
+    if place == "workshop" and defaults.WORKSHOP_FINISHED and shift_number % 3 == 2:
+        return FINISHED[(day + shift_number // 3) % len(FINISHED)]
     found = PRODUCE.get(place)
     return found[shift_number % len(found)] if found else None
 
@@ -138,6 +144,8 @@ async def hire(ctx: RunContext[TurnRun], villager: str, daily_wage: int, days: i
     slug = agents.slug_for(villager)
     if owner_of(run.place) != run.slug:
         raise Refused("You can only hire at your own workplace.")
+    if town.laws_of("state_jobs"):  # doc 34
+        raise Refused("Private hiring is banned: every job is a state job.")
     if slug is None or slug == run.slug or daily_wage < 1 or not 1 <= days <= 14:
         raise Refused("Name someone else, a daily wage of at least €1 and 1 to 14 days.")
     found = [c for c in _load() if not (c["worker"] == slug and c["place"] == run.place)]

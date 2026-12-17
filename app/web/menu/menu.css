@@ -76,7 +76,10 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
 .menu-panel.wide { height: 100%; }
 .setup { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(380px, 7fr); grid-template-rows: minmax(0, 1fr); gap: 20px; flex: 1 1 auto; min-height: 0; }
 .setup > section { min-height: 0; }
-.setup .options { overflow-y: auto; }
+.setup .options { overflow-y: auto; overscroll-behavior: contain; will-change: scroll-position; contain: paint; transform: translateZ(0); }
+/* Smooth scrolling on New simulation: a blur this wide over the animated statue is recomputed on
+   every frame and every scroll step, so this panel is near-opaque with no blur instead. */
+.menu-panel.wide { backdrop-filter: none; background: rgba(8, 16, 22, 0.95); }
 .setup .preview { display: flex; flex-direction: column; }
 .setup .preview .map-box { flex: 1 1 auto; min-height: 120px; display: flex; }
 .map-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -209,6 +212,39 @@ body.menu-page:has(.menu-panel.ai-page) #menu-backdrop { display: none; }
 .gov-laws { margin-top: 8px; }
 .gov-laws textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 @media (max-width: 1100px) { .gov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gov-grid:has(#gov-constable) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* Starting laws and presets (doc 34, setup_laws.js). Doc 35: each preset is a box in its own
+   colour, a flat tint of the whole box and its border (no stripes, no glows). */
+.preset-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.preset-box { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: rgba(0, 0, 0, 0.25); color: var(--ink); cursor: pointer; font: inherit; }
+.preset-box:hover { border-color: rgba(216, 231, 239, 0.45); }
+.preset-top { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.preset-emblem { width: 20px; height: 20px; flex: none; }
+.preset-about { font-size: 12px; line-height: 1.35; color: var(--ink); opacity: 0.85; }
+.preset-facts { display: flex; flex-wrap: wrap; gap: 4px; }
+.preset-facts span { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.3); color: var(--ink); }
+.preset-democracy { background: #12233a; border-color: #2f6fb3; }
+.preset-democracy .preset-emblem { color: #7fb2e8; }
+.preset-communism { background: #2e1210; border-color: #b3261e; }
+.preset-communism .preset-emblem { color: #d4a72c; }
+.preset-dictatorship { background: #26200f; border-color: #6b4a2b; }
+.preset-dictatorship .preset-emblem { color: #b89a6a; }
+.preset-box.on { border-width: 2px; padding: 9px 11px; }
+.preset-default.on { border-color: var(--ink); }
+.preset-democracy.on { background: #18304f; }
+.preset-communism.on { background: #3e1714; }
+.preset-dictatorship.on { background: #332a14; }
+.laws-head[data-tone="democracy"] h3 { color: #7fb2e8; }
+.laws-head[data-tone="communism"] h3 { color: #e0645a; }
+.laws-head[data-tone="dictatorship"] h3 { color: #b89a6a; }
+.law-rows { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.law-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; }
+.law-row b { text-transform: capitalize; }
+.law-fields { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.law-fields input[type=text] { flex: 1 1 180px; }
+.law-num input { width: 64px; }
+.law-add { display: flex; gap: 8px; align-items: center; }
 
 /* Into a simulation: the menu fades out; the simulation page then fades in. */
 body.menu-page.leaving > * { opacity: 0; transition: opacity 0.45s ease; }

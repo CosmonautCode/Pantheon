@@ -27,7 +27,8 @@ def _stock(place_key: str) -> list[dict[str, Any]]:
         return [{"item": "hot meal", "price": economy.shop_price("cafe", "meal", meal)},
                 {"item": "drink", "price": economy.shop_price("cafe", "drink", 1)}]  # fmt: skip
     if place_key == "tavern":
-        return [{"item": "drink", "price": economy.shop_price("tavern", "drink", 3)}]
+        return [{"item": "drink", "count": get_item_manager().drinks(),
+                 "price": economy.shop_price("tavern", "drink", 3)}]  # fmt: skip
     if place_key == "black_market":
         return [{"item": c["name"], "price": economy.shop_price(
                     "black_market", c["kind"], round(c["price"] * 1.5))}

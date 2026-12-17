@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.fleet.runtime_service import get_runtime_manager
 from app.sim.narrator_service import get_narrator_manager
+from app.world.construction_service import get_construction_manager
 
 __all__ = ["router"]
 
@@ -45,6 +46,8 @@ class GodAct(BaseModel):
     target_effects: dict[str, int] = {}
     consumed: bool = True
     boat: bool = True
+    x: int | None = Field(None, ge=0, le=500)  # doc 35: a tile on the map (build_now)
+    y: int | None = Field(None, ge=0, le=500)
 
 
 _PARAMS = {
@@ -57,6 +60,15 @@ _PARAMS = {
     "gift": ("agent", "item", "count", "message"),
     "set_weather": ("key", "hours", "message"),
     "set_condition": ("place", "amount", "message"),
+    "start_fire": ("place", "amount", "message"),  # doc 35: amount is the fire level
+    "put_out_fire": ("place", "message"),
+    "send_aid": ("key", "message"),  # key: medics, firefighters, food or soldiers
+    "recall_aid": ("message",),
+    "build_now": ("place", "x", "y", "message"),  # the kind, and its top-left tile (optional)
+    "destroy": ("place", "message"),
+    "outbreak": ("agent", "message"),  # agent: patient zero, or empty for anyone
+    "cure_outbreak": ("message",),
+    "remove_villager": ("agent", "message"),  # agent: empty for all the dead
     "create_item": (
         "name",
         "price",
@@ -165,7 +177,7 @@ async def god(body: GodAct) -> dict:
     if names is None:
         raise HTTPException(422, f"action must be one of {', '.join(_PARAMS)}")
     params = {name: getattr(body, name) for name in names}
-    if any(v is None for k, v in params.items() if k not in ("agent",)):
+    if any(v is None for k, v in params.items() if k not in ("agent", "x", "y")):
         raise HTTPException(422, f"{body.action} needs: {', '.join(names)}")
     if "agent" in params:
         params["agent"] = params["agent"] or None
@@ -174,6 +186,12 @@ async def god(body: GodAct) -> dict:
     except ValueError as err:
         raise HTTPException(422, str(err)) from err
     return {"result": result}
+
+
+@router.get("/buildable")
+async def buildable() -> list[dict]:
+    """Doc 35: what the Overseer can raise now."""
+    return get_construction_manager().buildable()
 
 
 @router.get("/world_event_kinds")

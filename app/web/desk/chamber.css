@@ -34,9 +34,6 @@
 .ch-crest { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; }
 .ch-banner { height: clamp(80px, 21cqh, 300px); width: calc(clamp(80px, 21cqh, 300px) * 0.6); }
 .chamber .pole { fill: #8a6f3a; }
-.chamber .cloth { fill: var(--flag); }
-.chamber .trim { fill: none; stroke: var(--gold); stroke-width: 3; }
-.chamber .emblem { fill: var(--gold-2); }
 .chamber h2.ch-name { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
   font-size: clamp(20px, 3.4cqh, 40px); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); text-align: center; }
 
@@ -79,7 +76,11 @@
 .chamber .ch-bills .bill-text { --lines: 4; line-height: 1.4; min-height: calc(var(--lines) * 1.4em); max-height: calc(var(--lines) * 1.4em);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
 .chamber .ch-bills .tally { align-self: start; }
-.chamber .ch-bills .debate { margin-top: 6px; }
+.chamber .ch-bills .debate, .chamber .roll { margin-top: 6px; }
+.chamber .roll summary { cursor: pointer; color: var(--gold-2); font-size: 12px; }
+.chamber .roll p { margin: 2px 0; font-size: 12px; }
+.chamber .roll p b { display: inline-block; min-width: 58px; }
+.chamber .council-record { width: min(100%, 720px); align-self: center; }
 .chamber .bill .tag { background: rgba(201, 164, 92, 0.15); color: var(--gold-2); }
 .chamber .tally-bar .mark { background: var(--gold-2); }
 .chamber .who { color: #f1f5f8; }

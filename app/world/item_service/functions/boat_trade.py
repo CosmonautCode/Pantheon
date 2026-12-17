@@ -12,6 +12,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import (
+    bodies,
     custom_items,
     events,
     items,
@@ -29,6 +30,7 @@ __all__ = [
     "buy_wholesale",
     "sell_to_boat",
     "trader_todo",
+    "wholesale_price",
 ]
 
 EXPORTS = (
@@ -46,7 +48,7 @@ EXPORTS = (
     "olives",
     "olive_oil",
 )
-WHOLESALE, EXPORT_SHARE = 0.7, 0.8  # of the island price
+WHOLESALE, EXPORT_SHARE, MASTER_SHARE = 0.7, 0.8, 0.9  # of the island price (Trading 3)
 _PORT = frozenset({"port"})
 
 
@@ -60,7 +62,7 @@ def _docked() -> None:
         raise Refused("The boat is not in. It docks at 06:00 most mornings and leaves at 09:00.")
 
 
-def _wholesale_price(kind: str) -> int:
+def wholesale_price(kind: str) -> int:
     return max(1, round(_base(kind) * WHOLESALE))
 
 
@@ -86,7 +88,7 @@ async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
     for _ in range(min(max(1, count), have, 20)):
         try:
             spent += economy.import_purchase(
-                run.slug, _wholesale_price(found.kind), run.round, f"Wholesale {found.kind}"
+                run.slug, wholesale_price(found.kind), run.round, f"Wholesale {found.kind}"
             )
         except Refused:
             break
@@ -94,7 +96,7 @@ async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
         village.add_to_market(found.kind)
         bought += 1
     if not bought:
-        raise Refused(f"You cannot afford a {found.kind} at €{_wholesale_price(found.kind)}.")
+        raise Refused(f"You cannot afford a {found.kind} at €{wholesale_price(found.kind)}.")
     events.record(
         run,
         "wholesale",
@@ -110,9 +112,7 @@ def trader_todo(slug: str, round_no: int) -> list[str]:
     if economy.shop_owner("market") != slug or not village.boat_docked():
         return []
     cargo = (
-        ", ".join(
-            f"{n} {k} at €{_wholesale_price(k)}" for k, n in village.boat_cargo().items() if n
-        )
+        ", ".join(f"{n} {k} at €{wholesale_price(k)}" for k, n in village.boat_cargo().items() if n)
         or "nothing left"
     )
     stall = village.market_stock()
@@ -176,8 +176,9 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
         raise Refused(f"The boat has bought all it will today ({cap} items).")
     item_id = inventory.take(run.slug, found.kind)
     items.move(item_id, None, "gone")
+    share = MASTER_SHARE if bodies.get(run.slug).skill("trading") >= 3 else EXPORT_SHARE
     kept = get_economy_manager().export_sale(
-        run.slug, max(1, round(_base(found.kind) * EXPORT_SHARE)), run.round, f"A {found.kind}"
+        run.slug, max(1, round(_base(found.kind) * share)), run.round, f"A {found.kind}"
     )
     day = str(village_time.day_of(run.round))
     counts = json.loads(world_state.get("boat_bought") or "{}")

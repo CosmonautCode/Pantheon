@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.foundation.database_service.functions import world_db
 from app.foundation.database_service.repositories.rows import as_dicts
 
-__all__ = ["add", "count", "held", "move", "take_one"]
+__all__ = ["add", "count", "held", "holders", "move", "take_one"]
 
 
 def add(kind: str, owner: str | None, *, held_in: str = "hand", place: str | None = None) -> int:
@@ -27,6 +27,16 @@ def held(owner: str, held_in: str = "hand") -> list[dict]:
 
 def count(owner: str, kind: str | None = None, held_in: str = "hand") -> int:
     return sum(1 for item in held(owner, held_in) if kind is None or item["kind"] == kind)
+
+
+def holders(kind: str) -> list[str]:
+    """Who has one of `kind` in hand."""
+    with world_db.connect() as conn:
+        rows = conn.execute(
+            "SELECT DISTINCT owner FROM items WHERE kind = ? AND held_in = 'hand' "
+            "AND owner IS NOT NULL", (kind,),
+        ).fetchall()  # fmt: skip
+    return [row["owner"] for row in rows]
 
 
 def take_one(owner: str, kind: str, held_in: str = "hand") -> int | None:

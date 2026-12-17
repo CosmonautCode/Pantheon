@@ -30,13 +30,14 @@ def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
     for profile in profiles:
         if bodies.get(profile.slug) is not None:
             continue
+        start = f"home_{profile.home}" if profile.home else "port"  # no home: on the pier
         bodies.insert(
             Body(
                 slug=profile.slug,
                 name=profile.name,
                 role=profile.role,
                 home=profile.home,
-                place=f"home_{profile.home}",
+                place=start,
                 skills=dict(profile.skills),
                 needs_round=round_no,
                 **defaults.BODY,  # this simulation's starting health, energy, cash and so on
@@ -45,8 +46,9 @@ def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
         for kind in (*defaults.STARTING_FOOD, *defaults.STARTING_KIT.get(profile.slug, ())):
             items.add(kind, profile.slug)
         events.append(
-            round_no, "arrived", actor=profile.slug, place=f"home_{profile.home}",
-            text=f"{profile.name} woke up in house {profile.home}.",
+            round_no, "arrived", actor=profile.slug, place=start,
+            text=f"{profile.name} woke up in house {profile.home}." if profile.home
+            else f"{profile.name} stepped onto the pier.",
         )  # fmt: skip
         added.append(profile.slug)
     if bodies.get("jonas") is not None and world_state.get("jonas_backpack_seeded") != "1":
@@ -89,7 +91,7 @@ def rehome() -> list[str]:
 
 
 def populated() -> bool:
-    return bool(bodies.all_bodies())
+    return bool(bodies.all_bodies() or bodies.removed())
 
 
 REVOLVER = "revolver"

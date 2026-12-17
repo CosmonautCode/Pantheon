@@ -15,6 +15,7 @@ from app.sim.a2a_service.functions import loans as a2a_loans
 from app.sim.a2a_service.functions import offers as a2a_offers
 from app.sim.a2a_service.functions import promises as a2a_promises
 from app.sim.a2a_service.functions import repair as a2a_repair
+from app.sim.a2a_service.functions import sharing as a2a_sharing
 from app.sim.a2a_service.functions import speech as a2a_speech
 from app.sim.a2a_service.functions import views as a2a_views
 
@@ -29,14 +30,14 @@ class A2AManager:
             a2a_speech.TOOLS + a2a_knowing.TOOLS + a2a_offers.TOOLS + a2a_promises.TOOLS
             + a2a_loans.TOOLS + a2a_letters.TOOLS + a2a_repair.TOOLS + a2a_conversations.TOOLS
             + a2a_jobs.TOOLS + a2a_conflict.TOOLS + a2a_conflict_more.TOOLS + a2a_groups.TOOLS
-            + a2a_family.TOOLS
+            + a2a_family.TOOLS + a2a_sharing.TOOLS
         )  # fmt: skip
 
     def flags(self, run: TurnRun) -> set[str]:
-        return a2a_views.flags(run) | a2a_family.flags(run)
+        return a2a_views.flags(run) | a2a_family.flags(run) | a2a_sharing.flags(run)
 
     def todo(self, slug: str) -> list[str]:
-        return a2a_family.todo(slug) + a2a_views.todo(slug)
+        return a2a_family.todo(slug) + a2a_views.todo(slug) + a2a_sharing.todo(slug)
 
     def spouse(self, slug: str) -> str | None:
         return a2a_family.spouse(slug)

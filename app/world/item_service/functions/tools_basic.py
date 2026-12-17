@@ -6,8 +6,10 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
+from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, items, metric_flows
-from app.world.item_service.functions import catalogue, inventory
+from app.world.economy_service import get_economy_manager
+from app.world.item_service.functions import catalogue, food_sources, inventory, own_stock
 from app.world.needs_service import get_needs_manager
 
 __all__ = [
@@ -41,32 +43,69 @@ async def check_inventory(ctx: RunContext[TurnRun]) -> str:
     return text
 
 
-async def eat(ctx: RunContext[TurnRun], item: str) -> str:
-    """Eat, drink or use something you carry (at home, also from your pantry).
+def _best_food(slug: str, at_home: bool) -> catalogue.Item | None:
+    """Doc 34, O9: the most filling food you carry (at home, also in the pantry)."""
+    held = [i["kind"] for i in items.held(slug, "hand")]
+    held += [i["kind"] for i in items.held(slug, "home")] if at_home else []
+    food = [catalogue.get(k) for k in set(held) if catalogue.is_food(k)]
+    return max(food, key=lambda i: i.eat.get("fullness", 0), default=None)
+
+
+def _meal_here(run: TurnRun, me: Body | None) -> str:
+    """Empty hands inside an open Kettle or Anchor: ``eat`` buys a hot meal there. Elsewhere,
+    the refusal says where food is on sale."""
+    if run.place not in food_sources.KITCHENS or not food_sources.is_open(run.place, run.round):
+        raise Refused(f"You have no food. {food_sources.where(run.slug, run.round)}")
+    try:
+        dish, left, after = get_economy_manager().serve_meal(run.slug, run.place)
+    except Refused as err:
+        raise Refused(f"You have no food. {err}") from err
+    metric_flows.add(run.round, food_consumed=1)
+    where = "the Cafe" if run.place == "cafe" else "the Tavern"
+    events.record(run, "ate", f"{me.first_name if me else run.slug} had {dish} at {where}.")
+    return (f"You carry no food, so you buy a hot meal here: you eat {dish}. "
+            f"Fullness {after.fullness}. You have €{left}.")  # fmt: skip
+
+
+async def eat(ctx: RunContext[TurnRun], item: str = "") -> str:
+    """Eat, drink or use something you carry (at home, also from your pantry; at your own shop,
+    also from your own stock). With no item, or food you do not have, you eat the most filling
+    food you do have.
 
     Args:
-        item: What to eat, e.g. "bread", "apple", "medicine".
+        item: What to eat, e.g. "bread", "apple", "medicine" (empty: your best food).
     """
     run = ctx.deps
-    found = _item(item)
-    if not found.eat:
-        raise Refused(f"You cannot eat or use {found.kind} on yourself.")
     me = bodies.get(run.slug)
     at_home = me is not None and run.place == me.home_place
+    found = catalogue.get(item) if item.strip() else None
+    held = found is not None and items.count(run.slug, found.kind, "hand")
+    has = held or (found is not None and at_home and items.count(run.slug, found.kind, "home"))
+    has = has or (found is not None and own_stock.foods(run.slug, run.place).get(found.kind, 0))
+    swap = ""
+    if not has and (found is None or catalogue.is_food(found.kind)):
+        best = _best_food(run.slug, at_home) or own_stock.best_food(run.slug, run.place)
+        if best is None:
+            return _meal_here(run, me)
+        swap = f"You have no {item.strip()}, so you eat your {best.kind}. " if item.strip() else ""
+        found = best
+    if not found.eat:
+        raise Refused(f"You cannot eat or use {found.kind} on yourself.")
     item_id = items.take_one(run.slug, found.kind, "hand")
     if item_id is None and at_home:
         item_id = items.take_one(run.slug, found.kind, "home")  # from the pantry
-    if item_id is None:
+    if item_id is not None:
+        if found.consumed:
+            items.move(item_id, None, "gone")
+    elif not own_stock.use(run.slug, run.place, found.kind):  # a shopkeeper's own shelf
         raise Refused(f"You have no {found.kind}" + (" in hand or pantry." if at_home else "."))
-    if found.consumed:
-        items.move(item_id, None, "gone")
     after = bodies.add_stats(run.slug, **found.eat)
     if found.cures:
         bodies.update(run.slug, sick=False)
     if found.consumed and found.eat.get("fullness", 0) > 0:
         metric_flows.add(run.round, food_consumed=1)
     events.record(run, "ate", f"{me.first_name if me else run.slug} ate some {found.kind}.")
-    return f"You eat the {found.kind}. Fullness {after.fullness}, energy {after.energy}."
+    return f"{swap}You eat the {found.kind}. Fullness {after.fullness}, energy {after.energy}."
 
 
 async def give_item(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
@@ -127,12 +166,17 @@ async def use_on(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
     """
     run = ctx.deps
     found = _item(item)
+    if not found.target and catalogue.is_food(found.kind):  # doc 34, O14
+        raise Refused("To feed someone, give_item the food to them, or buy_meal for them at the "
+                      "Kettle.")  # fmt: skip
     if not found.target:
         raise Refused(f"A {found.kind} cannot be used on someone else.")
     slug = agents.slug_for(villager)
     other = bodies.get(slug) if slug else None
     if other is None or other.place != run.place or slug == run.slug or run.place == "clinic":
         raise Refused(f"{villager} is not here (and nothing like this happens in the Clinic).")
+    if other.status == "zombie":  # doc 35: shot with shoot_zombie, or punched
+        raise Refused("A zombie! Use shoot_zombie if you carry a gun, or punch it, or run.")
     item_id = inventory.take(run.slug, found.kind)
     if found.consumed:
         items.move(item_id, None, "gone")

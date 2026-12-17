@@ -50,6 +50,9 @@ async def flee(ctx: RunContext[TurnRun]) -> str:
     me = bodies.get(run.slug)
     if me is None or run.place == me.home_place:
         raise Refused("You are already home.")
+    maps = get_map_manager()
+    if maps.boarded(me.home_place):  # doc 35
+        raise Refused("Your home is boarded up from inside. Run somewhere else (go_to).")
     origin = run.place
     bodies.update(run.slug, place=me.home_place)
     run.place = me.home_place
@@ -83,6 +86,8 @@ async def break_in(ctx: RunContext[TurnRun], house: int) -> str:
     if not owner.home_locked:
         raise Refused("The door is not locked. You could simply walk in.")
     maps = get_map_manager()
+    if maps.boarded(owner.home_place):  # doc 35
+        raise Refused("It is boarded up from inside. There is no way in.")
     minutes = maps.walk_minutes(run.place, owner.home_place)
     run.spend(minutes)
     bodies.update(run.slug, place=owner.home_place)

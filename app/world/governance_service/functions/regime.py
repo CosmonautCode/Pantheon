@@ -130,7 +130,8 @@ async def arrest(ctx: RunContext[TurnRun], villager: str, reason: str) -> str:
     if slug is None or slug == run.slug:
         raise Refused(f"There is nobody called {villager} to arrest.")
     bodies.update(
-        slug, status="detained", status_until=run.round + ARREST_HOURS, place="watch_house"
+        slug, status="detained", status_until=run.round + ARREST_HOURS,
+        place=get_map_manager().or_fallback("watch_house"),
     )
     with agents.use(slug):
         get_relationship_manager().apply(
@@ -150,6 +151,8 @@ async def arrest(ctx: RunContext[TurnRun], villager: str, reason: str) -> str:
 async def sign_petition(ctx: RunContext[TurnRun]) -> str:
     """Sign the petition at the Square to force an election and restore democracy."""
     run = ctx.deps
+    if town.laws_of("votes_suspended"):  # doc 34
+        raise Refused("Votes are suspended by decree: petitions are not allowed.")
     if get() == "democracy":
         raise Refused("There is nothing to petition for: elections run as normal.")
     signed = set(json.loads(world_state.get("petition") or "[]")) | {run.slug}

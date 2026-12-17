@@ -13,11 +13,13 @@ from app.world.governance_service.functions import laws as gov_laws
 from app.world.governance_service.functions import mayor as gov_mayor
 from app.world.governance_service.functions import mayor_desk as gov_mayor_desk
 from app.world.governance_service.functions import nation as gov_nation
+from app.world.governance_service.functions import presets as gov_presets
 from app.world.governance_service.functions import public_jobs as gov_public_jobs
 from app.world.governance_service.functions import public_notice as gov_public_notice
 from app.world.governance_service.functions import regime as gov_regime
 from app.world.governance_service.functions import tools as gov_tools
 from app.world.governance_service.functions import vote_rules as gov_vote_rules
+from app.world.village_service import get_village_manager
 
 __all__ = ["GovernanceManager"]
 
@@ -27,6 +29,10 @@ class GovernanceManager:
 
     def settle(self, round_no: int) -> list[int]:
         return gov_clerk.settle(round_no)
+
+    def found(self, round_no: int) -> None:
+        """Put the chosen starting government in place (once per world)."""
+        gov_founding.seed(round_no)
 
     async def on_round(self, round_no: int) -> None:
         gov_clerk.settle(round_no)
@@ -39,8 +45,10 @@ class GovernanceManager:
     def politics(self, round_no: int) -> dict:
         return {
             "regime": gov_regime.get(),
+            "style": get_village_manager().government_style(),  # what the banners show
             "council": gov_council.members(),
             "council_items": gov_council.pending(),
+            "council_record": gov_council.record(),
             "election": gov_elections.current(),
             "term_end": gov_elections.term_end(),
             "budget": gov_budget.current(round_no),
@@ -53,7 +61,12 @@ class GovernanceManager:
         round_no = gov_vote_rules.current_round()
         return (gov_mayor_desk.todo(slug, round_no) + gov_elections.todo(slug, round_no)
                 + gov_council.todo(slug) + gov_clerk.open_votes(slug, round_no)
+                + gov_clerk.my_votes(slug)
                 + gov_ads.todo(slug, round_no))  # fmt: skip
+
+    def presets(self) -> dict:
+        """Doc 34: the government presets, the law kinds and the actions, for the setup page."""
+        return gov_presets.catalogue()
 
     def laws_text(self) -> list[str]:
         return gov_nation.laws_lines() + gov_laws.laws_text()

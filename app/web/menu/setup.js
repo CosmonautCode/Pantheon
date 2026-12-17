@@ -111,7 +111,8 @@
     // The starting government has its own section (setup_gov.js), not rows among the rules.
     const offices = setup.settings.find((s) => s.key === "STARTING_OFFICES")?.factory || {};
     const gov = { offices, mayor: offices.mayor, treasurer: offices.treasurer };
-    setup.settings = setup.settings.filter((s) => !SetupGov.KEYS.includes(s.key) && !["TURN_MODE", "TURN_LANES"].includes(s.key));
+    SetupLaws.setCatalogue(setup.government);
+    setup.settings = setup.settings.filter((s) => ![...SetupGov.KEYS, ...SetupLaws.KEYS, "TURN_MODE", "TURN_LANES"].includes(s.key));
     const groups = [...new Set(setup.settings.map((s) => s.group))];
     let map = setup.maps.some((m) => m.key === "lemnos") ? "lemnos" : setup.maps[0].key;
     const split = (label) => { const m = label.match(/^(.*?)\s*\((.*)\)$/); return m ? [m[1], m[2]] : [label, ""]; };
@@ -129,7 +130,7 @@
         <div class="roster">${setup.roster.map((v) => `<label class="agent-chip" title="${esc(v.role)}"><input type="checkbox" data-villager="${v.slug}" checked><i style="background:${esc(v.colour)}"></i>${esc(v.name)}</label>`).join("")}</div>
         <div class="section-head"><h3>Round mode</h3><span class="muted">can change later on the AI page</span></div>
         ${RoundMode.html(rounds, "turns")}
-        ${SetupGov.html()}
+        ${SetupGov.html()}${SetupLaws.html()}
         <div class="section-head"><h3>Rules</h3><span class="muted">* sets day one only</span></div>
         <input id="find" class="find" type="search" placeholder="Find a setting, e.g. wage or sleep">
         ${groups.map((g) => `<details class="group" data-group="${esc(g)}"><summary><span>${esc(g)}</span><span class="n-changed"></span></summary>
@@ -143,7 +144,9 @@
       el.querySelectorAll("[data-map]").forEach((b) => b.classList.toggle("on", b.dataset.map === map));
       const canvas = el.querySelector("#preview");
       canvas.classList.add("sk");
-      drawPreview(canvas, await Menu.api(`/api/sims/maps/${map}`));
+      const data = await Menu.api(`/api/sims/maps/${map}`);
+      SetupLaws.setPlaces(data.places.filter((p) => p.kind !== "home").map((p) => p.key));
+      drawPreview(canvas, data);
       canvas.classList.remove("sk");
     };
     const agents = () => {
@@ -182,13 +185,14 @@
         const villagers = [...el.querySelectorAll("[data-villager]:checked")].map((i) => i.dataset.villager);
         if (!villagers.length) throw new Error("choose at least one agent");
         body = { name: el.querySelector("#sim-name").value, map, seed: Number(el.querySelector("#seed").value),
-          values: { ...read(el, setup.settings), ...SetupGov.read(el, gov), TURN_MODE: RoundMode.read(el), TURN_LANES: RoundMode.lanes(el, rounds) }, villagers };
+          values: { ...read(el, setup.settings), ...SetupGov.read(el, gov), ...SetupLaws.read(el), TURN_MODE: RoundMode.read(el), TURN_LANES: RoundMode.lanes(el, rounds) }, villagers };
       } catch (e) { err.textContent = `Check the settings: ${e.message || e}`; return; } // e.g. a table that is not valid JSON
       el.querySelector("#start").disabled = true; // one click makes one simulation
       Menu.launch(() => Menu.post("/api/sims", body), `Building ${body.name}`);
     };
     RoundMode.bind(el, rounds);
     agents();
+    SetupLaws.bind(el);
     mark(el, setup);
     preview();
   }

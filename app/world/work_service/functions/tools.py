@@ -4,15 +4,12 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
-from app import defaults
-from app.foundation.common_service import agents, village_time
+from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, ToolDef, TurnRun
 from app.foundation.database_service.models import Body
-from app.foundation.database_service.repositories import bodies, events, metric_flows
-from app.world.economy_service import get_economy_manager
-from app.world.item_service import get_item_manager
+from app.foundation.database_service.repositories import bodies, events
 from app.world.needs_service import get_needs_manager
-from app.world.work_service.functions import employment, skills
+from app.world.work_service.functions import shift, skills
 
 __all__ = [
     "TOOLS",
@@ -31,30 +28,6 @@ WORKPLACES = {
     "cyrus": "town_hall", "nell": "tavern", "hugo": "bank", "agnes": "graveyard",
     "vince": "black_market", "rosa": "port",
 }  # fmt: skip
-_JOBS = {  # place: (what the work is, goods made, the villager whose own place it is)
-    "farm": ("work the fields", "apple", "jonas"),
-    "workshop": ("work at the bench", "parts", "kodi"),
-    "cafe": ("help in the kitchen", "bread", "tilly"),
-    "clinic": ("help the doctor", None, "mira"),
-    "press": ("set type for the paper", None, "bram"),
-    "watch_house": ("patrol the village", None, "rex"),
-    "library": ("catalogue the archive", None, "odette"),
-    "market": ("run a stall", None, "silas"),
-    "park": ("busk and perform", None, None),  # nobody's own: Moba keeps it as a public role
-    "town_hall": ("do clerk work", None, "cyrus"),
-    "tavern": ("pull pints", None, "nell"),
-    "bank": ("count the vault", None, "hugo"),
-    "graveyard": ("dig and tend graves", "flowers", "agnes"),
-    "black_market": ("run odd jobs", None, "vince"),
-    "port": ("haul the nets", "fish", "rosa"),
-    "olive_grove": ("tend the olives and work the press", "olive_oil", "jonas"),
-}
-
-
-def _shifts_today(slug: str, round_no: int) -> int:
-    day = village_time.day_of(round_no)
-    return sum(1 for e in events.latest(800, kind="worked")
-               if e["actor"] == slug and village_time.day_of(e["round"]) == day)  # fmt: skip
 
 
 def _me(slug: str) -> Body:
@@ -77,91 +50,43 @@ def _other(run: TurnRun, name: str) -> Body:
 async def work(ctx: RunContext[TurnRun]) -> str:
     """Work a shift. At your own place you make goods to sell (Farm, Olive Grove, Harbour,
     Workshop, Graveyard) or keep your shop going; public servants are paid a daily salary. At
-    someone else's place you work only when they hired you, and they pay your wage."""
-    run, me = ctx.deps, _me(ctx.deps.slug)
-    what, goods, owner = _JOBS[run.place]
-    if run.place == "clinic" and me.skill("medicine") < 1:
-        raise Refused("Only someone with Medicine skill can work at the Clinic.")
-    if me.energy < defaults.TIRED_ENERGY:
-        raise Refused("You are too tired to work. Eat, rest or go home and sleep.")
-    if village_time.hour_of(run.round) == defaults.LUNCH_HOUR:
-        raise Refused(
-            "It is the lunch break (12:00 to 13:00). Eat and rest; work resumes at 13:00."
-        )
-    if _shifts_today(run.slug, run.round) >= defaults.MAX_SHIFTS:
-        raise Refused(f"You have worked {defaults.MAX_SHIFTS} shifts today. Rest, eat, see people.")
-    unwell = run.slug in get_needs_manager().on_sick_leave(run.round)
-    if unwell:
-        bodies.add_stats(run.slug, mood=-5, health=-5)
-    economy = get_economy_manager()
-    own = owner == run.slug
-    role = defaults.PUBLIC_ROLES.get(run.slug, {}).get("place") == run.place  # a public role
-    public = (own and run.place in economy.rules()["public_jobs"]) or role
-    hired = None if own or role else employment.contract(run.slug, run.place)
-    if not own and not role and hired is None:
-        raise Refused("Nobody has hired you here. Ask the owner to hire you, or work at your own "
-                      "place.")  # fmt: skip
-    pay, to_bank, note = 0, 0, ""
-    # A hired worker is paid by the employer at 18:00 for the share of the day worked.
-    if run.place == "park" and own:  # busking: those listening tip a euro if they can
-        for body in bodies.at_place("park"):
-            if body.slug != run.slug and body.credits > 0:
-                pay += economy.sale(body.slug, run.slug, 1, "A tip")
-    goods = employment.goods_for(run.place, _shifts_today(run.slug, run.round)) if own else None
-    bodies.add_stats(run.slug, energy=-defaults.SHIFT_ENERGY)
-    made = 0
-    if goods:
-        try:
-            quantity = defaults.FARM_OUTPUT_PER_SHIFT if run.place == "farm" else 1
-            produced = get_item_manager().grant(run.slug, goods, quantity)
-            if run.place == "farm":
-                item_name = {
-                    "apple": "apple" if produced == 1 else "apples",
-                    "vegetables": "vegetable" if produced == 1 else "vegetables",
-                    "flour": "bag of flour" if produced == 1 else "bags of flour",
-                }[goods]
-                made = f"{produced} {item_name}"
-            else:
-                made = goods.replace("_", " ")
-            note = f" You made {made}: sell it at the Market, to a shop or to the boat."
-        except Refused:
-            produced = 0
-            note = " Your hands are full, so nothing more could be made."
-    if goods and get_item_manager().is_food(goods):
-        metric_flows.add(run.round, food_produced=produced)
-    events.record(
-        run,
-        "worked",
-        f"{me.first_name} went to {what}.",
-        data={"pay": pay, "employer": hired["owner"] if hired else None},
-    )
-    if unwell:
-        note += " You should be resting: it costs you mood and health."
-    if public:
+    someone else's place you work only when they hired you, and they pay your wage. For
+    several hours in a row, use start_shift."""
+    run = ctx.deps
+    event_id, found = shift.play(run.slug, run.place, run.round)
+    run.events.append(event_id)
+    what, note = shift.JOBS[run.place][0], found["note"]
+    if found["public"]:
         return f"You {what}. Your salary is paid from the Treasury at 18:00.{note}"
-    bank_note = f" €{to_bank} went to the Bank for your overdue loan." if to_bank else ""
     total = bodies.get(run.slug).credits
-    if hired:
-        earned = f" {agents.name_of(hired['owner']).split()[0]} pays your day's wage at 18:00."
+    if found["hired"]:
+        boss = agents.name_of(found["hired"]["owner"]).split()[0]
+        earned = f" {boss} pays your day's wage at 18:00."
     else:
-        earned = (
-            f" You earn €{pay}." if pay else " A shift pays nothing itself: you earn by selling."
-        )
-    return f"You {what}.{earned}{note}{bank_note} You have €{total}."
+        pay = found["pay"]
+        earned = f" You earn €{pay}." if pay else " A shift pays nothing: you earn by selling."
+    return f"You {what}.{earned}{note} You have €{total}."
 
 
 async def study_skill(ctx: RunContext[TurnRun], skill: str) -> str:
-    """Study a skill at the Library: medicine, farming, crafting, cooking, writing or trading.
+    """Study a skill at the Library, an hour at a time. Two hours bring a new skill to level 1;
+    levels 2 and 3 take longer. Medicine: treat and revive people, work at the Clinic. Farming,
+    crafting: make more goods, repair better. Cooking: more portions. Writing: readers pay you
+    more. Trading: no stall fee, better prices. Working at a skill teaches it too, but slowly.
 
     Args:
-        skill: The skill to study.
+        skill: medicine, farming, crafting, cooking, writing or trading.
     """
     run = ctx.deps
-    level, raised = skills.practise(run.slug, skill, 1)
+    skill = skill.strip().lower()
+    level, raised = skills.practise(run.slug, skill, skills.STUDY)
     bodies.add_stats(run.slug, energy=-4)
     me = _me(run.slug)
     events.record(run, "studied", f"{me.first_name} studied {skill} at the Library.")
-    return f"Your {skill} is now level {level}." if raised else f"You learn a little {skill}."
+    if raised:
+        return f"Your {skill} is now level {level}: {skills.benefit(skill, level)}."
+    return (f"You learn some {skill}. Hours of study left to level {level + 1}: "
+            f"{skills.study_hours(run.slug, skill)}.")  # fmt: skip
 
 
 async def treat_agent(ctx: RunContext[TurnRun], villager: str) -> str:
@@ -193,7 +118,7 @@ async def teach(ctx: RunContext[TurnRun], villager: str, skill: str) -> str:
     skill = skill.strip().lower()
     if me.skill(skill) <= student.skill(skill):
         raise Refused(f"You do not know {skill} better than {student.first_name}.")
-    level, raised = skills.practise(student.slug, skill, 2)
+    level, raised = skills.practise(student.slug, skill, skills.LESSON)
     events.record(run, "taught", f"{me.first_name} taught {student.first_name} some {skill}.",
                   target=student.slug, data={"deed": "taught", "skill": skill})  # fmt: skip
     return f"{student.first_name} learns {skill}" + (f" (now level {level})." if raised else ".")
@@ -214,7 +139,7 @@ async def help_with_work(ctx: RunContext[TurnRun], villager: str) -> str:
     return f"You work alongside {other.first_name}. They will remember it."
 
 
-_WORKPLACES = frozenset(_JOBS)
+_WORKPLACES = frozenset(shift.JOBS)
 TOOLS = (
     ToolDef(work, tier="place", places=_WORKPLACES, minutes=45, kinds=REGULAR_ONLY),
     ToolDef(study_skill, tier="place", places=frozenset({"library"}), minutes=45,

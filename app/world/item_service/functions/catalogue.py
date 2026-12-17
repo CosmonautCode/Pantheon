@@ -71,9 +71,14 @@ ITEMS: dict[str, Item] = {
         Item("toolkit", 6, "a toolkit"),
         Item("gift_box", 5, "a pretty gift box"),
         Item("painting", 8, "a painting of the village"),
+        # Doc 35: fire. A lighter starts one (arson is a crime); buckets of water put one out.
+        Item("lighter", 4, "a lighter: it can start a fire (arson is a crime)", consumed=False),
+        Item("bucket", 2, "an empty bucket: fill it with water to fight a fire"),
+        Item("bucket_of_water", 0, "a bucket of water: throw it on a fire (douse_fire)"),
     )
 }
 RECIPES: dict[str, dict[str, int]] = {
+    "bucket": {"parts": 1},
     "chair": {"parts": 2},
     "lantern": {"parts": 1},
     "toolkit": {"parts": 3},

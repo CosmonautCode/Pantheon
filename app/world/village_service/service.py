@@ -13,10 +13,13 @@ from app.world.village_service.functions import calendar as village_calendar
 from app.world.village_service.functions import clock as village_clock
 from app.world.village_service.functions import closures as village_closures
 from app.world.village_service.functions import conditions as village_conditions
+from app.world.village_service.functions import housing as village_housing
 from app.world.village_service.functions import log as village_log
 from app.world.village_service.functions import market as village_market
+from app.world.village_service.functions import overgrowth as village_overgrowth
 from app.world.village_service.functions import populate as village_populate
 from app.world.village_service.functions import prices as village_prices
+from app.world.village_service.functions import regime_style as village_regime_style
 from app.world.village_service.functions import replay as village_replay
 from app.world.village_service.functions import snapshot as village_snapshot
 
@@ -25,6 +28,10 @@ __all__ = ["VillageManager"]
 
 class VillageManager:
     """Reads and moves the world clock; stateless."""
+
+    def government_style(self) -> str:
+        """The government type the banners show."""
+        return village_regime_style.style()
 
     def current_round(self) -> int:
         return village_clock.current_round()
@@ -90,6 +97,15 @@ class VillageManager:
     def describe_condition(self, place: str, name: str) -> str:
         return village_conditions.describe(place, name)
 
+    def destroyed(self, place: str) -> bool:
+        return village_conditions.destroyed(place)
+
+    def overgrowth(self, place: str) -> int:
+        return village_overgrowth.level(place)
+
+    def clear_overgrowth(self, place: str, amount: int, round_no: int) -> int:
+        return village_overgrowth.clear(place, amount, round_no)
+
     def paused_agents(self) -> set[str]:
         return village_clock.paused_agents()
 
@@ -104,11 +120,28 @@ class VillageManager:
 
     async def on_round(self, round_no: int) -> None:
         village_boat.on_round(round_no)
+        village_housing.settle(round_no)
+        village_housing.leave_if_overdue(round_no, village_boat.docked(round_no))
         village_calendar.on_round(round_no)
         maps = get_map_manager()
         places = [p.key for p in maps.places()]  # houses wear too
         weather = maps.weather(village_clock.seed(), round_no)
         village_conditions.on_hour(places, weather, village_time.hour_of(round_no) == 0)
+        village_overgrowth.on_hour(round_no)  # doc 35
+
+    # --- Housing (doc 34) ----------------------------------------------------------------
+
+    def residents(self, home: int) -> list[str]:
+        return village_housing.residents(home)
+
+    def empty_houses(self) -> list[int]:
+        return village_housing.empty_houses()
+
+    def move_in(self, slug: str, home: int, round_no: int) -> None:
+        village_housing.move_in(slug, home, round_no)
+
+    def homeless(self) -> dict[str, int]:
+        return village_housing.homeless()
 
     def calendar_active(self, name: str, round_no: int) -> bool:
         return village_calendar.active(name, round_no)
@@ -160,6 +193,11 @@ class VillageManager:
 
     def scarce(self, kind: str) -> bool:
         return village_market.stock().get(kind, 0) <= defaults.MARKET_SCARCE
+
+    def plentiful(self, kind: str) -> bool:
+        """Doc 34, O10: more than twice the stall's target; the price falls by a quarter."""
+        target = defaults.MARKET_STOCK.get(kind, 0)
+        return bool(target) and village_market.stock().get(kind, 0) > 2 * target
 
     def closed_until(self, place: str) -> int | None:
         return village_closures.until(place)

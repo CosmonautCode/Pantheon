@@ -14,8 +14,8 @@ import json
 
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused
-from app.foundation.database_service.repositories import bodies, metric_flows, world_state
-from app.world.economy_service.functions import bank, econ_rules, ledger
+from app.foundation.database_service.repositories import bodies, metric_flows, town, world_state
+from app.world.economy_service.functions import bank, econ_rules, ledger, shop_prices
 
 __all__ = [
     "BANK", "MAINLAND", "TREASURY", "export_sale", "flows", "import_purchase", "money_supply",
@@ -64,12 +64,27 @@ def pay(payer: str, payee: str, amount: int, why: str) -> None:
             metric_flows.add(round_no, money_spent=amount)
 
 
+def _owed_tax(seller: str, amount: int) -> int:
+    """T1 (doc 34): the tax is counted on the seller's takings over time, so small sales are
+    taxed too (rounded on each sale, a €3 meal at 10% paid nothing). The part of a euro not
+    yet due is kept until it adds up."""
+    carry = json.loads(world_state.get("tax_carry") or "{}")
+    owed = round(carry.get(seller, 0.0) + amount * _tax_rate() / 100, 6)
+    whole = int(owed)
+    carry[seller] = round(owed - whole, 4)
+    world_state.set_value("tax_carry", json.dumps(carry))
+    return whole
+
+
 def sale(buyer: str, seller: str, amount: int, why: str) -> int:
     """The buyer pays the seller; the nation's tax on the seller's takings goes to the
-    Treasury. Returns what the seller keeps."""
+    Treasury. Returns what the seller keeps. Under state jobs (doc 34) a shop's takings go to
+    the Treasury."""
+    if town.laws_of("state_jobs") and seller in shop_prices.owners():
+        pay(buyer, TREASURY, amount, why)
+        return 0
     pay(buyer, seller, amount, why)
-    rate = _tax_rate()
-    tax = round(amount * rate / 100) if seller not in (TREASURY, BANK, MAINLAND) else 0
+    tax = _owed_tax(seller, amount) if seller not in (TREASURY, BANK, MAINLAND) else 0
     if tax:
         pay(seller, TREASURY, min(tax, bodies.get(seller).credits), "Tax")
     return amount - tax

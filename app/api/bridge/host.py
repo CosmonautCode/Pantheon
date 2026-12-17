@@ -24,6 +24,7 @@ from app.api.bridge import dispatch, events
 __all__ = ["EXPORT_NAME", "Host"]
 
 EXPORT_NAME = "pantheon-events.jsonl"
+STATS_NAME = "pantheon-stats.json"  # doc 34: the stats of an ended world
 
 
 class Host:
@@ -74,10 +75,17 @@ class Host:
     def save_event_log(self) -> dict:
         """Ask where to save the event log, then write it there. ``{saved}`` is the path, or
         None when the user cancelled; ``{detail}`` says why it failed."""
-        target = self._ask_path(EXPORT_NAME)
+        return self._save(EXPORT_NAME, "/api/events/export")
+
+    def save_stats(self) -> dict:
+        """The same for the ending's stats (doc 34)."""
+        return self._save(STATS_NAME, "/api/world/ending")
+
+    def _save(self, name: str, path: str) -> dict:
+        target = self._ask_path(name)
         if not target:
             return {"saved": None}
-        answer = self.call("GET", "/api/events/export")
+        answer = self.call("GET", path)
         if answer["status"] != 200:
             return {"saved": None, "detail": answer["body"]}
         try:

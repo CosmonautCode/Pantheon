@@ -14,7 +14,7 @@
     const line = (k) => `<tr><td>${esc(k.replace(/_/g, " "))}</td>
       <td><input data-count="${esc(k)}" type="number" min="0" max="999" value="${held[k] ?? 0}" title="How many it holds"></td>
       <td>${prices[k] !== undefined ? `<input data-price="${esc(k)}" type="number" min="0" max="9999" value="${prices[k]}" title="Price here, in euros">` : ""}</td></tr>`;
-    const shopPrices = ["meal", "drink"].filter((k) => prices[k === "meal" ? "hot meal" : "drink"] !== undefined)
+    const shopPrices = ["meal", "drink"].filter((k) => held[k] === undefined && prices[k === "meal" ? "hot meal" : "drink"] !== undefined)
       .map((k) => `<tr><td>${k}</td><td></td><td><input data-price="${k}" type="number" min="0" max="9999" value="${prices[k === "meal" ? "hot meal" : "drink"]}"></td></tr>`).join("");
     const add = `<tr><td><select id="pc-add"><option value="">add an item...</option>${(p.items || []).map((k) => `<option>${esc(k)}</option>`).join("")}</select></td>
       <td><input id="pc-add-n" type="number" min="0" max="999" value="1"></td><td></td></tr>`;

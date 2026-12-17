@@ -19,7 +19,7 @@ from app.fleet.registry_service import get_registry_manager
 from app.fleet.runtime_service.functions import cast
 from app.foundation.common_service import village_time
 from app.foundation.database_service import get_database_manager
-from app.foundation.database_service.functions import world_db
+from app.foundation.database_service.functions import sqlite, world_db
 from app.foundation.database_service.repositories import world_state
 from app.foundation.sim_settings_service import get_sim_settings_manager
 
@@ -128,6 +128,8 @@ def touch() -> None:
     found = meta(own, sim_id)
     found.update(last_played=int(time.time()),
                  day=village_time.day_of(world_state.get_int("round", 0)))  # fmt: skip
+    ending = json.loads(world_state.get("ending") or "null")  # doc 34: an ended world
+    found["ended_day"] = ending["day"] if ending else None
     _write_meta(own, sim_id, found)
 
 
@@ -140,6 +142,7 @@ def close() -> None:
 def delete(settings: Settings, sim_id: str) -> None:
     if current()[0] == sim_id:
         close()
+    sqlite.close_all()  # nothing of it may stay open: Windows would keep the files
     shutil.rmtree(settings.SIMS_DIR / _clean(sim_id), ignore_errors=True)
 
 

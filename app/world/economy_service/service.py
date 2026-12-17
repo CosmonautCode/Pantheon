@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.foundation.database_service.models import Body
 from app.world.economy_service.functions import accounts as economy_accounts
 from app.world.economy_service.functions import bank as economy_bank
 from app.world.economy_service.functions import bank_requests as economy_bank_requests
@@ -10,6 +11,7 @@ from app.world.economy_service.functions import bank_tools as economy_bank_tools
 from app.world.economy_service.functions import econ_rules as economy_rules
 from app.world.economy_service.functions import ledger as economy_ledger
 from app.world.economy_service.functions import payroll as economy_payroll
+from app.world.economy_service.functions import public_works as economy_public_works
 from app.world.economy_service.functions import shop_prices as economy_shop_prices
 from app.world.economy_service.functions import tools as economy_tools
 from app.world.economy_service.functions import workday as economy_workday
@@ -94,6 +96,18 @@ class EconomyManager:
     def override_price(self, place: str, item: str, price: int) -> None:
         economy_shop_prices.override(place, item, price)
 
+    def meal_price(self, place: str) -> int:
+        """What a hot meal costs a guest at the Kettle (``cafe``) or the Anchor (``tavern``)."""
+        return economy_tools.meal_price(place)
+
+    def serve_meal(self, buyer: str, place: str) -> tuple[str, int, Body]:
+        """A hot meal bought and eaten at the Kettle or the Anchor: (dish, cash left, body)."""
+        return economy_tools.serve_meal(buyer, place)
+
+    def meal_kinds(self) -> tuple[str, ...]:
+        """The goods on a kitchen's shelf that serve as a meal."""
+        return economy_tools.FOOD
+
     def shop_owner(self, place: str) -> str | None:
         return economy_shop_prices.owner_of(place)
 
@@ -113,7 +127,15 @@ class EconomyManager:
         economy_payroll.on_round(round_no, workplaces, on_leave, event)
 
     def todo(self, slug: str, round_no: int, banker: str | None) -> list[str]:
-        return economy_payroll.todo(slug, round_no, banker)
+        return economy_payroll.todo(slug, round_no, banker) + economy_public_works.todo(slug)
+
+    # --- Public works (doc 34, O5) ---------------------------------------------------------
+
+    def public_works_post(self, slug: str) -> str | None:
+        return economy_public_works.post(slug)
+
+    def public_works_harvest(self, goods: str, count: int) -> None:
+        economy_public_works.harvest(goods, count)
 
     def flags(self, run: TurnRun, banker: str | None) -> set[str]:
         return {"banker"} if banker and run.slug == banker else set()

@@ -9,7 +9,7 @@ from app.foundation.database_service.repositories import events, world_state
 from app.world.map_service import get_map_manager
 from app.world.village_service.functions import clock, closures, market
 
-__all__ = ["ARRIVES", "STAYS", "docked", "on_round"]
+__all__ = ["ARRIVES", "STAYS", "charter", "docked", "on_round"]
 
 ARRIVES, STAYS = 6, 3
 
@@ -17,6 +17,12 @@ ARRIVES, STAYS = 6, 3
 def docked(round_no: int | None = None) -> bool:
     now = clock.current_round() if round_no is None else round_no
     return world_state.get_int("boat_until", -1) > now
+
+
+def charter(round_no: int | None = None) -> bool:
+    """A charter boat at the pier (doc 34: it brought a newcomer). Drawn only; no trade."""
+    now = clock.current_round() if round_no is None else round_no
+    return world_state.get_int("charter_until", -1) > now
 
 
 def on_round(round_no: int) -> None:

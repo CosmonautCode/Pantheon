@@ -95,9 +95,9 @@ async def test_overtime_outside_eight_to_five_pays_a_quarter_more(world):
     assert get_economy_manager().day_share("rex", 36) == 2 * 1.25 / 8
 
 
-async def test_the_kettle_opens_well_stocked_and_serves_stew(world):
+async def test_the_kettle_opens_with_a_day_of_food_and_serves_stew(world):
     await get_item_manager().on_round(1)
     bodies.update("tilly", place="cafe")
     bodies.update("bram", place="cafe", credits=10, fullness=20)
     await _turn(world, "bram", call("buy_meal"))
-    assert get_item_manager().place_stock("cafe")["stew"] == 17
+    assert get_item_manager().place_stock("cafe")["stew"] == 5  # 6 at the start (doc 34)

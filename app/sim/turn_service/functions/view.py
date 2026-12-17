@@ -13,9 +13,11 @@ from app.mind.relationship_service import get_relationship_manager
 from app.sim.turn_service.functions import extras, facts, recall
 from app.sim.turn_service.functions.perceive import TO_ME
 from app.sim.turn_service.models.turn import Prepared
+from app.world.disaster_service import get_disaster_manager
 from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
+from app.world.work_service import get_work_manager
 
 __all__ = ["gates", "prepare", "recently", "where_text"]
 
@@ -34,6 +36,9 @@ def _people_here(me: Body) -> tuple[list[str], set[str]]:
         if body.slug == me.slug:
             continue
         slugs.add(body.slug)
+        if body.status == "zombie":
+            lines.append(f"- {body.name}: A ZOMBIE now. Talking to it is useless.")
+            continue
         state = "" if body.status == "awake" else f" ({body.status})"
         doing = f", {body.intention}" if body.intention and body.status == "awake" else ""
         rep = f" [standing {standing.get(body.slug, 50)}]"
@@ -58,7 +63,9 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     maps = get_map_manager()
     place = maps.place(me.place)
     night = "night" if village_time.is_night(run.round) else "day"
-    lines = [
+    danger = get_disaster_manager().danger(me.slug)  # a zombie is here: before all else
+    lines = [danger] if danger else []
+    lines += [
         f"{village_time.label(run.round)} ({night}). Weather: {maps.describe_weather(weather)}.",
         f"You are at {place.name if place else me.place}: {place.blurb if place else ''}.",
     ]
@@ -74,6 +81,7 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
         lines.append(closed)
     if place and place.kind != "home":
         lines.append(get_village_manager().describe_condition(place.key, place.name))
+    lines += get_disaster_manager().seen(me.place, me.slug)  # doc 35: responders, zombies
     if me.place_since is not None and run.round - me.place_since >= 2:
         lines.append(f"You have been here {run.round - me.place_since} hours.")
     lines.append(_elsewhere(me))
@@ -83,6 +91,8 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     carried = Counter(item["kind"] for item in items.held(me.slug))
     held = ", ".join(f"{n} {k}" if n > 1 else k for k, n in carried.items())
     lines.append(f"You carry: {held or 'nothing'}.")
+    if run.kind == "regular":
+        lines.append(get_work_manager().describe_skills(me))  # doc 36
     return "\n".join(lines)
 
 

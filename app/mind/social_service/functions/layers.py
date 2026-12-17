@@ -16,7 +16,7 @@ from app.foundation.common_service.models.prompt_layers import (
     PromptLayers,
 )
 from app.foundation.common_service.text_budget import estimate_tokens, fit_lines
-from app.foundation.database_service.repositories import journal
+from app.foundation.database_service.repositories import bodies, journal
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.mind.social_service.functions import rules
@@ -26,12 +26,15 @@ __all__ = ["BUDGETS", "SHARED", "build", "compose", "split"]
 # The same for every villager: the system prompt. The rest goes in the turn's own message, so
 # the engine reads the shared start (with the tool list after it) once and keeps it (plan 29).
 SHARED = ("rules",)
-BUDGETS = {"people": 400, "memories": 625, "recently": 700, "todo": 200}
+BUDGETS = {"people": 400, "memories": 625, "recently": 700, "todo": 450}
 
 
 def _soul() -> str:
     me = agents.profile()
-    lines = [me.persona, f"You are {me.role}. You live in house {me.home}."]
+    body = bodies.get(me.slug)  # the house can change (doc 34: newcomers, sharing)
+    number = body.home if body is not None else me.home
+    home = f"You live in house {number}." if number else "You have no home."
+    lines = [me.persona, f"You are {me.role}. {home}"]
     lines += [entry["text"] for entry in journal.soul()]
     return "\n".join(line for line in lines if line)
 
@@ -57,6 +60,7 @@ async def build(
     extra_todo: list[str],
     query: str,
     round_no: int,
+    places: frozenset[str] | None = None,
 ) -> PromptLayers:
     dropped: dict[str, int] = {}
     people, dropped["people"] = fit_lines(
@@ -70,7 +74,7 @@ async def build(
     todo, dropped["todo"] = fit_lines(extra_todo + _todo(), BUDGETS["todo"])
     return PromptLayers(
         soul=_soul(),
-        rules=rules.rules_text(laws),
+        rules=rules.rules_text(laws, places),
         tools=tools,
         where=where,
         who=who,

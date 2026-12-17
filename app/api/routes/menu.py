@@ -12,6 +12,7 @@ from app.fleet.library_service import get_library_manager
 from app.fleet.runtime_service import get_runtime_manager
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.sim_settings_service import get_sim_settings_manager
+from app.world.governance_service import get_governance_manager
 from app.world.map_service import get_map_manager
 
 __all__ = ["router"]
@@ -36,6 +37,7 @@ async def setup(request: Request) -> dict[str, Any]:
         "maps": get_map_manager().maps(),
         "roster": [a.model_dump(include={"slug", "name", "role", "colour", "home", "builtin"})
                    for a in roster],
+        "government": get_governance_manager().presets(),  # doc 34: presets and law kinds
     }  # fmt: skip
 
 

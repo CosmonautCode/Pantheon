@@ -16,7 +16,7 @@ from app.world.governance_service.functions import budget, nation
 
 __all__ = [
     "MAX_COUNCIL", "TOOLS", "appoint_councillor", "council_vote", "dismiss_councillor",
-    "dissolve_council", "members", "pending", "propose_to_council", "seat", "todo",
+    "dissolve_council", "members", "pending", "propose_to_council", "record", "seat", "todo",
 ]  # fmt: skip
 
 MAX_COUNCIL, MAX_SPEND, MAX_TAX = 2, 100, 20
@@ -39,6 +39,12 @@ def seat(slugs: list[str]) -> None:
 def pending() -> list[dict]:
     return [i for i in json.loads(world_state.get("council_items") or "[]")
             if i["status"] == "open"]  # fmt: skip
+
+
+def record(limit: int = 12) -> list[dict]:
+    """Every council item, newest first, with each councillor's vote (council votes are
+    announced in public)."""
+    return list(reversed(json.loads(world_state.get("council_items") or "[]")))[:limit]
 
 
 def _save_items(found: list[dict]) -> None:

@@ -19,11 +19,13 @@ def configure(db_path: Path) -> None:
     global _path
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
+    sqlite.close_all()  # another world: nothing of the last one stays open
     _path = db_path
 
 
 def reset() -> None:
     global _path
+    sqlite.close_all()  # a closed simulation leaves no file open
     _path = None
 
 

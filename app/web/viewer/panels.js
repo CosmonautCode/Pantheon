@@ -106,10 +106,10 @@ function onTurn(state, msg) {
 
 function renderBadges(state) {
   const html = Object.entries(state.agents).map(([slug, a]) => {
-    const b = a.body;
-    return `<div class="badge${a.acting ? " acting" : ""}" data-slug="${slug}" title="${esc(b.name)}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash €${b.credits}. Click for the full card.">
+    const b = a.body, dead = b.status === "dead";
+    return `<div class="badge${a.acting && !dead ? " acting" : ""}${dead ? " dead" : ""}" data-slug="${slug}" title="${esc(b.name)}${dead ? " (dead)" : ""}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash €${b.credits}. Click for the full card.">
       <span class="n"><i class="sw" style="background:${a.colour}"></i>${esc(b.name.split(" ")[0])}</span>
-      <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} €${b.credits} ${b.status === "awake" ? "" : b.status}</span></div>`;
+      <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} €${b.credits} ${b.status === "awake" ? "" : b.status}</span>${dead ? '<b class="gone">DEAD</b>' : ""}</div>`;
   }).join("");
   if (renderBadges.last === html) return; // unchanged: no reflow
   renderBadges.last = html;
@@ -117,6 +117,9 @@ function renderBadges(state) {
   bar.innerHTML = html;
   bar.scrollTop = top; // keep the row you scrolled to
 }
+
+// Doc 36: the skills map also holds practice points (names with an underscore).
+const skillsOf = (b) => esc(Object.entries(b.skills || {}).filter(([k, n]) => n && !k.includes("_")).map(([k, n]) => `${k} ${n}`).join(", ") || "none");
 
 function renderCard(state) {
   const d = state.detail, el = $("card");
@@ -130,6 +133,7 @@ function renderCard(state) {
     <div class="stats">${STATS.map(([k, label, tip]) => `<span class="stat" title="${esc(tip)}">${label} ${k === "credits" ? "€" : ""}${b[k]}</span>`).join("")}<span class="stat" title="Standing: how the village regards them on average (trust and feeling), 0 to 100">&#9733;${d.standing ?? 50}</span></div>
     <div class="row">intends: ${esc(b.intention || "-")}</div>
     <div class="row">carries: ${esc(d.items.join(", ") || "nothing")}</div>
+    <div class="row" title="Skills, 0 to 3. They grow by study at the Library, by lessons and slowly by work.">skills: ${skillsOf(b)}</div>
     <h4>People</h4><ul>${rels.map((r) => `<li>${esc(first(state, r.other))}: ${r.level}, trust ${r.trust}, feeling ${r.feeling}${r.opinion ? " - " + esc(r.opinion) : ""}</li>`).join("")}</ul>
     <h4>Recently</h4><ul>${d.observations.slice(-8).reverse().map((o) => `<li>${esc(o.text)}</li>`).join("")}</ul>
     <h4>Diary</h4><ul>${d.diary.slice(-2).map((e) => `<li>Day ${e.day}: ${esc(e.text)}</li>`).join("") || "<li>-</li>"}</ul>`;

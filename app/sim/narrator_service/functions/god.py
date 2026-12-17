@@ -14,12 +14,13 @@ from app.foundation.database_service.repositories import (
     public,
     town,
 )
-from app.sim.narrator_service.functions import god_world
+from app.sim.narrator_service.functions import god_disasters, god_world, mortality
+from app.sim.turn_service import get_turn_manager
 from app.world.economy_service import get_economy_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["ACTIONS", "act"]
+__all__ = ["ACTIONS", "act", "broadcast"]
 
 ANNOUNCE_STYLES = ("overseer", "notice", "newspaper")
 
@@ -75,6 +76,7 @@ def influence(round_no: int, agent: str | None, stat: str, amount: int, message:
     slugs = _who(agent)
     for slug in slugs:
         bodies.add_stats(slug, **{stat: amount})
+    mortality.die_if_spent(slugs, round_no)
     word = "rises" if amount > 0 else "falls"
     default = f"Something in the air: your {stat} {word}."
     return _tell(
@@ -187,6 +189,8 @@ ACTIONS = (
     "close_place",
     "gift",
     *god_world.ACTIONS,
+    *god_disasters.ACTIONS,
+    *mortality.ACTIONS,
 )
 
 
@@ -194,5 +198,15 @@ def act(action: str, **params: object) -> int:
     if action not in ACTIONS:
         raise ValueError(f"action must be one of {', '.join(ACTIONS)}")
     round_no = get_village_manager().current_round()
-    handler = getattr(god_world, action, None) or globals()[action]
-    return handler(round_no, **params)
+    handler = (getattr(god_world, action, None) or getattr(god_disasters, action, None)
+               or getattr(mortality, action, None) or globals()[action])  # fmt: skip
+    found = handler(round_no, **params)
+    broadcast()
+    get_turn_manager().check_ending(round_no)  # the act may have taken the last villager
+    return found
+
+
+def broadcast() -> None:
+    """Doc 35: what the Overseer's act made happen goes to the villagers who see it and down the
+    live stream at once (a helicopter landing, a fire, a building), not at the next hour."""
+    get_turn_manager().deliver()

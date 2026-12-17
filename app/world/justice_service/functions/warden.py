@@ -1,9 +1,10 @@
 """The Warden (doc 05 section 8): rules on complaints from the event log, which is the truth.
 
-A complaint is ruled one hour after it was filed (time for statements). Upheld complaints
+A complaint is ruled one hour after the suspect is arrested (doc 35: a report waits, status
+``reported``, until an officer arrests the suspect). Upheld complaints
 bring a fine to the Treasury, damages to the victim and detention (plan 14 E15); what the
 guilty cannot pay becomes a debt. A complaint with nothing behind it in the log is dismissed
-and goes on the filer's public record. The village files complaints for broken laws itself.
+and goes on the filer's public record.
 """
 
 from __future__ import annotations
@@ -12,10 +13,11 @@ import re
 
 from app import defaults
 from app.foundation.common_service import agents
-from app.foundation.database_service.repositories import bodies, events, justice
+from app.foundation.database_service.repositories import bodies, events, justice, town
 from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
 from app.world.justice_service.functions import enforcement
+from app.world.map_service import get_map_manager
 
 __all__ = ["LOOKBACK", "evidence", "overturn", "rule_due"]
 
@@ -24,10 +26,10 @@ LOOKBACK = 48
 
 
 def evidence(complaint: dict) -> list[dict]:
-    """Crimes the log shows by the accused against the filer, close to the complaint. For the
-    village's own complaints, the event it names."""
-    if complaint["filer"] == enforcement.VILLAGE:
-        found = _EVENT_ID.search(complaint["what"] or "")
+    """Crimes the log shows by the accused against the filer, close to the complaint. A report
+    of a witnessed crime (doc 35) names its event: that event is the evidence."""
+    found = _EVENT_ID.search(complaint["what"] or "")
+    if found or complaint["filer"] == enforcement.VILLAGE:
         event = events.get(int(found.group(1))) if found else None
         return [event] if event and event["actor"] == complaint["accused"] else []
     return [
@@ -36,6 +38,16 @@ def evidence(complaint: dict) -> list[dict]:
         and e["data"].get("victim", e["target"]) == complaint["filer"]
         and complaint["round"] - LOOKBACK <= e["round"] <= complaint["round"]
     ]  # fmt: skip
+
+
+def _harsher(fine: int, detention: int) -> tuple[int, int]:
+    """Doc 34: a punishment law multiplies fines and detention (the harshest one counts)."""
+    laws = [law["data"] for law in town.laws_of("punishment")]
+    if not laws:
+        return fine, detention
+    fines = max(int(d.get("fines", 1)) for d in laws)
+    held = max(int(d.get("detention", 1)) for d in laws)
+    return fine * fines, detention * held
 
 
 def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> str:
@@ -47,6 +59,7 @@ def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> 
     )  # theft: twice its value in all
     damages = sum(defaults.CRIMES[e["kind"]][2] for e in crimes) + stolen
     detention = max((defaults.CRIMES[e["kind"]][1] for e in crimes), default=0)
+    fine, detention = _harsher(fine, detention)
     victim = next((e["data"].get("victim", e["target"]) for e in crimes
                    if e["data"].get("victim", e["target"]) in agents.slugs()), None)  # fmt: skip
     economy, parts = get_economy_manager(), []
@@ -70,7 +83,7 @@ def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> 
     paid["victim"] = victim
     if detention:
         bodies.update(accused, status="detained", status_until=round_no + detention,
-                      place="watch_house")  # fmt: skip
+                      place=get_map_manager().or_fallback("watch_house"))  # fmt: skip
         parts.append(f"is detained for {detention} hours")
     return " and ".join(parts) or "is warned"
 

@@ -14,6 +14,7 @@ from app.foundation.database_service.repositories import (
     events,
     items,
     metric_flows,
+    town,
     world_state,
 )
 from app.world.economy_service import get_economy_manager
@@ -39,7 +40,8 @@ def _me(run: TurnRun) -> Body:
 
 def stall_price(item: catalogue.Item, body: Body, selling: bool) -> int:
     """The stall price: the Overseer's price, half again when the stall is nearly empty
-    (selling to the stall pays less than buying), a little better with Trading skill."""
+    (selling to the stall pays less than buying). Trading 2 takes €1 off what you buy.
+    It adds nothing to what you sell, or goods could be sold straight back at a profit."""
     trade = body.skill("trading")
     village = get_village_manager()
     base = get_economy_manager().shop_price(
@@ -47,11 +49,15 @@ def stall_price(item: catalogue.Item, body: Body, selling: bool) -> int:
     )
     if not selling and village.scarce(item.kind):
         base = round(base * 1.5)
+    elif not selling and village.plentiful(item.kind):
+        base = max(1, round(base * 0.75))
     if not selling and village.calendar_active("Market day", village.current_round()):
         base = max(1, round(base * 0.8))
     if selling:
-        return max(1, base - 1 + (1 if trade >= 2 else 0))
-    return max(1, base - (1 if trade >= 2 else 0))
+        return max(1, base - 1)
+    caps = [int(law["data"]["amount"]) for law in town.laws_of("price_cap")
+            if law["data"].get("item") == item.kind]  # fmt: skip
+    return min([max(1, base - (1 if trade >= 2 else 0)), *caps])  # doc 34: a price cap
 
 
 async def list_recipes(ctx: RunContext[TurnRun]) -> str:
@@ -86,7 +92,7 @@ async def craft(ctx: RunContext[TurnRun], recipe: str) -> str:
 
 
 async def harvest(ctx: RunContext[TurnRun]) -> str:
-    """Pick fruit at the Orchard: four apples (more with Farming skill)."""
+    """Pick fruit at the Orchard: apples to eat or sell (more with Farming skill)."""
     run, me = ctx.deps, _me(ctx.deps)
     made = inventory.grant(run.slug, "apple", defaults.HARVEST_BASE + me.skill("farming"))
     metric_flows.add(run.round, food_produced=made)
@@ -104,10 +110,10 @@ async def pick_flowers(ctx: RunContext[TurnRun]) -> str:
 
 
 async def fish(ctx: RunContext[TurnRun]) -> str:
-    """Try your luck fishing off the pier (about half the time you catch one)."""
+    """Try your luck fishing off the pier (you catch one about two times in three)."""
     run, me = ctx.deps, _me(ctx.deps)
     seed = world_state.get_int("seed", 7)
-    if not seeded.chance(seed, run.round, 0.5, "fish", run.slug, run.calls_left):
+    if not seeded.chance(seed, run.round, defaults.FISH_CHANCE, "fish", run.slug, run.calls_left):
         events.record(run, "fished", f"{me.first_name} fished and caught nothing.")
         return "Nothing bites."
     made = inventory.grant(run.slug, "fish")

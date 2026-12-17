@@ -14,6 +14,8 @@ from app.mind.social_service import get_social_manager
 from app.sim.a2a_service import get_a2a_manager
 from app.sim.narrator_service import get_narrator_manager
 from app.sim.turn_service import get_turn_manager
+from app.world.construction_service import get_construction_manager
+from app.world.disaster_service import get_disaster_manager
 from app.world.economy_service import get_economy_manager
 from app.world.gathering_service import get_gathering_manager
 from app.world.governance_service import get_governance_manager
@@ -39,6 +41,7 @@ def wire() -> None:
         get_relationship_manager(), get_social_manager(), get_a2a_manager(), get_turn_manager(),
         get_economy_manager(), get_item_manager(), get_work_manager(), get_narrator_manager(),
         get_governance_manager(), get_justice_manager(), get_gathering_manager(),
+        get_disaster_manager(), get_construction_manager(),
     ):  # fmt: skip
         tools.register(owner.tools())
     turns, a2a = get_turn_manager(), get_a2a_manager()
@@ -46,6 +49,10 @@ def wire() -> None:
     # The bedtime line comes first in the to-do, before offers and routines.
     turns.add_view_provider(
         todo=lambda slug: get_needs_manager().todo(slug, village.current_round())
+    )
+    # Then food: the to-do is cut from the end, and these lines must not be lost.
+    turns.add_view_provider(
+        todo=lambda slug: get_item_manager().urgent_todo(slug, village.current_round())
     )
     turns.add_view_provider(flags=a2a.flags, todo=a2a.todo)
     turns.add_view_provider(
@@ -61,7 +68,11 @@ def wire() -> None:
     economy.set_shop_owners(work.workplaces())
     work.set_owners(work.workplaces())
     turns.add_view_provider(todo=work.todo, flags=work.flags)
-    turns.add_view_provider(todo=get_justice_manager().todo)
+    turns.add_view_provider(todo=get_justice_manager().todo, flags=get_justice_manager().flags)
+    disasters = get_disaster_manager()
+    turns.add_view_provider(flags=disasters.flags, todo=disasters.todo, banned=disasters.banned)
+    building = get_construction_manager()
+    turns.add_view_provider(flags=building.flags, todo=building.todo)  # doc 35: contracts
     turns.add_view_provider(todo=lambda slug: village.calendar_todo(village.current_round()))
     turns.add_view_provider(
         todo=lambda slug: get_item_manager().pantry_todo(slug, village.current_round())
@@ -73,6 +84,8 @@ def wire() -> None:
     turns.add_round_hook(_economy_round)
     for hook in (
         get_village_manager().on_round,
+        get_disaster_manager().on_round,  # doc 35: fires burn after the hour's wear
+        work.on_round,  # doc 34: work blocks play their shifts before turns are chosen
         get_item_manager().on_round,
         a2a.on_round,
         gov.on_round,

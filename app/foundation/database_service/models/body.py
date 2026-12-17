@@ -8,11 +8,12 @@ from pydantic import BaseModel, field_validator
 
 from app import defaults
 
-__all__ = ["AWAY", "DEAD", "STATS", "Body"]
+__all__ = ["AWAY", "DEAD", "REMOVED", "STATS", "Body"]
 
 STATS = ("health", "energy", "fullness", "mood", "social")
 DEAD = "dead"  # final (doc 24): nothing brings a villager back
 AWAY = "away"  # the user's villager left for now (plan 27): no turns, no needs, unseen
+REMOVED = "removed"  # the place of someone the Overseer took out: no list shows them
 
 
 class Body(BaseModel):
@@ -59,7 +60,8 @@ class Body(BaseModel):
 
     @property
     def home_place(self) -> str:
-        return f"home_{self.home}"
+        """House 0 is no home (doc 34): the villager sleeps rough at the Harbour."""
+        return f"home_{self.home}" if self.home else "port"
 
     def skill(self, name: str) -> int:
         return int(self.skills.get(name, 0))
