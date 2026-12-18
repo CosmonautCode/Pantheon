@@ -93,8 +93,10 @@ function lying(ctx, L, sx, sy, z, grey) {
   ctx.restore();
 }
 
+const SIZE = 0.8;  // villagers at 80% of their designed size (the user's choice of 2026-12-18)
+
 function villager(ctx, a, now) {
-  const z = Iso.Cam.zoom, b = a.body;
+  const zoom = Iso.Cam.zoom, z = zoom * SIZE, b = a.body;
   if (b.status === "dead" && b.buried_round != null) return null; // buried: a headstone shows it
   let [sx, sy] = S(a.gx, a.gy, Ground.height(a.gx, a.gy));
   if (a.shutIn && !a.moving && b.status !== "dead") return [sx, sy - 24 * z];  // doc 35: behind the boards, out of sight
@@ -110,7 +112,7 @@ function villager(ctx, a, now) {
   // Lie down only on arrival: the status changes when the walk home starts, not when it ends.
   if ((b.status === "asleep" || b.status === "unconscious") && !a.moving) {
     lying(ctx, L, sx, sy, z, false);
-    ctx.fillStyle = "#16324a"; ctx.font = `${Math.round(10 * z)}px Segoe UI, sans-serif`;
+    ctx.fillStyle = "#16324a"; ctx.font = `${Math.round(10 * zoom)}px Segoe UI, sans-serif`;
     ctx.fillText(b.status === "asleep" ? "z" : "x", sx + 4 * z, sy - 8 * z - ((now / 400) % 4) * z);
     return [sx, sy - 6 * z];
   }
@@ -132,7 +134,7 @@ function villager(ctx, a, now) {
   Poses.draw(ctx, a, sx, sy, z, now, look);
   ctx.restore();
   if (a.working) {  // doc 34: at work in a block, with the hours left
-    ctx.fillStyle = "#f3d98b"; ctx.font = `${Math.round(9 * z)}px Segoe UI, sans-serif`;
+    ctx.fillStyle = "#f3d98b"; ctx.font = `${Math.round(9 * zoom)}px Segoe UI, sans-serif`;
     ctx.fillText(`\u2692 ${a.working}h`, sx + 5 * z, sy - 26 * z);
   }
   if (a.panic) {  // doc 35: a zombie is here
@@ -207,5 +209,5 @@ function sky(ctx, world, vw, vh, now) {
   if (world.weather === "heatwave") { ctx.fillStyle = "rgba(255,180,60,0.1)"; ctx.fillRect(0, 0, vw, vh); }
 }
 
-window.Life = { tree, stall, box, lamp, glow, villager, overseer, bubble, nameTag, sky, faceOf };
+window.Life = { SIZE, tree, stall, box, lamp, glow, villager, overseer, bubble, nameTag, sky, faceOf };
 })();
