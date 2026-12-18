@@ -59,7 +59,7 @@ def test_offered_sites_are_renewed_when_another_site_takes_their_land(own_map):
 
 def test_an_older_save_with_overlapping_sites_moves_the_later_one_once(own_map):
     fire, heli = _open("fire_station"), _open("helipad")
-    contracts.choose_site(fire["id"], 1, "kodi", 4)
+    fire_site = contracts.choose_site(fire["id"], 1, "kodi", 4)["chosen"]
     same = heli["sites"][0]  # as an older save did: placed over the fire station's site
     place_add.add_place(f"site_{heli['id']}", same["x"], same["y"], same["w"], same["h"])
     heli.update(status="building", site=f"site_{heli['id']}", chosen=same)
@@ -68,5 +68,9 @@ def test_an_older_save_with_overlapping_sites_moves_the_later_one_once(own_map):
     moved = contracts.get(heli["id"])["chosen"]
     assert not _overlap(moved, contracts.get(fire["id"])["chosen"])
     assert any("overlapped another site" in e["text"] for e in events.latest(10, kind="site_moved"))
-    overlap.separate(7)
+    for hour in (7, 8, 9):  # once moved, it stays: its own built tiles do not count against it
+        overlap.separate(hour)
     assert contracts.get(heli["id"])["chosen"] == moved
+    assert len(events.latest(20, kind="site_moved")) == 1
+    overlap.separate(10)  # a site that never overlapped is never moved
+    assert contracts.get(fire["id"])["chosen"] == fire_site

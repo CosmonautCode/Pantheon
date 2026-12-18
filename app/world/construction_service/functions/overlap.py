@@ -22,12 +22,15 @@ def renew() -> None:
 
 def separate(round_no: int) -> None:
     """A building site that overlaps an earlier one, with no hour worked, moves to free land.
-    The Clerk says where. A site with work on it stays (its builders chose it)."""
-    for c in contracts.active():
+    The Clerk says where. A site with work on it stays (its builders chose it), and so does the
+    earlier of two: only the later moves."""
+    active = contracts.active()
+    for c in active:
         key, chosen = c.get("site"), c.get("chosen")
         if c["status"] != "building" or not chosen or c["rebuild"] or c["have"]["hours"]:
             continue
-        if sites.free(chosen, ignore=key):
+        later = {f"site_{o['id']}" for o in active if o["id"] > c["id"]}
+        if not sites.overlaps(chosen, ignore=frozenset({key, *later})):
             continue
         place_add.remove_place(key)
         found = sites.find(chosen["w"], chosen["h"], limit=1)
