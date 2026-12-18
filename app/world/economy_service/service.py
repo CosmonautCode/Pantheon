@@ -12,6 +12,7 @@ from app.world.economy_service.functions import econ_rules as economy_rules
 from app.world.economy_service.functions import ledger as economy_ledger
 from app.world.economy_service.functions import payroll as economy_payroll
 from app.world.economy_service.functions import public_works as economy_public_works
+from app.world.economy_service.functions import relief as economy_relief
 from app.world.economy_service.functions import shop_prices as economy_shop_prices
 from app.world.economy_service.functions import tools as economy_tools
 from app.world.economy_service.functions import workday as economy_workday
@@ -119,6 +120,7 @@ class EconomyManager:
         event: tuple | None = None,
     ) -> None:
         economy_payroll.on_round(round_no, workplaces, on_leave, event)
+        economy_relief.on_round(round_no)
 
     def todo(self, slug: str, round_no: int, banker: str | None) -> list[str]:
         return economy_payroll.todo(slug, round_no, banker) + economy_public_works.todo(slug)

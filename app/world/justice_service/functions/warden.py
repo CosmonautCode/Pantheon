@@ -5,39 +5,21 @@ A complaint is ruled one hour after the suspect is arrested (doc 35: a report wa
 bring a fine to the Treasury, damages to the victim and detention (plan 14 E15); what the
 guilty cannot pay becomes a debt. A complaint with nothing behind it in the log is dismissed
 and goes on the filer's public record.
+
+Which crimes a complaint is about, and which were tried already, is ``record.py``.
 """
 
 from __future__ import annotations
-
-import re
 
 from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, events, justice, town
 from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
-from app.world.justice_service.functions import enforcement
+from app.world.justice_service.functions import enforcement, record
 from app.world.map_service import get_map_manager
 
-__all__ = ["LOOKBACK", "evidence", "overturn", "rule_due"]
-
-_EVENT_ID = re.compile(r"\(event #(\d+)\)")
-LOOKBACK = 48
-
-
-def evidence(complaint: dict) -> list[dict]:
-    """Crimes the log shows by the accused against the filer, close to the complaint. A report
-    of a witnessed crime (doc 35) names its event: that event is the evidence."""
-    found = _EVENT_ID.search(complaint["what"] or "")
-    if found or complaint["filer"] == enforcement.VILLAGE:
-        event = events.get(int(found.group(1))) if found else None
-        return [event] if event and event["actor"] == complaint["accused"] else []
-    return [
-        e for e in events.latest(500)
-        if e["actor"] == complaint["accused"] and e["kind"] in defaults.CRIMES
-        and e["data"].get("victim", e["target"]) == complaint["filer"]
-        and complaint["round"] - LOOKBACK <= e["round"] <= complaint["round"]
-    ]  # fmt: skip
+__all__ = ["overturn", "rule_due"]
 
 
 def _harsher(fine: int, detention: int) -> tuple[int, int]:
@@ -60,8 +42,8 @@ def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> 
     damages = sum(defaults.CRIMES[e["kind"]][2] for e in crimes) + stolen
     detention = max((defaults.CRIMES[e["kind"]][1] for e in crimes), default=0)
     fine, detention = _harsher(fine, detention)
-    victim = next((e["data"].get("victim", e["target"]) for e in crimes
-                   if e["data"].get("victim", e["target"]) in agents.slugs()), None)  # fmt: skip
+    victims = [record.victim_of(e) for e in crimes]
+    victim = next((v for v in victims if v in agents.slugs()), None)
     economy, parts = get_economy_manager(), []
     body = bodies.get(accused)
     cash = body.credits if body else 0
@@ -89,22 +71,24 @@ def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> 
 
 
 def _rule(complaint: dict, round_no: int) -> None:
-    found = evidence(complaint)
+    found = record.evidence(complaint)
     paid: dict = {"owed": 0}
     accused = agents.name_of(complaint["accused"])
     filer = "the village" if complaint["filer"] == enforcement.VILLAGE else (
         agents.name_of(complaint["filer"])
     )  # fmt: skip
     if found:
-        what = ", ".join(sorted({e["kind"] for e in found}))
         penalty = _penalise(complaint, found, round_no, paid)
-        ruling = f"Upheld: the record shows {accused} {what} {filer}. {accused} {penalty}."
+        ruling = f"Upheld: the record shows {accused} {record.deeds(found)}. {accused} {penalty}."
         status = "upheld"
+        record.mark_ruled(found)
         if complaint["filer"] in agents.slugs():
             get_relationship_manager().apply_deed(
                 complaint["accused"], complaint["filer"], "complaint_upheld", round_no=round_no,
                 reason="their complaint against me was upheld",
             )  # fmt: skip
+    elif record.already_ruled(complaint):
+        ruling = f"Dismissed: the Warden already ruled on what {filer} complains of."
     else:
         ruling = f"Dismissed: nothing in the record supports {filer}'s complaint against {accused}."
         status = "dismissed"

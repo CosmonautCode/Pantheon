@@ -92,11 +92,13 @@ async def test_a_councillor_proposal_is_refused_when_the_council_is_full(world):
     assert calls[0]["refused"] and "full" in calls[0]["result"]
 
 
-async def test_a_place_tool_is_refused_after_walking_away_from_the_place(world):
+async def test_a_place_tool_is_no_longer_offered_after_walking_away_from_the_place(world):
     bodies.update("nell", place="cafe", credits=20)
     calls = await _act(world, "nell", call("go_to", place="the Market"), call("buy_meal"))
     assert not calls[0]["refused"], calls[0]["result"]
-    assert calls[1]["refused"] and "left the place" in calls[1]["result"]
+    offered = [{t.name for t in info.function_tools} for s, info in world.seen if s == "nell"]
+    assert "buy_meal" in offered[0] and "buy_meal" not in offered[1]
+    assert not any(c["name"] == "buy_meal" and not c["refused"] for c in calls)
     assert bodies.get("nell").credits == 20
 
 

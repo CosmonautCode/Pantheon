@@ -161,7 +161,8 @@ async def steal(ctx: RunContext[TurnRun], villager: str, what: str = "credits") 
         if item_id is None:
             raise Refused(f"{body.first_name} carries no {what}.")
         items.move(item_id, run.slug, "hand")
-        data["item"], loot = what.strip().lower(), f"a {what.strip().lower()}"
+        data["item"], data["item_id"] = what.strip().lower(), item_id  # returned at an arrest
+        loot = f"a {what.strip().lower()}"
     if noticed:
         data["deed"] = "stolen_from"
         events.record(run, "stole", f"{_me(run)} stole {loot} from {body.first_name}!",

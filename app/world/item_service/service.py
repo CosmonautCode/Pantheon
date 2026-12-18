@@ -8,6 +8,7 @@ from app.world.item_service.functions import boat_trade as item_boat_trade
 from app.world.item_service.functions import buy_orders as item_buy_orders
 from app.world.item_service.functions import buying as item_buying
 from app.world.item_service.functions import catalogue as item_catalogue
+from app.world.item_service.functions import food_order as item_food_order
 from app.world.item_service.functions import food_sources as item_food_sources
 from app.world.item_service.functions import hunger as item_hunger
 from app.world.item_service.functions import inventory as item_inventory
@@ -68,6 +69,7 @@ class ItemManager:
     async def on_round(self, round_no: int) -> None:
         item_shop_tools.seed_shelves()
         item_restock.standing_order(round_no)  # doc 34, O4: once a day while the boat is in
+        item_food_order.order(round_no)  # then food enough that the balance is not below zero
         item_menu_price.update()  # doc 34, O10
 
     def urgent_todo(self, slug: str, round_no: int) -> list[str]:

@@ -131,9 +131,10 @@ def _stuck(me: Body) -> str | None:
 
 def _closed(me: Body, run: TurnRun) -> tuple[str, str | None]:
     weather = get_map_manager().weather(get_village_manager().seed(), run.round)
-    return weather, get_map_manager().closed_reason(
-        me.place, run.round, weather, extras.closed_places()
-    )
+    run.shut = extras.closed_places()  # a move during the turn checks its new place by these
+    closed = get_map_manager().closed_reason(me.place, run.round, weather, run.shut)
+    run.place_open = closed is None
+    return weather, closed
 
 
 def _gates(me: Body, run: TurnRun, closed: str | None) -> TurnView:

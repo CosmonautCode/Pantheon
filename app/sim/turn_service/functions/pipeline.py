@@ -91,10 +91,10 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
         hub.publish("turn.started", agent=slug, kind=kind, turn_id=run.turn_id, round=round_no,
                     place=run.place)  # fmt: skip
         streamer = live.Streamer(slug, run.turn_id)
+        tools = get_tool_manager().tools_for(prepared.view)
+        run.offered = frozenset(tool.name for tool in tools)
         try:
-            result = await get_llm_manager().generate(
-                request, get_tool_manager().tools_for(prepared.view), on_event=streamer
-            )
+            result = await get_llm_manager().generate(request, tools, on_event=streamer)
         except LlmError as err:
             streamer.flush()
             if run.ended or run.calls_left <= 0:  # the model kept going after its budget

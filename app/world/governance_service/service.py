@@ -42,6 +42,11 @@ class GovernanceManager:
         gov_founding.seed(round_no)
         gov_elections.on_round(round_no, gov_regime.get())
         gov_mayor_desk.on_round(round_no, gov_regime.get())
+        gov_public_jobs.expire(round_no)
+
+    def pay_repair(self, slug: str, place: str, name: str, round_no: int) -> str:
+        """Pay ``slug`` a public repair job for ``place``; the text to add ("" if none)."""
+        return gov_public_jobs.pay_repair(slug, place, name, round_no)
 
     def governor_briefing(self, slug: str) -> list[str]:
         """What the governor is told about the office in their own prompt (empty for others)."""

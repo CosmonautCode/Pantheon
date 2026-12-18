@@ -53,7 +53,8 @@ async def go_to(ctx: RunContext[TurnRun], place: str) -> str:
     run.place = key
     events.record(run, "moved", f"{me.first_name} arrived at {target.name}.",
                   data={"from": origin, "to": key, "minutes": minutes})  # fmt: skip
-    note = opening.closed_reason(key, run.round, sky)
+    note = opening.closed_reason(key, run.round, sky, run.shut)
+    run.place_open = note is None  # the place tools offered next follow the new place
     turned = [b.first_name for b in bodies.at_place(key) if b.status == "zombie"]
     if turned:  # doc 35
         return f"You reach {target.name}. ZOMBIE! {', '.join(turned)} is here. Get out now!"

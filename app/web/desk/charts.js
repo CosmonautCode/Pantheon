@@ -28,6 +28,15 @@ function scale(values, yMax, integer) {
   return { top: Math.max(every, Math.ceil(max / every) * every), every };
 }
 
+// A scale that also reaches below zero: {bottom, top, every}, zero always on a grid line.
+function signedScale(values, integer) {
+  const found = values.filter((v) => v != null), low = Math.min(0, ...found), high = Math.max(0, ...found);
+  if (low >= 0) return { bottom: 0, ...scale(found, null, integer) };
+  let every = step(Math.max(high - low, integer ? 4 : 1));
+  if (integer) every = Math.max(1, Math.round(every));
+  return { bottom: Math.floor(low / every) * every, top: Math.ceil(high / every) * every, every };
+}
+
 function waiting(el, title, n) {
   el.innerHTML = `<h3>${esc(title)}</h3><p class="muted">The history builds up hour by hour (${n} so far). Press play to fill this chart.</p>`;
 }
@@ -55,12 +64,13 @@ function line(el, { title, series, xs, ...opt }) {
   const legend = series.length > 1 ? `<div class="legend">${series.map((s, k) => `<span><i style="background:${s.colour || SERIES[k]}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
   const [W, H] = opt.fit ? measure(el, `<h3>${esc(title)}</h3>${legend}`) : [640, 230];
   const L = 52, R = series.length <= 4 ? 92 : 16, T = 14, B = 28;
-  const { top, every } = scale(series.flatMap((s) => s.values), opt.yMax, opt.integer);
+  const values = series.flatMap((s) => s.values);
+  const { bottom, top, every } = opt.signed ? signedScale(values, opt.integer) : { bottom: 0, ...scale(values, opt.yMax, opt.integer) };
   const n = xs.length - 1;
-  const X = (i) => L + ((W - L - R) * i) / n, Y = (v) => T + (H - T - B) * (1 - v / top);
+  const X = (i) => L + ((W - L - R) * i) / n, Y = (v) => T + (H - T - B) * (1 - (v - bottom) / (top - bottom));
   let svg = "";
-  for (let t = 0; t <= top + 1e-9; t += every) {
-    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${GRID}"/>`;
+  for (let t = bottom; t <= top + 1e-9; t += every) {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${bottom < 0 && Math.abs(t) < 1e-9 ? DIM : GRID}"/>`;
     svg += `<text x="${L - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="${DIM}">${fmt(t, { prefix: opt.prefix, digits: opt.digits ?? (every < 1 ? 2 : 0) })}</text>`;
   }
   [0, Math.round(n / 2), n].forEach((i, k, all) => {

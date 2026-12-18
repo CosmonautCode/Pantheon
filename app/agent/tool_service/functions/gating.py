@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from app.agent.tool_service.functions import registry
-from app.foundation.common_service.models.tools import ToolDef, TurnView
+from dataclasses import replace
 
-__all__ = ["SHORT_KINDS", "SHORT_TURN_TOOLS", "allowed", "at_place", "for_turn"]
+from app.agent.tool_service.functions import registry
+from app.foundation.common_service.models.tools import ToolDef, TurnRun, TurnView
+
+__all__ = [
+    "SHORT_KINDS", "SHORT_TURN_TOOLS", "allowed", "at_place", "for_model", "for_turn", "usable",
+]  # fmt: skip
 
 _TIER_ORDER = {"core": 0, "situational": 1, "place": 2}
 # Reactions, conversation lines and event turns are a few actions long: only these tools.
@@ -37,8 +41,30 @@ def allowed(defn: ToolDef, view: TurnView) -> bool:
     return defn.needs <= view.flags
 
 
+def _anywhere(defn: ToolDef, view: TurnView) -> bool:
+    """Allowed now, or a place tool that would be allowed at one of its places when open."""
+    if not defn.places:
+        return allowed(defn, view)
+    return any(allowed(defn, replace(view, place=place, place_open=True)) for place in defn.places)
+
+
+def usable(defn: ToolDef, run: TurnRun) -> bool:
+    """Whether a tool works where the villager stands now (a move changes it mid-turn)."""
+    return not defn.places or (at_place(defn, run.place) and run.place_open)
+
+
+def _sort(found: list[ToolDef]) -> list[ToolDef]:
+    return sorted(found, key=lambda d: (_TIER_ORDER.get(d.tier, len(_TIER_ORDER)), d.name))
+
+
+def for_model(view: TurnView) -> list[ToolDef]:
+    """The tools a model turn carries: ``for_turn`` and the place tools of other places. Each
+    step shows the model only the ones ``usable`` where the villager is (``wrap.build``), so a
+    villager who walks during the turn gets the new place's tools."""
+    return _sort([defn for defn in registry.all_defs() if _anywhere(defn, view)])
+
+
 def for_turn(view: TurnView) -> list[ToolDef]:
     """Core tools first, each tier by name: the list starts the same for every villager, so the
     local engine reads that start once and keeps it (plan 29)."""
-    found = [defn for defn in registry.all_defs() if allowed(defn, view)]
-    return sorted(found, key=lambda d: (_TIER_ORDER.get(d.tier, len(_TIER_ORDER)), d.name))
+    return _sort([defn for defn in registry.all_defs() if allowed(defn, view)])
