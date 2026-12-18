@@ -8,10 +8,12 @@ const BASE = 6;
 
 // ---- shared pieces ------------------------------------------------------------------------
 function speckle(ctx, f, len, h, colour, n, seed) {
+  const list = [];
   for (let i = 0; i < n; i++) {
     const u = E.hash(seed + i, 1) * len, v = E.hash(seed, i + 3) * h;
-    E.rect(ctx, f, u, v, u + 0.025, v + 0.35, colour);
+    list.push([u, v, u + 0.025, v + 0.35, colour]);
   }
+  E.rects(ctx, f, list);
 }
 function quoins(ctx, f, len, h, colour, w = 0.17) {
   for (let v = 0, k = 0; v < h - 0.5; v += 2.4, k++) {
@@ -102,8 +104,9 @@ function styleA(v = {}) {
     plinth: 2.2, wallH: 17, roofH: 13, overhang: 0.16,
     plinthColour: "#a89b86", wall, roof: v.roof || "#c3603e", eaveColour: "#f7f3ea", ridgeColour: "#8f3f27", vergeColour: "#f7f3ea",
     plinthDeco(c, f, len, h) {
-      for (let u = 0.05, k = 0; u < len; u += 0.3, k++) E.line(c, f, u, 0, u, h, "#8a7e6b", 0.4);
-      E.line(c, f, 0, h * 0.5, len, h * 0.5, "#8a7e6b", 0.35);
+      const joints = [[0, h * 0.5, len, h * 0.5]];
+      for (let u = 0.05; u < len; u += 0.3) joints.push([u, 0, u, h]);
+      E.lines(c, f, joints, "#8a7e6b", 0.4);
     },
     wallDeco(c, f, len, h, side, doorU) {
       speckle(c, f, len, h, "#e3ddcf", Math.round(len * 22), Math.round(len * 100 + h));
@@ -150,18 +153,17 @@ function styleA(v = {}) {
       E.oval(c, f, w / 2, h * 0.38, 0.13, 2.2, "#c9c1b1", 14);
       E.oval(c, f, w / 2, h * 0.38, 0.1, 1.7, "#3a3430", 14);
     },
-    slopeDeco(c, f, L) {
-      E.clip(c, f, () => {
-        for (let v = 0, row = 0; v < 1; v += 0.11, row++) {
-          for (let u = (row % 2) * 0.07; u < L; u += 0.14) {
-            const t = 0.92 + E.hash(u * 7, row) * 0.16;
-            E.rect(c, f, u, v, u + 0.13, v + 0.115, E.shade(f.colour, t));
-            E.line(c, f, u + 0.105, v, u + 0.105, v + 0.11, E.shade(f.colour, 0.72), 0.5);      // barrel shadow
-            E.line(c, f, u + 0.03, v + 0.01, u + 0.03, v + 0.1, E.shade(f.colour, 1.18), 0.4);  // highlight
-          }
-          E.line(c, f, 0, v, L, v, E.shade(f.colour, 0.66), 0.45);
+    slopeDeco(c, f, L) {  // barrel tiles: each with a shadow and a highlight, in rows
+      const cells = [], shadows = [], lights = [], rows = [];
+      for (let v = 0, row = 0; v < 1; v += 0.11, row++) {
+        for (let u = (row % 2) * 0.07; u < L; u += 0.14) {
+          cells.push([u, v, u + 0.13, v + 0.115, E.vary(f.colour, 0.92 + E.hash(u * 7, row) * 0.16)]);
+          shadows.push([u + 0.105, v, u + 0.105, v + 0.11]); lights.push([u + 0.03, v + 0.01, u + 0.03, v + 0.1]);
         }
-      });
+        rows.push([0, v, L, v]);
+      }
+      E.rects(c, f, cells); E.lines(c, f, shadows, E.shade(f.colour, 0.72), 0.5);
+      E.lines(c, f, lights, E.shade(f.colour, 1.18), 0.4); E.lines(c, f, rows, E.shade(f.colour, 0.66), 0.45);
     },
     smoke: (r) => [[r.x1 - 0.55, (r.y0 + r.y1) / 2, r.zr + 11]],
     onRoof(ctx, r) {

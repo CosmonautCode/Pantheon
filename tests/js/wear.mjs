@@ -16,7 +16,7 @@ const ctx = new Proxy({}, {
   set(target, key, value) { target[key] = value; return true; },
 });
 const document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
-const context = { console, Math, JSON, Number, Array, Object, String, Set, Map, parseInt, document, devicePixelRatio: 1 };
+const context = { console, Math, JSON, Number, Array, Object, String, Set, Map, parseInt, document, devicePixelRatio: 1, performance };
 context.window = context;
 vm.createContext(context);
 const MODELS = ["model_engine.js", "model_shapes.js", "model_kit.js", "model_houses.js", "model_houses2.js",

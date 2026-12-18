@@ -83,6 +83,28 @@ function shape(ctx, f, uvs, colour) {
 function line(ctx, f, u0, v0, u1, v1, colour, width) {
   stroke(ctx, [at(f, u0, v0), at(f, u1, v1)], lit(f, colour), width);
 }
+// Many lines of one colour in one stroke: segs [[u0, v0, u1, v1], ...] (far fewer canvas calls).
+function lines(ctx, f, segs, colour, width) {
+  if (!segs.length) return;
+  ctx.beginPath();
+  for (const [u0, v0, u1, v1] of segs) { const a = at(f, u0, v0), b = at(f, u1, v1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+  ctx.strokeStyle = lit(f, colour); ctx.lineWidth = width * Iso.Cam.zoom; ctx.lineJoin = "round"; ctx.stroke();
+}
+// Many rectangles, one fill for each colour: list [[u0, v0, u1, v1, colour], ...].
+function rects(ctx, f, list) {
+  const by = new Map();
+  for (const r of list) { if (!by.has(r[4])) by.set(r[4], []); by.get(r[4]).push(r); }
+  for (const [colour, group] of by) {
+    ctx.beginPath();
+    for (const [u0, v0, u1, v1] of group) {
+      const a = at(f, u0, v0), b = at(f, u1, v0), c = at(f, u1, v1), d = at(f, u0, v1);
+      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
+    }
+    ctx.fillStyle = lit(f, colour); ctx.fill();
+  }
+}
+// A shade in one of a few steps, so a surface of varied stones batches into a few fills.
+const vary = (colour, f) => shade(colour, Math.round(f * 20) / 20);
 function oval(ctx, f, u, v, ru, rv, colour, n = 14) {
   const pts = [];
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; pts.push(at(f, u + Math.cos(a) * ru, v + Math.sin(a) * rv)); }
@@ -140,5 +162,5 @@ function box(x0, y0, z0, x1, y1, z1, colour, deco = {}) {
 }
 
 window.Eng = { state, S, ZS, rgb, mix, shade, hash, poly, stroke, face, visible, facing, light, lit, at,
-  rect, shape, line, oval, emit, glass, board, clip, drawFaces, underside, box, turn, sub };
+  rect, shape, line, lines, rects, vary, oval, emit, glass, board, clip, drawFaces, underside, box, turn, sub };
 })();

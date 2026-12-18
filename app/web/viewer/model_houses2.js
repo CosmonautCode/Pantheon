@@ -12,10 +12,7 @@ function styleB(v = {}) {
     plinth: 3, wallH: 16, roofH: 15, overhang: 0.2,
     plinthColour: "#9b5a44", wall: plaster, roof: v.roof || "#6f5b4b", eaveColour: "#3e2c20", ridgeColour: "#3e2c20", vergeColour: "#3e2c20",
     plinthDeco(c, f, len, h) {
-      for (let vv = 0, k = 0; vv < h; vv += 0.75, k++) {
-        E.line(c, f, 0, vv, len, vv, "#c9b8a2", 0.3);
-        for (let u = (k % 2) * 0.07; u < len; u += 0.14) E.line(c, f, u, vv, u, vv + 0.75, "#c9b8a2", 0.3);
-      }
+      Kit.brick(c, f, len, h, "#c9b8a2", 0.75);
     },
     wallDeco(c, f, len, h, side, doorU) {
       const posts = [0, len];
@@ -49,16 +46,18 @@ function styleB(v = {}) {
       E.line(c, f, w * 0.88, 0, w / 2, h * 0.6, beam, 1.2);
     },
     slopeDeco(c, f, L) {
-      E.clip(c, f, () => {
+      {  // wooden shingles, staggered rows
+        const cells = [], rows = [];
         for (let vv = 0, row = 0; vv < 1; vv += 0.085, row++) {
           for (let u = (row % 2) * 0.06; u < L; u += 0.12) {
             const w = 0.09 + E.hash(u * 5, row) * 0.03;
-            E.rect(c, f, u, vv, u + w, vv + 0.09, E.shade(f.colour, 0.86 + E.hash(row, u * 9) * 0.26));
+            cells.push([u, vv, u + w, vv + 0.09, E.vary(f.colour, 0.86 + E.hash(row, u * 9) * 0.26)]);
           }
-          E.line(c, f, 0, vv, L, vv, E.shade(f.colour, 0.6), 0.5);
+          rows.push([0, vv, L, vv]);
         }
+        E.rects(c, f, cells); E.lines(c, f, rows, E.shade(f.colour, 0.6), 0.5);
         for (let i = 0; i < 10; i++) E.oval(c, f, E.hash(i, 9) * L, E.hash(9, i) * 0.4, 0.035, 0.025, i % 2 ? "#6f8a3a" : "#87a147", 7);  // moss
-      });
+      }
     },
     smoke: (r) => [[r.x1 + 0.16, (r.y0 + r.y1) / 2, r.zr + 10]],
     extras(b) {
@@ -84,14 +83,7 @@ function styleC(v = {}) {
     plinthColour: "#8d8576", wall: "#b9ad97", roof: v.roof || "#56636f", eaveColour: "#3d4750", ridgeColour: "#38424b", vergeColour: "#eae6dc",
     plinthDeco() {},
     wallDeco(c, f, len, h, side, doorU) {
-      for (let vv = 0, row = 0; vv < h; vv += 2.1, row++) {          // coursed stone
-        let u = -E.hash(row, 2) * 0.2;
-        while (u < len) {
-          const w = 0.16 + E.hash(u * 11, row) * 0.24, t = 0.88 + E.hash(row, u * 13) * 0.22;
-          E.rect(c, f, Math.max(0, u + 0.012), vv + 0.15, Math.min(len, u + w - 0.012), Math.min(h, vv + 2.0), E.shade("#b9ad97", t));
-          u += w;
-        }
-      }
+      Kit.rubble(c, f, len, h, "#b9ad97");  // coursed stone
       H.quoins(c, f, len, h, "#d4ccbb", 0.2);
       const wins = side === "front" ? [doorU - 0.85, doorU + 0.85] : side === "back" ? [len * 0.3, len * 0.7] : [len / 2];
       for (const u of wins) {
@@ -121,12 +113,12 @@ function styleC(v = {}) {
       H.pane(c, f, w / 2 - 0.09, h * 0.27, w / 2 + 0.09, h * 0.48, "#f3f0ea", "none");
     },
     slopeDeco(c, f, L) {
-      E.clip(c, f, () => {
-        for (let vv = 0, row = 0; vv < 1; vv += 0.075, row++) {
-          for (let u = (row % 2) * 0.05; u < L; u += 0.1) E.rect(c, f, u + 0.006, vv, u + 0.094, vv + 0.075, E.shade(f.colour, 0.88 + E.hash(u * 3, row) * 0.24));
-          E.line(c, f, 0, vv, L, vv, E.shade(f.colour, 0.62), 0.45);
-        }
-      });
+      const cells = [], rows = [];  // slates
+      for (let vv = 0, row = 0; vv < 1; vv += 0.075, row++) {
+        for (let u = (row % 2) * 0.05; u < L; u += 0.1) cells.push([u + 0.006, vv, u + 0.094, vv + 0.075, E.vary(f.colour, 0.88 + E.hash(u * 3, row) * 0.24)]);
+        rows.push([0, vv, L, vv]);
+      }
+      E.rects(c, f, cells); E.lines(c, f, rows, E.shade(f.colour, 0.62), 0.45);
     },
     smoke: (r) => [[r.x1 - 0.15, (r.y0 + r.y1) / 2, r.zr + 9.6]],
     onRoof(ctx, r) {

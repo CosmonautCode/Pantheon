@@ -406,6 +406,7 @@ function frame(now) {
   ctx.fillRect(0, 0, w, h);
   if (state.world) {
     Iso.ease();
+    Models.frame();  // new building images wait until the zoom rests (models.js)
     follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);

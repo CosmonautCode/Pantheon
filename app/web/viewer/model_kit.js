@@ -6,33 +6,43 @@ const E = Eng, BASE = 6;
 
 // ---- wall surfaces ---------------------------------------------------------------------------
 function brick(c, f, len, h, mortar = "#c9b8a2", course = 1.1) {
+  const rows = [], joints = [];
   for (let v = 0, k = 0; v < h; v += course, k++) {
-    E.line(c, f, 0, v, len, v, mortar, 0.25);
-    for (let u = (k % 2) * 0.07; u < len; u += 0.14) E.line(c, f, u, v, u, v + course, mortar, 0.22);
+    rows.push([0, v, len, v]);
+    for (let u = (k % 2) * 0.07; u < len; u += 0.14) joints.push([u, v, u, v + course]);
   }
+  E.lines(c, f, rows, mortar, 0.25); E.lines(c, f, joints, mortar, 0.22);
 }
 function ashlar(c, f, len, h, colour, course = 2.4, block = 0.42) {
+  const list = [];
   for (let v = 0, k = 0; v < h; v += course, k++) {
     for (let u = (k % 2) * block / 2 - block / 2; u < len; u += block) {
-      E.rect(c, f, Math.max(0, u + 0.012), v + 0.12, Math.min(len, u + block - 0.012), Math.min(h, v + course - 0.05), E.shade(colour, 0.94 + E.hash(u * 7, k) * 0.12));
+      list.push([Math.max(0, u + 0.012), v + 0.12, Math.min(len, u + block - 0.012), Math.min(h, v + course - 0.05), E.vary(colour, 0.94 + E.hash(u * 7, k) * 0.12)]);
     }
   }
+  E.rects(c, f, list);
 }
 function rubble(c, f, len, h, colour) {
+  const list = [];
   for (let v = 0, row = 0; v < h; v += 2.1, row++) {
     let u = -E.hash(row, 2) * 0.2;
     while (u < len) {
       const w = 0.16 + E.hash(u * 11, row) * 0.24;
-      E.rect(c, f, Math.max(0, u + 0.012), v + 0.15, Math.min(len, u + w - 0.012), Math.min(h, v + 2.0), E.shade(colour, 0.88 + E.hash(row, u * 13) * 0.22));
+      list.push([Math.max(0, u + 0.012), v + 0.15, Math.min(len, u + w - 0.012), Math.min(h, v + 2.0), E.vary(colour, 0.88 + E.hash(row, u * 13) * 0.22)]);
       u += w;
     }
   }
+  E.rects(c, f, list);
 }
 function boards(c, f, len, h, colour, step = 1.3) {
-  for (let v = step; v < h; v += step) E.line(c, f, 0, v, len, v, E.shade(colour, 0.72), 0.35);
+  const rows = [];
+  for (let v = step; v < h; v += step) rows.push([0, v, len, v]);
+  E.lines(c, f, rows, E.shade(colour, 0.72), 0.35);
 }
 function ribs(c, f, len, h, colour) {
-  for (let u = 0.03; u < len; u += 0.07) { E.line(c, f, u, 0, u, h, E.shade(colour, 1.14), 0.35); E.line(c, f, u + 0.03, 0, u + 0.03, h, E.shade(colour, 0.78), 0.35); }
+  const light = [], dark = [];
+  for (let u = 0.03; u < len; u += 0.07) { light.push([u, 0, u, h]); dark.push([u + 0.03, 0, u + 0.03, h]); }
+  E.lines(c, f, light, E.shade(colour, 1.14), 0.35); E.lines(c, f, dark, E.shade(colour, 0.78), 0.35);
 }
 function band(c, f, len, v0, v1, colour) { E.rect(c, f, 0, v0, len, v1, colour); }
 function pilasters(c, f, len, h, colour, every = 1.2, w = 0.12) {
@@ -102,13 +112,17 @@ function tiles(kind) {
   return (c, f, L) => {
     const rows = kind === "slate" ? 0.075 : kind === "metal" ? 1 : 0.1;
     if (kind === "metal") {
-      for (let u = 0.03; u < L; u += 0.09) { E.line(c, f, u, 0, u, 1, E.shade(f.colour, 1.2), 0.45); E.line(c, f, u + 0.04, 0, u + 0.04, 1, E.shade(f.colour, 0.75), 0.45); }
+      const light = [], dark = [];
+      for (let u = 0.03; u < L; u += 0.09) { light.push([u, 0, u, 1]); dark.push([u + 0.04, 0, u + 0.04, 1]); }
+      E.lines(c, f, light, E.shade(f.colour, 1.2), 0.45); E.lines(c, f, dark, E.shade(f.colour, 0.75), 0.45);
       return;
     }
+    const cells = [], courses = [];
     for (let v = 0, row = 0; v < 1; v += rows, row++) {
-      for (let u = (row % 2) * 0.06; u < L; u += 0.12) E.rect(c, f, u + 0.006, v, u + 0.114, v + rows, E.shade(f.colour, 0.88 + E.hash(u * 3, row) * 0.24));
-      E.line(c, f, 0, v, L, v, E.shade(f.colour, 0.62), 0.45);
+      for (let u = (row % 2) * 0.06; u < L; u += 0.12) cells.push([u + 0.006, v, u + 0.114, v + rows, E.vary(f.colour, 0.88 + E.hash(u * 3, row) * 0.24)]);
+      courses.push([0, v, L, v]);
     }
+    E.rects(c, f, cells); E.lines(c, f, courses, E.shade(f.colour, 0.62), 0.45);
   };
 }
 // A flat roof: its top, and a parapet around the edge (the far sides first).

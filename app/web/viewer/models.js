@@ -31,22 +31,42 @@ function homeStyle(p) {
 }
 
 const has = (p) => !!MAKE[p.kind];
-const cache = new Map();
-const MAX_IMAGES = 120;  // the oldest go first
+const cache = new Map();  // key -> image; the oldest go first
+const byPlace = new Map();  // the same images by place and look: base -> Map(level -> image)
+const MAX_IMAGES = 90;
+const MAX_ZOOM = 2.5;  // images are never drawn larger: closer in, they are scaled (at most 1.2x)
+const LEVELS = 2;  // zoom steps kept for each place: the newest and the one before
 const STEP = 1.06;  // images are drawn at zoom steps 6% apart and scaled to the zoom between
+const SETTLE_MS = 150;  // the zoom must rest this long before sharper images are drawn
+const PER_FRAME = 1;  // sharper images drawn in one frame while the zoom rests (the canvas
+// draws lazily, so a time budget would not see the real cost: a count does)
+const pace = { zoom: null, changed: 0, now: 0, drawn: 0 };  // drawn: images drawn, for tests
 
-// The model of place ``p`` drawn into an image, for this camera and the pass ("scene"/"lights").
+// Each frame (viewer.js): note whether the zoom is moving, and start this frame's count.
+function frame() {
+  pace.now = performance.now(); pace.left = PER_FRAME;
+  if (Iso.Cam.zoom !== pace.zoom) { pace.zoom = Iso.Cam.zoom; pace.changed = pace.now; }
+}
+// May a sharper image be drawn now? Not while zooming, and only a few a frame.
+const mayDraw = () => pace.now - pace.changed > SETTLE_MS && pace.left > 0;
+
+// The model of place ``p`` as an image, for this camera and the pass ("scene"/"lights"). While
+// the zoom moves, or the frame's budget is spent, the nearest zoom step already drawn is scaled
+// instead; a place never drawn yet is drawn at once.
 function image(p, pass) {
   const real = Iso.Cam.zoom, dpr = window.devicePixelRatio || 1;
-  const z = Math.pow(STEP, Math.round(Math.log(real) / Math.log(STEP)));
-  const key = [p.key, p.kind, p.x, p.y, p.w, p.h, Iso.Cam.rot, z.toFixed(4), p.state, !!p.burnt,
-    !!p.boarded, pass, dpr].join("|");
-  const found = cache.get(key);
+  const level = Math.round(Math.log(Math.min(real, MAX_ZOOM)) / Math.log(STEP)), z = Math.pow(STEP, level);
+  const base = [p.key, p.kind, p.x, p.y, p.w, p.h, Iso.Cam.rot, p.state, !!p.burnt, !!p.boarded, pass, dpr].join("|");
+  const key = `${base}|${level}`, found = cache.get(key);
   if (found) return found;
+  let near = null;
+  for (const m of (byPlace.get(base) || new Map()).values()) if (!near || Math.abs(m.level - level) < Math.abs(near.level - level)) near = m;
+  if (near && !mayDraw()) return near;
   Iso.Cam.zoom = z;
-  try { return draw(p, pass, key, z, dpr); } finally { Iso.Cam.zoom = real; }
+  try { return draw(p, pass, base, key, z, dpr, level); } finally { Iso.Cam.zoom = real; }
 }
-function draw(p, pass, key, z, dpr) {
+function draw(p, pass, base, key, z, dpr, level) {
+  pace.drawn += 1; pace.left -= 1;
   const top = HEIGHT[p.kind] || 75, pts = [];
   for (const [x, y] of [[p.x - 0.6, p.y - 0.6], [p.x + p.w + 0.6, p.y - 0.6], [p.x + p.w + 0.6, p.y + p.h + 0.6], [p.x - 0.6, p.y + p.h + 0.6]]) {
     for (const h of [0, top]) pts.push(Iso.screen(x, y, h));
@@ -62,9 +82,19 @@ function draw(p, pass, key, z, dpr) {
   const keep = { ...Eng.state };
   Object.assign(Eng.state, { pass, place: p, win: 0 });
   try { Eng.scene(MAKE[p.kind](p), g); } finally { Object.assign(Eng.state, keep); }
-  const [ax, ay] = Iso.screen(p.x, p.y, 0), made = { canvas, dx: x0 - ax, dy: y0 - ay, w, h, z };
-  while (cache.size >= MAX_IMAGES) cache.delete(cache.keys().next().value);
+  const [ax, ay] = Iso.screen(p.x, p.y, 0), made = { canvas, dx: x0 - ax, dy: y0 - ay, w, h, z, level, base };
+  while (cache.size >= MAX_IMAGES) {
+    const [oldKey, old] = cache.entries().next().value;
+    cache.delete(oldKey); byPlace.get(old.base)?.delete(old.level);
+  }
   cache.set(key, made);
+  if (!byPlace.has(base)) byPlace.set(base, new Map());
+  const mine = byPlace.get(base);
+  mine.set(level, made);
+  for (const [lv, old] of mine) {  // only the newest steps of a place are kept
+    if (mine.size <= LEVELS) break;
+    if (lv !== level) { mine.delete(lv); cache.delete(`${old.base}|${lv}`); }
+  }
   return made;
 }
 
@@ -110,5 +140,5 @@ function smoke(ctx, [x, y, zTop], now, seed) {
 // Where a place's name label sits, or null for the old table's height.
 function labelZ(p) { return has(p) ? LABEL[p.kind] ?? null : null; }
 
-window.Models = { has, building, labelZ, homeStyle, clear: () => cache.clear() };
+window.Models = { has, building, labelZ, homeStyle, frame, pace, clear: () => { cache.clear(); byPlace.clear(); } };
 })();
