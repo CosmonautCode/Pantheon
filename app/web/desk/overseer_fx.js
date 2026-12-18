@@ -9,6 +9,8 @@ const PRICE_KEYS = ["all", "wage", "meal", "drink", "treatment", "bread", "apple
 const ITEMS = ["bread", "apple", "fish", "stew", "tea", "medicine", "flowers", "book", "parts", "lantern", "toolkit", "gift_box", "painting", "chair"];
 const PLACES = ["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "pond", "terminal"];
 // Doc 35: the buildings that can burn (open places do not).
+// Plan 37: the places a villager can work (shift.JOBS), and "none" to take a job away.
+const JOB_PLACES = ["none", "cafe", "tavern", "market", "farm", "olive_grove", "port", "workshop", "clinic", "library", "watch_house", "graveyard", "press", "bank", "town_hall", "park", "black_market"];
 const BUILDINGS = ["cafe", "tavern", "library", "workshop", "press", "town_hall", "watch_house", "clinic", "bank", "black_market", "home_1", "home_2", "home_3"];
 const WEATHER = ["clear", "cloudy", "fog", "rain", "storm", "heatwave"];
 
@@ -76,6 +78,8 @@ const EFFECTS = [
     fields: [f.someone("dead", "Who lives again", "Nobody has died.")] },
   { id: "remove", group: "Mortals", name: "Take away", cast: "Take away", about: "Remove a villager from the simulation, or clear away the dead. Their body and their box go at once, and their cash goes to the Treasury. Bring in can return them later.",
     fields: [f.someone("anyone", "Who goes", "Nobody is here."), f.text()] },
+  { id: "job", group: "Mortals", name: "Give a job", cast: (f) => (f.place === "none" ? "Dismiss" : "Assign"), about: "Put a villager to work at a place. They keep it if nobody does, or join its staff if someone does. 'no job' ends their job, and a place they kept falls vacant.",
+    fields: [f.who(false), f.choice("place", "Workplace", JOB_PLACES, JOB_PLACES.map((p) => (p === "none" ? "no job" : p.replace(/_/g, " ")))), f.text()] },
   { id: "weather", group: "Fate", name: "The sky", cast: "Command the sky", about: "Override the weather for some hours. It changes mood, energy, walking, the boat and wear on buildings.",
     fields: [f.choice("kind", "Weather", WEATHER), f.slider("hours", "Hours", 1, 72, 6), f.text()] },
   { id: "event", group: "Fate", name: "Omen", cast: "Unleash", about: "Something happens to the island, with real effects.",

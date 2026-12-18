@@ -1,7 +1,8 @@
 """Work in a closed economy (plan 15). A shift at your own place makes goods (producers) or
 keeps your shop going; it pays nothing by itself. Working at someone else's place pays only
-when they hired you: a daily wage, paid by the employer at 18:00 for the share of an 8-shift
-day worked (the same rule as public salaries). Public servants are paid by the Treasury.
+when they hired you, or when you are its staff (plan 37): a daily wage, paid by the employer
+at 18:00 for the share of an 8-shift day worked (the same rule as public salaries). Public
+servants are paid by the Treasury. Who keeps each place is the job register.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, town, world_state
+from app.foundation.database_service.repositories import jobs as register
 from app.world.economy_service import get_economy_manager
 
 __all__ = [
@@ -25,7 +27,6 @@ __all__ = [
     "goods_for",
     "hire",
     "owner_of",
-    "set_owners",
     "payday",
     "todo",
 ]
@@ -119,16 +120,8 @@ def payday(round_no: int, pay, share_at) -> list[str]:
     return unpaid
 
 
-_owners: dict[str, str] = {}  # place: the villager whose workplace it is (wired at start)
-
-
-def set_owners(workplaces: dict[str, str]) -> None:
-    _owners.clear()
-    _owners.update({place: slug for slug, place in workplaces.items()})
-
-
 def owner_of(place: str) -> str | None:
-    return _owners.get(place)
+    return register.keeper_of(place)
 
 
 async def hire(ctx: RunContext[TurnRun], villager: str, daily_wage: int, days: int) -> str:
@@ -143,7 +136,7 @@ async def hire(ctx: RunContext[TurnRun], villager: str, daily_wage: int, days: i
     run = ctx.deps
     slug = agents.slug_for(villager)
     if owner_of(run.place) != run.slug:
-        raise Refused("You can only hire at your own workplace.")
+        raise Refused("You can only hire at the place you keep.")
     if town.laws_of("state_jobs"):  # doc 34
         raise Refused("Private hiring is banned: every job is a state job.")
     if slug is None or slug == run.slug or daily_wage < 1 or not 1 <= days <= 14:

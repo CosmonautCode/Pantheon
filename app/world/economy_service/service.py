@@ -111,12 +111,6 @@ class EconomyManager:
     def shop_owner(self, place: str) -> str | None:
         return economy_shop_prices.owner_of(place)
 
-    def set_shop_owners(self, workplaces: dict[str, str]) -> None:
-        economy_shop_prices.set_owners(workplaces)
-
-    def set_banker(self, slug: str | None) -> None:
-        economy_bank_tools.set_banker(slug)
-
     def on_round(
         self,
         round_no: int,

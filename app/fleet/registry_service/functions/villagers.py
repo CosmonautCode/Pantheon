@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.foundation.common_service.agents import AgentProfile
 
-__all__ = ["AGNES_PERSONA", "MOBA", "VILLAGERS", "VINCE_PERSONA"]
+__all__ = ["AGNES_PERSONA", "MOBA", "VILLAGERS", "VINCE_PERSONA", "WORKPLACES"]
 
 AGNES_PERSONA = (
     "You are Agnes Thorne, keeper of the Graveyard. You dig the graves and tend the stones. "
@@ -34,10 +34,20 @@ VINCE_PERSONA = (
 )
 
 
+# Plan 37: where each starts work. Cyrus has none: he means to be governor. Finch works in the
+# Kettle's kitchen, as Tilly's staff.
+WORKPLACES = {
+    "mira": "clinic", "jonas": "farm", "odette": "library", "rex": "watch_house",
+    "tilly": "cafe", "silas": "market", "bram": "press", "nell": "tavern", "hugo": "bank",
+    "agnes": "graveyard", "vince": "black_market", "rosa": "port", "moba": "park",
+    "finch": "cafe", "kodi": "workshop", "waffles": "town_hall",
+}  # fmt: skip
+
+
 def _v(slug, name, role, home, colour, temperament, skills, persona) -> AgentProfile:
     return AgentProfile(
         slug=slug, name=name, role=role, home=home, colour=colour, temperament=temperament,
-        skills=skills, persona=persona,
+        skills=skills, persona=persona, workplace=WORKPLACES.get(slug, ""),
     )  # fmt: skip
 
 

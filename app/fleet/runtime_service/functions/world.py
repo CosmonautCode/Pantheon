@@ -17,6 +17,7 @@ from app.sim.turn_service import get_turn_manager
 from app.world.governance_service import get_governance_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
+from app.world.work_service import get_work_manager
 
 __all__ = ["configure_model", "open_agent", "open_world"]
 
@@ -100,6 +101,8 @@ def open_world(
     for profile in profiles:
         open_agent(settings, profile, slugs)
     village.apply_ties(added)  # needs each villager's own store open
+    # Plan 37: jobs before the government, so the founding notice can rely on them.
+    get_work_manager().seed_jobs(village.current_round())
     # Now, not at the first hour: a new world is paused, and its government must already show.
     get_governance_manager().found(village.current_round())
     configure_model(settings)

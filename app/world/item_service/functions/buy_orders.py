@@ -14,6 +14,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, items, world_state
 from app.foundation.database_service.repositories import events as log
+from app.foundation.database_service.repositories import jobs as register
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue
 from app.world.village_service import get_village_manager
@@ -21,7 +22,7 @@ from app.world.village_service import get_village_manager
 __all__ = ["TOOLS", "cancel_buy_order", "open_orders", "post_buy_order", "sell_to_order", "todo"]
 
 _SHOPS = frozenset({"cafe", "market", "tavern", "workshop", "press"})
-_PRODUCERS = {"farm": "jonas", "port": "rosa", "olive_grove": "jonas"}
+_PRODUCERS = ("farm", "port", "olive_grove")  # their keepers sell what they make
 MAX_OPEN = 4
 
 
@@ -141,7 +142,7 @@ def todo(slug: str) -> list[str]:
     carried = {i["kind"] for i in items.held(slug, "hand")}
     lines = [f"Buy order {_line(o)}: sell_to_order." for o in found
              if o["item"] in carried and o["buyer"] != slug][:3]  # fmt: skip
-    if slug in _PRODUCERS.values():
+    if slug in {register.keeper_of(place) for place in _PRODUCERS}:
         wanted = sum(o["left"] for o in found)
         lines.append(f"Goods are in demand: {wanted} wanted by buy orders. To make more, hire a "
                      "hand (hire) from the villagers with no paid work.")  # fmt: skip

@@ -11,6 +11,7 @@ import json
 from app import defaults
 from app.foundation.common_service import agents, village_time
 from app.foundation.database_service.repositories import bodies, events, world_state
+from app.foundation.database_service.repositories import jobs as register
 from app.world.economy_service.functions import econ_rules, ledger
 from app.world.village_service import get_village_manager
 
@@ -32,7 +33,7 @@ def assign(round_no: int, workplaces: dict[str, str]) -> list[str]:
     worked = {e["actor"] for e in events.latest(1500, kind="worked")
               if village_time.day_of(e["round"]) == day - 1}  # fmt: skip
     servants = {s for s, p in workplaces.items() if p in rules["public_jobs"]}
-    servants |= set(defaults.PUBLIC_ROLES)
+    servants |= set(register.roles())
     idle = [b for b in bodies.all_bodies() if not b.is_dead and b.status != "away"
             and not agents.is_player(b.slug) and b.slug not in worked
             and b.slug not in servants and b.credits < _COMFORTABLE]  # fmt: skip

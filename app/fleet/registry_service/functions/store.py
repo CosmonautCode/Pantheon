@@ -10,6 +10,7 @@ from app.fleet.registry_service.functions.villagers import (
     MOBA,
     VILLAGERS,
     VINCE_PERSONA,
+    WORKPLACES,
 )
 from app.foundation.common_service.agents import AgentProfile
 from app.foundation.database_service.functions import sqlite
@@ -25,7 +26,7 @@ _SCHEMA = (
     "skills TEXT NOT NULL, persona TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1)",
     "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
 )
-_EDITABLE = {"persona", "colour", "enabled", "temperament", "model", "home"}
+_EDITABLE = {"persona", "colour", "enabled", "temperament", "model", "home", "workplace"}
 _path: Path | None = None
 
 
@@ -40,6 +41,10 @@ def configure(db_path: Path) -> None:
         have = {row["name"] for row in conn.execute("PRAGMA table_info(agents)")}
         if "model" not in have:
             conn.execute("ALTER TABLE agents ADD COLUMN model TEXT")
+        if "workplace" not in have:  # plan 37: the built-in villagers get their workplaces
+            conn.execute("ALTER TABLE agents ADD COLUMN workplace TEXT NOT NULL DEFAULT ''")
+            for slug, place in WORKPLACES.items():
+                conn.execute("UPDATE agents SET workplace = ? WHERE slug = ?", (place, slug))
         # Mira was near-white, unreadable on light pages; registries made before keep her black.
         conn.execute(
             "UPDATE agents SET colour = '#222222' WHERE slug = 'mira' AND colour = '#f2f2ee'"
@@ -52,9 +57,9 @@ def configure(db_path: Path) -> None:
             for v in VILLAGERS:
                 conn.execute(
                     "INSERT OR IGNORE INTO agents (slug, name, role, home, colour, temperament, "
-                    "skills, persona) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "skills, persona, workplace) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (v.slug, v.name, v.role, v.home, v.colour, v.temperament,
-                     json.dumps(v.skills), v.persona),
+                     json.dumps(v.skills), v.persona, v.workplace),
                 )  # fmt: skip
             if row is not None and int(row["value"]) < 7:
                 conn.execute("UPDATE agents SET persona = ? WHERE slug = 'agnes'", (AGNES_PERSONA,))
@@ -108,6 +113,7 @@ def agents(enabled_only: bool = True) -> list[AgentProfile]:
             temperament=r["temperament"],
             skills=json.loads(r["skills"]),
             model=r["model"] or None,
+            workplace=r["workplace"] or "",
         )  # fmt: skip
         for r in rows
     ]
@@ -118,10 +124,10 @@ def add_agent(profile: AgentProfile, enabled: bool = True) -> None:
     with sqlite.write(path()) as conn:
         conn.execute(
             "INSERT OR REPLACE INTO agents (slug, name, role, home, colour, temperament, skills, "
-            "persona, enabled, model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "persona, enabled, model, workplace) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (profile.slug, profile.name, profile.role, profile.home, profile.colour,
              profile.temperament, json.dumps(profile.skills), profile.persona, int(enabled),
-             profile.model),
+             profile.model, profile.workplace),
         )  # fmt: skip
 
 

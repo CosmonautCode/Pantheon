@@ -5,7 +5,7 @@
 (() => {
   const { call, esc } = window.Editor;
   const NEW_PERSONA = "You are a new arrival. Write who they are, what they want, how they speak and what they will not do.";
-  let state = null; // { el, back, agents, skills, slug, dirty }
+  let state = null; // { el, back, agents, skills, workplaces, slug, dirty }
 
   const card = (a) => `<div class="agent-card"><i style="background:${esc(a.colour)}"></i><div><b>${esc(a.name || "Unnamed")}</b>
     <small>${esc(a.role || "no role yet")}</small>${a.temperament ? `<div class="chips">${a.temperament.split(",").filter((t) => t.trim())
@@ -30,6 +30,8 @@
         <label>Role<input data-f="role" value="${esc(a.role)}" maxlength="80" placeholder="e.g. the baker" ${off}></label>
         <div class="two"><label>Colour<input data-f="colour" type="color" value="${esc(a.colour)}" ${off}></label>
           <label title="0 lets the simulation pick a house with room">House<input data-f="home" type="number" min="0" max="80" value="${a.home}" ${off}></label></div>
+        <label title="Where they start work. Nobody keeps the place yet: they keep it. Someone does: they join its staff.">Workplace<select data-f="workplace" ${off}>${["", ...state.workplaces].map((p) =>
+          `<option value="${esc(p)}" ${(a.workplace || "") === p ? "selected" : ""}>${p ? esc(p.replace(/_/g, " ")) : "no job"}</option>`).join("")}</select></label>
         <label>Temperament<input data-f="temperament" value="${esc(a.temperament)}" maxlength="120" placeholder="calm, curious, stubborn" ${off}></label>
         <label>Model<input data-f="model" value="${esc(a.model || "")}" maxlength="120" placeholder="empty: the default model" ${off}></label>
         <div class="section-head"><h3>Skills</h3></div><div class="skills">${state.skills.map(skill).join("")}</div>
@@ -43,7 +45,7 @@
   function read(a) {
     const el = state.el, v = (f) => el.querySelector(`[data-f="${f}"]`).value;
     const skills = Object.fromEntries([...el.querySelectorAll("[data-skill]")].map((s) => [s.dataset.skill, Number(s.value)]).filter(([, n]) => n));
-    return { ...a, name: v("name").trim(), role: v("role").trim(), colour: v("colour"), home: Number(v("home")) || 0,
+    return { ...a, name: v("name").trim(), role: v("role").trim(), colour: v("colour"), home: Number(v("home")) || 0, workplace: v("workplace"),
       temperament: v("temperament").trim(), model: v("model").trim() || null, persona: v("persona"), skills };
   }
 
@@ -98,7 +100,7 @@
       const taken = new Set(state.agents.map((x) => x.slug));
       let slug = "new_agent", n = 2;
       while (taken.has(slug)) slug = `new_agent_${n++}`;
-      await save({ slug, name: "New agent", role: "", colour: "#7fb7d9", temperament: "", skills: {}, persona: NEW_PERSONA, model: null, home: 0 }, "Made a new agent");
+      await save({ slug, name: "New agent", role: "", colour: "#7fb7d9", temperament: "", skills: {}, persona: NEW_PERSONA, model: null, home: 0, workplace: "" }, "Made a new agent");
     };
     el.querySelector("#ae-actions").onclick = async (e) => {
       const a = current(), id = e.target.closest("button")?.id;
@@ -145,8 +147,8 @@
   async function show(el, back) {
     el.innerHTML = `<div class="menu-panel wide skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="ed-layout">
       <div class="card2">${'<div class="sk sk-line"></div>'.repeat(8)}</div><div class="card2">${'<div class="sk sk-row" style="height:34px;margin:8px 0"></div>'.repeat(8)}</div></div></div>`;
-    const [agents, skills] = await Promise.all([call("/api/editor/agents"), call("/api/editor/skills")]);
-    state = { el, back, agents, skills, slug: (agents.find((a) => !a.builtin) || agents[0])?.slug, dirty: false };
+    const [agents, skills, workplaces] = await Promise.all([call("/api/editor/agents"), call("/api/editor/skills"), call("/api/editor/workplaces")]);
+    state = { el, back, agents, skills, workplaces, slug: (agents.find((a) => !a.builtin) || agents[0])?.slug, dirty: false };
     draw();
   }
 

@@ -89,6 +89,12 @@ async def skills() -> list[str]:
     return list(get_library_manager().skills())
 
 
+@router.get("/workplaces")
+async def workplaces() -> list[str]:
+    """Plan 37: the places an agent can start work at."""
+    return list(get_library_manager().workplaces())
+
+
 @router.get("/agents")
 async def agents(request: Request) -> list[AgentData]:
     return get_library_manager().agents(_root(request))

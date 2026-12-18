@@ -87,6 +87,10 @@ class LibraryManager:
     def skills(self) -> tuple[str, ...]:
         return self._work.skills()
 
+    def workplaces(self) -> tuple[str, ...]:
+        """Plan 37: where an agent can start work (a place key; "" is none)."""
+        return self._work.job_places()
+
     def agents(self, root: Path) -> list[AgentData]:
         built_in = [library_agents.as_data(p, True) for p in self._registry.factory()]
         return built_in + library_agents.read_all(root)
@@ -103,6 +107,8 @@ class LibraryManager:
         unknown = set(data.skills) - set(self._work.skills())
         if unknown:
             raise ValueError(f"unknown skills: {sorted(unknown)}")
+        if data.workplace and data.workplace not in self._work.job_places():
+            raise ValueError(f"unknown workplace: {data.workplace}")
         data = data.model_copy(update={"builtin": False})
         library_agents.write(root, data)
         return data

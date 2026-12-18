@@ -11,6 +11,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events
+from app.foundation.database_service.repositories import jobs as register
 from app.world.economy_service.functions import accounts, bank, bank_requests, econ_rules
 
 __all__ = [
@@ -22,18 +23,17 @@ __all__ = [
     "deposit",
     "loan_requests",
     "refuse_loan",
-    "set_banker",
+    "banker",
     "withdraw",
 ]
 
 BANKER_FEE = 2
 _BANK = frozenset({"bank"})
-_banker: list[str | None] = [None]
 
 
-def set_banker(slug: str | None) -> None:
-    """Who runs the Bank (wired from the workplaces)."""
-    _banker[0] = slug
+def banker() -> str | None:
+    """Who keeps the Bank (plan 37: the job register)."""
+    return register.keeper_of("bank")
 
 
 def _first(slug: str) -> str:
@@ -41,7 +41,7 @@ def _first(slug: str) -> str:
 
 
 def _banker_here(run: TurnRun) -> bool:
-    slug = _banker[0]
+    slug = banker()
     body = bodies.get(slug) if slug else None
     return bool(body and slug != run.slug and body.place == "bank" and body.status == "awake")
 
@@ -91,10 +91,10 @@ async def apply_for_loan(ctx: RunContext[TurnRun], amount: int, days: int) -> st
             run,
             "loan_requested",
             f"{_first(run.slug)} asked the Bank for a loan.",
-            target=_banker[0],
+            target=banker(),
             data={"amount": amount, "days": days},
         )
-        return f"Your request is with {_first(_banker[0])}, who decides. Interest is {rate}%."
+        return f"Your request is with {_first(banker())}, who decides. Interest is {rate}%."
     why = bank.rule_allows(run.slug, amount, run.round)
     if why:
         raise Refused(f"The Bank's rule refuses: {why}.")

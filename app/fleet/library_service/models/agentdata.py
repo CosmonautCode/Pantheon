@@ -21,6 +21,7 @@ class AgentData(BaseModel):
     persona: str = Field(min_length=20, max_length=2000)
     model: str | None = Field(None, max_length=120)
     home: int = Field(0, ge=0, le=80)
+    workplace: str = Field("", pattern=r"^([a-z][a-z0-9_]{1,40})?$")  # plan 37: a place key
     based_on: str | None = None
     builtin: bool = False
 

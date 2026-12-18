@@ -14,8 +14,8 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events
+from app.foundation.database_service.repositories import jobs as register
 from app.world.map_service import get_map_manager
-from app.world.work_service.functions import tools as work_tools
 
 __all__ = ["BODY_HERE", "GRAVEYARD", "TOOLS", "bury", "carry_body", "flags", "keeper", "todo"]
 
@@ -25,7 +25,7 @@ BODY_HERE = "body_here"  # the turn flag that offers carry_body and bury
 
 def keeper() -> str | None:
     """The villager whose workplace the Graveyard is."""
-    return next((s for s, place in work_tools.WORKPLACES.items() if place == GRAVEYARD), None)
+    return register.keeper_of(GRAVEYARD)
 
 
 def _body_here(run: TurnRun, villager: str) -> Body:

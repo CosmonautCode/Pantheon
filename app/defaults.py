@@ -113,7 +113,7 @@ PUBLIC_ROLES = {
     "moba": {"place": "park", "salary": 14, "title": "Park groundskeeper"},
 }
 # Jobs that exist when a world starts: (employer, worker, place, daily wage, days).
-STARTING_CONTRACTS = (("tilly", "finch", "cafe", 14, 14),)
+STARTING_CONTRACTS: tuple = ()  # plan 37: Finch is the Kettle's staff, not on a contract
 STARTING_OFFICES = {"mayor": "", "treasurer": "waffles"}  # filled once, when vacant ("" none)
 STARTING_COUNCIL: list[str] = []  # up to two councillors on day one
 # Laws in force on day one: a text, or {"kind", "text", "details"} of any law kind (doc 34).
