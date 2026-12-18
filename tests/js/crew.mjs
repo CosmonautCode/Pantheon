@@ -9,10 +9,13 @@ const ctx = new Proxy({}, {
   get: (t, key) => (key in t ? t[key] : () => ({ width: 10, addColorStop() {} })),
   set(t, key, value) { t[key] = value; return true; },
 });
-const context = { console, performance, Math, JSON, Number, Array, Object, String, Set, Map, Infinity, Date };
+const document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+const context = { console, performance, Math, JSON, Number, Array, Object, String, Set, Map, Infinity, Date, document, parseInt, devicePixelRatio: 1 };
 context.window = context;
 vm.createContext(context);
-for (const f of ["iso", "ground", "wear", "buildings", "props", "heli", "crew", "paths", "poses", "life"]) {
+const models = ["model_engine", "model_shapes", "model_kit", "model_houses", "model_houses2", "model_civic",
+  "model_town", "model_town2", "model_people", "model_cast", "models"];  // the detailed models (life.js, buildings.js)
+for (const f of ["iso", "ground", "wear", "banners", "buildings", ...models, "props", "heli", "crew", "paths", "poses", "life"]) {
   vm.runInContext(fs.readFileSync(path.join(webDir, "viewer", `${f}.js`), "utf8"), context);
 }
 const { Props, Heli, Crew, Paths, Poses, Life, Buildings, Ground } = context.window;

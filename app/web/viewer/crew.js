@@ -107,8 +107,9 @@ function medic(ctx, w, sx, sy, z, step, now) {
 
 const MODELS = { soldier, firefighter, medic };
 
-// Every responder who is out of the helicopter, as [depth, draw] for the map's list.
-function items(ctx, places, now) {
+// Every responder who is out of the helicopter, as [depth, draw] for the map's list. ``target``:
+// the context, or a function giving it when drawn (the viewer's lights pass swaps it).
+function items(target, places, now) {
   const found = [];
   for (const w of walkers.values()) {
     if (!w.out) continue;
@@ -117,6 +118,7 @@ function items(ctx, places, now) {
     const [ax] = S(w.gx, w.gy, 0);
     if (Math.abs(ax - bx) > 0.05) w.side = ax > bx ? 1 : -1;
     found.push([Iso.depth(w.gx, w.gy) + 0.3, () => {
+      const ctx = typeof target === "function" ? target() : target;
       const z = Iso.Cam.zoom, [sx, sy] = S(w.gx, w.gy, Ground.height(w.gx, w.gy));
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
       MODELS[w.role]?.(ctx, w, sx, sy, z, w.moving ? Math.sin(now / 90) * 1.5 * z : 0, now, places[w.place]);

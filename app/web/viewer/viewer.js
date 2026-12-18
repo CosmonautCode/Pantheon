@@ -4,7 +4,8 @@
 const { api, post, timeOf, esc } = Panels;
 const READ_ONLY = document.documentElement.dataset.readOnly === "1";
 const $ = (id) => document.getElementById(id);
-const canvas = $("map"), ctx = canvas.getContext("2d"), stage = $("stage");
+const canvas = $("map"), stage = $("stage");
+let ctx = canvas.getContext("2d");  // the lights pass draws the same list into its own layer
 const { Cam } = Iso;
 const state = {
   world: null, places: {}, agents: {}, feed: [], seen: new Set(), turns: new Map(), gone: new Set(), selected: null,
@@ -362,7 +363,7 @@ function objects(now) {
   const w = state.world;
   Heli.update(w.flights, now);
   Crew.update(w, state.places, now);
-  list.push(...Crew.items(ctx, state.places, now));
+  list.push(...Crew.items(() => ctx, state.places, now));
   const c = w.crate && state.places[w.crate.place];
   if (c) list.push([Iso.depth(c.x + c.w / 2, c.y + c.h / 2), () => Heli.crate(ctx, w.crate, state.places)]);
   const craft = Heli.craft(state.places, now);
@@ -382,6 +383,23 @@ function follow() {
   Cam.y += (state.view.h / 2 - ly * Cam.zoom - Cam.y) * 0.08;
 }
 
+// Night (the user's report of 2026-12-18): lit windows must hide behind what stands in front of
+// them. The same list is drawn again into a layer where a light paints (Eng.emit) and everything
+// else erases, in the same order, and the layer is laid over the night sky.
+let lights = null;
+function lightsPass(list) {
+  const { w, h, dpr } = state.view, main = ctx;
+  lights ||= document.createElement("canvas");
+  if (lights.width !== canvas.width || lights.height !== canvas.height) { lights.width = canvas.width; lights.height = canvas.height; }
+  const l = lights.getContext("2d");
+  l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over";
+  l.clearRect(0, 0, lights.width, lights.height);
+  l.setTransform(dpr, 0, 0, dpr, 0, 0); l.globalCompositeOperation = "destination-out";
+  ctx = l; Eng.state.pass = "lights";
+  try { list.forEach(([, draw]) => draw()); } finally { ctx = main; Eng.state.pass = "scene"; }
+  ctx.drawImage(lights, 0, 0, w, h);
+}
+
 function frame(now) {
   const { w, h, dpr } = state.view;
   ctx.fillStyle = "#2b6896";
@@ -396,6 +414,7 @@ function frame(now) {
     list.forEach(([, draw]) => draw());
     Placer.draw(ctx);  // doc 35: a building being placed by hand
     Life.sky(ctx, state.replay !== null ? state.replayWorld : state.world, w, h, now);
+    if (night) lightsPass(list);
     if (night) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       state.lamps.forEach(([x, y]) => onScreen(x, y) && Life.glow(ctx, x + 0.2, y + 0.2, 25, 28));

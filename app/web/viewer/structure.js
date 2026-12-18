@@ -14,9 +14,14 @@ function faces(x0, y0, x1, y1, z0, z1) {
 
 function statue(p, ruin) {
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2, half = Math.min(p.w, p.h) / 2;
-  const walls = [...faces(cx - half + 0.2, cy - half + 0.2, cx + half - 0.2, cy + half - 0.2, 0, 4),
-    ...faces(cx - half + 0.6, cy - half + 0.6, cx + half - 0.6, cy + half - 0.6, 4, 9)];
-  return { walls, foot: 0, roof: null, ruin, centre: [cx, cy, 9], figure: ruin ? null : { x: cx, y: cy, z: 9, h: 27 } };
+  if (ruin) {  // the old broken plinth (buildings.js)
+    const walls = [...faces(cx - half + 0.2, cy - half + 0.2, cx + half - 0.2, cy + half - 0.2, 0, 4),
+      ...faces(cx - half + 0.6, cy - half + 0.6, cx + half - 0.6, cy + half - 0.6, 4, 9)];
+    return { walls, foot: 0, roof: null, ruin, centre: [cx, cy, 9], figure: null };
+  }
+  const walls = [...faces(cx - 0.75, cy - 0.55, cx + 0.75, cy + 0.55, 6.8, 10.8),  // model_civic.js
+    ...faces(cx - 0.5, cy - 0.38, cx + 0.5, cy + 0.38, 10.8, 17.8)];
+  return { walls, foot: 6, roof: null, ruin, centre: [cx, cy, 18.8], figure: { x: cx, y: cy, z: 18.8, h: 38 } };
 }
 
 function hall(p, st, ruin) {
