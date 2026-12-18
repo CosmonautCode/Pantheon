@@ -47,6 +47,7 @@ const ICONS = {
   summon: "M3 16h18l-2.5 4h-13z M12 16V4 M12 5l6 8h-6 M12 8l-4 5h4",
   revive: "M12 21v-9 M12 12c-4 0-6-2.5-6-6 4 0 6 2.5 6 6z M12 12c4 0 6-2.5 6-6-4 0-6 2.5-6 6z M6 21h12",
   remove: "M7 21V9a5 5 0 0 1 10 0v12z M4 21h16 M10 12l4 4 M14 12l-4 4",
+  job: "M3 8h18v12H3z M9 8V5.5h6V8 M3 13h18 M10.5 13v2h3v-2",
 };
 const icon = (id, size = 26) => `<svg class="os-ico" viewBox="0 0 24 24" width="${size}" height="${size}"><path d="${ICONS[id]}"/></svg>`;
 

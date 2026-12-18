@@ -136,7 +136,7 @@
   border-radius: 50%; background: #a23b2e; }
 .cv-note .who { color: #2a2620; }
 .cv-note p { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; }
-.cv-note.long summary { list-style: none; cursor: pointer; }
+.cv-note.long summary { list-style: none; cursor: pointer; color: #2a2620; }
 .cv-note.long summary::-webkit-details-marker { display: none; }
 .cv-note.long:not([open]) p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
 .cv-note.long:not([open]) summary::after { content: "Read all"; display: block; margin-top: 6px; font-size: 12px; color: #7a5a2e; text-decoration: underline; }
