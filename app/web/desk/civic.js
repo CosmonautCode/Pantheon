@@ -7,6 +7,7 @@
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
   const panel = (title, inner, cls = "") => `<section class="cv-panel ${cls}"><h3 class="ch-role">${title}</h3><div class="cv-scroll">${inner}</div></section>`;
   const none = (text) => `<p class="ch-vacant">${esc(text)}</p>`;
+  const NOTE_SHORT = 240; // characters shown whole; a longer notice folds to its first lines
 
   // One complaint of the Watch House ledger: who against whom, its state and day on one line;
   // the complaint, then the Warden's ruling, each on full lines below. The ruling's "Upheld:" or
@@ -25,8 +26,14 @@
     const works = t.projects.length ? t.projects.map((p) => `<div class="cv-work"><b>${esc(p.name)}</b>
         <div class="meter-bar"><i style="width:${pct(p.parts_have, p.parts_needed)}%"></i></div>
         <span class="lw-meta">${p.parts_have} of ${p.parts_needed} parts | ${esc(p.status)}</span></div>`).join("") : none("No public works under way.");
-    const notes = t.notices.length ? `<div class="cv-board">${t.notices.map((n, i) => `<div class="cv-note" style="--tilt:${((i * 37) % 7) - 3}deg">
-        <b>${Desk.who(n.author)}</b><p>${esc(n.text)}</p></div>`).join("")}</div>` : none("The board is bare.");
+    // A long notice shows its first lines; a click opens the whole text (a <details>, no script).
+    const note = (n, i) => {
+      const tilt = `style="--tilt:${((i * 37) % 7) - 3}deg"`, body = `<b>${Desk.who(n.author)}</b><p>${esc(n.text)}</p>`;
+      return n.text.length > NOTE_SHORT
+        ? `<details class="cv-note long" ${tilt}><summary title="Click to read all">${body}</summary></details>`
+        : `<div class="cv-note" ${tilt}>${body}</div>`;
+    };
+    const notes = t.notices.length ? `<div class="cv-board">${t.notices.map(note).join("")}</div>` : none("The board is bare.");
     const paper = t.newspaper?.text ? `<pre class="cv-paper">${esc(t.newspaper.text)}</pre>` : none("No paper has been printed yet.");
     return `<div class="ch-hall cv-hall">
       ${Chamber.banner("ch-side left")}${Chamber.banner("ch-side right")}
