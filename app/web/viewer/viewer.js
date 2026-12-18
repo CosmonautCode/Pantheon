@@ -33,7 +33,8 @@ function resize() {
 function slot(place, i, n) {
   const p = state.places[place];
   if (!p) return [24, 16];
-  if (!p.indoor && p.kind !== "pond") {
+  const site = p.kind === "site" || p.building;  // builders stand in front of the works, not in them
+  if (!p.indoor && p.kind !== "pond" && !site) {
     const cols = Math.max(1, Math.floor((p.w - 0.6) / 1.4));
     return [p.x + 0.7 + (i % cols) * 1.4, p.y + 0.6 + (Math.floor(i / cols) % Math.max(1, p.h)) * 1.1];
   }
@@ -43,12 +44,12 @@ function slot(place, i, n) {
   return [dx + 0.5 + ((i % per) - (inRow - 1) / 2) * 0.7, dy + 0.55 + row * 0.8];
 }
 
-// A villager at an indoor place's door sorts against its building as a whole: in front of it
+// A villager at an indoor place's door (or a building site's) sorts against its building as a whole: in front of it
 // when the door faces the camera, behind it when the door faces away. (Sorted by the building's
 // middle, the far end of a long row could fall behind the Hall in some views.)
 function atDoorDepth(a) {
   const own = Iso.depth(a.gx, a.gy), p = state.places[a.body?.place];
-  if (!p?.indoor || a.moving || !p.door) return own;
+  if (!(p?.indoor || p?.kind === "site" || p?.building) || a.moving || !p.door) return own;
   const middle = Iso.depth(p.x + p.w / 2, p.y + p.h / 2);
   const facing = Iso.depth(p.door[0], p.door[1] + 1) > Iso.depth(p.door[0], p.door[1]);
   return facing ? Math.max(own, middle + 0.1) : Math.min(own, middle - 0.1);
