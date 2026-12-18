@@ -65,4 +65,12 @@ const [c] = crafts();
 report.noseFirst = c.flying && c[3] < 0; report.crewAboard = out() === 0;
 step(9000);
 report.gone = crafts().length === 0;
+// A villager faces the way they walk on the map; standing, they keep it while the camera moves.
+const Iso = context.window.Iso;
+const v = { gx: 5, gy: 5, moving: true };
+Life.faceOf(v); v.gx = 5.5; const east = Life.faceOf(v);
+v.moving = false; Iso.Cam.x += 300; Iso.Cam.zoom *= 1.7; v.gx += 0.0001;
+const kept = [1, 2, 3].map(() => Life.faceOf(v)).every((f) => f === east);
+Iso.Cam.rot = 2; const turned = Life.faceOf(v); Iso.Cam.rot = 0;
+report.facing = east === "se" && kept && turned === "nw";
 console.log(JSON.stringify(report));

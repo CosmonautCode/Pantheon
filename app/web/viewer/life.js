@@ -72,12 +72,18 @@ function lookOf(a) {
   const b = a.body;
   return Cast.look(b.slug, a.colour, b.role || "");
 }
-function faceOf(a, sx, sy) {
-  if (a._sx !== undefined && Math.hypot(sx - a._sx, sy - a._sy) > 0.2) {
-    a.facing = (sy > a._sy ? "s" : "n") + (sx > a._sx ? "e" : "w");
+// The way a villager faces: the way they last walked on the map (not their place on screen, which
+// the camera and the idle sway move), seen from the camera's present turn.
+function faceOf(a) {
+  if (a.moving && a._gx !== undefined) {
+    const dx = a.gx - a._gx, dy = a.gy - a._gy;
+    if (Math.hypot(dx, dy) > 0.01) a.heading = [dx, dy];
   }
-  a._sx = sx; a._sy = sy;
-  return a.facing || "se";
+  a._gx = a.gx; a._gy = a.gy;
+  if (!a.heading) return "se";
+  const [rx, ry] = Iso.rot(a.heading[0], a.heading[1]), [ox, oy] = Iso.rot(0, 0);
+  const sx = (rx - ox) - (ry - oy), sy = (rx - ox) + (ry - oy);  // the walk's direction on screen
+  return (sy >= 0 ? "s" : "n") + (sx >= 0 ? "e" : "w");
 }
 // Lying on the ground: the figure turned on its side (``grey``: a body, not yet buried).
 function lying(ctx, L, sx, sy, z, grey) {
@@ -109,7 +115,7 @@ function villager(ctx, a, now) {
   }
   const pose = Poses.idle(a, now);  // doc 34: breathing, a head turn, a short wander
   if (!a.moving) { sx += pose.dx * 14 * z; sy += pose.dz * 7 * z - pose.dy * z; }
-  const facing = faceOf(a, sx, sy), walk = a.moving ? (now / 420) % 1 : null;
+  const facing = faceOf(a), walk = a.moving ? (now / 420) % 1 : null;
   const zombie = b.status === "zombie", infected = !!a.infected;
   const look = zombie ? { ...L, skin: "#8fa88a", blush: false } : infected ? { ...L, skin: "#d8c9a0", blush: false } : L;  // doc 35
   const flip = facing[1] === "w", busy = zombie ? { near: true, far: true } : Poses.uses(a, now);
@@ -200,5 +206,5 @@ function sky(ctx, world, vw, vh, now) {
   if (world.weather === "heatwave") { ctx.fillStyle = "rgba(255,180,60,0.1)"; ctx.fillRect(0, 0, vw, vh); }
 }
 
-window.Life = { tree, stall, box, lamp, glow, villager, overseer, bubble, nameTag, sky };
+window.Life = { tree, stall, box, lamp, glow, villager, overseer, bubble, nameTag, sky, faceOf };
 })();
