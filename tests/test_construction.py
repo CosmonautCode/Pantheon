@@ -7,13 +7,15 @@ import pytest
 
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, events, items
+from app.sim.turn_service import get_turn_manager
 from app.world.construction_service import get_construction_manager
-from app.world.construction_service.functions import contracts, kinds, place_add, sites
+from app.world.construction_service.functions import contracts, kinds, place_add, sites, tools
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import laws
 from app.world.map_service import get_map_manager
 from app.world.map_service.functions import custom, places, tiles
 from app.world.village_service import get_village_manager
+from tests.fakes import call
 
 KEY = "build-test"
 
@@ -163,3 +165,18 @@ def test_the_overseer_page_lists_what_can_be_raised_with_its_size(own_map):
     found = {b["key"]: b for b in get_construction_manager().buildable()}
     assert found["home"]["w"] == 3 and "library" in found and "market" not in found
     assert found["helipad"]["w"] == 6 and found["helipad"]["h"] == 5
+
+
+async def test_buildable_places_lists_only_what_can_be_built_and_how_to_start_it(own_map):
+    text = await tools.buildable_places(None)
+    assert "library" in text and "helipad" in text and "submit_proposal" in text
+    assert "market" not in text.lower().split("can build:")[1]  # it stands: not on the list
+    _open("library")
+    text = await tools.buildable_places(None)
+    assert "Being built now: #" in text and '(place "library")' not in text
+
+
+async def test_crash_is_offered_buildable_places_wherever_he_is(world):
+    world.script["crash"] = [[call("end_turn", mood="calm", intention="plan the helipad")]]
+    await get_turn_manager().run_turn("crash", "regular", 2)
+    assert "buildable_places" in world.offered("crash")

@@ -60,9 +60,10 @@ def _start(slug: str, place: str, round_no: int) -> None:
     if register.keeper_of(place) is None:
         register.set_job(slug, place, register.KEEPER, round_no, title=role.get("title", ""),
                          salary=int(role.get("salary") or 0))  # fmt: skip
-    else:
+    else:  # a role the Treasury pays is not paid a wage by the keeper as well
+        salary = int(role.get("salary") or 0)
         register.set_job(slug, place, register.STAFF, round_no, title=role.get("title", ""),
-                         salary=int(role.get("salary") or 0), wage=_staff_wage(place))  # fmt: skip
+                         salary=salary, wage=0 if salary else _staff_wage(place))  # fmt: skip
 
 
 def seed(round_no: int) -> None:
@@ -70,7 +71,8 @@ def seed(round_no: int) -> None:
     if register.is_seeded():
         return
     found = set()
-    for profile in agents.profiles():
+    keepers = set(defaults.STARTING_KEEPERS.values())  # a named keeper is seated first
+    for profile in sorted(agents.profiles(), key=lambda p: p.slug not in keepers):
         found.add(profile.slug)
         if profile.workplace and _workable(profile.workplace) and register.active(profile.slug):
             _start(profile.slug, profile.workplace, round_no)

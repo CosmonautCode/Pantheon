@@ -17,6 +17,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "STARTING_KIT": ("Starting state", "Own things", "Items particular villagers bring", False),
     "STARTING_TIES": ("Starting state", "Ties", "Relationships before day one: villager, villager, trust, feeling, romance", False),
     "STARTING_CONTRACTS": ("Starting state", "Jobs", "Hired on day one: employer, worker, place, daily wage, days", False),
+    "STARTING_KEEPERS": ("Starting state", "Keepers", "Who keeps a place on day one when several start work there", False),
     "STARTING_OFFICES": ("Starting state", "Offices", "Offices filled on day one (empty: none; the governor is then elected)", False),
     "STARTING_COUNCIL": ("Starting state", "Council", "Up to two councillors on day one", False),
     "STARTING_LAWS": ("Starting state", "Laws", "Laws in force on day one: a text, or a law of any kind", False),

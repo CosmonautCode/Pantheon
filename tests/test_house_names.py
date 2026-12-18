@@ -18,19 +18,19 @@ def test_a_house_is_named_after_one_two_or_no_residents():
 
 def test_houses_follow_their_residents_when_someone_moves_in(world):
     village, maps = get_village_manager(), get_map_manager()
-    kodi = bodies.get("kodi").home
+    mira = bodies.get("mira").home
     village.name_houses()
-    assert maps.place(f"home_{kodi}").name == "Kodi's House"
-    village.move_in("waffles", kodi, 3)
-    assert maps.place(f"home_{kodi}").name in ("Kodi & Waffles House", "Waffles & Kodi House")
+    assert maps.place(f"home_{mira}").name == "Mira's House"
+    village.move_in("waffles", mira, 3)
+    assert maps.place(f"home_{mira}").name in ("Mira & Waffles House", "Waffles & Mira House")
     empty = village.empty_houses()
     assert empty and maps.place(f"home_{empty[0]}").name == "Empty House"
 
 
 def test_a_house_is_found_by_its_residents_name_or_its_number(world):
     get_village_manager().name_houses()
-    maps, kodi = get_map_manager(), bodies.get("kodi").home
-    for text in ("Kodi's House", "kodis house", "Kodi's home", f"house {kodi}"):
-        assert maps.resolve(text) == f"home_{kodi}", text
+    maps, mira = get_map_manager(), bodies.get("mira").home
+    for text in ("Mira's House", "miras house", "Mira's home", f"house {mira}"):
+        assert maps.resolve(text) == f"home_{mira}", text
     empty = maps.resolve("the Empty House")  # one of the empty houses
     assert empty and int(empty.removeprefix("home_")) in get_village_manager().empty_houses()

@@ -12,6 +12,7 @@ from __future__ import annotations
 import dataclasses
 from pathlib import Path
 
+from app import defaults
 from app.config import Settings
 from app.fleet.library_service import get_library_manager
 from app.fleet.registry_service import get_registry_manager
@@ -44,6 +45,16 @@ def _profile(library: Path, slug: str) -> AgentProfile:
     return found[0]
 
 
+def _partner_home(slug: str) -> int:
+    """The house of a living partner (a starting tie with romance), so a couple live together."""
+    living = {b.slug: b for b in bodies.living()}
+    for a, b, _trust, _feeling, romance in defaults.STARTING_TIES:
+        other = b if a == slug else a if b == slug else None
+        if romance and other in living and living[other].home:
+            return living[other].home
+    return 0
+
+
 def bring(own: Settings, library: Path, slug: str) -> dict:
     """``own``: the open simulation's settings (its agents' folders). Raises ``ValueError`` for
     a villager who is unknown or already in this simulation."""
@@ -52,13 +63,14 @@ def bring(own: Settings, library: Path, slug: str) -> dict:
     village = get_village_manager()
     round_no = village.current_round()
     empty = village.empty_houses()
-    home = empty[0] if empty else 0
+    home = _partner_home(slug) or (empty[0] if empty else 0)
     profile = dataclasses.replace(_profile(library, slug), home=home)
     if bodies.get(slug) is not None:
         bodies.delete(slug)  # taken out before: they start again
     arrival.add_villager(own, profile)
     bodies.update(slug, place="port")
     village.move_in(slug, home, round_no)
+    village.apply_ties([slug])  # a newcomer's starting ties (Crash and Moba) hold here too
     world_state.set_value("charter_until", round_no + CHARTER_HOURS)
     events.append(round_no, "newcomer_arrived", actor=slug, place="port",
                   text=f"A boat brought a newcomer: {profile.name}, {profile.role}.",

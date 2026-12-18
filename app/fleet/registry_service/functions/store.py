@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from app.fleet.registry_service.functions.old_personas import OLD, OLD_ROLES
 from app.fleet.registry_service.functions.villagers import (
     AGNES_PERSONA,
     MOBA,
@@ -52,6 +53,14 @@ def configure(db_path: Path) -> None:
         # The roster is seeded once per version: version 2 brought five villagers. A registry
         # already at the current version is never touched again, so nobody comes back.
         conn.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
+        # A fixed built-in persona replaces the old built-in text; a persona you edited stays.
+        current = {v.slug: v for v in VILLAGERS}
+        for slug, old in OLD.items():
+            conn.execute("UPDATE agents SET persona = ? WHERE slug = ? AND persona = ?",
+                         (current[slug].persona, slug, old))  # fmt: skip
+        for slug, old in OLD_ROLES.items():
+            conn.execute("UPDATE agents SET role = ? WHERE slug = ? AND role = ?",
+                         (current[slug].role, slug, old))  # fmt: skip
         row = conn.execute("SELECT value FROM meta WHERE key = 'roster'").fetchone()
         if row is None or int(row["value"]) < ROSTER_VERSION:
             for v in VILLAGERS:
