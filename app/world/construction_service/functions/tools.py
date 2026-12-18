@@ -58,21 +58,23 @@ async def buildable_places(ctx: RunContext[TurnRun]) -> str:
     cannot be built."""
     if not place_add.can_change():
         return "This island's map cannot change: nothing new can be built."
-    under_way = {c["kind"] for c in contracts.active()}
+    under_way, room = {c["kind"] for c in contracts.active()}, kinds.room()
     lines = []
     for b in kinds.buildable():
         cost = kinds.cost_of(b["key"])
         if b["key"] in under_way and b["key"] != kinds.HOME:
             continue
         what = f"rebuild {b['name']}" if b["rebuild"] else b["name"]
+        wait = "" if cost.budget <= room else " It would dip into the Treasury's reserve."
         lines.append(f"- {what} (place \"{b['key'].replace('_', ' ')}\"): {cost.material} "
                      f"construction material, {cost.parts} parts, {cost.hours} work hours, "
-                     f"€{cost.budget} from the Treasury.")  # fmt: skip
+                     f"€{cost.budget} from the Treasury.{wait}")  # fmt: skip
     busy = [f"#{c['id']} {c['kind'].replace('_', ' ')}" for c in contracts.active()]
     head = "Being built now: " + ", ".join(busy) + "." if busy else "Nothing is being built now."
     if not lines:
         return head + " Nothing else can be built: every place stands."
-    return f"{head}\nThe village can build:\n" + "\n".join(lines) + "\n" + _HOW
+    return (f"{head}\n{kinds.room_text()}\nThe village can build:\n" + "\n".join(lines)
+            + "\n" + _HOW)  # fmt: skip
 
 
 async def choose_site(ctx: RunContext[TurnRun], contract_id: int, site: int) -> str:

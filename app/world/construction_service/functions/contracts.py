@@ -56,7 +56,8 @@ def put(contract: dict) -> None:
 
 
 def check(kind: str) -> tuple[kinds.Cost, bool]:
-    """What building ``kind`` costs, and whether it is a rebuild. Raises ``Refused``."""
+    """What building ``kind`` costs, and whether it is a rebuild. Raises ``Refused``. (Dipping
+    into the Treasury's reserve is warned about when it is proposed: reserve_warning.)"""
     maps, village = get_map_manager(), get_village_manager()
     cost = kinds.cost_of(kind)
     if cost is None:

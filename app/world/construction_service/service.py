@@ -46,6 +46,14 @@ class ConstructionManager:
         """For the Overseer page: every kind the island lacks (or has in ruins), and houses."""
         return build_kinds.buildable()
 
+    def room(self) -> int:
+        """What the Treasury can set aside for building without dipping into its reserve."""
+        return build_kinds.room()
+
+    def room_text(self) -> str:
+        """What the Treasury can set aside for building, above its reserve."""
+        return build_kinds.room_text()
+
     def contracts(self) -> list[dict]:
         return build_contracts.all_()
 

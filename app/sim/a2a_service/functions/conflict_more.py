@@ -1,4 +1,4 @@
-"""More conflict (doc 05 section 8): defend and flee in a reaction, break in, vandalise.
+"""More conflict (doc 05 section 8): defend and flee in a reaction, break in.
 Locks for one's own door live here too, since breaking in needs them.
 """
 
@@ -11,12 +11,11 @@ from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, To
 from app.foundation.database_service.repositories import (
     bodies,
     events,
-    public,
     world_state,
 )
 from app.world.map_service import get_map_manager
 
-__all__ = ["TOOLS", "break_in", "defend", "flee", "lock_door", "unlock_door", "vandalise"]
+__all__ = ["TOOLS", "break_in", "defend", "flee", "lock_door", "unlock_door"]
 
 _ATTACKS = {"shoved": 3, "punched": 12}
 
@@ -106,27 +105,6 @@ async def break_in(ctx: RunContext[TurnRun], house: str | int) -> str:
     return f"You force the door of {house}." + (" Someone saw you." if seen else "")
 
 
-async def vandalise(ctx: RunContext[TurnRun], project_id: int) -> str:
-    """Damage a joint project: it loses 3 parts. It is a crime.
-
-    Args:
-        project_id: The project's number.
-    """
-    run = ctx.deps
-    project = public.get_project(project_id)
-    if not project or project["status"] != "open":
-        raise Refused(f"There is no open project #{project_id}.")
-    lost = min(3, project["parts_have"])
-    if lost <= 0:
-        raise Refused("There is nothing to damage yet.")
-    public.contribute(project_id, run.slug, -lost, 0)
-    events.record(
-        run, "vandalised", f"{_me(run)} damaged the project \"{project['name']}\".",
-        data={"victim": project["starter"], "crime": True, "project": project_id},
-    )  # fmt: skip
-    return f"You pull {lost} parts loose from {project['name']}."
-
-
 _HOME = frozenset({"home"})
 TOOLS = (
     ToolDef(defend, minutes=0, kinds=frozenset({"reaction"})),
@@ -135,6 +113,4 @@ TOOLS = (
     ToolDef(unlock_door, tier="place", places=_HOME, needs=frozenset({"at_own_home"}),
             minutes=0),
     ToolDef(break_in, minutes=10, kinds=REGULAR_ONLY),
-    ToolDef(vandalise, tier="place", places=frozenset({"square", "workshop"}), minutes=10,
-            kinds=REGULAR_ONLY),
 )  # fmt: skip

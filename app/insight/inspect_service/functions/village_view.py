@@ -20,6 +20,7 @@ from app.foundation.database_service.repositories import (
     town,
     world_state,
 )
+from app.insight.inspect_service.functions import works_view as inspect_works
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
@@ -53,7 +54,8 @@ def town_view() -> dict[str, Any]:
     return {
         "proposals": found, "laws": town.active_laws(), "offices": town.offices(),
         "complaints": justice.complaints(limit=30), "notices": town.notices(15),
-        "newspaper": public.newspaper(), "projects": public.projects(None),
+        "newspaper": public.newspaper(),
+        "works": inspect_works.works(),  # building contracts: Public works
         "events": public.events_planned(),
         "nation": get_governance_manager().nation(),
         "vote_rules": get_governance_manager().vote_rules(),

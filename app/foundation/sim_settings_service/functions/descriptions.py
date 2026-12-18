@@ -29,7 +29,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "CONDITION_START_RANGE": ("Starting state", "Building condition", "Each building starts in this range (0 to 100)", False),
     "STOCK_TOPUP": ("Starting state", "Stock top-up", "Raise to top up the Kettle and the Market once more", True),
     "MANIFEST": ("Economy", "Boat cargo", "What the supply boat brings each morning", True),
-    "PUBLIC_WORKS_RESERVE": ("Economy", "Public works reserve", "Above this, the Treasury pays idle villagers to work the common field (€)", True),
+    "PUBLIC_WORKS_RESERVE": ("Economy", "Public works reserve", "The Treasury keeps this much: only above it does it pay idle villagers on the common field, and a building that dips into it is warned about first (€)", True),
     "HUNGER": ("Health and sleep", "Hunger", "Fullness lost an hour, awake and asleep", True),
     "MARKET_SCARCE": ("Economy", "Scarce at", "At or below this many on the stall, prices rise by half", True),
     "ECON_RULES": ("Economy", "Money rules", "Wages, prices, upkeep, salaries, Bank terms, customs and fees", True),

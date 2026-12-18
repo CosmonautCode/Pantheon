@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app import defaults
+from app.world.economy_service import get_economy_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["Cost", "HOME", "buildable", "cost_of", "known"]
+__all__ = ["Cost", "HOME", "buildable", "cost_of", "known", "room", "room_text"]
 
 HOME = "home"
 
@@ -66,3 +68,17 @@ def buildable() -> list[dict]:
         found.append({"key": key, "name": kind["name"], "rebuild": standing, "w": size.w,
                       "h": size.h})  # fmt: skip
     return found
+
+
+def room() -> int:
+    """What the Treasury may set aside for new buildings: all it holds above the reserve (the
+    user's rule of 2026-12-18: building must not empty the Treasury)."""
+    return max(0, get_economy_manager().treasury() - int(defaults.PUBLIC_WORKS_RESERVE))
+
+
+def room_text() -> str:
+    held = get_economy_manager().treasury()
+    return (
+        f"The Treasury holds €{held} and keeps €{defaults.PUBLIC_WORKS_RESERVE} in reserve, "
+        f"so it can set aside €{room()} for building now."
+    )

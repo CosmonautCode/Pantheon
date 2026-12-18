@@ -72,7 +72,8 @@ def todo(slug: str) -> list[str]:
     s = survey()
     return [
         f"ENGINEER'S DESK: Missing: {', '.join(s['missing'] + s['ruins']) or 'nothing'}. Being "
-        f"built: {', '.join(s['underway']) or 'nothing'}. Run down: {_named(s['worn'][:4])}.",
+        f"built: {', '.join(s['underway']) or 'nothing'}. Run down: {_named(s['worn'][:4])}. "
+        f"{get_construction_manager().room_text()}",
         _LEVERS,
     ]
 

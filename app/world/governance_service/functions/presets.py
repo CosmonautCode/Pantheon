@@ -13,7 +13,7 @@ __all__ = ["ACTIONS", "PRESETS", "catalogue"]
 
 # Actions a ban may name (the tool names), and the actions a law in words may charge.
 ACTIONS = ("post_notice", "write_article", "form_group", "sign_petition", "insult", "punch",
-           "shove", "steal", "vandalise", "break_in", "buy_wholesale", "sell_to_boat",
+           "shove", "steal", "break_in", "buy_wholesale", "sell_to_boat",
            "buy_from_boat", "hire", "submit_proposal", "fight", "attack")  # fmt: skip
 
 

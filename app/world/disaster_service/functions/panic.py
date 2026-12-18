@@ -22,7 +22,7 @@ MUNDANE = frozenset(
     "work start_shift craft cook harvest fish pick_flowers watch_the_sea give_golf_lesson buy_item "
     "buy_meal buy_drink order_a_round sell_item sell_to_boat sell_to_order buy_from_boat "
     "buy_wholesale buy_contraband fence_item list_contraband list_for_sale unlist browse_jobs "
-    "check_prices check_projects contribute start_project post_notice post_buy_order post_job "
+    "check_prices post_notice post_buy_order post_job "
     "post_offer post_want post_public_job set_price set_restock stock_shelf study_skill teach "
     "write_article write_diary read_diary read_newspaper read_constitution read_letters "
     "read_notice_board read_public_record read_rulings send_letter submit_proposal list_proposals "
