@@ -12,6 +12,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
 from app.agent.llm_service.errors import LlmNotReady
+from app.agent.llm_service.functions import chat_model as llm_chat_model
 
 __all__ = ["PROVIDER_NAME", "build_model", "check", "close", "configure", "model_id", "ready",
            "reset"]  # fmt: skip
@@ -49,7 +50,7 @@ def build_model() -> OpenAIChatModel:
     if _client[0] is None or not _model[0]:
         raise LlmNotReady("the local model is not running")
     provider = OpenAICompatibleProvider(PROVIDER_NAME, openai_client=_client[0])
-    return OpenAIChatModel(_model[0], provider=provider)
+    return llm_chat_model.build(_model[0], provider)
 
 
 async def check() -> str:

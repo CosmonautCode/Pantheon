@@ -26,6 +26,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
 from app.agent.llm_service.errors import LlmNotReady
+from app.agent.llm_service.functions import chat_model as llm_chat_model
 from app.agent.llm_service.functions import limiter as llm_limiter
 from app.agent.llm_service.functions import provider_log
 from app.agent.llm_service.functions import route as llm_route
@@ -188,7 +189,7 @@ def build_model(model: str | None = None) -> OpenAIChatModel:
     if _client is None:
         raise LlmNotReady(f"LLM provider is {_state.state}: {_state.detail or 'not configured'}")
     provider = OpenAICompatibleProvider(PROVIDER_NAME, openai_client=_client)
-    return OpenAIChatModel(model or _model_id, provider=provider)
+    return llm_chat_model.build(model or _model_id, provider)
 
 
 async def check() -> ModelState:
