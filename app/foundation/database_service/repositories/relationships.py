@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.foundation.common_service import agents
 from app.foundation.database_service.functions import agent_db
 from app.foundation.database_service.repositories.rows import as_dicts
 
@@ -13,7 +14,14 @@ _FIELDS = {
 }  # fmt: skip
 
 
+def _is_self(other: str) -> bool:
+    """A villager has no relationship with themselves. Old saves may hold such a row."""
+    return other == agents.current_or_none()
+
+
 def ensure(other: str) -> None:
+    if _is_self(other):
+        return
     with agent_db.write() as conn:
         conn.execute("INSERT OR IGNORE INTO relationships (other) VALUES (?)", (other,))
 
@@ -27,13 +35,15 @@ def get(other: str) -> dict | None:
 def all_rows() -> list[dict]:
     with agent_db.connect() as conn:
         rows = conn.execute("SELECT * FROM relationships ORDER BY trust DESC").fetchall()
-    return as_dicts(rows)
+    return [r for r in as_dicts(rows) if not _is_self(r["other"])]
 
 
 def update(other: str, **fields: object) -> None:
     unknown = set(fields) - _FIELDS
     if unknown:
         raise ValueError(f"unknown relationship fields: {sorted(unknown)}")
+    if _is_self(other):
+        return
     ensure(other)
     sets = ", ".join(f"{name} = :{name}" for name in fields)
     with agent_db.write() as conn:
