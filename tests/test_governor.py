@@ -48,5 +48,5 @@ async def test_an_office_proposal_for_governor_fills_the_governors_seat(world):
     assert proposal["details"]["office"] == "mayor"  # the stored key
 
 
-def test_the_town_view_names_the_watchman(world):
-    assert get_inspect_manager().town()["watchman"] == "rex"
+def test_the_town_view_names_the_island_engineer(world):
+    assert get_inspect_manager().town()["engineer"] == "crash"

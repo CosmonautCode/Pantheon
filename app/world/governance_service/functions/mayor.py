@@ -9,7 +9,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, town
 from app.world.economy_service import get_economy_manager
-from app.world.governance_service.functions import budget, council, nation
+from app.world.governance_service.functions import budget, council, nation, seats
 
 __all__ = [
     "MAX_CUSTOMS", "NAME_MAX", "TOOLS", "appoint", "rename_nation", "set_customs", "set_tax",
@@ -98,7 +98,7 @@ async def spend_treasury(ctx: RunContext[TurnRun], villager: str, amount: int, r
 
 
 async def appoint(ctx: RunContext[TurnRun], office: str, villager: str) -> str:
-    """As governor: appoint the constable or the treasurer.
+    """As governor: appoint the constable or the treasurer. One villager holds one seat.
 
     Args:
         office: constable or treasurer.
@@ -109,6 +109,10 @@ async def appoint(ctx: RunContext[TurnRun], office: str, villager: str) -> str:
     slug = agents.slug_for(villager)
     if office not in ("constable", "treasurer") or slug is None:
         raise Refused("Appoint a constable or a treasurer, by name.")
+    held = [o for o in seats.held_by(slug) if o != office]
+    if held:
+        raise Refused(f"{agents.name_of(slug)} is already {seats.title(held[0])}. One villager "
+                      "holds one seat: choose someone else.")  # fmt: skip
     town.set_office(office, slug, run.round)
     events.record(
         run,

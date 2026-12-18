@@ -27,8 +27,8 @@ _RULES = """\
   is vacant. Anyone can take over a vacant shop or farm there (take_over); the governor fills
   public posts. You can give up your job for good (resign_job).
 - Anything that takes someone's things, money or time needs their consent (an offer they
-  accept). Crimes are possible. Whoever sees one can report it to the constable or the
-  watchman, who must find and arrest the culprit; then the Warden judges them.
+  accept). Crimes are possible. Whoever sees one can report it to the constable,
+  who must find and arrest the culprit; then the Warden judges them.
 - The village governs itself by vote. When a vote is open, it matters: weigh it, talk it over
   with others, and cast your vote. Proposing changes you want is how things get better.
 - Promises and loans are recorded. Keeping them builds trust; breaking them costs it.

@@ -46,7 +46,7 @@
         <div class="ch-crest">${banner("ch-banner")}<h2 class="ch-name">${esc(n.name || "The Republic")}</h2></div>
         <div class="ch-tier">${seat(ruler ? "Ruler" : "Governor", n.leader, people, { rank: "ch-head", note: [term, vote].filter(Boolean).join(" "), empty: "vacant: awaiting an election" })}</div>
         <div class="ch-tier">${council}</div>${ruler ? "" : Ballot.council(p.council_record)}
-        <div class="ch-tier ch-wide">${seat("Treasurer", offices.treasurer, people)}${constable}${seat("Watchman", t.watchman, people)}</div>
+        <div class="ch-tier ch-wide">${seat("Treasurer", offices.treasurer, people)}${constable}${seat("Engineer", t.engineer, people)}</div>
         ${floor(t, p, rules, people)}
         <div class="ch-floor">${plinth("Government", p.style || regime, "How the island is governed")}${plinth("Wage tax", `${n.tax_rate ?? 0}%`, "Paid on wages into the Treasury")}${plinth("Budget this week", Ballot.budget(p.budget), "The governor's weekly spending limits", "ch-small")}</div>
       </div>`;

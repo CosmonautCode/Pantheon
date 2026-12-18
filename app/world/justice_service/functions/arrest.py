@@ -1,6 +1,6 @@
 """Reporting and arresting (doc 35, the user's rule of 2026-12-16).
 
-A witness or a victim reports a crime to an officer (the constable or the watchman) in person,
+A witness or a victim reports a crime to the officer (the constable) in person,
 or at the Watch House. The report waits. An officer must find the suspect, be at the same place,
 and arrest them: the suspect is taken to the Watch House and held, and the Warden rules on the
 case within the hour. A crime nobody reports, or a suspect nobody catches, goes unpunished.
@@ -32,8 +32,8 @@ def wanted() -> list[dict]:
 
 
 async def report_crime(ctx: RunContext[TurnRun], villager: str) -> str:
-    """Report a crime you saw (or suffered) to the constable or the watchman: to one of them
-    here, or at the Watch House. An officer must then find and arrest the suspect.
+    """Report a crime you saw (or suffered) to the constable: in person here, or at the Watch
+    House. An officer must then find and arrest the suspect.
 
     Args:
         villager: Who did it.
@@ -45,8 +45,7 @@ async def report_crime(ctx: RunContext[TurnRun], villager: str) -> str:
     cops = witness.officers() - {run.slug}
     here = any(b.slug in cops for b in bodies.at_place(run.place))
     if run.place != get_map_manager().or_fallback("watch_house") and not here:
-        raise Refused("Report it to the constable or the watchman in person, or at the Watch "
-                      "House.")  # fmt: skip
+        raise Refused("Report it to the constable in person, or at the Watch House.")  # fmt: skip
     seen = witness.crimes_seen_by(run.slug, slug)
     if not seen:
         raise Refused(f"You did not see {agents.name_of(slug)} commit a crime that is not "
@@ -84,7 +83,7 @@ def _give_back(run: TurnRun, slug: str, cases: list[dict]) -> list[str]:
 
 
 async def arrest_suspect(ctx: RunContext[TurnRun], villager: str) -> str:
-    """As constable or watchman: arrest a reported suspect who is here with you. They are taken
+    """As constable: arrest a reported suspect who is here with you. They are taken
     to the Watch House, and the Warden rules on the case.
 
     Args:

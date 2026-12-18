@@ -98,7 +98,7 @@ REVOLVER = "revolver"
 
 
 def arm_watchman() -> bool:
-    """Once per world: the watchman carries a loaded revolver. A shot kills (see use_on)."""
+    """Once per world: Rex, the constable, carries a loaded revolver. A shot kills (see use_on)."""
     rex = bodies.get("rex")
     if rex is None or world_state.get("watchman_armed"):
         return False

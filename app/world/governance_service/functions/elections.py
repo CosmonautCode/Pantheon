@@ -15,7 +15,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, town, world_state
-from app.world.governance_service.functions import vote_rules
+from app.world.governance_service.functions import seats, vote_rules
 
 __all__ = [
     "EMPTY_SEAT_HOUR", "REMIND_HOURS", "TOOLS", "current", "on_round", "open_election",
@@ -102,10 +102,13 @@ def _close(found: dict, round_no: int) -> None:
         world_state.set_value("term_start", round_no)
     else:
         winner = tally[0][0]
+        left = seats.take("mayor", winner, round_no)  # one villager, one seat
         town.set_office("mayor", winner, round_no)
         world_state.set_value("term_start", round_no)
         counts = ", ".join(f"{agents.name_of(s)} {n}" for s, n in tally)
         text = f"{agents.name_of(winner)} is elected governor ({counts})."
+        if left:
+            text += f" They leave the seat of {' and '.join(left)}."
     events.append(round_no, "election_result", actor="clerk", place="town_hall",
                   text=f"The Clerk announces: {text}",
                   data={"reach": "village", "public_record": True})  # fmt: skip

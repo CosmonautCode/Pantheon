@@ -1,7 +1,7 @@
 """Who saw a crime (doc 35, the user's rule of 2026-12-16): crimes are no longer charged by
 themselves. Each round, every new crime in the log (a crime kind, or an act a law bans) is
 noted with its witnesses: the villagers awake at that place, and the victim. A witness is told
-to report it to the constable or the watchman. An officer who saw it reports it at once.
+to report it to the constable. An officer who saw it reports it at once.
 
 A report is a complaint with the status ``reported``: the Warden does not rule on it until an
 officer finds the suspect and arrests them (``arrest.py``).
@@ -29,9 +29,8 @@ _WORDS = {"punched": "punch", "shoved": "shove", "stole": "steal from", "insulte
 
 
 def officers() -> set[str]:
-    """Who may arrest: the constable, and the watchman (whose own place is the Watch House)."""
+    """Who may arrest: the constable (2026-12-18: there is no watchman any more)."""
     found = {town.holder("constable")}
-    found |= {p.slug for p in agents.profiles() if "watch" in (p.role or "").lower()}
     return {s for s in found if s and (body := bodies.get(s)) and not body.is_dead}
 
 
@@ -107,6 +106,6 @@ def mark_reported(entry: dict, cid: int) -> None:
 
 def todo(slug: str) -> list[str]:
     seen = [e for e in crimes_seen_by(slug) if e["accused"] != slug][-2:]
-    return [f"You saw {_describe(e)}. Report it to the constable or the watchman "
+    return [f"You saw {_describe(e)}. Report it to the constable "
             "(report_crime), or at the Watch House, or nobody will be punished."
             for e in seen]  # fmt: skip

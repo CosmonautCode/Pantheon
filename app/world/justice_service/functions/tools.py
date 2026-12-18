@@ -40,7 +40,7 @@ async def file_complaint(ctx: RunContext[TurnRun], villager: str, what: str) -> 
         run, "complaint_filed", f"{_me(run)} filed complaint #{cid} against "
         f"{agents.name_of(slug)}: {what.strip()}", target=slug, data={"complaint": cid},
     )  # fmt: skip
-    return (f"Complaint #{cid} is filed. The constable or the watchman must now find and "
+    return (f"Complaint #{cid} is filed. The constable must now find and "
             f"arrest {agents.name_of(slug).split()[0]}; then the Warden rules.")
 
 

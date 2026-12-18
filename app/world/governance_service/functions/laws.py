@@ -8,7 +8,7 @@ from app.foundation.database_service.repositories import town
 from app.world.construction_service import get_construction_manager
 from app.world.disaster_service import get_disaster_manager
 from app.world.economy_service import get_economy_manager
-from app.world.governance_service.functions import council, elections, regime, votes
+from app.world.governance_service.functions import council, elections, regime, seats, votes
 from app.world.justice_service import get_justice_manager
 
 __all__ = ["RENAMED", "banned", "closed_places", "enact", "is_ruler", "laws_text", "offices_of",
@@ -21,16 +21,19 @@ def _seat(office: str, slug: str, round_no: int) -> str:
     """A passed seat proposal: a councillor joins the council (while there is room), any other
     seat goes to ``slug``."""
     name = agents.name_of(slug)
+    if office == "councillor":
+        found = council.members()
+        if slug in found:
+            return f"{name} already sits on the council."
+        if len(found) >= council.MAX_COUNCIL:
+            return "The council is full, so nobody is seated."
+    left = seats.take(office, slug, round_no)  # one villager, one seat
+    gave_up = f" {name} leaves the seat of {' and '.join(left)}." if left else ""
     if office != "councillor":
         town.set_office(office, slug, round_no)
-        return f"{name} is now {votes.OFFICE_NAMES.get(office, office)}."
-    found = council.members()
-    if slug in found:
-        return f"{name} already sits on the council."
-    if len(found) >= council.MAX_COUNCIL:
-        return "The council is full, so nobody is seated."
-    council.seat([*found, slug])
-    return f"{name} now sits on the council."
+        return f"{name} is now {seats.title(office)}.{gave_up}"
+    council.seat([*council.members(), slug])
+    return f"{name} now sits on the council.{gave_up}"
 
 
 def enact(proposal: dict, round_no: int) -> str:

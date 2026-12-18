@@ -9,6 +9,7 @@ from app.world.governance_service.functions import budget as gov_budget
 from app.world.governance_service.functions import clerk as gov_clerk
 from app.world.governance_service.functions import council as gov_council
 from app.world.governance_service.functions import elections as gov_elections
+from app.world.governance_service.functions import engineer as gov_engineer
 from app.world.governance_service.functions import founding as gov_founding
 from app.world.governance_service.functions import laws as gov_laws
 from app.world.governance_service.functions import mayor as gov_mayor
@@ -18,6 +19,7 @@ from app.world.governance_service.functions import presets as gov_presets
 from app.world.governance_service.functions import public_jobs as gov_public_jobs
 from app.world.governance_service.functions import public_notice as gov_public_notice
 from app.world.governance_service.functions import regime as gov_regime
+from app.world.governance_service.functions import seats as gov_seats
 from app.world.governance_service.functions import tools as gov_tools
 from app.world.governance_service.functions import vote_rules as gov_vote_rules
 from app.world.village_service import get_village_manager
@@ -37,9 +39,11 @@ class GovernanceManager:
 
     async def on_round(self, round_no: int) -> None:
         gov_clerk.settle(round_no)
+        gov_seats.settle(round_no)
         gov_clerk.announce(round_no)
         gov_public_notice.post(round_no)
         gov_founding.seed(round_no)
+        gov_seats.seat_late(round_no)  # an older save gets its constable
         gov_elections.on_round(round_no, gov_regime.get())
         gov_mayor_desk.on_round(round_no, gov_regime.get())
         gov_public_jobs.expire(round_no)
@@ -72,7 +76,7 @@ class GovernanceManager:
         return (gov_mayor_desk.todo(slug, round_no) + gov_elections.todo(slug, round_no)
                 + gov_council.todo(slug) + gov_clerk.open_votes(slug, round_no)
                 + gov_clerk.my_votes(slug)
-                + gov_ads.todo(slug, round_no))  # fmt: skip
+                + gov_ads.todo(slug, round_no) + gov_engineer.todo(slug))  # fmt: skip
 
     def presets(self) -> dict:
         """Doc 34: the government presets, the law kinds and the actions, for the setup page."""
@@ -97,7 +101,7 @@ class GovernanceManager:
         found = {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
         if run.slug in gov_council.members():
             found.add("councillor")
-        return found | gov_regime.flags(run)
+        return found | gov_regime.flags(run) | gov_engineer.flags(run)
 
     def vote_rules(self) -> dict:
         return gov_vote_rules.get()
@@ -108,5 +112,9 @@ class GovernanceManager:
     def tools(self) -> tuple[ToolDef, ...]:
         return (
             gov_tools.TOOLS + gov_mayor.TOOLS + gov_public_jobs.TOOLS + gov_ads.TOOLS
-            + gov_council.TOOLS + gov_elections.TOOLS + gov_regime.TOOLS
+            + gov_council.TOOLS + gov_elections.TOOLS + gov_regime.TOOLS + gov_engineer.TOOLS
         )  # fmt: skip
+
+    def engineer(self) -> str | None:
+        """The island engineer (a job, not a seat), or None."""
+        return gov_engineer.holder()

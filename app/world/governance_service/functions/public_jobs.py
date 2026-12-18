@@ -15,16 +15,25 @@ from app.foundation.database_service.repositories import commitments, events
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import budget, council
 
-__all__ = ["OPEN_HOURS", "TOOLS", "TREASURY", "expire", "pay_repair", "post_public_job"]
+__all__ = [
+    "ENGINEER_TASK", "OPEN_HOURS", "TOOLS", "TREASURY", "board", "expire", "pay_repair", "post",
+    "post_public_job",
+]  # fmt: skip
 
 TREASURY = "treasury"
 OPEN_HOURS = 24  # an untaken public job comes off the board after this
+ENGINEER_TASK = "Engineer's job"  # how a repair job the engineer posts begins
 _MAYOR = frozenset({"office:mayor"})
 _REPAIR_WORDS = ("repair", "fix", "mend", "rebuild")
 
 
 def _board(statuses: tuple[str, ...] = ("open", "taken")) -> list[dict]:
     return [j for j in commitments.involving("jobs", TREASURY, statuses) if j["poster"] == TREASURY]
+
+
+def board() -> list[dict]:
+    """The public jobs on the board now (open or taken)."""
+    return _board()
 
 
 def _same(task: str) -> str:
@@ -43,6 +52,12 @@ async def post_public_job(ctx: RunContext[TurnRun], task: str, pay: int) -> str:
     run = ctx.deps
     if pay <= 0 or not task.strip():
         raise Refused("Say what needs doing and pay at least €1.")
+    return post(run, task, pay, f"Governor {agents.name_of(run.slug)}")
+
+
+def post(run: TurnRun, task: str, pay: int, by: str) -> str:
+    """Pin ``task`` on the board for ``pay`` from the Treasury, posted by ``by`` (for example
+    "Governor Rex Calder"). Raises ``Refused`` when the same task is already there."""
     twin = next((j for j in _board() if _same(j["task"]) == _same(task)), None)
     if twin is not None:
         raise Refused(f"Public job #{twin['id']} is already on the board for that.")
@@ -54,7 +69,7 @@ async def post_public_job(ctx: RunContext[TurnRun], task: str, pay: int) -> str:
     events.record(
         run,
         "job_posted",
-        f"Governor {agents.name_of(run.slug)} posted a public job: "
+        f"{by} posted a public job: "
         f"{task.strip()} (€{pay}, paid by the Treasury).",
         data={"reach": "village", "job": job, "public_record": True},
     )
