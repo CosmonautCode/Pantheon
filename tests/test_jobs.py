@@ -116,9 +116,10 @@ def test_staff_are_paid_their_wage_by_the_keeper(world):
     assert (finch, tilly) == (bodies.get("finch").credits, bodies.get("tilly").credits)
 
 
-async def test_staff_work_for_the_keeper_and_quit_leaves_no_vacancy(world):
+async def test_staff_work_for_the_keeper_and_resigning_leaves_no_vacancy(world):
     bodies.update("finch", place="cafe", energy=80)
-    calls = await _act(world, "finch", call("work"), call("quit_job"))
+    resign = call("resign_job", reason="I want to work outdoors")
+    calls = await _act(world, "finch", call("work"), resign)
     assert not calls[0]["refused"], calls[0]["result"]
     assert not calls[1]["refused"] and register.job_of("finch") is None
     assert register.keeper_of("cafe") == "tilly"

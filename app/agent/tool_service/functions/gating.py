@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.agent.tool_service.functions import registry
 from app.foundation.common_service.models.tools import ToolDef, TurnView
 
-__all__ = ["SHORT_KINDS", "SHORT_TURN_TOOLS", "allowed", "for_turn"]
+__all__ = ["SHORT_KINDS", "SHORT_TURN_TOOLS", "allowed", "at_place", "for_turn"]
 
 _TIER_ORDER = {"core": 0, "situational": 1, "place": 2}
 # Reactions, conversation lines and event turns are a few actions long: only these tools.
@@ -19,6 +19,12 @@ SHORT_TURN_TOOLS = frozenset(
 )
 
 
+def at_place(defn: ToolDef, place: str) -> bool:
+    """A place tool works only at its places (every house counts as "home")."""
+    here = place.split("_")[0] if place.startswith("home_") else place
+    return not defn.places or here in defn.places
+
+
 def allowed(defn: ToolDef, view: TurnView) -> bool:
     if defn.name in view.banned:
         return False
@@ -26,10 +32,8 @@ def allowed(defn: ToolDef, view: TurnView) -> bool:
         return False
     if view.kind in SHORT_KINDS and defn.name not in SHORT_TURN_TOOLS:
         return False
-    if defn.places:
-        here = view.place.split("_")[0] if view.place.startswith("home_") else view.place
-        if here not in defn.places or not view.place_open:
-            return False
+    if defn.places and (not at_place(defn, view.place) or not view.place_open):
+        return False
     return defn.needs <= view.flags
 
 

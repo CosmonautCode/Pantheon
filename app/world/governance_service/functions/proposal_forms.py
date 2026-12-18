@@ -6,11 +6,17 @@ from __future__ import annotations
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
 from app.world.construction_service import get_construction_manager
-from app.world.governance_service.functions import law_forms, votes
+from app.world.governance_service.functions import council, law_forms, votes
 from app.world.item_service import get_item_manager
 from app.world.map_service import get_map_manager
 
-__all__ = ["details"]
+__all__ = ["details", "seat_in"]
+
+
+def seat_in(text: str | None) -> str:
+    """The seat an office proposal's text names; the governor when it names none."""
+    words = (text or "").lower()
+    return next((seat for seat in votes.SEATS if seat in words), "governor")
 
 
 def _recipe(text: str | None) -> dict:
@@ -42,10 +48,12 @@ def _basic(kind: str, villager: str | None, amount: int | None, place: str | Non
         raise Refused(f"A {kind} proposal must name a villager.")
     if kind == "fund" and not amount:
         raise Refused("Say how much (in euros).")
-    office = "mayor" if office and office.strip().lower() == "governor" else office
+    office = votes.SEATS.get((office or "").strip().lower(), office)
     if kind == "office" and office not in votes.OFFICES:
-        names = (votes.OFFICE_NAMES.get(o, o) for o in votes.OFFICES)
-        raise Refused(f"Offices are: {', '.join(names)}.")
+        raise Refused(f"Seats are: {', '.join(votes.SEATS)}.")
+    full = len(council.members()) >= council.MAX_COUNCIL
+    if kind == "office" and office == "councillor" and full:
+        raise Refused("The council is full: the governor must dismiss a councillor first.")
     if kind == "close_place" and not place:
         raise Refused("Name the place to close.")
     if kind == "ban" and not tool:

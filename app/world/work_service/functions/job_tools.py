@@ -1,7 +1,8 @@
 """Taking, leaving and filling jobs (plan 37), and what villagers are told about vacancies.
 
 - ``take_over``: at a vacant shop or producer, anyone without a law against it keeps it.
-- ``quit_job``: leave one's job; a keeper's place becomes vacant.
+- ``resign_job``: give up one's job for good, with a reason; a keeper's place becomes vacant.
+  The name and the reason keep it apart from stopping work for the day.
 - ``apply_for_job``: at the Government Hall, with no governor, a public post vacant for a day
   goes to whoever asks first.
 - ``assign_job`` (the governor): fill a public post; under a dictatorship or state jobs, any.
@@ -22,7 +23,7 @@ from app.world.village_service import get_village_manager
 from app.world.work_service.functions import employment, jobs, shift
 
 __all__ = [
-    "APPLY_AFTER", "TOOLS", "announce", "apply_for_job", "assign_job", "flags", "quit_job",
+    "APPLY_AFTER", "TOOLS", "announce", "apply_for_job", "assign_job", "flags", "resign_job",
     "take_over", "todo",
 ]  # fmt: skip
 
@@ -57,9 +58,18 @@ async def take_over(ctx: RunContext[TurnRun]) -> str:
     return jobs.assign(run.slug, run.place, run.round, "they took it over")
 
 
-async def quit_job(ctx: RunContext[TurnRun]) -> str:
-    """Leave your job. If you keep the place, it becomes vacant for someone else."""
+async def resign_job(ctx: RunContext[TurnRun], reason: str) -> str:
+    """Give up your job FOR GOOD. If you keep the place, it becomes vacant and someone else may
+    take it over. This is NOT how to stop work for today: a shift ends by itself, or you can
+    simply do something else.
+
+    Args:
+        reason: Why you are leaving this job for good.
+    """
     run = ctx.deps
+    if len(reason.strip()) < 3:
+        raise Refused("Say why you resign. To stop working for today, do not resign: just do "
+                      "something else.")  # fmt: skip
     job = jobs.quit(run.slug, run.round)
     return f"You no longer work at {jobs.place_name(job['place'])}."
 
@@ -151,7 +161,7 @@ def announce(round_no: int) -> None:
 _JOB_PLACES = frozenset(shift.JOBS)
 TOOLS = (
     ToolDef(take_over, tier="place", places=_JOB_PLACES, minutes=10, kinds=REGULAR_ONLY),
-    ToolDef(quit_job, tier="situational", needs=_EMPLOYED, minutes=2, kinds=REGULAR_ONLY),
+    ToolDef(resign_job, tier="situational", needs=_EMPLOYED, minutes=2, kinds=REGULAR_ONLY),
     ToolDef(
         apply_for_job, tier="place", places=frozenset({"town_hall"}), minutes=10, kinds=REGULAR_ONLY
     ),

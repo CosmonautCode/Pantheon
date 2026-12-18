@@ -99,9 +99,9 @@ def announce(round_no: int) -> None:
             "clerk_notice",
             actor="clerk",
             place="town_hall",
-            text=f"The Clerk announces: the {nation.get()['name']} has no governor. Anyone may "
-            "stand: go to the Government Hall and submit an office proposal naming yourself as "
-            "governor. A majority of the votes cast decides.",
+            text=f"The Clerk announces: the {nation.get()['name']} has no governor. While the seat "
+            "is empty, an election opens at the Government Hall at 08:00 each day: go there and "
+            "stand for governor, or vote for a candidate. The most votes wins.",
             data={"reach": "village"},
         )
 

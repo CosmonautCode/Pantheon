@@ -16,6 +16,7 @@ __all__ = [
     "OFFICE_NAMES",
     "OPEN_ROUNDS",
     "PASS_SHARE",
+    "SEATS",
     "needed",
     "outcome",
     "submit",
@@ -43,8 +44,11 @@ KINDS = (
     "evacuate",  # doc 35: leave the island for good (in a democracy, by vote)
 )  # at the Hall (doc 34: any law kind)
 ALL_KINDS = (*KINDS, "appeal")
-OFFICES = ("mayor", "treasurer", "constable")  # "mayor" is the governor (the stored key)
+OFFICES = ("mayor", "treasurer", "constable", "councillor")  # "mayor": the governor's key
 OFFICE_NAMES = {"mayor": "governor"}  # what villagers and pages call an office
+# A seat is its own proposal kind ("governor", "councillor" ...), stored as an office proposal.
+SEATS = {"governor": "mayor", "treasurer": "treasurer", "constable": "constable",
+         "councillor": "councillor"}  # fmt: skip
 OPEN_ROUNDS, PASS_SHARE = 24, 0.5  # the defaults; vote_rules holds the live values
 
 

@@ -1,6 +1,7 @@
 """Turn a ``ToolDef`` into a pydantic-ai ``Tool`` that keeps the turn's budget and records.
 
-Each call takes one action from the budget and the tool's village minutes. A ``Refused`` call
+Each call takes one action from the budget and the tool's village minutes. A place tool is
+refused once the villager has walked away from its place during the turn. A ``Refused`` call
 gives the minutes back, and the action too (up to ``FREE_REFUSALS`` a turn). Every call is
 stored in the agent's ``tool_calls`` and streamed to the Viewer. A bug inside a tool is logged
 and reported to the model as a failure, never raised.
@@ -17,6 +18,7 @@ from typing import Any
 
 from pydantic_ai import RunContext, Tool
 
+from app.agent.tool_service.functions import gating
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnOver, TurnRun
 from app.foundation.database_service.repositories import bodies, events, turns
 from app.foundation.events_service import get_event_hub
@@ -59,6 +61,9 @@ async def invoke(defn: ToolDef, ctx: Any, kwargs: dict[str, Any]) -> str:
         me = bodies.get(run.slug)
         if me is not None and me.is_dead:  # struck down during their own turn
             raise TurnOver("You have died. Your turn is over.")
+        if not gating.at_place(defn, run.place):  # the turn's tools were picked elsewhere
+            raise Refused(f"You cannot {defn.name.replace('_', ' ')} here: you have left the "
+                          "place where it works. Go back there first.")  # fmt: skip
         run.take_call(free=defn.free)
         try:
             run.spend(defn.minutes)

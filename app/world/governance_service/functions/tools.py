@@ -29,9 +29,10 @@ async def submit_proposal(
     """Put a proposal to the village vote (see the voting rules: a majority of votes cast).
 
     Args:
-        kind: law, fund (Treasury pays someone), office (governor, treasurer, constable),
-            close_place, ban (an action for someone, or villager "everyone"),
-            recipe (a new crafting recipe), recall (remove the governor), suspend_elections,
+        kind: governor, treasurer, constable or councillor (elect the villager to that
+            seat: yourself when you name nobody), law, fund (Treasury pays someone),
+            close_place, ban (an action for someone, or villager "everyone"), recipe (a
+            new crafting recipe), recall (remove the governor), suspend_elections,
             restore_elections, curfew, punishment, votes_suspended, basic_income (amount),
             state_jobs, price_cap (tool: the item or "meal", amount), wealth_tax (amount:
             percent), repeal (amount: the law's number), or construction (build a place
@@ -39,19 +40,26 @@ async def submit_proposal(
             station", "fire station", "helipad" or "house"; villager: the foreman; amount:
             the builders' daily wage), or evacuate (everyone leaves the island for good).
         text: The proposal in one or two sentences, as it would read in the constitution.
-        villager: For fund, office and ban: who it is about.
+        villager: For a seat (default: you), fund and ban: who it is about.
         amount: For fund: how much, in euros.
         place: For close_place: which place (e.g. "market").
         tool: For ban: which action (e.g. "punch"). For recipe: "name: parts", e.g.
             "bench: 3 parts" (a new thing the Workshop can make, once passed).
-        office: For office: which one.
+        office: Not needed: the seat is the kind.
         details: For curfew "from=21, to=6"; punishment "fines=3, detention=4"; wealth_tax
             "threshold=60".
     """
     run = ctx.deps
     kind = kind.strip().lower()
+    if kind in votes.SEATS:  # a seat is stored as an office proposal for that seat
+        kind, office = "office", kind
+    elif kind == "office" and not office:  # the older form: the seat in the text
+        office = proposal_forms.seat_in(text)
     if kind not in votes.KINDS:
-        raise Refused(f"Kinds are: {', '.join(votes.KINDS)}.")
+        kinds = [*votes.SEATS, *(k for k in votes.KINDS if k != "office")]
+        raise Refused(f"Kinds are: {', '.join(kinds)}.")
+    if kind == "office" and not villager:
+        villager = agents.name_of(run.slug)  # standing for a seat oneself
     if laws.votes_suspended():
         raise Refused("Votes are suspended by decree: no proposals can be made.")
     found = proposal_forms.details(kind, villager, amount, place, tool, office, details)

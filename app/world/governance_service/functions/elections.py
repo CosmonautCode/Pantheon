@@ -1,7 +1,7 @@
 """Elections for Governor (plan 14 E16). Under democracy the governor serves a term; when it
 ends, or when a recall passes or a petition forces it, an election opens at the Government Hall
 for a day. Anyone may stand; the candidate with the most votes wins; a tie keeps the sitting
-governor."""
+governor. While the seat is empty under democracy, an election opens at 08:00 each day."""
 
 from __future__ import annotations
 
@@ -16,11 +16,12 @@ from app.foundation.database_service.repositories import events, town, world_sta
 from app.world.governance_service.functions import vote_rules
 
 __all__ = [
-    "TOOLS", "current", "on_round", "open_election", "stand_for_governor", "term_end",
-    "todo", "vote_for_governor",
+    "EMPTY_SEAT_HOUR", "TOOLS", "current", "on_round", "open_election", "stand_for_governor",
+    "term_end", "todo", "vote_for_governor",
 ]  # fmt: skip
 
 _HALL = frozenset({"town_hall"})
+EMPTY_SEAT_HOUR = 8  # the founding notice promises an election at this hour
 
 
 def current() -> dict | None:
@@ -115,8 +116,12 @@ def on_round(round_no: int, regime: str) -> None:
     if world_state.get("term_start") is None and town.holder("mayor"):
         world_state.set_value("term_start", round_no)  # a governor from before terms existed
     end = term_end()
-    if regime == "democracy" and end is not None and round_no >= end and not found:
+    if regime != "democracy" or found:
+        return
+    if end is not None and round_no >= end:
         open_election(round_no, "the governor's term is over")
+    elif not town.holder("mayor") and village_time.hour_of(round_no) == EMPTY_SEAT_HOUR:
+        open_election(round_no, "there is no governor")
 
 
 def todo(slug: str, round_no: int) -> list[str]:
