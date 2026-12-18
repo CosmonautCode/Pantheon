@@ -286,5 +286,5 @@ function label(ctx, p) {
   ctx.fillText(text, sx - w / 2 + 5, sy - 1);
 }
 
-window.Buildings = { STYLE, building, label, world: null };  // world: whose flags fly (viewer.js)
+window.Buildings = { STYLE, building, frontWalls, label, world: null };  // world: whose flags fly (viewer.js)
 })();
