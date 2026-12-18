@@ -171,7 +171,7 @@ def prepare(run: TurnRun, trigger: list[dict]) -> Prepared:
     unseen = observations.unseen()
     who_slugs = {o["source"] for o in unseen if o["kind"] == TO_ME and o["source"]}
     who_slugs |= {e["actor"] for e in trigger if e.get("actor")}
-    who_slugs &= set(agents.slugs())
+    who_slugs &= set(agents.slugs()) - {run.slug}  # nobody is described to themselves
     rel = get_relationship_manager()
     who = "\n".join(rel.describe(s, full=True) for s in sorted(who_slugs)) or None
     defs = get_tool_manager().defs_for(view)

@@ -7,14 +7,19 @@ import json
 from app.foundation.common_service import agents, village_time
 from app.foundation.database_service.repositories import relationships
 
-__all__ = ["add_note", "describe", "people_lines", "row"]
+__all__ = ["NEUTRAL", "add_note", "describe", "people_lines", "row"]
+
+
+# How a villager stands with someone they have no row for (themselves: no row is kept).
+NEUTRAL = {"trust": 50, "feeling": 0, "level": "acquaintance", "romance": 0, "opinion": None,
+           "interactions": 0, "since_review": 0, "notes": "[]"}  # fmt: skip
 
 
 def row(other: str) -> dict:
     found = relationships.get(other)
     if found is None:
         relationships.ensure(other)
-        found = relationships.get(other) or {}
+        found = relationships.get(other) or {"other": other, **NEUTRAL}
     return found
 
 
