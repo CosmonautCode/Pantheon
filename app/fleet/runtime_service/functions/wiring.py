@@ -85,6 +85,7 @@ def wire() -> None:
         get_item_manager().on_round,
         a2a.on_round,
         gov.on_round,
+        building.on_round,
         get_justice_manager().on_round,
         get_narrator_manager().on_round,
         get_analytics_manager().on_round,

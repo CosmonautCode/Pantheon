@@ -8,7 +8,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items
-from app.world.construction_service.functions import contracts, kinds, place_add
+from app.world.construction_service.functions import contracts, kinds, overlap, place_add
 
 __all__ = [
     "TOOLS", "build_here", "buildable_places", "check_contracts", "choose_site",
@@ -29,6 +29,7 @@ def _here(run: TurnRun) -> dict:
 
 async def check_contracts(ctx: RunContext[TurnRun]) -> str:
     """The village's building contracts: what is being built, where, and what it still needs."""
+    overlap.renew()
     lines = []
     for c in contracts.active():
         need, have = c["need"], c["have"]

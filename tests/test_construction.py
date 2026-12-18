@@ -45,7 +45,7 @@ def _open(kind: str = "library", foreman: str = "kodi") -> dict:
 def _supply(contract: dict) -> dict:
     contract["have"]["construction_material"] = contract["need"]["construction_material"]
     contract["have"]["parts"] = contract["need"]["parts"]
-    contracts._put(contract)  # test set-up: the materials are in
+    contracts.put(contract)  # test set-up: the materials are in
     return contract
 
 

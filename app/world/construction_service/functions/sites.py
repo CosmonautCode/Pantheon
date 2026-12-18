@@ -9,15 +9,17 @@ from __future__ import annotations
 
 from app.world.map_service import get_map_manager
 
-__all__ = ["at", "find", "name_of"]
+__all__ = ["at", "find", "free", "name_of"]
 
 _OPEN = frozenset('"T')  # grass and trees can be built on
 _ROADS = frozenset(".P")
 
 
-def _taken() -> set[tuple[int, int]]:
+def _taken(ignore: str | None = None) -> set[tuple[int, int]]:
     cells = set()
     for p in get_map_manager().places():
+        if p.key == ignore:
+            continue
         for y in range(p.y - 1, p.y + p.h + 2):  # a tile of margin, and the door row
             for x in range(p.x - 1, p.x + p.w + 1):
                 cells.add((x, y))
@@ -33,6 +35,13 @@ def _fits(grid: tuple[str, ...], taken: set, x: int, y: int, w: int, h: int) -> 
                 return False
     door = grid[y + h][x + w // 2]
     return door in _OPEN or door in _ROADS
+
+
+def free(site: dict, ignore: str | None = None) -> bool:
+    """Can ``site`` still be built on? Another building site may have taken it since it was
+    offered. ``ignore``: a place that does not count (the site's own)."""
+    grid = get_map_manager().grid()
+    return _fits(grid, _taken(ignore), site["x"], site["y"], site["w"], site["h"])
 
 
 def name_of(x: int, y: int, w: int, h: int) -> str:

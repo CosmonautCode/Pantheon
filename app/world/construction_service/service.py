@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.world.construction_service.functions import contracts as build_contracts
 from app.world.construction_service.functions import kinds as build_kinds
+from app.world.construction_service.functions import overlap as build_overlap
 from app.world.construction_service.functions import place_add as build_place_add
 from app.world.construction_service.functions import sites as build_sites
 from app.world.construction_service.functions import tools as build_tools
@@ -50,6 +51,9 @@ class ConstructionManager:
 
     def overlay(self, data: MapData) -> MapData:
         return build_place_add.overlay(data)
+
+    async def on_round(self, round_no: int) -> None:
+        build_overlap.separate(round_no)  # an older save's overlapping sites move apart
 
     def flags(self, run: TurnRun) -> set[str]:
         return build_tools.flags(run)
