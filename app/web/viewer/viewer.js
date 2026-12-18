@@ -301,6 +301,7 @@ function ambience(now, craft) {
 
 function objects(now) {
   const night = !!(state.replay !== null ? state.replayWorld?.night : state.world.night);
+  Homes.update(Object.values(state.agents), state.places, now, night);  // who sleeps inside, doors, dark windows
   const list = [];
   for (const p of Object.values(state.places)) {
     if (!onScreen(p.x + p.w / 2, p.y + p.h / 2, 260)) continue;
@@ -416,6 +417,7 @@ function frame(now) {
     Placer.draw(ctx);  // doc 35: a building being placed by hand
     Life.sky(ctx, state.replay !== null ? state.replayWorld : state.world, w, h, now);
     if (night) lightsPass(list);
+    Homes.overlay(ctx, state.places, now);  // who is inside each house, and their "z"s
     if (night) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       state.lamps.forEach(([x, y]) => onScreen(x, y) && Life.glow(ctx, x + 0.2, y + 0.2, 25, 28));
@@ -522,7 +524,9 @@ function bindCamera() {
     if (Placer.active()) { const [gx, gy] = Iso.unproject(sx, sy); Placer.move(gx, gy, state.places); return; }  // doc 35
     const slug = pick(sx, sy);
     Object.entries(state.agents).forEach(([s, a]) => (a.hover = s === slug));
-    const p = slug ? null : placeAt(sx, sy), tip = $("tip");
+    const home = slug ? null : Homes.at(sx, sy, state.places);
+    Homes.hover(home, sx, sy);  // a house shows its card (homes.js)
+    const p = slug || home ? null : placeAt(sx, sy), tip = $("tip");
     if (p) { tip.textContent = `${p.name}${p.open ? "" : " (closed)"}`; tip.style.left = `${sx + 14}px`; tip.style.top = `${sy + 10}px`; tip.classList.remove("hidden"); }
     else tip.classList.add("hidden");
   };

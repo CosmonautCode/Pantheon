@@ -98,6 +98,7 @@ function villager(ctx, a, now) {
   if (b.status === "dead" && b.buried_round != null) return null; // buried: a headstone shows it
   let [sx, sy] = S(a.gx, a.gy, Ground.height(a.gx, a.gy));
   if (a.shutIn && !a.moving && b.status !== "dead") return [sx, sy - 24 * z];  // doc 35: behind the boards, out of sight
+  if (Homes.inside(a)) return [sx, sy - 24 * z];  // asleep inside the house (homes.js)
   const L = lookOf(a);
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath(); ctx.ellipse(sx, sy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();

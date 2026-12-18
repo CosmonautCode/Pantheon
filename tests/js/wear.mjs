@@ -20,7 +20,7 @@ const context = { console, Math, JSON, Number, Array, Object, String, Set, Map, 
 context.window = context;
 vm.createContext(context);
 const MODELS = ["model_engine.js", "model_shapes.js", "model_kit.js", "model_houses.js", "model_houses2.js",
-  "model_civic.js", "model_town.js", "model_town2.js", "model_people.js", "model_cast.js", "models.js"];
+  "model_civic.js", "model_town.js", "model_town2.js", "model_people.js", "model_cast.js", "models.js", "homes.js"];
 for (const file of ["iso.js", "ground.js", "wear.js", "open_wear.js", "banners.js", "buildings.js", ...MODELS]) {
   vm.runInContext(fs.readFileSync(path.join(webDir, "viewer", file), "utf8"), context);
 }

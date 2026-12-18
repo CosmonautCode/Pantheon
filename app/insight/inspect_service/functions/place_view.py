@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from app.foundation.common_service import agents
-from app.foundation.database_service.repositories import bodies, custom_items, items
+from app.foundation.common_service import agents, village_time
+from app.foundation.database_service.repositories import bodies, custom_items, events, items
 from app.world.economy_service import get_economy_manager
 from app.world.item_service import get_item_manager
 from app.world.map_service import get_map_manager
@@ -39,6 +39,17 @@ def _stock(place_key: str) -> list[dict[str, Any]]:
     return []
 
 
+def _person(b) -> dict[str, Any]:
+    """Someone at a place, for the cards: who, asleep or awake (and since when), and what they
+    mean to do, in their own words (their intention)."""
+    found = {"slug": b.slug, "name": b.name, "status": b.status, "intention": b.intention,
+             "colour": agents.profile(b.slug).colour}  # fmt: skip
+    if b.status == "asleep":
+        slept = events.last_by(b.slug, "slept")
+        found["since"] = f"{village_time.hour_of(slept['round']):02d}:00" if slept else None
+    return found
+
+
 def place(key: str) -> dict[str, Any] | None:
     found = get_map_manager().place(key)
     if found is None:
@@ -48,11 +59,14 @@ def place(key: str) -> dict[str, Any] | None:
                             "blurb": found.blurb, "hours": maps.hours_of(key),
                             "closed": key in village.closed_now()}  # fmt: skip
     info["items"] = sorted(i["kind"] for i in get_item_manager().catalogue())
-    info["people"] = [{"name": b.name, "status": b.status} for b in bodies.at_place(key)]
+    info["people"] = [_person(b) for b in bodies.at_place(key)]
     if found.kind == "home":
         number = int(key.split("_")[1])
         residents = [b for b in bodies.all_bodies() if b.home == number]
         info["residents"] = [b.name for b in residents]
+        info["household"] = [{"slug": b.slug, "name": b.name,
+                              "colour": agents.profile(b.slug).colour}
+                             for b in residents if not b.is_dead]  # fmt: skip
         info["stored"] = dict(Counter(i["kind"] for b in residents
                                       for i in items.held(b.slug, "home")))  # fmt: skip
         info["held"] = get_item_manager().place_stock(key)

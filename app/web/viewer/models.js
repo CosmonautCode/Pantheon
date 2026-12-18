@@ -109,7 +109,7 @@ function building(ctx, p, night, now) {
   Wear.fade(ctx, p, now, (q) => {
     if (Eng.state.pass === "lights") {  // erase what it hides, then lay its own lights
       blit(ctx, q, "scene");
-      ctx.save(); ctx.globalCompositeOperation = "source-over"; blit(ctx, q, "lights"); ctx.restore();
+      if (!q.dark) { ctx.save(); ctx.globalCompositeOperation = "source-over"; blit(ctx, q, "lights"); ctx.restore(); }
     } else blit(ctx, q, "scene");
     live(ctx, q, now);
   });
@@ -118,6 +118,7 @@ function building(ctx, p, night, now) {
 
 // The moving parts over the image: chimney smoke and the flags.
 function live(ctx, p, now) {
+  if (p.kind === "home") Homes.door(ctx, p, now);  // open and lit as someone goes in or out
   if (Wear.rank(p) < 3) for (const at of chimneys(p)) smoke(ctx, at, now, p.x * 7 + p.y);
   if (p.kind === "town_hall") CivicModels.flag(ctx, p, now, Buildings.world);
   if (p.kind === "watch_house") Town.flag(ctx, p, now, Buildings.world);

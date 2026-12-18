@@ -14,6 +14,7 @@ __all__ = [
     "after",
     "append",
     "count_by_kind",
+    "last_by",
     "get",
     "latest",
     "of_round",
@@ -78,6 +79,14 @@ def latest(limit: int = 100, kind: str | None = None) -> list[dict]:
     with world_db.connect() as conn:
         rows = conn.execute(f"{sql} ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
     return list(reversed(_decode(as_dicts(rows))))
+
+
+def last_by(actor: str, kind: str) -> dict | None:
+    """The newest event of ``kind`` by ``actor``, or None."""
+    with world_db.connect() as conn:
+        row = conn.execute("SELECT * FROM events WHERE kind = ? AND actor = ? ORDER BY id DESC "
+                           "LIMIT 1", (kind, actor)).fetchone()  # fmt: skip
+    return _decode([dict(row)])[0] if row else None
 
 
 def of_round(round_no: int) -> list[dict]:
