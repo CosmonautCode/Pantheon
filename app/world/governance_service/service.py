@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
 from app.world.governance_service.functions import ads as gov_ads
+from app.world.governance_service.functions import briefing as gov_briefing
 from app.world.governance_service.functions import budget as gov_budget
 from app.world.governance_service.functions import clerk as gov_clerk
 from app.world.governance_service.functions import council as gov_council
@@ -41,6 +42,10 @@ class GovernanceManager:
         gov_founding.seed(round_no)
         gov_elections.on_round(round_no, gov_regime.get())
         gov_mayor_desk.on_round(round_no, gov_regime.get())
+
+    def governor_briefing(self, slug: str) -> list[str]:
+        """What the governor is told about the office in their own prompt (empty for others)."""
+        return gov_briefing.governor_lines(slug)
 
     def politics(self, round_no: int) -> dict:
         return {

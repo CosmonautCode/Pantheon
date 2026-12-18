@@ -16,6 +16,7 @@ from app.mind.social_service import get_social_manager
 from app.sim.turn_service.functions import budgets, live, perceive, prompts, view
 from app.sim.turn_service.models.turn import TurnOutcome
 from app.world.disaster_service import get_disaster_manager
+from app.world.governance_service import get_governance_manager
 from app.world.map_service import get_map_manager
 
 __all__ = ["configure", "run_turn"]
@@ -75,6 +76,7 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
             tools=prepared.tools_text, recently=prepared.recently, laws=prepared.laws,
             extra_todo=prepared.todo, query=prepared.query, round_no=round_no,
             places=frozenset(p.key for p in get_map_manager().places()),
+            office=get_governance_manager().governor_briefing(slug),
         )  # fmt: skip
         composed = social.compose(layers)
         shared, own = social.split(composed)

@@ -41,7 +41,8 @@ def test_the_desk_read_models_and_metrics_answer(settings, fake, monkeypatch):
         assert client.get("/api/economy").json()["treasury"] == 2000  # doc 35
         assert metrics["M8 economy"]["treasury"] == 2000  # doc 35
         lines = client.get("/api/events/export").text.strip().splitlines()
-        assert len(lines) == 17  # each villager woke up
+        assert len(lines) == 18  # each villager woke up, and the Clerk named the government
+        assert any("The Clerk announces: the" in line for line in lines)
     get_settings.cache_clear()
 
 

@@ -10,7 +10,7 @@ from typing import Any
 from app import defaults
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import town, world_state
-from app.world.governance_service.functions import council, law_forms, regime
+from app.world.governance_service.functions import briefing, council, law_forms, regime
 
 __all__ = ["MAX_LAWS", "MAX_LAW_LENGTH", "seed"]
 
@@ -51,4 +51,5 @@ def seed(round_no: int) -> None:
             town.add_law(None, kind, text, {**details, "founding": True}, round_no)
     if defaults.STARTING_REGIME != "democracy":
         regime.set_regime(defaults.STARTING_REGIME)
+    briefing.announce_founding(round_no)  # everyone knows the government from the first hour
     world_state.set_value("offices_seeded", "1")
