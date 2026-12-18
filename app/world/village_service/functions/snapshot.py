@@ -81,6 +81,7 @@ def _place_states(maps: Any, round_no: int, weather: str, shut: frozenset[str]) 
     for p in maps.places():
         value = conditions.get(p.key)
         found[p.key] = {
+            "name": p.name,  # a house is called after who lives there, which changes
             "open": maps.closed_reason(p.key, round_no, weather, shut) is None,
             "condition": value,
             "state": conditions.state(value),

@@ -73,14 +73,17 @@ async def unlock_door(ctx: RunContext[TurnRun]) -> str:
     return "Your door is open."
 
 
-async def break_in(ctx: RunContext[TurnRun], house: int) -> str:
+async def break_in(ctx: RunContext[TurnRun], house: str | int) -> str:
     """Force your way into someone's locked house. It is a crime; someone may see you.
 
     Args:
-        house: The house number (1 to 10).
+        house: Whose house, e.g. "Moba's house" (or its number).
     """
     run = ctx.deps
-    owner = next((b for b in bodies.all_bodies() if b.home == house), None)
+    text = str(house).strip()
+    key = get_map_manager().resolve(f"house {text}" if text.isdigit() else text) or ""
+    number = int(key.removeprefix("home_")) if key.removeprefix("home_").isdigit() else None
+    owner = next((b for b in bodies.all_bodies() if number and b.home == number), None)
     if owner is None or owner.slug == run.slug:
         raise Refused("That is not someone else's house.")
     if not owner.home_locked:
@@ -95,10 +98,12 @@ async def break_in(ctx: RunContext[TurnRun], house: int) -> str:
     night = village_time.is_night(run.round)
     seen = seeded.chance(world_state.get_int("seed", 7), run.round, 0.25 if night else 0.6,
                          "break_in", run.slug)  # fmt: skip
-    text = f"{_me(run)} broke into house {house}."
+    where = maps.place(owner.home_place)
+    house = where.name if where else f"house {number}"
+    text = f"{_me(run)} broke into {house}."
     data = {"victim": owner.slug, "crime": True, "seen_as": text if seen else None}
     events.record(run, "broke_in", text, public=seen, data=data)
-    return f"You force the door of house {house}." + (" Someone saw you." if seen else "")
+    return f"You force the door of {house}." + (" Someone saw you." if seen else "")
 
 
 async def vandalise(ctx: RunContext[TurnRun], project_id: int) -> str:

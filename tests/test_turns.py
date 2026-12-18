@@ -89,7 +89,7 @@ async def test_the_layers_carry_place_people_and_unseen_observations(world):
         assert observations.unseen() == []
     assert "Jonas Pike, the farmer" in text
     assert "Need a hand?" in text
-    assert "## Who is engaging you" in text and "You are at House 1" in text
+    assert "## Who is engaging you" in text and "You are at Mira's House" in text
 
 
 async def test_each_turn_recalls_todays_boat_and_what_you_already_said(world):

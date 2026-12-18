@@ -97,6 +97,7 @@ def open_world(
     cast.load_map(settings)  # the simulation's own copy of its map (plan 18)
     get_map_manager().select_map(village.map_key())
     added = village.populate(profiles)
+    village.name_houses()  # after the map is chosen and everyone is home
     slugs = [p.slug for p in profiles]
     for profile in profiles:
         open_agent(settings, profile, slugs)
