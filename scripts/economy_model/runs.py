@@ -17,7 +17,8 @@ CHOSEN = OPTIONS  # every option the user chose to build (O2 and O12 are not opt
 
 
 def chosen(**changes) -> Rules:
-    return replace(with_options(base_rules(), CHOSEN), name="chosen set", **changes)
+    rules = replace(with_options(base_rules(), CHOSEN), bank_backed=True)
+    return replace(rules, name="chosen set", **changes)
 
 
 def preset(name: str) -> Rules:

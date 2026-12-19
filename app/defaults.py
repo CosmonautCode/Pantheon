@@ -23,24 +23,20 @@ from typing import Any
 
 __all__ = [
     "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
-    "BANK_LOW_STANDING", "BODY", "CALENDAR", "CARRY_LIMIT",
-    "CONDITION_START_RANGE", "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS",
-    "DIRECTOR", "ECON_RULES", "FAINT_REST", "BED_REST",
-    "FARM_OUTPUT_PER_SHIFT", "FIRE_CHANCE", "FISH_CHANCE", "FULL_DAY", "HARVEST_BASE", "HUNGER",
-    "KETTLE_STOCK", "LOW_ENERGY",
-    "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS",
-    "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERGROWTH", "OVERTIME",
-    "PRICES",
-    "PUBLIC_ROLES", "PUBLIC_WORKS_RESERVE", "SALARY_HOUR", "SHIFT_ENERGY", "SHIFT_OUTPUT",
-    "SICK_LEAVE_HOURS",
-    "SICK_LEAVE_PENALTY",
-    "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
-    "STARTING_TIES", "STARTING_CONTRACTS", "STARTING_KEEPERS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
-    "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "STARTING_REGIME",
-    "GOLF_LESSON_FEE", "KETTLE_LOW", "TAVERN_DRINKS", "TAVERN_STOCK",
-    "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
-    "VOTE_RULES",
-    "WAGE_FALLBACK", "WEAR_FLOOR", "WORKSHOP_FINISHED", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
+    "BANK_LOW_STANDING", "BED_REST", "BODY", "CALENDAR", "CARRY_LIMIT", "CONDITION_START_RANGE",
+    "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS", "DIRECTOR", "ECON_RULES",
+    "FAINT_REST", "FARM_OUTPUT_PER_SHIFT", "FIREWOOD", "FIRE_CHANCE", "FISH_CHANCE", "FULL_DAY",
+    "GOLF_LESSON_FEE", "HARVEST_BASE", "HUNGER", "KETTLE_LOW", "KETTLE_STOCK", "LOW_ENERGY",
+    "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS", "MAX_SOLO_SPEND",
+    "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERGROWTH", "OVERTIME", "PRICES",
+    "PUBLIC_ROLES", "PUBLIC_WORKS_RESERVE", "QUIET_SHOP_HOURS", "SALARY_HOUR", "SEASON_DAYS",
+    "SEASON_YIELD", "SELL_HINT_AT", "SHIFT_ENERGY", "SHIFT_OUTPUT", "SICK_LEAVE_HOURS",
+    "SICK_LEAVE_PENALTY", "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES",
+    "STARTING_CONTRACTS", "STARTING_COUNCIL", "STARTING_FOOD", "STARTING_KEEPERS", "STARTING_KIT",
+    "STARTING_LAWS", "STARTING_OFFICES", "STARTING_REGIME", "STARTING_TIES", "STOCK_TOPUP",
+    "TAVERN_DRINKS", "TAVERN_STOCK", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE",
+    "UPKEEP_HOUR", "VOTE_RULES", "WAGE_FALLBACK", "WEAR_FLOOR", "WORKSHOP_FINISHED", "WORK_FROM",
+    "WORK_TO", "ZERO_ENERGY_FADE",
 ]  # fmt: skip
 
 # --- A new world -----------------------------------------------------------------------------
@@ -190,6 +186,16 @@ CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim
 FIRE_CHANCE = 0.10  # a random fire somewhere on the island, a day (doubled in a heatwave)
 WEAR_FLOOR = 10  # weather and age never take a place below this; only fire and the like do
 OVERGROWTH = True  # neglected places and roads grow over (off for older saves)
+
+# --- The seasons (plan 39) -----------------------------------------------------------------
+
+SEASON_DAYS = 8  # days in a season; a year is four. 0: no seasons (older saves)
+# What a shift makes in each season, against the usual: spring, summer, autumn, winter.
+SEASON_YIELD = {"farm": [0.8, 1.3, 1.5, 0.3], "port": [1.0, 1.0, 1.0, 0.7],
+                "olive_grove": [0.5, 0.5, 2.0, 0.5]}  # fmt: skip
+# A log's hours and price, how many work and gathering give, and when the village pile is full.
+FIREWOOD = {"burn": 12, "price": 1, "shift": 4, "gather": 4,
+            "pile": 60}  # fmt: skip
 
 # --- The Story Director (plan 39) ---------------------------------------------------------
 

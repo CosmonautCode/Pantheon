@@ -6,12 +6,13 @@ place, as staff or hired at a place (your goods go to its keeper), or on public 
 from __future__ import annotations
 
 from app import defaults
-from app.foundation.common_service import village_time
+from app.foundation.common_service import seeded, village_time
 from app.foundation.common_service.models.tools import Refused
-from app.foundation.database_service.repositories import bodies, events, metric_flows
+from app.foundation.database_service.repositories import bodies, events, metric_flows, world_state
 from app.foundation.database_service.repositories import jobs as register
 from app.world.economy_service import get_economy_manager
 from app.world.item_service import get_item_manager
+from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 from app.world.work_service.functions import employment
 
@@ -105,7 +106,19 @@ def _goods(slug: str, place: str, keeper: str | None, works: bool, round_no: int
     goods = employment.goods_for(place, count, day) if keeper or works else None
     if not goods:
         return ""
-    quantity = _output(slug, place, goods)
+    maps = get_map_manager()
+    if maps.is_winter(round_no) and (works or place == "farm"):  # plan 39: fields sleep
+        logs = int(defaults.FIREWOOD["shift"])
+        note = get_item_manager().cut_wood(slug, logs, round_no, paid=not works)
+        if works:
+            return note
+    else:
+        note = ""
+    share = _output(slug, place, goods) * maps.season_yield(place, round_no)
+    part = seeded.chance(world_state.get_int("seed", 7), round_no, share % 1, "crop", slug)
+    quantity = int(share) + part
+    if not quantity:
+        return note or " Nothing was ready to bring in this time."
     if works:
         get_economy_manager().public_works_harvest(goods, quantity)
         produced, where = quantity, " It goes to the Market stall."
@@ -120,7 +133,7 @@ def _goods(slug: str, place: str, keeper: str | None, works: bool, round_no: int
     single, many = _NAMES.get(goods, (goods.replace("_", " "),) * 2)
     made = f"{produced} {single if produced == 1 else many}"
     sell = " Sell it at the Market, to a shop, to a buy order or to the boat." if not where else ""
-    return f" You made {made}.{where}{sell}"
+    return f" You made {made}.{where}{sell}{note}"
 
 
 def play(slug: str, place: str, round_no: int) -> tuple[int, dict]:

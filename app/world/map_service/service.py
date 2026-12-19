@@ -12,6 +12,7 @@ from app.world.map_service.functions import opening as map_opening
 from app.world.map_service.functions import paths as map_paths
 from app.world.map_service.functions import places as map_places
 from app.world.map_service.functions import preview as map_preview
+from app.world.map_service.functions import seasons as map_seasons
 from app.world.map_service.functions import tiles as map_tiles
 from app.world.map_service.functions import tools as map_tools
 from app.world.map_service.functions import walking as map_walking
@@ -121,6 +122,32 @@ class MapManager:
 
     async def on_round(self, round_no: int) -> None:
         map_walking.on_round(round_no)
+        map_seasons.settle(round_no, map_walking.sky(round_no))
+
+    # --- The year (plan 39) --------------------------------------------------------------
+
+    def season(self, round_no: int) -> str | None:
+        """spring, summer, autumn or winter; ``None`` in a world without seasons."""
+        found = map_seasons.index(round_no)
+        return None if found is None else map_seasons.NAMES[found]
+
+    def is_winter(self, round_no: int) -> bool:
+        return map_seasons.index(round_no) == map_seasons.WINTER
+
+    def days_to_winter(self, round_no: int) -> int | None:
+        return map_seasons.days_to_winter(round_no)
+
+    def half_way(self, round_no: int) -> bool:
+        return map_seasons.half_way(round_no)
+
+    def describe_season(self, round_no: int) -> str:
+        return map_seasons.describe(round_no)
+
+    def season_yield(self, place: str, round_no: int) -> float:
+        return map_seasons.yields(place, round_no)
+
+    def snow(self) -> int:
+        return map_seasons.snow()
 
     def walk_energy(self, a: str, b: str) -> int:
         return map_paths.walk_energy(a, b)

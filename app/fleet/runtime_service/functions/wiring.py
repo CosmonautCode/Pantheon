@@ -59,6 +59,7 @@ def wire() -> None:
         todo=lambda slug: get_item_manager().urgent_todo(slug, village.current_round())
     )
     turns.add_view_provider(flags=_trade_flags)
+    turns.add_view_provider(flags=get_item_manager().flags)  # plan 39: firewood in season
     turns.add_view_provider(todo=get_ambition_manager().todo)  # plan 39: what they want most
     talk = get_rumour_manager()
     turns.add_view_provider(flags=talk.flags, todo=talk.todo)  # and what they know of others

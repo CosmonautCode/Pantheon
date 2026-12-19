@@ -154,7 +154,7 @@ async def test_a_contest_has_a_winner(world):
 
 def test_an_older_save_gets_the_calm_director(world):
     world_state.set_value("numbers", "doc35")
-    assert numbers.pin(populated=True) == ["DIRECTOR"] and defaults.DIRECTOR == "calm"
+    assert "DIRECTOR" in numbers.pin(populated=True) and defaults.DIRECTOR == "calm"
 
 
 def test_the_desk_can_see_the_mood_of_the_story(world):

@@ -12,5 +12,6 @@ BIG = frozenset({
     "fire_started", "place_destroyed", "outbreak_started", "evacuation_ordered", "aid_landed",
     "newcomer_arrived", "left_island", "group_formed", "world_sickness", "world_shortage",
     "world_glitch", "world_festival", "world_bounty", "world_fire", "world_trader",
-    "world_leak", "world_rats", "world_storm", "world_wallet", "world_letter", "secret_found",
+    "world_leak", "world_rats", "world_storm", "world_wallet", "world_letter",
+    "secret_found", "stores_counted", "freezing",
 })  # fmt: skip

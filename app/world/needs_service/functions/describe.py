@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app import defaults
 from app.foundation.database_service.models import Body
+from app.world.needs_service.functions import cold
 
 __all__ = ["NEAR_DEATH", "describe", "urgent"]
 
@@ -32,6 +33,7 @@ def describe(body: Body) -> str:
         f"cash €{body.credits}",
     ]
     text = "You: " + ", ".join(parts) + "."
+    text += cold.describe(body)  # plan 39: nothing unless it matters
     if body.health < NEAR_DEATH:
         text += " You are close to death. At health 0 you die, and death is final."
     if body.sick:
@@ -42,4 +44,6 @@ def describe(body: Body) -> str:
 
 
 def urgent(body: Body) -> bool:
-    return body.health < NEAR_DEATH or body.fullness < 10 or body.energy < 10
+    return body.health < NEAR_DEATH or body.fullness < 10 or body.energy < 10 or (
+        body.warmth < cold.FREEZING
+    )

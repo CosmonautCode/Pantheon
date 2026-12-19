@@ -20,6 +20,7 @@ from app.foundation.database_service.repositories import (
 from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue, inventory
+from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
 __all__ = [
@@ -105,7 +106,11 @@ async def craft(ctx: RunContext[TurnRun], recipe: str) -> str:
 async def harvest(ctx: RunContext[TurnRun]) -> str:
     """Pick fruit at the Orchard: apples to eat or sell (more with Farming skill)."""
     run, me = ctx.deps, _me(ctx.deps)
-    made = inventory.grant(run.slug, "apple", defaults.HARVEST_BASE + me.skill("farming"))
+    if get_map_manager().is_winter(run.round):
+        raise Refused("The trees are bare: there is nothing to pick until spring.")
+    share = get_map_manager().season_yield("farm", run.round)
+    ripe = max(1, round((defaults.HARVEST_BASE + me.skill("farming")) * share))
+    made = inventory.grant(run.slug, "apple", ripe)
     metric_flows.add(run.round, food_produced=made)
     bodies.add_stats(run.slug, energy=-3)
     events.record(run, "harvested", f"{me.first_name} picked apples at the Orchard.")
@@ -124,7 +129,8 @@ async def fish(ctx: RunContext[TurnRun]) -> str:
     """Try your luck fishing off the pier (you catch one about two times in three)."""
     run, me = ctx.deps, _me(ctx.deps)
     seed = world_state.get_int("seed", 7)
-    if not seeded.chance(seed, run.round, defaults.FISH_CHANCE, "fish", run.slug, run.calls_left):
+    chance = defaults.FISH_CHANCE * get_map_manager().season_yield("port", run.round)
+    if not seeded.chance(seed, run.round, chance, "fish", run.slug, run.calls_left):
         events.record(run, "fished", f"{me.first_name} fished and caught nothing.")
         return "Nothing bites."
     made = inventory.grant(run.slug, "fish")

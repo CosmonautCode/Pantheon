@@ -11,7 +11,7 @@ from app.foundation.common_service import seeded, village_time
 from app.foundation.database_service.models import AWAY, Body
 from app.foundation.database_service.repositories import bodies, events, world_state
 from app.world.map_service import get_map_manager
-from app.world.needs_service.functions import collapse, needs_rules
+from app.world.needs_service.functions import cold, collapse, needs_rules
 from app.world.village_service import get_village_manager
 
 __all__ = ["SPREAD", "hour_deltas", "spread_sickness", "tick", "tick_all"]
@@ -65,6 +65,8 @@ def hour_deltas(body: Body, round_no: int, weather: str = "clear") -> dict[str, 
     if lingering and not asleep and not at_home:
         deltas["mood"] -= 1  # restless: three hours in one place
     deltas["health"] = deltas.get("health", 0) + harm
+    for stat, change in cold.deltas(body, round_no, weather).items():  # plan 39
+        deltas[stat] = deltas.get(stat, 0) + change
     return deltas
 
 
@@ -100,10 +102,13 @@ def tick(body: Body, round_no: int) -> Body:
         if since is not None and hour - since >= defaults.ZERO_ENERGY_FADE:
             collapse.die(body, hour, "48 hours without energy")
         elif body.health <= 0:
-            collapse.die(body, hour, "their health gave out")
+            collapse.die(body, hour, "the cold" if body.warmth <= 0 else "their health gave out")
         elif body.energy <= 0 and body.status == "awake":
             collapse.faint(body, hour)
+        if cold.ill(body, hour):
+            bodies.update(body.slug, sick=True)
         body = bodies.get(body.slug) or body
+    cold.warn(body, round_no)
     bodies.update(body.slug, needs_round=round_no)
     body = bodies.get(body.slug) or body
     _wake(body, round_no)

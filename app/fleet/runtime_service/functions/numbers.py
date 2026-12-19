@@ -52,7 +52,10 @@ OLD_DOC35 = {  # the factory values before doc 35
     "OVERGROWTH": False,
     "ECON_RULES": {"boat_buys": 12, "export_duty": 5},
 }
-OLD_DOC39 = {"DIRECTOR": "calm"}  # older saves had a small chance of an event at noon
+OLD_DOC39 = {  # the factory values before plan 39
+    "DIRECTOR": "calm",  # older saves had a small chance of an event at noon
+    "SEASON_DAYS": 0,  # and no seasons: winter must not fall on them in one night
+}
 MARKS: tuple[tuple[str, dict[str, Any]], ...] = (
     ("doc34", OLD), ("doc35", OLD_DOC35), ("doc39", OLD_DOC39),
 )  # fmt: skip

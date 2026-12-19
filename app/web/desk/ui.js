@@ -28,7 +28,7 @@
     const n = Math.max(0, Math.min(100, Number(v) || 0));
     return `<span class="need ${Desk.level(n)}" title="${esc(label)}${label ? " " : ""}${n} of 100"><span class="track"><i style="width:${n}%"></i></span><b>${n}</b></span>`;
   };
-  Desk.needs = (b) => (b ? `<div class="needs">${["health", "energy", "fullness", "mood"].map((k) =>
+  Desk.needs = (b) => (b ? `<div class="needs">${["health", "energy", "fullness", "mood", ...((b.warmth ?? 100) < 100 ? ["warmth"] : [])].map((k) =>
     `<span class="need-row"><span class="nl">${k}</span>${Desk.bar(b[k], k)}</span>`).join("")}</div>` : "");
 
   // How warm a relationship is, 0 to 100, and its colour: red (enemies) through amber to green

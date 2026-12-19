@@ -81,6 +81,9 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "FIRE_CHANCE": ("Disasters", "Random fires", "Chance of a fire somewhere on the island each day (0 to 1); doubled in a heatwave", True),
     "WEAR_FLOOR": ("Disasters", "Wear floor", "Weather and age never take a building below this condition", True),
     "OVERGROWTH": ("Disasters", "Overgrowth", "Neglected places and roads grow over", True),
+    "SEASON_DAYS": ("Village life", "Days in a season", "A year is four seasons, from spring. In winter it snows, little grows and people need fires. 0: no seasons", True),
+    "SEASON_YIELD": ("Economy", "Seasonal yield", "What a shift makes in spring, summer, autumn and winter, against the usual (1)", True),
+    "FIREWOOD": ("Village life", "Firewood", "Hours a log burns, its price, logs from a shift and from gathering, and when the village pile is full", True),
     "DIRECTOR": ("Village life", "Story Director", "What happens when the village is quiet for long, or in trouble for long: off, calm (after 24 quiet hours), natural (12) or dramatic (5)", True),
     "CALENDAR": ("Village life", "Calendar", "Weekly events: name, place, from, to, what it gives", True),
 }  # fmt: skip
@@ -92,4 +95,4 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "STARTING_REGIME": ("democracy", "emergency rule", "dictatorship"),
 }
 # Numbers with a lowest and a highest value.
-LIMITS: dict[str, tuple[int, int]] = {"TURN_LANES": (1, 8)}
+LIMITS: dict[str, tuple[int, int]] = {"TURN_LANES": (1, 8), "SEASON_DAYS": (0, 60)}

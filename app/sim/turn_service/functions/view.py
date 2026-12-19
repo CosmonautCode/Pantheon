@@ -67,8 +67,10 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     night = "night" if village_time.is_night(run.round) else "day"
     danger = get_disaster_manager().danger(me.slug)  # a zombie is here: before all else
     lines = [danger] if danger else []
+    season = f"{found}. " if (found := maps.describe_season(run.round)) else ""
     lines += [
-        f"{village_time.label(run.round)} ({night}). Weather: {maps.describe_weather(weather)}.",
+        f"{village_time.label(run.round)} ({night}). {season}Weather: "
+        f"{maps.describe_weather(weather)}.",
         f"You are at {place.name if place else me.place}: {place.blurb if place else ''}.",
     ]
     days = maps.forecast(get_village_manager().seed(), run.round, 2)

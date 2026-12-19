@@ -147,16 +147,26 @@ def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> 
 
 
 def _banker_wage(round_no: int, workplaces: dict[str, str]) -> None:
-    """The Bank pays its banker from its reserve, for the share of the day worked there."""
+    """The Bank pays its banker from its reserve, for the share of the day worked there. When the
+    reserve is spent the Treasury pays: without loans it lasts about 20 days (plan 39)."""
     banker = register.keeper_of("bank")
     pay = (
         round(int(econ_rules.get()["banker_wage"]) * workday.day_share(banker, round_no, "bank"))
         if banker
         else 0
     )
-    if pay and bank.reserve() >= pay:
+    if not pay:
+        return
+    if bank.reserve() >= pay:
         bank.add_reserve(-pay)
-        ledger.earn(banker, pay)
+    elif ledger.treasury() >= pay:
+        ledger.treasury_add(-pay)
+    else:
+        name = agents.name_of(banker)
+        _clerk(round_no, "salary_unpaid", "The Clerk announces: neither the Bank nor the Treasury "
+               f"can pay the banker, {name}, today.", unpaid=[name])  # fmt: skip
+        return
+    ledger.earn(banker, pay)
 
 
 def _gig(round_no: int, workplaces: dict[str, str], event: tuple | None) -> None:

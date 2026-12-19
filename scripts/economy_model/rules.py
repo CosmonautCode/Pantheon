@@ -97,6 +97,8 @@ class Rules:
     wealth_tax: tuple = (0, 0)  # (threshold, percent a day)
     state_jobs: bool = False
     meal_cap: int = 0
+    bank_backed: bool = False  # plan 39: the Treasury pays the banker when the Bank cannot
+    season_days: int = 0  # plan 39: 0 is the year without seasons
     tax_fix: bool = False  # tax on a day's takings, not rounded away on each small sale
 
 

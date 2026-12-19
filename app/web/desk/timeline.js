@@ -31,7 +31,7 @@ function field(prefix, name, ctx) {
     case "treasury": return `<label title="Money moves through the Treasury"><input type="checkbox" id="${id}" style="width:auto"> via the Treasury</label>`;
     case "stat": return sel(["health", "energy", "fullness", "mood", "social"]);
     case "price_key": return sel(["all", "wage", "meal", "drink", "treatment", "bread", "apple", "fish", "tea", "medicine", "parts"]);
-    case "weather_key": return sel(["clear", "cloudy", "fog", "rain", "storm", "heatwave"]);
+    case "weather_key": return sel(["clear", "cloudy", "fog", "rain", "storm", "heatwave", "snow"]);
     case "place": { const keys = ["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "terminal"];
       return sel(keys, keys.map((k) => (k === "terminal" ? "statue" : k.replace(/_/g, " ")))); }
     case "kind": return sel(ctx.kinds);
