@@ -1,6 +1,13 @@
-"""The agent's ``turns`` and their ``tool_calls`` (current agent)."""
+"""The agent's ``turns`` and their ``tool_calls`` (current agent).
+
+The long texts of a turn (its prompt, its layers, the messages) are kept whole for ever, so anyone
+can see exactly what happened. They are most of a save, so they are stored packed and unpacked when
+read. Turns from older saves are plain text and read the same way.
+"""
 
 from __future__ import annotations
+
+import zlib
 
 from app.foundation.common_service.clock import now_ms
 from app.foundation.database_service.functions import agent_db
@@ -16,6 +23,20 @@ _FINISH_FIELDS = {
 }  # fmt: skip
 
 
+_PACKED = ("instructions", "layers", "history_json")
+_PACK_FROM = 512  # characters: shorter texts gain nothing
+
+
+def _pack(text: object) -> object:
+    if not isinstance(text, str) or len(text) < _PACK_FROM:
+        return text
+    return zlib.compress(text.encode("utf-8"))
+
+
+def _unpack(value: object) -> object:
+    return zlib.decompress(value).decode("utf-8") if isinstance(value, bytes) else value
+
+
 def start(round_no: int, kind: str) -> int:
     with agent_db.write() as conn:
         cursor = conn.execute(
@@ -29,6 +50,7 @@ def finish(turn_id: int, **fields: object) -> None:
     unknown = set(fields) - _FINISH_FIELDS
     if unknown:
         raise ValueError(f"unknown turn fields: {sorted(unknown)}")
+    fields |= {name: _pack(fields[name]) for name in _PACKED if name in fields}
     fields["finished_ms"] = now_ms()
     sets = ", ".join(f"{name} = :{name}" for name in fields)
     with agent_db.write() as conn:
@@ -49,7 +71,7 @@ def record_call(
 def get(turn_id: int) -> dict | None:
     with agent_db.connect() as conn:
         row = conn.execute("SELECT * FROM turns WHERE id = ?", (turn_id,)).fetchone()
-    return dict(row) if row else None
+    return {key: _unpack(value) for key, value in dict(row).items()} if row else None
 
 
 def recent(limit: int = 20) -> list[dict]:
@@ -78,7 +100,7 @@ def history(limit: int) -> list[str]:
             "ORDER BY id DESC LIMIT ?",
             (limit,),
         ).fetchall()
-    return [row["history_json"] for row in reversed(rows)]
+    return [_unpack(row["history_json"]) for row in reversed(rows)]
 
 
 def tool_counts(last_turns: int) -> list[tuple[str, int, int]]:

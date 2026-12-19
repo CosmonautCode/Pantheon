@@ -9,7 +9,7 @@ from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, To
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events
 from app.world.needs_service import get_needs_manager
-from app.world.work_service.functions import shift, skills
+from app.world.work_service.functions import blocks, shift, skills
 
 __all__ = [
     "TOOLS",
@@ -132,7 +132,8 @@ async def help_with_work(ctx: RunContext[TurnRun], villager: str) -> str:
 
 _WORKPLACES = frozenset(shift.JOBS)
 TOOLS = (
-    ToolDef(work, tier="place", places=_WORKPLACES, minutes=45, kinds=REGULAR_ONLY),
+    ToolDef(work, tier="place", places=_WORKPLACES, minutes=45, kinds=REGULAR_ONLY,
+            later=blocks.book_work),
     ToolDef(study_skill, tier="place", places=frozenset({"library"}), minutes=45,
             kinds=REGULAR_ONLY),
     ToolDef(treat_agent, tier="place", places=frozenset({"clinic"}), minutes=20,

@@ -196,5 +196,5 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
 TOOLS = (
     ToolDef(buy_wholesale, tier="place", places=_PORT, minutes=10),
     ToolDef(buy_from_boat, tier="place", places=_PORT, minutes=5),
-    ToolDef(sell_to_boat, tier="place", places=_PORT, minutes=5),
+    ToolDef(sell_to_boat, tier="place", places=_PORT, minutes=5, needs=frozenset({"boat_in"})),
 )

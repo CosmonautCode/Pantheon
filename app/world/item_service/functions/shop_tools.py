@@ -85,7 +85,7 @@ async def stock_shelf(ctx: RunContext[TurnRun], item: str, count: int = 1) -> st
 
 TOOLS = (
     ToolDef(set_price, tier="place", places=_SHOPS, minutes=2),
-    ToolDef(stock_shelf, tier="place", places=_SHOPS, minutes=2),
+    ToolDef(stock_shelf, tier="place", places=_SHOPS, minutes=2, needs=frozenset({"shopkeeper"})),
 )
 
 

@@ -10,7 +10,7 @@ __all__ = ["TOOLS", "end_turn"]
 
 
 async def end_turn(ctx: RunContext[TurnRun], mood: str, intention: str) -> str:
-    """Finish your turn. Always call this last.
+    """Finish your turn. Always call this last, also after you go to sleep.
 
     Args:
         mood: Two or three words for how you feel, e.g. "tired but hopeful".

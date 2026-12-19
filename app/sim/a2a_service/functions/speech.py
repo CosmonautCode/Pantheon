@@ -28,7 +28,8 @@ def _me(run: TurnRun) -> str:
 
 
 async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
-    """Say something to a villager here. Others nearby may overhear.
+    """Say something to a villager. Others nearby may overhear. If they are not here but still
+    where you last saw them, you walk there first.
 
     Args:
         villager: Who you speak to.
@@ -41,7 +42,7 @@ async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
                       target="overseer",
                       data={"line": line})  # fmt: skip
         return "You speak to the shimmering figure. It listens."
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     common.aim(run, body)
     line = _line(text)
     event_id = events.record(
@@ -58,14 +59,15 @@ async def say_to(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
 
 
 async def ask(ctx: RunContext[TurnRun], villager: str, question: str) -> str:
-    """Ask a villager here a question. It stays open until they answer.
+    """Ask a villager a question. It stays open until they answer. If they are not here but still
+    where you last saw them, you walk there first.
 
     Args:
         villager: Who you ask.
         question: The question.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     common.aim(run, body)
     line = _line(question)
     event_id = events.record(
@@ -90,7 +92,7 @@ async def whisper(ctx: RunContext[TurnRun], villager: str, text: str) -> str:
         text: What you whisper.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     if run.place != body.place:
         raise Refused("You must be in the same place to whisper.")
     common.aim(run, body)

@@ -2,7 +2,8 @@
 
 Each call takes one action from the budget and the tool's village minutes. A place tool is
 shown to the model only while the villager is at its place and the place is open, so a walk
-during the turn changes the tools offered; a call that comes anyway is refused. A ``Refused`` call
+during the turn changes the tools offered; a call that comes anyway is refused. After a call too
+many (the turn is over, or has no actions left), only ``end_turn`` is shown. A ``Refused`` call
 gives the minutes back, and the action too (up to ``FREE_REFUSALS`` a turn). Every call is
 stored in the agent's ``tool_calls`` and streamed to the Viewer. A bug inside a tool is logged
 and reported to the model as a failure, never raised.
@@ -21,7 +22,13 @@ from pydantic_ai import RunContext, Tool
 from pydantic_ai.tools import ToolDefinition
 
 from app.agent.tool_service.functions import gating, registry
-from app.foundation.common_service.models.tools import Refused, ToolDef, TurnOver, TurnRun
+from app.foundation.common_service.models.tools import (
+    REGULAR_ONLY,
+    Refused,
+    ToolDef,
+    TurnOver,
+    TurnRun,
+)
 from app.foundation.database_service.repositories import bodies, events, turns
 from app.foundation.events_service import get_event_hub
 
@@ -70,22 +77,28 @@ async def invoke(defn: ToolDef, ctx: Any, kwargs: dict[str, Any]) -> str:
             raise Refused("This place is closed now.")
         run.take_call(free=defn.free)
         try:
-            run.spend(defn.minutes)
+            func, minutes = defn.func, defn.minutes
+            if defn.later and minutes > run.minutes_left and run.kind in REGULAR_ONLY:
+                func, minutes = defn.later, 0  # too long for this hour: book it for the next
+            run.spend(minutes)
             try:
                 before = run.place
-                result = await defn.func(ctx, **kwargs) + _arrived(run, before)
+                result = await func(ctx, **kwargs) + _arrived(run, before)
                 refused = False
             except Refused:
-                run.minutes_left += defn.minutes
+                run.minutes_left += minutes
                 raise
         except Refused:
             run.give_back()  # the world said no: the action is not used up
             raise
     except (Refused, TurnOver) as err:
+        run.over = run.over or isinstance(err, TurnOver)
         result = str(err)
     except Exception as err:  # noqa: BLE001 - a tool bug must not end the village
         logger.exception("Tool %s failed", defn.name)
         result = f"That did not work ({type(err).__name__})."
+    if run.walked:
+        result, run.walked = f"{run.walked} {result}", ""
     _record(run, defn.name, kwargs, result, refused)
     _publish_new_events(run)
     return result
@@ -105,13 +118,17 @@ def _arrived(run: TurnRun, before: str) -> str:
 def build(defn: ToolDef) -> Tool:
     func = defn.func
 
-    async def here(ctx: RunContext[TurnRun], tool_def: ToolDefinition) -> ToolDefinition | None:
-        return tool_def if gating.usable(defn, ctx.deps) else None
+    async def offer(ctx: RunContext[TurnRun], tool_def: ToolDefinition) -> ToolDefinition | None:
+        run = ctx.deps
+        if run.over and not defn.free:  # not sooner: a new tool list costs a local model its cache
+            return None
+        return tool_def if gating.usable(defn, run) else None
 
     @functools.wraps(func)
     async def call(ctx: RunContext[TurnRun], **kwargs: Any) -> str:
-        return await invoke(defn, ctx, kwargs)
+        result = await invoke(defn, ctx, kwargs)
+        return result if ctx.deps.ended else f"{result} {ctx.deps.left()}"
 
     call.__signature__ = inspect.signature(func, eval_str=True)  # type: ignore[attr-defined]
     call.__annotations__ = typing.get_type_hints(func)
-    return Tool(call, takes_ctx=True, name=defn.name, prepare=here if defn.places else None)
+    return Tool(call, takes_ctx=True, name=defn.name, prepare=offer)

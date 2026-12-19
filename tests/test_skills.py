@@ -14,10 +14,11 @@ from app.foundation.database_service.repositories import (
     items,
     public,
     turns,
+    world_state,
 )
 from app.sim.turn_service import get_turn_manager
 from app.sim.turn_service.functions import view
-from app.world.item_service.functions import boat_trade, catalogue, tools_places
+from app.world.item_service.functions import catalogue, tools_places
 from app.world.work_service import get_work_manager
 from app.world.work_service.functions import learning, shift, skills
 from tests.fakes import call
@@ -115,8 +116,8 @@ async def test_readers_pay_more_for_better_writing(world, level, paid):
     assert 20 - bodies.get("rosa").credits == paid
 
 
-async def test_a_master_trader_gets_more_from_the_boat(world, monkeypatch):
-    monkeypatch.setattr(boat_trade, "_docked", lambda: None)
+async def test_a_master_trader_gets_more_from_the_boat(world):
+    world_state.set_value("boat_until", TEN + 100)  # the boat is in, so the tool is offered
     got = []
     for level in (0, 3):
         bodies.update("kodi", place="port", credits=0, skills={"trading": level})

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.foundation.common_service.models.tools import ToolDef
+from app.foundation.common_service.models.tools import ToolDef, TurnRun
 from app.world.map_service.functions import boards as map_boards
 from app.world.map_service.functions import check as map_check
 from app.world.map_service.functions import custom as map_custom
@@ -14,6 +14,7 @@ from app.world.map_service.functions import places as map_places
 from app.world.map_service.functions import preview as map_preview
 from app.world.map_service.functions import tiles as map_tiles
 from app.world.map_service.functions import tools as map_tools
+from app.world.map_service.functions import walking as map_walking
 from app.world.map_service.functions import weather as map_weather
 from app.world.map_service.models import MapData, Place
 
@@ -107,6 +108,16 @@ class MapManager:
 
     def walk_minutes(self, a: str, b: str, *, storm: bool = False) -> int:
         return map_paths.walk_minutes(a, b, storm=storm)
+
+    async def walk(self, run: TurnRun, key: str, *, carry: bool = True) -> str:
+        return await map_walking.walk(run, key, carry=carry)
+
+    def late(self, slug: str, round_no: int) -> int:
+        """Minutes of this hour a villager spent finishing last hour's walk."""
+        return map_walking.late(slug, round_no)
+
+    async def on_round(self, round_no: int) -> None:
+        map_walking.on_round(round_no)
 
     def walk_energy(self, a: str, b: str) -> int:
         return map_paths.walk_energy(a, b)

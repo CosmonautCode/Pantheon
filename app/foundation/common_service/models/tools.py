@@ -65,6 +65,7 @@ class ToolDef:
     statuses: frozenset[str] = frozenset({"awake"})
     kinds: frozenset[str] = ANY_TURN
     free: bool = False  # costs no action (end_turn): a turn can always end
+    later: Callable[..., Awaitable[str]] | None = None  # when the hour is too short: book it
 
     @property
     def name(self) -> str:
@@ -93,6 +94,8 @@ class TurnRun:
     place_open: bool = True  # whether ``place`` is open now: a move sets it again
     shut: frozenset[str] = frozenset()  # places a law or a disaster closes this turn
     offered: frozenset[str] = frozenset()  # every tool the model may get this turn
+    over: bool = False  # a call came after the end, or with no actions left: offer only the end
+    walked: str = ""  # a walk a tool made on the way to someone: told with its result
 
     def spend(self, minutes: int) -> None:
         """Take village time. Raises ``Refused`` when the hour cannot hold it."""
@@ -103,6 +106,12 @@ class TurnRun:
             )
         self.minutes_left -= minutes
 
+    def left(self) -> str:
+        """What the turn still holds, told with each result."""
+        if self.calls_left <= 0:
+            return "(No actions left: call end_turn.)"
+        return f"({self.calls_left} actions and {self.minutes_left} minutes left.)"
+
     def give_back(self) -> None:
         """Return the action of a refused call, up to ``FREE_REFUSALS`` times a turn."""
         if self.refusals < FREE_REFUSALS:
@@ -110,10 +119,10 @@ class TurnRun:
             self.calls_left += 1
 
     def take_call(self, free: bool = False) -> None:
-        if self.ended:
-            raise TurnOver("You already ended your turn.")
         if free:
             return
+        if self.ended:
+            raise TurnOver("You already ended your turn.")
         if self.calls_left <= 0:
             raise TurnOver("You have no actions left this turn.")
         self.calls_left -= 1

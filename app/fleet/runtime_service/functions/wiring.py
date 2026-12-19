@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from app.agent.tool_service import get_tool_manager
 from app.foundation.common_service import village_time
+from app.foundation.common_service.models.tools import TurnRun
 from app.insight.analytics_service import get_analytics_manager
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
@@ -28,6 +29,7 @@ from app.world.work_service import get_work_manager
 
 __all__ = ["wire"]
 
+_SHELVES = ("cafe", "market", "tavern", "black_market")  # shops with a shelf to stock
 _wired = False
 
 
@@ -54,6 +56,7 @@ def wire() -> None:
     turns.add_view_provider(
         todo=lambda slug: get_item_manager().urgent_todo(slug, village.current_round())
     )
+    turns.add_view_provider(flags=_trade_flags)
     turns.add_view_provider(flags=a2a.flags, todo=a2a.todo)
     turns.add_view_provider(
         flags=gov.flags, laws=gov.laws_text, closed=gov.closed_places, banned=gov.banned
@@ -79,6 +82,7 @@ def wire() -> None:
     )
     turns.add_round_hook(_economy_round)
     for hook in (
+        get_map_manager().on_round,  # plan 39: those who set off last hour arrive first
         get_village_manager().on_round,
         get_disaster_manager().on_round,  # doc 35: fires burn after the hour's wear
         work.on_round,  # doc 34: work blocks play their shifts before turns are chosen
@@ -92,6 +96,14 @@ def wire() -> None:
     ):
         turns.add_round_hook(hook)
     _wired = True
+
+
+def _trade_flags(run: TurnRun) -> set[str]:
+    """What opens the trade tools that only work now and then (plan 39, feature 2)."""
+    economy = get_economy_manager()
+    keeps = any(economy.shop_owner(place) == run.slug for place in _SHELVES)
+    found = {"shopkeeper"} if keeps else set()
+    return found | ({"boat_in"} if get_village_manager().boat_docked() else set())
 
 
 async def _economy_round(round_no: int) -> None:

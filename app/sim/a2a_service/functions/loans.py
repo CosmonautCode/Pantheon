@@ -28,7 +28,7 @@ async def lend(ctx: RunContext[TurnRun], villager: str, amount: int, due_in_hour
         due_in_hours: When it must be paid back, in village hours.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     if amount <= 0:
         raise Refused("Lend at least €1.")
     get_economy_manager().spend(run.slug, amount, "That loan")

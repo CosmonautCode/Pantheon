@@ -18,7 +18,10 @@ from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, To
 from app.foundation.database_service.repositories import bodies, events, world_state
 from app.world.work_service.functions import shift
 
-__all__ = ["MAX_HOURS", "TOOLS", "active", "end", "on_round", "start_shift", "working"]
+__all__ = [
+    "MAX_HOURS", "TOOLS", "active", "book_shift", "book_work", "end", "on_round", "start_shift",
+    "working",
+]  # fmt: skip
 
 MAX_HOURS = 4
 _DIRECT = {"said", "asked", "whispered", "conversation_asked", "offered", "requested",
@@ -71,6 +74,28 @@ async def start_shift(ctx: RunContext[TurnRun], hours: int) -> str:
             "you ends it.")  # fmt: skip
 
 
+def _book(run: TurnRun, hours: int) -> str:
+    """A block that starts next hour: this hour is too far gone for a shift (plan 39)."""
+    if not 1 <= hours <= MAX_HOURS:
+        raise Refused(f"Work 1 to {MAX_HOURS} hours in a row.")
+    shift.check(run.slug, run.place, run.round)
+    hour = village_time.hour_of(run.round + 1)
+    if hour == defaults.LUNCH_HOUR or not defaults.WORK_FROM <= hour < defaults.WORK_TO:
+        raise Refused("Too little of this hour is left for a shift, and next hour is not a "
+                      "working hour.")  # fmt: skip
+    _save(_load() | {run.slug: {"place": run.place, "left": hours, "seen": 0, "booked": True}})
+    return (f"Too little of this hour is left, so you start work here at {hour:02d}:00. Stay here "
+            "until then.")  # fmt: skip
+
+
+async def book_shift(ctx: RunContext[TurnRun], hours: int) -> str:
+    return _book(ctx.deps, hours)
+
+
+async def book_work(ctx: RunContext[TurnRun]) -> str:
+    return _book(ctx.deps, 1)
+
+
 def _stop_reason(slug: str, block: dict, round_no: int) -> str | None:
     body = bodies.get(slug)
     hour = village_time.hour_of(round_no)
@@ -103,6 +128,8 @@ def on_round(round_no: int) -> list[str]:
     """Play one shift for each villager in a block; end the blocks that must end."""
     played = []
     for slug, block in list(_load().items()):
+        if block.pop("booked", False):  # it starts now: what was said before does not end it
+            block["seen"] = max((e["id"] for e in events.latest(1)), default=0)
         reason = _stop_reason(slug, block, round_no)
         if reason is None:
             try:
@@ -125,4 +152,5 @@ def on_round(round_no: int) -> list[str]:
 
 
 _WORKPLACES = frozenset(shift.JOBS)
-TOOLS = (ToolDef(start_shift, tier="place", places=_WORKPLACES, minutes=45, kinds=REGULAR_ONLY),)
+TOOLS = (ToolDef(start_shift, tier="place", places=_WORKPLACES, minutes=45, kinds=REGULAR_ONLY,
+                 later=book_shift),)  # fmt: skip

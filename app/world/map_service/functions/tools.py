@@ -4,20 +4,17 @@ from __future__ import annotations
 
 from pydantic_ai import RunContext
 
-from app.foundation.common_service import agents, walks
+from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, relationships, world_state
-from app.world.map_service.functions import boards, opening, paths, places, weather
+from app.foundation.database_service.repositories import bodies, relationships
+from app.world.map_service.functions import opening, paths, places, walking
 
 __all__ = ["TOOLS", "go_to", "list_places", "look_around", "where_is"]
 
 
-def _weather(round_no: int) -> str:
-    return weather.weather_at(world_state.get_int("seed", 7), round_no)
-
-
 async def go_to(ctx: RunContext[TurnRun], place: str) -> str:
-    """Walk to another place in the village. Walking takes village time and a little energy.
+    """Walk to another place in the village. Walking takes village time and a little energy. A walk
+    too long for what is left of the hour starts now and ends early next hour.
 
     Args:
         place: Where to go, e.g. "the cafe", "home", "house 3", "the market".
@@ -28,37 +25,9 @@ async def go_to(ctx: RunContext[TurnRun], place: str) -> str:
     if key is None or me is None:
         raise Refused(f"There is no place called {place}. Use list_places to see them.")
     if key == run.place:
-        raise Refused("You are already here.")
-    target = places.PLACES[key]
-    if boards.boarded(run.place):  # doc 35
-        raise Refused("The door is boarded up. Take the boards down first (unboard_home).")
-    if boards.boarded(key):
-        raise Refused(f"{target.name} is boarded up from inside. Nobody can get in.")
-    if target.kind == "home" and key != me.home_place:
-        owner = next((b for b in bodies.all_bodies() if b.home_place == key), None)
-        if owner and owner.home_locked and owner.place != key:
-            raise Refused(f"{target.name} is locked and nobody is home.")
-    if target.capacity and len(bodies.at_place(key)) >= target.capacity:
-        raise Refused(f"{target.name} is full.")
-    origin = run.place
-    await walks.cross(run.slug, origin, key)  # dynamic mode: wait for the place (plan 31)
-    if target.capacity and len(bodies.at_place(key)) >= target.capacity:
-        await walks.cross(run.slug, key, origin)  # it filled while this villager waited
-        raise Refused(f"{target.name} is full.")
-    sky = _weather(run.round)
-    minutes = paths.walk_minutes(origin, key, storm=sky == "storm")
-    run.spend(minutes)
-    bodies.update(run.slug, place=key, place_since=run.round)
-    bodies.add_stats(run.slug, energy=-paths.walk_energy(origin, key))
-    run.place = key
-    events.record(run, "moved", f"{me.first_name} arrived at {target.name}.",
-                  data={"from": origin, "to": key, "minutes": minutes})  # fmt: skip
-    note = opening.closed_reason(key, run.round, sky, run.shut)
-    run.place_open = note is None  # the place tools offered next follow the new place
-    turned = [b.first_name for b in bodies.at_place(key) if b.status == "zombie"]
-    if turned:  # doc 35
-        return f"You reach {target.name}. ZOMBIE! {', '.join(turned)} is here. Get out now!"
-    return f"You walk to {target.name} ({minutes} minutes)." + (f" {note}" if note else "")
+        run.give_back()  # nothing to do, so it costs nothing
+        return f"You are already at {places.PLACES[key].name}."
+    return await walking.walk(run, key)
 
 
 async def look_around(ctx: RunContext[TurnRun]) -> str:
@@ -67,7 +36,7 @@ async def look_around(ctx: RunContext[TurnRun]) -> str:
     here = places.PLACES[run.place]
     others = [b for b in bodies.at_place(run.place) if b.slug != run.slug]
     lines = [f"You are at {here.name}: {here.blurb}."]
-    note = opening.closed_reason(run.place, run.round, _weather(run.round))
+    note = opening.closed_reason(run.place, run.round, walking.sky(run.round))
     if note:
         lines.append(note)
     for body in others:
@@ -98,7 +67,7 @@ async def where_is(ctx: RunContext[TurnRun], villager: str) -> str:
 async def list_places(ctx: RunContext[TurnRun]) -> str:
     """List the places of the village, whether they are open, and the walk from here."""
     run = ctx.deps
-    sky = _weather(run.round)
+    sky = walking.sky(run.round)
     me = bodies.get(run.slug)
     lines = []
     for place in places.PLACES.values():
