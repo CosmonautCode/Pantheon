@@ -40,6 +40,20 @@ def days() -> list[dict]:
     return get_inspect_manager().days()
 
 
+@router.get("/chronicle")
+def chronicle() -> dict:
+    """Plan 39: the run as a book, every line with the number of its event."""
+    return get_analytics_manager().chronicle(get_village_manager().current_round())
+
+
+@router.get("/chronicle/away")
+def away() -> dict:
+    """The last days in a few cards, and how much each kind of event matters (cinema mode)."""
+    analytics = get_analytics_manager()
+    return {"cards": analytics.away(get_village_manager().current_round()),
+            "weights": analytics.event_weights()}  # fmt: skip
+
+
 @router.get("/timeline")
 def timeline() -> dict:
     found = get_inspect_manager().timeline()

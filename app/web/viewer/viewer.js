@@ -215,6 +215,7 @@ const NOW_EVENTS = new Set(["aid_landed", "aid_left", "fire_started", "fire_out"
 function onWorldEvent(e) {
   if (state.replay !== null) return;
   Panels.addFeed(state, e, true);
+  window.Cinema?.note(e);
   const a = state.agents[e.actor];
   Poses.note(a, e);  // doc 34: talk, work and eat poses
   if (e.actor === "soldiers" && (e.kind === "shot" || e.kind === "zombie_shot")) Crew.fire(e.place, performance.now());  // the soldiers there
@@ -390,7 +391,8 @@ let lights = null;
 function lightsPass(list) {
   const { w, h, dpr } = state.view, main = ctx;
   lights ||= document.createElement("canvas");
-  if (lights.width !== canvas.width || lights.height !== canvas.height) { lights.width = canvas.width; lights.height = canvas.height; }
+  const size = main.canvas;  // the map, or a picture being taken (shoot)
+  if (lights.width !== size.width || lights.height !== size.height) { lights.width = size.width; lights.height = size.height; }
   const l = lights.getContext("2d");
   l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over";
   l.clearRect(0, 0, lights.width, lights.height);
@@ -401,14 +403,19 @@ function lightsPass(list) {
 }
 
 function frame(now) {
+  paint(now);
+  requestAnimationFrame(frame);
+}
+
+function paint(now, still = false) {
   const { w, h, dpr } = state.view;
   ctx.fillStyle = "#2b6896";
   ctx.fillRect(0, 0, w, h);
   if (state.world) {
-    Iso.ease();
-    Models.frame();  // new building images wait until the zoom rests (models.js)
-    Outdoor.frame();  // and so do the open places' props (outdoor.js)
-    follow();
+    if (!still) Iso.ease();
+    Models.frame(still);  // new building images wait until the zoom rests (models.js)
+    Outdoor.frame(still);  // and so do the open places' props (outdoor.js)
+    if (!still && !window.Cinema?.steer(now)) follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);
     GroundTex.deck(ctx, (state.pier || []).filter(inPort), onScreen);  // the quay's planks, sharp close in
@@ -434,8 +441,47 @@ function frame(now) {
     const o = state.overseer;
     if (o?.anchor && o.bubble && now < o.bubbleUntil) Life.bubble(ctx, o.anchor, o.bubble);
   }
-  requestAnimationFrame(frame);
 }
+
+// Plan 39: a picture of one place as it looks now, by day or night, with nobody but ``who`` there.
+// It is drawn beside the map, whose camera is put back in the same moment.
+function shoot(key, { night = false, who = [], w = 480, h = 270, zoom = 1.5 } = {}) {
+  const p = state.places[key];
+  if (!p || !state.world) return null;
+  const was = { ctx, view: state.view, replay: state.replay, replayWorld: state.replayWorld, agents: state.agents, selected: state.selected };
+  const cam = { x: Cam.x, y: Cam.y, zoom: Cam.zoom, follow: Cam.follow }, shot = document.createElement("canvas");
+  shot.width = w; shot.height = h;
+  try {
+    ctx = shot.getContext("2d");
+    state.view = { w, h, dpr: 1 };
+    state.replay = state.world.round;
+    state.replayWorld = { ...state.world, night, weather: "clear" };
+    const there = who.filter((s) => was.agents[s]?.body);
+    state.agents = Object.fromEntries(there.map((s, i) => {
+      const [x, y] = slot(key, i, there.length), a = was.agents[s];
+      return [s, { colour: a.colour, hair: a.hair, body: { ...a.body, place: key, status: "awake" }, gx: x, gy: y, tx: x, ty: y }];
+    }));
+    Cam.zoom = zoom; Cam.follow = null; Cam.version++;
+    Iso.lookAt(p.x + p.w / 2, p.y + p.h / 2, w, h + 60);
+    paint(performance.now(), true);
+    return shot.toDataURL("image/jpeg", 0.82);
+  } finally {
+    ctx = was.ctx;
+    Object.assign(state, { view: was.view, replay: was.replay, replayWorld: was.replayWorld, agents: was.agents, selected: was.selected });
+    Object.assign(Cam, cam); Cam.version++;
+  }
+}
+
+// What the other scripts may ask of the map (cinema.js, away.js, the Chronicle).
+window.Viewer = {
+  state, shoot,
+  async replay(round) {
+    if (state.replay === null) await toggleReplay();
+    $("replay-round").value = String(round);
+    await showReplay(round);
+  },
+  look(key) { const p = state.places[key]; if (p) Iso.lookAt(p.x + p.w / 2, p.y + p.h / 2, state.view.w, state.view.h); },
+};
 
 function pick(sx, sy) {
   let best = null, dist = 16 * Cam.zoom;
@@ -578,6 +624,7 @@ async function start() {
   Pantheon.subscribe(onMessage);  // live events (transport.js)
   window.Ending?.check();
   window.Goals?.check();
+  window.Away?.greet(state);
   requestAnimationFrame(frame);
 }
 

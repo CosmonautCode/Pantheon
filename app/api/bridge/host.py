@@ -9,6 +9,7 @@ as a request over HTTP has none (a player turn can take long).
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import logging
 import threading
@@ -80,6 +81,18 @@ class Host:
     def save_stats(self) -> dict:
         """The same for the ending's stats (doc 34)."""
         return self._save(STATS_NAME, "/api/world/ending")
+
+    def save_file(self, name: str, content: str) -> dict:
+        """A file the page made (a chronicle, a clip), as base64: the user chooses where it goes.
+        Only the last part of ``name`` is offered, so it cannot point anywhere itself."""
+        target = self._ask_path(Path(name).name)
+        if not target:
+            return {"saved": None}
+        try:
+            Path(target).write_bytes(base64.b64decode(content, validate=True))
+        except (OSError, ValueError) as err:
+            return {"saved": None, "detail": str(err)}
+        return {"saved": str(target)}
 
     def _save(self, name: str, path: str) -> dict:
         target = self._ask_path(name)

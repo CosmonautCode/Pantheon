@@ -43,8 +43,9 @@ const PER_FRAME = 1;  // sharper images drawn in one frame while the zoom rests 
 const pace = { zoom: null, changed: 0, now: 0, drawn: 0 };  // drawn: images drawn, for tests
 
 // Each frame (viewer.js): note whether the zoom is moving, and start this frame's count.
-function frame() {
+function frame(still = false) {
   pace.now = performance.now(); pace.left = PER_FRAME;
+  if (still) { pace.zoom = Iso.Cam.zoom; pace.changed = 0; pace.left = Infinity; return; }  // a picture: every image sharp at once
   if (Iso.Cam.zoom !== pace.zoom) { pace.zoom = Iso.Cam.zoom; pace.changed = pace.now; }
 }
 // May a sharper image be drawn now? Not while zooming, and only a few a frame.

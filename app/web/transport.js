@@ -58,5 +58,26 @@
     return window.pywebview.api.save_stats();
   }
 
-  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog, saveStats };
+  // A file the page made (a chronicle, a clip). Desktop: the app asks where to save it. Browser: a
+  // download. Returns {saved} or {detail}, as the two above.
+  async function saveFile(name, blob) {
+    if (!desktop) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      return { saved: name };
+    }
+    await ready;
+    const bytes = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    return window.pywebview.api.save_file(name, bytes);
+  }
+
+  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog, saveStats, saveFile };
 })();

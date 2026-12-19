@@ -42,6 +42,7 @@
   // The menu fades out, then the simulation page fades in (the flag tells it to).
   function enterSim() {
     sessionStorage.setItem("pantheon-fade-in", "1");
+    sessionStorage.setItem("pantheon-away", "1");
     document.body.classList.add("leaving");
     Music.fadeOut();
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
