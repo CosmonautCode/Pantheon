@@ -315,7 +315,8 @@ function objects(now) {
     if (p.kind === "site" || p.building) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Construction.draw(ctx, p, now)]);  // doc 35
     else if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
     if ((p.overgrowth || 0) >= 20) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.02, () => Overgrowth.place(ctx, p)]);  // doc 35
-    if (p.fire || p.burnt) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.01, () => Fire.draw(ctx, p, now, night)]);  // doc 35
+    if (night && p.fire) list.push([groundDepth(p), () => Fire.ground(ctx, p)]);  // its light, under the buildings
+    if (p.fire || p.burnt) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.01, () => Fire.draw(ctx, p, now)]);  // doc 35
     else if (Wear.rank(p) >= 2) list.push([groundDepth(p), () => OpenWear.draw(ctx, p)]);  // doc 35: litter, bare ground
     if (Outdoor.has(p)) {  // the open places: each prop at its own depth (outdoor.js)
       const graves = p.kind === "graveyard" ? Object.values(state.agents).filter((a) => a.body?.status === "dead" && a.body.buried_round != null).length : 0;

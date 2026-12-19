@@ -120,17 +120,15 @@ function villager(ctx, a, now) {
   if (!a.moving) { sx += pose.dx * 14 * z; sy += pose.dz * 7 * z - pose.dy * z; }
   const facing = faceOf(a), walk = a.moving ? (now / 420) % 1 : null;
   const zombie = b.status === "zombie", infected = !!a.infected;
-  const look = zombie ? { ...L, skin: "#8fa88a", blush: false } : infected ? { ...L, skin: "#d8c9a0", blush: false } : L;  // doc 35
-  const flip = facing[1] === "w", busy = zombie ? { near: true, far: true } : Poses.uses(a, now);
+  if (zombie) {  // doc 35; their own clothes, torn, and arms out (model_responders.js)
+    Responders.zombie(ctx, L, sx, sy, z, { facing, walk, now });
+    return [sx, sy - 27 * z];
+  }
+  const look = infected ? { ...L, skin: "#d8c9a0", blush: false } : L;  // doc 35
+  const flip = facing[1] === "w", busy = Poses.uses(a, now);
   People.draw(ctx, look, sx, sy, z, { facing, walk, free: busy });
   ctx.save();
   if (flip) { ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.translate(-sx, 0); }  // the poses face the same way
-  if (zombie) {  // arms out in front, and a bite mark
-    People.reach(ctx, look, sx, sy, z, 10, -14); People.reach(ctx, look, sx, sy, z, -6, -12.5);
-    ctx.fillStyle = "#9b2b2b"; ctx.fillRect(sx - 3 * z, sy - 13 * z, 2 * z, 2 * z);
-    ctx.restore();
-    return [sx, sy - 27 * z];
-  }
   Poses.draw(ctx, a, sx, sy, z, now, look);
   ctx.restore();
   if (a.working) {  // doc 34: at work in a block, with the hours left

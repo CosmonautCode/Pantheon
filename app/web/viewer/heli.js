@@ -86,12 +86,21 @@ function craft(places, now) {
   }
   return found;
 }
+// The food crate (the user's design of 2026-12-19): slatted, on a pallet, strapped, with a white
+// cross, until it is empty.
 function crate(ctx, c, places) {
-  const p = c && c.left > 0 ? places[c.place] : null;
+  const p = c && c.left > 0 ? places[c.place] : null, E = Eng;
   if (!p) return;
-  const [sx, sy] = S(p.x + p.w / 2, p.y + p.h / 2, 6), z = Iso.Cam.zoom;
-  ctx.fillStyle = "#8a6a3a"; ctx.fillRect(sx - 8 * z, sy - 9 * z, 16 * z, 9 * z);
-  ctx.fillStyle = "#e8e2d0"; ctx.fillRect(sx - 6 * z, sy - 7 * z, 12 * z, 2 * z);
+  const x = p.x + p.w / 2, y = p.y + p.h / 2;
+  const x0 = x - 0.5, y0 = y - 0.4, x1 = x + 0.5, y1 = y + 0.4, H = 13;
+  const face = (g, f, w) => {
+    for (let v = 2.6; v < H; v += 2.6) E.line(g, f, 0, v, w, v, "#6e4e2c", 0.45);
+    for (const u of [0, w - 0.08]) E.rect(g, f, u, 0, u + 0.08, H, "#7a5630");
+    for (const u of [w * 0.22, w * 0.78]) E.rect(g, f, u - 0.02, 0, u + 0.02, H, "#2f6fb3");
+    E.rect(g, f, w / 2 - 0.17, 3.4, w / 2 + 0.17, 9.8, "#2f6fb3"); E.rect(g, f, w / 2 - 0.035, 4.3, w / 2 + 0.035, 8.9, "#f4f4f2"); E.rect(g, f, w / 2 - 0.11, 5.9, w / 2 + 0.11, 7.3, "#f4f4f2");
+  };
+  E.drawFaces(ctx, E.box(x0 - 0.06, y0 - 0.06, 6, x1 + 0.06, y1 + 0.06, 8, "#8a6a42"));
+  E.drawFaces(ctx, E.box(x0, y0, 8, x1, y1, 8 + H, "#a87e4a", { s: face, n: face, e: face, w: face, topColour: "#bb9058", top: (g, f) => { for (const u of [0.22, 0.78]) E.rect(g, f, u - 0.02, 0, u + 0.02, 0.8, "#2f6fb3"); } }));
 }
 
 window.Heli = { pad, body, update, offset, landed, craft, crate };
