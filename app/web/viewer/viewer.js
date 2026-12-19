@@ -92,6 +92,7 @@ async function learnFaces() {
 function applyWorld(world, animate, keepCamera = false) {
   state.world = Buildings.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
+  if (world.places) Ground.setPlaces(Object.values(state.places));  // their paving and crops are terrain
   // doc 35: each place's live state (open, condition, state, fire, overgrowth) on every refresh
   for (const [key, live] of Object.entries(world.place_states || {})) if (state.places[key]) Object.assign(state.places[key], live);
   // A place was built, or a building site came or went: the map itself changed, so fetch it whole.
@@ -276,6 +277,11 @@ function onScreen(x, y, margin = 140) {
 }
 
 // The depth of a place's far corner: its ground layer is drawn before anything on it.
+// A deck tile inside the harbour (the quay), not out on the pier.
+function inPort([x, y]) {
+  const p = state.places.port;
+  return !!p && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
+}
 function groundDepth(p) {
   return Math.min(...[[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].map(([x, y]) => Iso.depth(x, y))) - 0.5;
 }
@@ -311,33 +317,21 @@ function objects(now) {
     if ((p.overgrowth || 0) >= 20) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.02, () => Overgrowth.place(ctx, p)]);  // doc 35
     if (p.fire || p.burnt) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.01, () => Fire.draw(ctx, p, now, night)]);  // doc 35
     else if (Wear.rank(p) >= 2) list.push([groundDepth(p), () => OpenWear.draw(ctx, p)]);  // doc 35: litter, bare ground
-    if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
-    if (p.kind === "square") {
-      const [cx, cy] = [p.x + p.w / 2 - 0.5, p.y + p.h / 2 - 0.5];
-      list.push([Iso.depth(cx + 0.5, cy + 0.5), () => Life.box(ctx, cx, cy, cx + 1, cy + 1, 6, 11, "#8d8d8d")]);
-      list.push([Iso.depth(p.x + p.w - 1.5, p.y + 1), () => Life.box(ctx, p.x + p.w - 3, p.y + 0.2, p.x + p.w - 0.2, p.y + 1.6, 6, 10, "#8a5a32")]);
-    }
-    if (p.kind === "park") for (let x = p.x + 1, i = 0; x < p.x + p.w - 1; x += 3, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
-    if (p.kind === "graveyard") {
-      // One headstone for each villager buried here (doc 24), in rows across the plot.
-      const graves = Object.values(state.agents).filter((a) => a.body?.status === "dead" && a.body.buried_round != null)
-        .sort((a, b) => a.body.buried_round - b.body.buried_round);
-      const cols = Math.max(1, Math.floor(p.w - 0.6));
-      graves.forEach((a, i) => {
-        const gx = p.x + 0.5 + (i % cols), gy = p.y + 0.5 + Math.floor(i / cols) * 0.9;
-        list.push([Iso.depth(gx + 0.2, gy + 0.1), () => Life.box(ctx, gx, gy, gx + 0.45, gy + 0.18, 6, 13, "#a3a39b")]);
-      });
-    }
-    if (p.kind === "olive_grove") { // olive trees in rows, and the stone press at one end
-      for (let x = p.x + 0.5; x < p.x + p.w - 2; x += 1.6) for (let y = p.y + 0.4; y < p.y + p.h - 0.5; y += 1.5) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, Math.floor(x), Math.floor(y), now)]);
-      list.push([Iso.depth(p.x + p.w - 1, p.y + 1), () => Life.box(ctx, p.x + p.w - 1.6, p.y + 0.4, p.x + p.w - 0.3, p.y + 1.6, 6, 12, "#b9ad96")]);
+    if (Outdoor.has(p)) {  // the open places: each prop at its own depth (outdoor.js)
+      const graves = p.kind === "graveyard" ? Object.values(state.agents).filter((a) => a.body?.status === "dead" && a.body.buried_round != null).length : 0;
+      for (const it of Outdoor.items(p, graves)) list.push([it[0], () => Outdoor.prop(ctx, it)]);
     }
     if (p.kind === "helipad") list.push([groundDepth(p) + 0.2, () => Heli.pad(ctx, p, night, now)]);  // doc 35
-    if (p.kind === "port") for (let x = p.x + 0.3; x < p.x + 3; x += 0.9) list.push([Iso.depth(x + 0.3, p.y + 0.4), () => Life.box(ctx, x, p.y + 0.1, x + 0.6, p.y + 0.7, 9, 15, "#a87a46")]);
   }
   const zoom = Iso.Cam.zoom;
-  for (const [x, y] of state.trees) if (zoom > 0.3 && onScreen(x, y)) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, x, y, now)]);
+  for (const [x, y] of state.trees) if (zoom > 0.3 && onScreen(x, y)) list.push([Iso.depth(x + 0.5, y + 0.5), () => Trees.draw(ctx, x, y)]);
   for (const [x, y] of state.lamps) if (zoom > 0.4 && onScreen(x, y)) list.push([Iso.depth(x + 0.2, y + 0.2), () => Life.lamp(ctx, x, y, night)]);
+  for (const t of state.pier || []) {  // the pier among the boat and the villagers (ground_tex.js)
+    const [x, y] = t;
+    if (inPort(t) || !onScreen(x, y)) continue;
+    const back = Math.min(Iso.depth(x, y), Iso.depth(x + 1, y), Iso.depth(x, y + 1), Iso.depth(x + 1, y + 1));
+    list.push([back, () => GroundTex.pierTile(ctx, x, y)]);
+  }
   const port = state.places.port;
   // The boat sails in along a lane from the sea to the pier end, about 6 seconds, and out again
   // when it leaves (doc 34): k is 1 at the mooring, 0 out at sea.
@@ -409,9 +403,11 @@ function frame(now) {
   if (state.world) {
     Iso.ease();
     Models.frame();  // new building images wait until the zoom rests (models.js)
+    Outdoor.frame();  // and so do the open places' props (outdoor.js)
     follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);
+    GroundTex.deck(ctx, (state.pier || []).filter(inPort), onScreen);  // the quay's planks, sharp close in
     Overgrowth.roads(ctx, state.world.overgrown_roads);  // doc 35: roads going green
     const { list, night } = objects(now);
     list.forEach(([, draw]) => draw());

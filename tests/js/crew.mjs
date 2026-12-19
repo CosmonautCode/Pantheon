@@ -14,7 +14,7 @@ const context = { console, performance, Math, JSON, Number, Array, Object, Strin
 context.window = context;
 vm.createContext(context);
 const models = ["model_engine", "model_shapes", "model_kit", "model_houses", "model_houses2", "model_civic",
-  "model_town", "model_town2", "model_people", "model_cast", "models", "homes"];  // the detailed models (life.js, buildings.js)
+  "model_town", "model_town2", "model_people", "model_cast", "models", "homes", "model_vessels", "model_heli"];  // the detailed models (life.js, buildings.js, heli.js)
 for (const f of ["iso", "ground", "wear", "banners", "buildings", ...models, "props", "heli", "crew", "paths", "poses", "life"]) {
   vm.runInContext(fs.readFileSync(path.join(webDir, "viewer", `${f}.js`), "utf8"), context);
 }
