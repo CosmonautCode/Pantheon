@@ -182,6 +182,7 @@ CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim
     "broke_in": (5, 4, 0), "vandalised": (5, 0, 0), "attacked": (20, 10, 5),
     "killed": (100, 48, 0), "broke_curfew": (5, 2, 0),
     "arson": (30, 24, 0), "refused_evacuation": (10, 0, 0), "fraud": (30, 12, 0),  # doc 35
+    "blackmailed": (30, 12, 0),  # plan 39
 }  # fmt: skip
 
 # --- Disasters (doc 35) --------------------------------------------------------------------

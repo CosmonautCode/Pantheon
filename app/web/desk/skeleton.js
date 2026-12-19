@@ -18,6 +18,7 @@
     Overseer: () => line(40) + grid("grid3", Array.from({ length: 9 }, () => text(3))),
     Government: () => tiles(4) + grid("grid2", [text(5), text(5), table(5), table(5)]),
     Relationships: () => table(10),
+    Rumours: () => grid("grid2", [table(6), table(6)]),
     Timeline: () => tiles(7) + table(8),
   };
 

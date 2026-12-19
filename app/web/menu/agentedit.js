@@ -20,6 +20,17 @@
       <div class="section-head"><h3>Built-in</h3><span class="muted">${base.length}</span></div>${base.map(row).join("")}`;
   }
 
+  // Plan 39: what they want from life. "Their own choice": they decide on their first night.
+  function ambition(a, off) {
+    const want = a.ambition || { kind: "", target: "", amount: 0, why: "" };
+    const about = state.ambitions.map((k) => `${k.kind}: ${k.about}`).join("\n");
+    return `<div class="two"><label title="${esc(about)}">Ambition<select data-f="a-kind" ${off}>${["", ...state.ambitions.map((k) => k.kind)].map((k) =>
+          `<option value="${esc(k)}" ${want.kind === k ? "selected" : ""}>${k ? esc(k) : "their own choice"}</option>`).join("")}</select></label>
+          <label title="A villager, a place, an office, a skill or a building, as the kind needs">Who or what<input data-f="a-target" value="${esc(want.target)}" maxlength="60" ${off}></label></div>
+        <div class="two"><label title="Euros, a skill level or a level of trust. 0: the usual amount">How much<input data-f="a-amount" type="number" min="0" max="100000" value="${want.amount}" ${off}></label>
+          <label>Why<input data-f="a-why" value="${esc(want.why)}" maxlength="160" placeholder="in their own words" ${off}></label></div>`;
+  }
+
   function form(a) {
     const off = a.builtin ? "disabled" : "";
     const skill = (k) => `<label class="skill">${esc(k)} <select data-skill="${esc(k)}" ${off}>${[0, 1, 2, 3].map((n) =>
@@ -32,6 +43,7 @@
           <label title="0 lets the simulation pick a house with room">House<input data-f="home" type="number" min="0" max="80" value="${a.home}" ${off}></label></div>
         <label title="Where they start work. Nobody keeps the place yet: they keep it. Someone does: they join its staff.">Workplace<select data-f="workplace" ${off}>${["", ...state.workplaces].map((p) =>
           `<option value="${esc(p)}" ${(a.workplace || "") === p ? "selected" : ""}>${p ? esc(p.replace(/_/g, " ")) : "no job"}</option>`).join("")}</select></label>
+        ${ambition(a, off)}
         <label>Temperament<input data-f="temperament" value="${esc(a.temperament)}" maxlength="120" placeholder="calm, curious, stubborn" ${off}></label>
         <label>Model<input data-f="model" value="${esc(a.model || "")}" maxlength="120" placeholder="empty: the default model" ${off}></label>
         <div class="section-head"><h3>Skills</h3></div><div class="skills">${state.skills.map(skill).join("")}</div>
@@ -45,7 +57,8 @@
   function read(a) {
     const el = state.el, v = (f) => el.querySelector(`[data-f="${f}"]`).value;
     const skills = Object.fromEntries([...el.querySelectorAll("[data-skill]")].map((s) => [s.dataset.skill, Number(s.value)]).filter(([, n]) => n));
-    return { ...a, name: v("name").trim(), role: v("role").trim(), colour: v("colour"), home: Number(v("home")) || 0, workplace: v("workplace"),
+    const want = v("a-kind") ? { kind: v("a-kind"), target: v("a-target").trim(), amount: Number(v("a-amount")) || 0, why: v("a-why").trim() } : null;
+    return { ...a, ambition: want, name: v("name").trim(), role: v("role").trim(), colour: v("colour"), home: Number(v("home")) || 0, workplace: v("workplace"),
       temperament: v("temperament").trim(), model: v("model").trim() || null, persona: v("persona"), skills };
   }
 
@@ -147,8 +160,8 @@
   async function show(el, back) {
     el.innerHTML = `<div class="menu-panel wide skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="ed-layout">
       <div class="card2">${'<div class="sk sk-line"></div>'.repeat(8)}</div><div class="card2">${'<div class="sk sk-row" style="height:34px;margin:8px 0"></div>'.repeat(8)}</div></div></div>`;
-    const [agents, skills, workplaces] = await Promise.all([call("/api/editor/agents"), call("/api/editor/skills"), call("/api/editor/workplaces")]);
-    state = { el, back, agents, skills, workplaces, slug: (agents.find((a) => !a.builtin) || agents[0])?.slug, dirty: false };
+    const [agents, skills, workplaces, ambitions] = await Promise.all(["agents", "skills", "workplaces", "ambitions"].map((what) => call(`/api/editor/${what}`)));
+    state = { el, back, agents, skills, workplaces, ambitions, slug: (agents.find((a) => !a.builtin) || agents[0])?.slug, dirty: false };
     draw();
   }
 

@@ -25,7 +25,7 @@ KEEP = 200  # crimes remembered
 _WORDS = {"punched": "punch", "shoved": "shove", "stole": "steal from", "insulted": "insult",
           "broke_in": "break in at", "vandalised": "vandalise", "attacked": "attack",
           "killed": "kill", "broke_curfew": "break the curfew at",
-          "arson": "set fire to"}  # fmt: skip
+          "arson": "set fire to", "blackmailed": "blackmail"}  # fmt: skip
 
 
 def officers() -> set[str]:
@@ -76,6 +76,8 @@ def on_round(round_no: int) -> int:
         victim = victim if victim in agents.slugs() else None
         seen = {b.slug for b in bodies.at_place(event["place"] or "")
                 if b.status == "awake" and b.slug != event["actor"]}  # fmt: skip
+        if not event["public"] and event["kind"] == "blackmailed":
+            seen = set()  # said in private: only the victim knows
         if victim:
             seen.add(victim)
         entry = {"event": event["id"], "accused": event["actor"], "kind": event["kind"],

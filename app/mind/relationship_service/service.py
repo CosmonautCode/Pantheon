@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.foundation.common_service.models.tools import ToolDef
 from app.mind.relationship_service.errors import SentimentUnavailable
 from app.mind.relationship_service.functions import deeds as rel_deeds
+from app.mind.relationship_service.functions import repute as rel_repute
 from app.mind.relationship_service.functions import review as rel_review
 from app.mind.relationship_service.functions import score as rel_score
 from app.mind.relationship_service.functions import sentiment as rel_sentiment
@@ -56,6 +57,17 @@ class RelationshipManager:
 
     def all_standing(self) -> dict[str, int]:
         return rel_standing.all_standing()
+
+    def repute_words(self, viewer: str, about: str) -> str:
+        """What ``about`` is known for, to ``viewer``: "dishonest, generous", or nothing."""
+        return rel_repute.words(viewer, about)
+
+    def repute_tilt(self, viewer: str, about: str) -> float:
+        """How ``viewer`` leans in a deal with ``about``, from -0.15 to 0.15."""
+        return rel_repute.tilt(viewer, about)
+
+    def village_repute(self) -> dict[str, dict[str, int]]:
+        return rel_repute.village()
 
     def tools(self) -> tuple[ToolDef, ...]:
         return rel_tools.TOOLS

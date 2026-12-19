@@ -31,7 +31,8 @@ def _flags(body: Body, run: TurnRun) -> set[str]:
 
 def _people_here(me: Body) -> tuple[list[str], set[str]]:
     lines, slugs = [], set()
-    standing = get_relationship_manager().all_standing()
+    relations = get_relationship_manager()
+    standing = relations.all_standing()
     for body in bodies.at_place(me.place):
         if body.slug == me.slug:
             continue
@@ -41,7 +42,8 @@ def _people_here(me: Body) -> tuple[list[str], set[str]]:
             continue
         state = "" if body.status == "awake" else f" ({body.status})"
         doing = f", {body.intention}" if body.intention and body.status == "awake" else ""
-        rep = f" [standing {standing.get(body.slug, 50)}]"
+        known = relations.repute_words(me.slug, body.slug)  # plan 39: what they are known for
+        rep = f" [standing {standing.get(body.slug, 50)}{', ' + known if known else ''}]"
         lines.append(f"- {body.name}, {body.role}{rep}{state}{doing}")
     for dead in bodies.dead_at(me.place):  # doc 24: the dead lie here until they are buried
         lines.append(f"- The body of {dead.name} lies here. Nobody has buried it yet.")

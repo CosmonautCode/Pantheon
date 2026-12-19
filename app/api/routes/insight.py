@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 
 from app.insight.analytics_service import get_analytics_manager
 from app.insight.inspect_service import get_inspect_manager
+from app.sim.rumour_service import get_rumour_manager
 
 __all__ = ["router"]
 
@@ -54,6 +55,12 @@ def system() -> dict:
 @router.get("/relationships/matrix")
 def matrix() -> dict:
     return get_inspect_manager().matrix()
+
+
+@router.get("/rumours")
+def rumours() -> dict:
+    """Plan 39: every story with who told whom, the truth, and everyone's reputation."""
+    return get_rumour_manager().page()
 
 
 @router.get("/town")

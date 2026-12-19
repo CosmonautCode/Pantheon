@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 from app.agent.llm_service import get_llm_manager
 from app.agent.llm_service.service import GenerationRequest, LlmError, Sampling
@@ -33,8 +34,11 @@ async def _write(instructions: str, text: str, max_tokens: int) -> str | None:
     return result.output_text.strip() or None
 
 
-async def nightly_diary(round_no: int) -> int | None:
-    """The diary entry for the day that just ended. Returns its id."""
+async def nightly_diary(
+    round_no: int, *, extra: str = "", read: Callable[[str], str] | None = None
+) -> int | None:
+    """The diary entry for the day that just ended. Returns its id. ``extra`` adds to what is
+    asked of the writer, and ``read`` takes its answer out of the entry (an ambition, plan 39)."""
     day = village_time.day_of(round_no) - 1 or 1
     seen = observations.recent(limit=80, since_round=round_no - 24)
     if not seen:
@@ -43,10 +47,12 @@ async def nightly_diary(round_no: int) -> int | None:
     lines = "\n".join(f"{village_time.label(o['round'])}: {o['text']}" for o in seen)
     text = await _write(
         f"{me.persona}\nWrite tonight's diary entry: 4 to 8 plain sentences, first person, "
-        "about what happened to you today and how you feel about the people involved.",
+        f"about what happened to you today and how you feel about the people involved.{extra}",
         lines, 500,
     )  # fmt: skip
-    if text is None:
+    if text is not None and read is not None:
+        text = read(text)
+    if not text:
         return None
     return journal.add_diary(day, "night", text, round_no)
 

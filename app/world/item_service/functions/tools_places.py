@@ -17,6 +17,7 @@ from app.foundation.database_service.repositories import (
     town,
     world_state,
 )
+from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue, inventory
 from app.world.village_service import get_village_manager
@@ -38,6 +39,15 @@ def _me(run: TurnRun) -> Body:
     return body
 
 
+def _lean(slug: str) -> float:
+    """How the trader leans toward a buyer, by what they know of them. Never so far that goods
+    could be sold straight back at a profit."""
+    trader = get_economy_manager().shop_owner("market")
+    if trader is None or trader == slug:
+        return 0.0
+    return get_relationship_manager().repute_tilt(trader, slug)
+
+
 def stall_price(item: catalogue.Item, body: Body, selling: bool) -> int:
     """The stall price: the Overseer's price, half again when the stall is nearly empty
     (selling to the stall pays less than buying). Trading 2 takes €1 off what you buy.
@@ -55,6 +65,7 @@ def stall_price(item: catalogue.Item, body: Body, selling: bool) -> int:
         base = max(1, round(base * 0.8))
     if selling:
         return max(1, base - 1)
+    base = max(1, base - 1, round(base * (1 - _lean(body.slug))))  # plan 39
     caps = [int(law["data"]["amount"]) for law in town.laws_of("price_cap")
             if law["data"].get("item") == item.kind]  # fmt: skip
     return min([max(1, base - (1 if trade >= 2 else 0)), *caps])  # doc 34: a price cap

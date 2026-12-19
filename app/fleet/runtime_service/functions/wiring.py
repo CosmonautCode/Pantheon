@@ -13,7 +13,9 @@ from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.mind.social_service import get_social_manager
 from app.sim.a2a_service import get_a2a_manager
+from app.sim.ambition_service import get_ambition_manager
 from app.sim.narrator_service import get_narrator_manager
+from app.sim.rumour_service import get_rumour_manager
 from app.sim.turn_service import get_turn_manager
 from app.world.construction_service import get_construction_manager
 from app.world.disaster_service import get_disaster_manager
@@ -43,7 +45,7 @@ def wire() -> None:
         get_relationship_manager(), get_social_manager(), get_a2a_manager(), get_turn_manager(),
         get_economy_manager(), get_item_manager(), get_work_manager(), get_narrator_manager(),
         get_governance_manager(), get_justice_manager(), get_gathering_manager(),
-        get_disaster_manager(), get_construction_manager(),
+        get_disaster_manager(), get_construction_manager(), get_rumour_manager(),
     ):  # fmt: skip
         tools.register(owner.tools())
     turns, a2a = get_turn_manager(), get_a2a_manager()
@@ -57,6 +59,9 @@ def wire() -> None:
         todo=lambda slug: get_item_manager().urgent_todo(slug, village.current_round())
     )
     turns.add_view_provider(flags=_trade_flags)
+    turns.add_view_provider(todo=get_ambition_manager().todo)  # plan 39: what they want most
+    talk = get_rumour_manager()
+    turns.add_view_provider(flags=talk.flags, todo=talk.todo)  # and what they know of others
     turns.add_view_provider(flags=a2a.flags, todo=a2a.todo)
     turns.add_view_provider(
         flags=gov.flags, laws=gov.laws_text, closed=gov.closed_places, banned=gov.banned
@@ -91,6 +96,8 @@ def wire() -> None:
         gov.on_round,
         building.on_round,
         get_justice_manager().on_round,
+        get_rumour_manager().on_round,  # after the witnesses of the hour's crimes are known
+        get_ambition_manager().on_round,
         get_narrator_manager().on_round,
         get_analytics_manager().on_round,
     ):

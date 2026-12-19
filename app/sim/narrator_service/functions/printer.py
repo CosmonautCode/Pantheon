@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 PRINT_HOUR = 7
 _NEWS = {
     "proposal_passed", "proposal_rejected", "ruling", "collapsed", "faded", "died", "buried",
-    "project_done",
+    "project_done", "ambition_reached",
     "event_held", "project_started", "event_proposed", "proposal_submitted", "promise_broken",
     "loan_defaulted", "world_glitch", "price_hike", "salary_unpaid", "upkeep_warning",
 }  # fmt: skip

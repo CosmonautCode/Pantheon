@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.fleet.library_service import AgentData, MapData, get_library_manager
+from app.sim.ambition_service import get_ambition_manager
 from app.world.map_service.models.mapdata import MAX_SIZE, MIN_SIZE
 
 __all__ = ["router"]
@@ -93,6 +94,12 @@ async def skills() -> list[str]:
 async def workplaces() -> list[str]:
     """Plan 37: the places an agent can start work at."""
     return list(get_library_manager().workplaces())
+
+
+@router.get("/ambitions")
+async def ambitions() -> list[dict[str, Any]]:
+    """Plan 39: the kinds of ambition an agent can have, and what each is about."""
+    return get_ambition_manager().kinds()
 
 
 @router.get("/agents")

@@ -2,7 +2,7 @@
 // under the hood. Pages re-render live (debounced) as the village changes.
 (() => {
 "use strict";
-const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Government", "Economy", "Insights", "Events"]);
+const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Rumours", "Government", "Economy", "Insights", "Events"]);
 const FADE_MS = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
 const SKELETON_AFTER_MS = 120; // a page ready sooner fades straight in, with no skeleton between
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));

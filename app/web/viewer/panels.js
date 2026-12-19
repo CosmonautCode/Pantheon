@@ -131,6 +131,7 @@ function renderCard(state) {
     <div class="row">${esc(d.role)} | ${esc(d.temperament)}</div>
     <div class="row">at ${esc(state.places[b.place]?.name || b.place)} | ${b.status}${b.mood_word ? " | feels " + esc(b.mood_word) : ""}</div>
     <div class="stats">${STATS.map(([k, label, tip]) => `<span class="stat" title="${esc(tip)}">${label} ${k === "credits" ? "€" : ""}${b[k]}</span>`).join("")}<span class="stat" title="Standing: how the village regards them on average (trust and feeling), 0 to 100">&#9733;${d.standing ?? 50}</span></div>
+    ${(d.ambitions || []).filter((a) => a.status === "open").map((a) => `<div class="row" title="${esc(a.why)}">${a.rank ? "this week" : "wants most"}: to ${esc(a.text)} (${a.progress}%)</div>`).join("")}
     <div class="row">intends: ${esc(b.intention || "-")}</div>
     <div class="row">carries: ${esc(d.items.join(", ") || "nothing")}</div>
     <div class="row" title="Skills, 0 to 3. They grow by study at the Library, by lessons and slowly by work.">skills: ${skillsOf(b)}</div>

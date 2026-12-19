@@ -18,6 +18,15 @@ async function turnDetail(slug, id) {
     <h4>What it was shown (prompt layers)</h4>${t.layers.map((l) => `<details><summary>${esc(l.title)} (${l.tokens} tokens${l.dropped ? `, ${l.dropped} lines left out` : ""})</summary><pre>${esc(l.text)}</pre></details>`).join("")}</div>`;
 }
 
+// Plan 39: what they want from life, how near they are, and what became of earlier wishes.
+const ENDED = { reached: "came true", lost: "cannot come true", changed: "given up" };
+function wants(d) {
+  const open = (d.ambitions || []).filter((a) => a.status === "open"), past = (d.ambitions || []).filter((a) => a.status !== "open");
+  return open.map((a) => `<div class="want" title="${esc(a.why)}"><span>${a.rank ? "This week, to" : "Wants most to"} <b>${esc(a.text)}</b></span>
+    <div class="meter-bar"><i style="width:${a.progress}%"></i></div><span class="muted">${a.progress}%</span></div>`).join("")
+    + (past.length ? `<p class="muted">${past.slice(0, 3).map((a) => `To ${esc(a.text)}: ${ENDED[a.status] || a.status}`).join(". ")}.</p>` : "");
+}
+
 const chips = (list) => Object.entries(list.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {}))
   .map(([k, n]) => `<span class="chip" title="${esc(k)}">${esc(Desk.words(k))}${n > 1 ? ` x${n}` : ""}</span>`).join(" ") || '<span class="muted">nothing</span>';
 
@@ -33,7 +42,7 @@ function profile(d) {
     <div class="p-body">${Desk.needs(b)}
       <div class="p-inv"><p><b>Carrying:</b> ${chips(d.items)}</p><p><b>At home:</b> ${chips(d.stored || [])}</p>
       ${(d.votes || []).length ? `<p><b>Votes:</b> ${d.votes.map((v) => `#${v.proposal} ${esc(v.choice)}`).join(", ")}</p>` : ""}
-      ${b.intention ? `<p class="v-intent">${esc(b.intention)}</p>` : ""}</div></div></div>`;
+      ${wants(d)}${b.intention ? `<p class="v-intent">${esc(b.intention)}</p>` : ""}</div></div></div>`;
 }
 
 function turnsTab(d) {

@@ -15,6 +15,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, town, world_state
+from app.mind.relationship_service import get_relationship_manager
 from app.world.governance_service.functions import seats, vote_rules
 
 __all__ = [
@@ -145,11 +146,17 @@ def on_round(round_no: int, regime: str) -> None:
         open_election(round_no, "there is no governor")
 
 
+def _known_as(voter: str, candidate: str) -> str:
+    known = "" if voter == candidate else (
+        get_relationship_manager().repute_words(voter, candidate))  # fmt: skip
+    return agents.name_of(candidate) + (f" (you know them as {known})" if known else "")
+
+
 def todo(slug: str, round_no: int) -> list[str]:
     found = current()
     if not found or slug in found["votes"]:
         return []
-    names = ", ".join(agents.name_of(c) for c in found["candidates"]) or "nobody yet"
+    names = ", ".join(_known_as(slug, c) for c in found["candidates"]) or "nobody yet"
     return [f"ELECTION for governor, closes {village_time.label(found['closes'])}. Candidates: "
             f"{names}. Stand or vote at the Government Hall."]  # fmt: skip
 

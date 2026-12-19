@@ -17,6 +17,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
+from app.sim.ambition_service import get_ambition_manager
 from app.world.item_service import get_item_manager
 
 __all__ = ["detail", "summary", "turn"]
@@ -56,7 +57,7 @@ def detail(slug: str) -> dict[str, Any] | None:
             "todo": journal.open_todos(), "soul": journal.soul(), "diary": journal.diary(5),
             "turns": turns.recent(15), "observations": observations.recent(25),
             "memories": [memory.describe(m) for m in memory.all()[-25:]],
-            "votes": _votes(slug),
+            "votes": _votes(slug), "ambitions": get_ambition_manager().view(slug),
         }  # fmt: skip
 
 

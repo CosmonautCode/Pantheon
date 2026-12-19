@@ -109,6 +109,10 @@ class EconomyManager:
         """The goods on a kitchen's shelf that serve as a meal."""
         return economy_tools.FOOD
 
+    def savings_of(self, slug: str) -> int:
+        """What a villager has at the Bank."""
+        return economy_bank.savings().get(slug, 0)
+
     def shop_owner(self, place: str) -> str | None:
         return economy_shop_prices.owner_of(place)
 
