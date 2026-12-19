@@ -35,7 +35,7 @@ def test_jonas_starts_with_a_backpack_and_fifteen_carry_slots(world):
     assert inventory.carry_limit("mira") == 15
 
 
-async def test_jonas_farms_until_his_fifteen_slots_are_full(world):
+async def test_jonas_farms_until_his_fifteen_slots_are_full(world, usual_yield):
     bodies.update("jonas", place="farm", energy=80, skills={})
     for round_no in (2, 3, 4):
         world.script["jonas"] = [
@@ -51,7 +51,7 @@ async def test_jonas_farms_until_his_fifteen_slots_are_full(world):
     assert sum(metric_flows.for_round(r)["food_produced"] for r in (2, 3, 4)) == 12
 
 
-async def test_orchard_harvest_makes_six_apples_plus_farming_skill(world):
+async def test_orchard_harvest_makes_six_apples_plus_farming_skill(world, usual_yield):
     bodies.update("jonas", place="farm", energy=80)
     world.script["jonas"] = [
         [call("harvest")],

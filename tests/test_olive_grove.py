@@ -42,7 +42,7 @@ def test_the_grove_is_reached_by_name_only_where_it_exists(lemnos):
 
 
 async def test_the_olive_groves_keeper_picks_olives_and_presses_oil_that_the_boat_buys(
-    world, lemnos
+    world, usual_yield, lemnos
 ):
     get_work_manager().assign_job("jonas", "olive_grove", 1, "a test")  # plan 37: it starts vacant
     bodies.update("jonas", place="olive_grove", energy=80)

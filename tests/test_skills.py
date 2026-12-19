@@ -91,7 +91,7 @@ def test_an_old_save_does_not_count_its_whole_past(world):
 
 
 @pytest.mark.parametrize(("level", "made"), [(0, 6), (1, 6), (2, 7), (3, 8)])
-def test_farming_raises_what_a_farm_shift_makes(world, level, made):
+def test_farming_raises_what_a_farm_shift_makes(world, usual_yield, level, made):
     bodies.update("jonas", place="farm", energy=90, skills={"farming": level})
     _, found = shift.play("jonas", "farm", 3)
     assert f"You made {made} " in found["note"]
