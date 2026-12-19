@@ -26,7 +26,8 @@ __all__ = [
     "BANK_LOW_STANDING", "BED_REST", "BODY", "CALENDAR", "CARRY_LIMIT", "CONDITION_START_RANGE",
     "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS", "DIRECTOR", "ECON_RULES",
     "FAINT_REST", "FARM_OUTPUT_PER_SHIFT", "FIREWOOD", "FIRE_CHANCE", "FISH_CHANCE", "FULL_DAY",
-    "GOLF_LESSON_FEE", "HARVEST_BASE", "HUNGER", "KETTLE_LOW", "KETTLE_STOCK", "LOW_ENERGY",
+    "GOLF_LESSON_FEE", "HARVEST_BASE", "HUNGER", "JURY_TRIALS", "KETTLE_LOW", "KETTLE_STOCK",
+    "LOW_ENERGY",
     "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS", "MAX_SOLO_SPEND",
     "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERGROWTH", "OVERTIME", "PRICES",
     "PUBLIC_ROLES", "PUBLIC_WORKS_RESERVE", "QUIET_SHOP_HOURS", "SALARY_HOUR", "SEASON_DAYS",
@@ -180,6 +181,8 @@ CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim
     "arson": (30, 24, 0), "refused_evacuation": (10, 0, 0), "fraud": (30, 12, 0),  # doc 35
     "blackmailed": (30, 12, 0),  # plan 39
 }  # fmt: skip
+
+JURY_TRIALS = True  # serious crimes go before five villagers, not the Warden alone (plan 39)
 
 # --- Disasters (doc 35) --------------------------------------------------------------------
 

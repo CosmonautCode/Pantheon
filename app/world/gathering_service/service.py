@@ -21,8 +21,12 @@ class GatheringManager:
     async def hold(self, event: dict, round_no: int) -> None:
         await gathering_hold.hold(event, round_no)
 
+    def on_held(self, scene: str, outcome: gathering_hold.Outcome) -> None:
+        """What another domain makes of a scene when it ends (a trial's verdict)."""
+        gathering_hold.on_held(scene, outcome)
+
     def book(self, scene: str, round_no: int, **who: object) -> int | None:
-        """Plan an occasion (``occasions.KINDS``). ``None`` when it cannot be held."""
+        """Plan an occasion (``kinds.KINDS``). ``None`` when it cannot be held."""
         return gathering_occasions.book(scene, round_no, **who)
 
     def todo(self, slug: str, round_no: int) -> list[str]:

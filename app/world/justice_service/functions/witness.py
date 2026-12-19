@@ -19,7 +19,8 @@ from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, events, justice, town, world_state
 from app.world.justice_service.functions import enforcement
 
-__all__ = ["KEEP", "crimes_seen_by", "mark_reported", "officers", "on_round", "report", "todo"]
+__all__ = ["KEEP", "crimes_seen_by", "mark_reported", "officers", "on_round", "report", "saw",
+           "todo"]  # fmt: skip
 
 KEEP = 200  # crimes remembered
 _WORDS = {"punched": "punch", "shoved": "shove", "stole": "steal from", "insulted": "insult",
@@ -96,6 +97,11 @@ def crimes_seen_by(slug: str, accused: str | None = None) -> list[dict]:
     """Crimes ``slug`` saw (or suffered) that nobody has reported yet."""
     return [e for e in _load() if slug in e["witnesses"] and not e.get("report")
             and (accused is None or e["accused"] == accused)]  # fmt: skip
+
+
+def saw(event_id: int) -> list[str]:
+    """Who saw the crime ``event_id``."""
+    return next((e["witnesses"] for e in _load() if e["event"] == event_id), [])
 
 
 def mark_reported(entry: dict, cid: int) -> None:

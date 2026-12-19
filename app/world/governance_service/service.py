@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.foundation.database_service.models import Body
 from app.world.governance_service.functions import ads as gov_ads
 from app.world.governance_service.functions import briefing as gov_briefing
 from app.world.governance_service.functions import budget as gov_budget
+from app.world.governance_service.functions import campaign as gov_campaign
 from app.world.governance_service.functions import clerk as gov_clerk
 from app.world.governance_service.functions import council as gov_council
 from app.world.governance_service.functions import elections as gov_elections
 from app.world.governance_service.functions import engineer as gov_engineer
 from app.world.governance_service.functions import founding as gov_founding
+from app.world.governance_service.functions import issues as gov_issues
 from app.world.governance_service.functions import laws as gov_laws
 from app.world.governance_service.functions import mayor as gov_mayor
 from app.world.governance_service.functions import mayor_desk as gov_mayor_desk
@@ -21,6 +24,7 @@ from app.world.governance_service.functions import public_notice as gov_public_n
 from app.world.governance_service.functions import regime as gov_regime
 from app.world.governance_service.functions import seats as gov_seats
 from app.world.governance_service.functions import tools as gov_tools
+from app.world.governance_service.functions import unrest as gov_unrest
 from app.world.governance_service.functions import vote_rules as gov_vote_rules
 from app.world.village_service import get_village_manager
 
@@ -45,6 +49,9 @@ class GovernanceManager:
         gov_founding.seed(round_no)
         gov_seats.seat_late(round_no)  # an older save gets its constable
         gov_elections.on_round(round_no, gov_regime.get())
+        gov_campaign.on_round(round_no)  # plan 39
+        gov_issues.on_round(round_no)
+        gov_unrest.on_round(round_no)
         gov_mayor_desk.on_round(round_no, gov_regime.get())
         gov_public_jobs.expire(round_no)
 
@@ -64,16 +71,25 @@ class GovernanceManager:
             "council_items": gov_council.pending(),
             "council_record": gov_council.record(),
             "election": gov_elections.current(),
+            "issue": gov_issues.current(),
             "term_end": gov_elections.term_end(),
             "budget": gov_budget.current(round_no),
         }
+
+    def protested(self, event: dict, there: list[Body], round_no: int) -> str:
+        """A protest is over. Returns a line of news."""
+        return gov_unrest.protested(event, there, round_no)
+
+    def election_poll(self, round_no: int) -> str:
+        return gov_campaign.poll(round_no)
 
     def treasury_notice(self, round_no: int) -> str:
         return gov_public_notice.treasury_notice(round_no)
 
     def todo(self, slug: str) -> list[str]:
         round_no = gov_vote_rules.current_round()
-        return (gov_mayor_desk.todo(slug, round_no) + gov_elections.todo(slug, round_no)
+        return (gov_issues.todo(slug) + gov_mayor_desk.todo(slug, round_no)
+                + gov_elections.todo(slug, round_no)
                 + gov_council.todo(slug) + gov_clerk.open_votes(slug, round_no)
                 + gov_clerk.my_votes(slug)
                 + gov_ads.todo(slug, round_no) + gov_engineer.todo(slug))  # fmt: skip
@@ -101,7 +117,8 @@ class GovernanceManager:
         found = {f"office:{office}" for office in gov_laws.offices_of(run.slug)}
         if run.slug in gov_council.members():
             found.add("councillor")
-        return found | gov_regime.flags(run) | gov_engineer.flags(run)
+        return (found | gov_regime.flags(run) | gov_engineer.flags(run)
+                | gov_issues.flags(run))  # fmt: skip
 
     def vote_rules(self) -> dict:
         return gov_vote_rules.get()
@@ -113,6 +130,7 @@ class GovernanceManager:
         return (
             gov_tools.TOOLS + gov_mayor.TOOLS + gov_public_jobs.TOOLS + gov_ads.TOOLS
             + gov_council.TOOLS + gov_elections.TOOLS + gov_regime.TOOLS + gov_engineer.TOOLS
+            + gov_issues.TOOLS
         )  # fmt: skip
 
     def engineer(self) -> str | None:

@@ -14,6 +14,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.world.disaster_service import get_disaster_manager
 from app.world.gathering_service.functions import occasions
+from app.world.gathering_service.functions.kinds import KINDS
 from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 
@@ -81,14 +82,15 @@ def _call(event: dict, round_no: int, busy: set[str]) -> dict[str, str]:
     return missing
 
 
-def _frame(event: dict, role: str, here: list[str]) -> dict:
-    title, kind = event["title"], occasions.KINDS.get(event["scene"])
+def _frame(event: dict, slug: str, role: str, here: list[str]) -> dict:
+    title, kind = event["title"], KINDS.get(event["scene"])
     where = get_map_manager().place(event["place"])
     names = ", ".join(agents.name_of(s).split()[0] for s in here[:12])
     text = f"{occasions.headline(title)} is starting now at {where.name if where else 'here'}."
     if kind is None:
         return {"text": f'The event "{title}" is starting now. Here: {names}.'}
-    return {"text": f"{text} Here: {names}.", "role": getattr(kind, role)}
+    asked = event["roles"].get("words", {}).get(slug) or getattr(kind, role)
+    return {"text": f"{text} Here: {names}.", "role": asked}
 
 
 def _steps(event: dict) -> list[dict]:
@@ -105,7 +107,8 @@ def _steps(event: dict) -> list[dict]:
         if slug not in there or get_needs_manager().urgent(there[slug]):
             continue
         kind = "event_leader" if role == "leader" else "event_attendee"
-        steps.append({"slug": slug, "kind": kind, "trigger": _frame(event, role, here)})
+        steps.append({"slug": slug, "kind": kind,
+                      "trigger": _frame(event, slug, role, here)})
     return steps[:SPEAKERS]
 
 
@@ -116,6 +119,9 @@ def starting(round_no: int, busy: set[str]) -> list[dict]:
     for event in public.events_at(round_no):
         if _called_off(event, round_no) or _postponed(event, round_no):
             continue
+        for slug in event["roles"].get("brought", []):  # the accused comes from the cell
+            if (body := bodies.get(slug)) and body.status == "detained":
+                bodies.update(slug, status="awake", status_until=None, place=event["place"])
         event["missing"] = _call(event, round_no, busy)
         event["steps"] = _steps(event)
         found.append(event)

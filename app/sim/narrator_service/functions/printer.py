@@ -61,6 +61,8 @@ async def print_due(round_no: int) -> bool:
         f"day {day + d}: {maps.describe_weather(k).split(' (')[0]}" for d, k in days
     )
     text += f"\n\nWEATHER OUTLOOK (right four times in five): {outlook}."
+    poll = get_governance_manager().election_poll(round_no)
+    text += f"\n\n{poll}" if poll else ""
     text += "\n\n" + get_governance_manager().treasury_notice(round_no)
     public.save_newspaper(day, text, round_no)
     events.append(round_no, "newspaper", actor="printer", place="press",

@@ -3,19 +3,29 @@ come."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from app.foundation.common_service import agents, seeded
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, public, world_state
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
-from app.world.gathering_service.functions import occasions
+from app.world.gathering_service.functions.kinds import KINDS
 
-__all__ = ["hold"]
+__all__ = ["Outcome", "hold", "on_held"]
+
+Outcome = Callable[[dict, list[Body], int], str]
+_outcomes: dict[str, Outcome] = {}  # scene kind: what another domain makes of it (a verdict)
 
 _CAME, _STAYED_AWAY = 3, -5  # what the hosts feel for a guest, and for one who would not come
 _FOOD, _RICH = 3, 300  # euros a head for a feast, if the Treasury has this much
 _PRIZE = 10
+
+
+def on_held(scene: str, outcome: Outcome) -> None:
+    """``outcome(event, there, round_no)`` runs when such a scene ends and returns its news."""
+    _outcomes[scene] = outcome
 
 
 def _first(slug: str) -> str:
@@ -77,14 +87,17 @@ def _told(event: dict, there: list[Body], extra: str) -> str:
 async def hold(event: dict, round_no: int) -> None:
     """Mark the event held. Everyone there enjoys and remembers it; the village hears of it."""
     public.set_event_status(event["id"], "held")
-    kind = occasions.KINDS.get(event["scene"])
+    kind = KINDS.get(event["scene"])
     there = [b for b in bodies.at_place(event["place"]) if b.status == "awake"]
     mood, social = (kind.mood, kind.social) if kind else (5, 10)
     for body in there:
         bodies.add_stats(body.slug, social=social, mood=mood)
     extra = ""
     if kind:
-        _ties(event, there, round_no)
+        if kind.ties:
+            _ties(event, there, round_no)
+        if event["scene"] in _outcomes:
+            extra = _outcomes[event["scene"]](event, there, round_no)
         extra = _feast(there) if event["scene"] == "feast" else extra
         extra = _contest(event, there, round_no) if event["scene"] == "contest" else extra
         for body in there:

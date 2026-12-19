@@ -7,7 +7,8 @@ __all__ = ["BIG"]
 BIG = frozenset({
     "died", "faded", "buried", "married", "event_held", "ambition_reached", "project_done",
     "place_built", "contract_opened", "proposal_submitted", "proposal_passed",
-    "proposal_rejected", "election_opened", "election_result", "ruling", "loan_defaulted",
+    "proposal_rejected", "election_opened", "election_result", "ruling", "verdict",
+    "loan_defaulted", "issue_named", "strike", "coup",
     "stole", "broke_in", "attacked", "punched", "arson", "killed", "fraud", "detained",
     "fire_started", "place_destroyed", "outbreak_started", "evacuation_ordered", "aid_landed",
     "newcomer_arrived", "left_island", "group_formed", "world_sickness", "world_shortage",

@@ -16,11 +16,12 @@ from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, town, world_state
 from app.mind.relationship_service import get_relationship_manager
+from app.world.governance_service.functions import promises as election_promises
 from app.world.governance_service.functions import seats, vote_rules
 
 __all__ = [
     "EMPTY_SEAT_HOUR", "REMIND_HOURS", "TOOLS", "current", "on_round", "open_election",
-    "remind", "stand_for_governor", "term_end", "todo", "vote_for_governor",
+    "remind", "save", "stand_for_governor", "term_end", "todo", "vote_for_governor",
 ]  # fmt: skip
 
 _HALL = frozenset({"town_hall"})
@@ -33,7 +34,7 @@ def current() -> dict | None:
     return found if found and found.get("status") == "open" else None
 
 
-def _save(found: dict | None) -> None:
+def save(found: dict | None) -> None:
     world_state.set_value("election", json.dumps(found))
 
 
@@ -48,7 +49,7 @@ def open_election(round_no: int, why: str) -> None:
     if current():
         return
     hours = int(vote_rules.get()["open_hours"])
-    _save({"status": "open", "opened": round_no, "closes": round_no + hours,
+    save({"status": "open", "opened": round_no, "closes": round_no + hours,
            "candidates": [], "votes": {}, "why": why})  # fmt: skip
     events.append(round_no, "election_opened", actor="clerk", place="town_hall",
                   text=f"The Clerk opens an election for governor ({why}). Anyone may stand at the "
@@ -56,11 +57,13 @@ def open_election(round_no: int, why: str) -> None:
                   data={"reach": "village", "public_record": True})  # fmt: skip
 
 
-async def stand_for_governor(ctx: RunContext[TurnRun], pitch: str) -> str:
+async def stand_for_governor(ctx: RunContext[TurnRun], pitch: str, promises: str = "") -> str:
     """Stand as a candidate in the open election for governor.
 
     Args:
         pitch: One sentence: why you, and what you will do.
+        promises: Up to three the village will check, separated by ";": tax 8 (at most 8%),
+            build library, income 2 (euros a day for everyone), no curfew, no decree.
     """
     run, found = ctx.deps, current()
     if not found:
@@ -68,10 +71,16 @@ async def stand_for_governor(ctx: RunContext[TurnRun], pitch: str) -> str:
     if run.slug not in found["candidates"]:
         found["candidates"].append(run.slug)
         found["votes"][run.slug] = run.slug
-        _save(found)
-    events.record(run, "candidate", f"{agents.name_of(run.slug)} stands for governor: {pitch}",
+    given = election_promises.parse(f"{promises}; {pitch}")
+    found.setdefault("promises", {})[run.slug] = given
+    save(found)
+    listed = ", ".join(election_promises.say(p) for p in given)
+    vow = f" They promise: {listed}." if listed else ""
+    events.record(run, "candidate", f"{agents.name_of(run.slug)} stands for governor: {pitch}{vow}",
                   data={"reach": "village"})  # fmt: skip
-    return "You are a candidate. Your own vote is counted for you."
+    note = f" You promised: {listed}. The village will check." if listed else (
+        f" You made no promise the village can check ({election_promises.HELP}).")  # fmt: skip
+    return "You are a candidate. Your own vote is counted for you." + note
 
 
 async def vote_for_governor(ctx: RunContext[TurnRun], candidate: str) -> str:
@@ -86,14 +95,14 @@ async def vote_for_governor(ctx: RunContext[TurnRun], candidate: str) -> str:
         names = ", ".join(agents.name_of(c) for c in (found or {}).get("candidates", []))
         raise Refused(f"Candidates: {names or 'none yet'}.")
     found["votes"][run.slug] = slug
-    _save(found)
+    save(found)
     events.record(run, "voted", f"{agents.name_of(run.slug).split()[0]} voted in the election.")
     return "Your vote is counted."
 
 
 def _close(found: dict, round_no: int) -> None:
     found["status"] = "closed"
-    _save(found)
+    save(found)
     tally = Counter(found["votes"].values()).most_common()
     sitting, won = town.holder("mayor"), None
     if not tally:
@@ -106,6 +115,7 @@ def _close(found: dict, round_no: int) -> None:
         left = seats.take("mayor", winner, round_no)  # one villager, one seat
         town.set_office("mayor", winner, round_no)
         world_state.set_value("term_start", round_no)
+        election_promises.begin(winner, found.get("promises", {}).get(winner, []), round_no)
         counts = ", ".join(f"{agents.name_of(s)} {n}" for s, n in tally)
         text = f"{agents.name_of(winner)} is elected governor ({counts})."
         if left:
@@ -129,6 +139,7 @@ def remind(found: dict, round_no: int) -> None:
 
 
 def on_round(round_no: int, regime: str) -> None:
+    election_promises.watch(round_no)
     found = current()
     if found and round_no >= found["closes"]:
         _close(found, round_no)
@@ -152,11 +163,17 @@ def _known_as(voter: str, candidate: str) -> str:
     return agents.name_of(candidate) + (f" (you know them as {known})" if known else "")
 
 
+def _vows(found: dict, candidate: str) -> str:
+    given = found.get("promises", {}).get(candidate)
+    return f" [promises {'; '.join(map(election_promises.say, given))}]" if given else ""
+
+
 def todo(slug: str, round_no: int) -> list[str]:
     found = current()
     if not found or slug in found["votes"]:
         return []
-    names = ", ".join(_known_as(slug, c) for c in found["candidates"]) or "nobody yet"
+    names = ", ".join(_known_as(slug, c) + _vows(found, c) for c in found["candidates"])
+    names = names or "nobody yet"
     return [f"ELECTION for governor, closes {village_time.label(found['closes'])}. Candidates: "
             f"{names}. Stand or vote at the Government Hall."]  # fmt: skip
 

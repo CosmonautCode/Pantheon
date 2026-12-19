@@ -89,6 +89,8 @@ def wire() -> None:
         flags=lambda run: economy.flags(run, work.keeper_of("bank")),  # plan 37: who keeps it now
         todo=lambda slug: economy.todo(slug, village.current_round(), work.keeper_of("bank")),
     )
+    get_gathering_manager().on_held("trial", get_justice_manager().verdict)  # plan 39
+    get_gathering_manager().on_held("protest", gov.protested)
     turns.add_round_hook(_economy_round)
     for hook in (
         get_map_manager().on_round,  # plan 39: those who set off last hour arrive first

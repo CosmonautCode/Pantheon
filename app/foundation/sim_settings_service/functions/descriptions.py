@@ -78,6 +78,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "BANK_DEFAULT_GRACE": ("Bank and justice", "Default after", "Hours past due before a loan defaults", True),
     "BANK_BAN_HOURS": ("Bank and justice", "Borrowing ban", "Hours a defaulter cannot borrow", True),
     "CRIMES": ("Bank and justice", "Crimes", "For each crime: fine (€), hours detained, damages (€)", True),
+    "JURY_TRIALS": ("Bank and justice", "Jury trials", "Killing, arson, wounding, blackmail, fraud and large thefts go before five villagers, who can be wrong", True),
     "FIRE_CHANCE": ("Disasters", "Random fires", "Chance of a fire somewhere on the island each day (0 to 1); doubled in a heatwave", True),
     "WEAR_FLOOR": ("Disasters", "Wear floor", "Weather and age never take a building below this condition", True),
     "OVERGROWTH": ("Disasters", "Overgrowth", "Neglected places and roads grow over", True),

@@ -25,7 +25,9 @@ async def test_eating_restores_fullness_and_food_is_used_up(world):
     assert get_item_manager().carried("mira") == {"apple": 1}
 
 
-async def test_a_shift_makes_goods_at_your_own_place_and_nothing_unhired_elsewhere(world, usual_yield):
+async def test_a_shift_makes_goods_at_your_own_place_and_nothing_unhired_elsewhere(
+    world, usual_yield
+):
     bodies.update("jonas", place="farm")
     bodies.update("odette", place="farm")
     world.script["jonas"] = [[call("work")], END]
