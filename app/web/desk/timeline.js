@@ -131,7 +131,9 @@ Desk.register("Timeline", async (el) => {
     </div></section>`;
   // The strip on top; below it the calendar on the left and, on the right, the scripted events
   // or, while you script one, the form as a drawer in their place. Only the panels scroll.
-  el.innerHTML = `<div class="tl-page fit-page"><h2>Timeline</h2>${strip(t, lastDay)}<div class="tl-body">
+  const d = t.director || {};
+  const mood = d.setting && d.setting !== "off" ? `<p class="muted">Story Director: ${esc(d.setting)} | tension ${d.tension} of 100 | ${d.quiet ? `no news for ${d.quiet} h` : "news this hour"}</p>` : "";
+  el.innerHTML = `<div class="tl-page fit-page"><h2>Timeline</h2>${mood}${strip(t, lastDay)}<div class="tl-body">
     <section class="card2 pane"><div class="pane-head"><h3>Calendar</h3><span class="muted">click a day to script an event on it</span></div>
     <div class="calendar fit-scroll">${days.map((d) => `<button class="day-cell${formOpen && d === picked ? " on" : ""}${d < today ? " past" : ""}${d === today ? " today" : ""}" data-day="${d}" title="Day ${d}: ${count(d)} key events, ${scripted(d)} scripted">
       <b>Day ${d}</b><span>${count(d)} events</span><span>${scripted(d)} scripted</span></button>`).join("")}</div></section>

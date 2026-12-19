@@ -92,16 +92,17 @@ def _at(slug: str, place: str) -> bool:
 
 
 async def _hold_events(round_no: int) -> list[TurnOutcome]:
-    """Events due now: the leader gets a 6-action turn, each guest a 2-action turn."""
+    """Scenes due now: the leader gets a 6-action turn, each other speaker a 2-action turn."""
     gathering = get_gathering_manager()
+    busy = get_village_manager().paused_agents() | get_work_manager().working(round_no)
     done: list[TurnOutcome] = []
-    for event in gathering.starting(round_no):
-        frame = [{"text": f'The event "{event["title"]}" is starting now.'}]
-        if event["leader_there"]:
-            done.append(await take_turn(event["leader"], "event_leader", round_no, frame))
-        for guest in event["attendees"]:
-            done.append(await take_turn(guest, "event_attendee", round_no, frame))
-        gathering.hold(event, round_no)
+    for event in gathering.starting(round_no, busy):
+        perceive.deliver_new()
+        for step in event["steps"]:
+            await gate.wait_if_paused()
+            done.append(await take_turn(step["slug"], step["kind"], round_no, [step["trigger"]]))
+        await gathering.hold(event, round_no)
+        perceive.deliver_new()
     return done
 
 
@@ -179,8 +180,11 @@ async def run_round() -> list[TurnOutcome]:
             logger.exception("Round hook %s failed", getattr(hook, "__name__", hook))
     perceive.deliver_new()
     outcomes: list[TurnOutcome] = await _panic(round_no)
-    outcomes += await _hold_events(round_no)
-    slugs = order(round_no, bodies.all_bodies())
+    scenes = await _hold_events(round_no)
+    outcomes += scenes
+    # Plan 39: a scene turn takes the place of the normal one (the user's villager keeps both).
+    spoke = {o.slug for o in scenes if o.status == "done" and not agents.is_player(o.slug)}
+    slugs = [s for s in order(round_no, bodies.all_bodies()) if s not in spoke]
     outcomes += await lanes.run(slugs, lambda job: _play(job, round_no))
     hub.publish("round.ended", round=round_no, turns=len(outcomes))
     village.advance()

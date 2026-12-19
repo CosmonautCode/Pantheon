@@ -23,7 +23,9 @@ def opening(kind: str, round_no: int, trigger: list[dict], danger: str | None = 
         )
     if kind in ("event_leader", "event_attendee"):
         frame = " ".join(e["text"] for e in trigger if e.get("text"))
-        if kind == "event_leader":
+        if trigger and trigger[0].get("role"):  # an occasion says what it asks of each (plan 39)
+            role = trigger[0]["role"]
+        elif kind == "event_leader":
             role = "You lead it: open it, speak to everyone, keep it going"
         else:
             role = "You are a guest: join in with a line or two"

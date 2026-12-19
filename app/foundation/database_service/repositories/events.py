@@ -81,6 +81,24 @@ def latest(limit: int = 100, kind: str | None = None) -> list[dict]:
     return list(reversed(_decode(as_dicts(rows))))
 
 
+def last_round_of(kinds: frozenset[str]) -> int | None:
+    """The round of the newest event of any of ``kinds``."""
+    marks = ", ".join("?" * len(kinds))
+    with world_db.connect() as conn:
+        row = conn.execute(f"SELECT MAX(round) AS last FROM events WHERE kind IN ({marks})",
+                           sorted(kinds)).fetchone()  # fmt: skip
+    return row["last"]
+
+
+def since(round_no: int, kinds: frozenset[str]) -> list[dict]:
+    """Events of ``kinds`` from hour ``round_no`` on, oldest first."""
+    marks = ", ".join("?" * len(kinds))
+    with world_db.connect() as conn:
+        rows = conn.execute(f"SELECT * FROM events WHERE round >= ? AND kind IN ({marks}) "
+                            "ORDER BY id", (round_no, *sorted(kinds))).fetchall()  # fmt: skip
+    return _decode(as_dicts(rows))
+
+
 def last_by(actor: str, kind: str) -> dict | None:
     """The newest event of ``kind`` by ``actor``, or None."""
     with world_db.connect() as conn:

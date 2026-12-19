@@ -1,21 +1,18 @@
 """World events (doc 02): rare stresses with real effects. The Overseer can trigger them from
-the Desk; otherwise one may happen at noon, with a small seeded chance.
+the Desk, and the Story Director plays some of them (``director.py``).
 """
 
 from __future__ import annotations
 
-from app.foundation.common_service import seeded, village_time
+from app.foundation.common_service import seeded
 from app.foundation.database_service.repositories import bodies, events, items
 from app.world.disaster_service import get_disaster_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["AUTO_CHANCE", "AUTO_KINDS", "KINDS", "maybe_happen", "trigger"]
+__all__ = ["KINDS", "trigger"]
 
 KINDS = ("sickness", "shortage", "found_item", "glitch", "festival", "bounty", "fire")
 _FIRE_AT = ("workshop", "press", "library", "cafe", "watch_house")
-# Doc 35: random fires have their own daily roll (FIRE_CHANCE), so the noon roll skips fire.
-AUTO_KINDS = tuple(k for k in KINDS if k != "fire")
-AUTO_CHANCE = 0.15
 _FOUND = ("lantern", "book", "toolkit", "medicine")
 
 
@@ -116,13 +113,3 @@ def trigger(kind: str, round_no: int, text: str | None = None) -> int:
     return events.append(
         round_no, f"world_{kind}", actor="overseer", text=text or kind, data={"reach": "village"}
     )
-
-
-def maybe_happen(round_no: int) -> int | None:
-    village = get_village_manager()
-    if village_time.hour_of(round_no) != 12:
-        return None
-    rng = seeded.rng(village.seed(), round_no, "world_event_roll")
-    if rng.random() >= AUTO_CHANCE:
-        return None
-    return trigger(rng.choice(AUTO_KINDS), round_no)

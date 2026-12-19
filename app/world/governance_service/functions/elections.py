@@ -95,14 +95,14 @@ def _close(found: dict, round_no: int) -> None:
     found["status"] = "closed"
     _save(found)
     tally = Counter(found["votes"].values()).most_common()
-    sitting = town.holder("mayor")
+    sitting, won = town.holder("mayor"), None
     if not tally:
         text = "Nobody stood, so the office stays as it is."
     elif len(tally) > 1 and tally[0][1] == tally[1][1] and sitting:
         text = f"A tie: {agents.name_of(sitting)} stays governor."
         world_state.set_value("term_start", round_no)
     else:
-        winner = tally[0][0]
+        winner = won = tally[0][0]
         left = seats.take("mayor", winner, round_no)  # one villager, one seat
         town.set_office("mayor", winner, round_no)
         world_state.set_value("term_start", round_no)
@@ -112,7 +112,7 @@ def _close(found: dict, round_no: int) -> None:
             text += f" They leave the seat of {' and '.join(left)}."
     events.append(round_no, "election_result", actor="clerk", place="town_hall",
                   text=f"The Clerk announces: {text}",
-                  data={"reach": "village", "public_record": True})  # fmt: skip
+                  data={"reach": "village", "public_record": True, "winner": won})  # fmt: skip
 
 
 def remind(found: dict, round_no: int) -> None:

@@ -62,6 +62,9 @@ def wire() -> None:
     turns.add_view_provider(todo=get_ambition_manager().todo)  # plan 39: what they want most
     talk = get_rumour_manager()
     turns.add_view_provider(flags=talk.flags, todo=talk.todo)  # and what they know of others
+    turns.add_view_provider(
+        todo=lambda slug: get_gathering_manager().todo(slug, village.current_round())
+    )
     turns.add_view_provider(flags=a2a.flags, todo=a2a.todo)
     turns.add_view_provider(
         flags=gov.flags, laws=gov.laws_text, closed=gov.closed_places, banned=gov.banned
@@ -96,6 +99,7 @@ def wire() -> None:
         gov.on_round,
         building.on_round,
         get_justice_manager().on_round,
+        get_gathering_manager().on_round,  # plan 39: a marriage books a wedding
         get_rumour_manager().on_round,  # after the witnesses of the hour's crimes are known
         get_ambition_manager().on_round,
         get_narrator_manager().on_round,

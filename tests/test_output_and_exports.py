@@ -100,5 +100,5 @@ def test_a_world_that_set_its_own_rules_keeps_them(world):
 
 
 def test_a_new_world_is_marked_with_the_newest_numbers(world):
-    assert world_state.get("numbers") == "doc35"
+    assert world_state.get("numbers") == "doc39"
     assert json.loads(json.dumps(defaults.SHIFT_OUTPUT))["workshop"] == 2

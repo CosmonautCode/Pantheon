@@ -25,7 +25,7 @@ __all__ = [
     "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
     "BANK_LOW_STANDING", "BODY", "CALENDAR", "CARRY_LIMIT",
     "CONDITION_START_RANGE", "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS",
-    "ECON_RULES", "FAINT_REST", "BED_REST",
+    "DIRECTOR", "ECON_RULES", "FAINT_REST", "BED_REST",
     "FARM_OUTPUT_PER_SHIFT", "FIRE_CHANCE", "FISH_CHANCE", "FULL_DAY", "HARVEST_BASE", "HUNGER",
     "KETTLE_STOCK", "LOW_ENERGY",
     "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS",
@@ -190,6 +190,10 @@ CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim
 FIRE_CHANCE = 0.10  # a random fire somewhere on the island, a day (doubled in a heatwave)
 WEAR_FLOOR = 10  # weather and age never take a place below this; only fire and the like do
 OVERGROWTH = True  # neglected places and roads grow over (off for older saves)
+
+# --- The Story Director (plan 39) ---------------------------------------------------------
+
+DIRECTOR = "natural"  # how soon it stirs a quiet village: off, calm, natural or dramatic
 
 # --- The calendar ----------------------------------------------------------------------------
 

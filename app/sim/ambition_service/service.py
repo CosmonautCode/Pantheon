@@ -23,6 +23,10 @@ class AmbitionManager:
     def todo(self, slug: str) -> list[str]:
         return ambition_review.todo(slug)
 
+    def clashes(self) -> list[tuple[str, str]]:
+        """Pairs who cannot both have what they want most."""
+        return ambition_review.clashes()
+
     def view(self, slug: str) -> list[dict]:
         return ambition_review.view(slug)
 

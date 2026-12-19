@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 
 from app.insight.analytics_service import get_analytics_manager
 from app.insight.inspect_service import get_inspect_manager
+from app.sim.narrator_service import get_narrator_manager
 from app.sim.rumour_service import get_rumour_manager
 
 __all__ = ["router"]
@@ -39,7 +40,8 @@ def days() -> list[dict]:
 
 @router.get("/timeline")
 def timeline() -> dict:
-    return get_inspect_manager().timeline()
+    found = get_inspect_manager().timeline()
+    return {**found, "director": get_narrator_manager().mood_of_the_story(found["round"])}
 
 
 @router.get("/society")

@@ -16,6 +16,10 @@ class RumourManager:
     def page(self) -> dict:
         return rumour_page.page()
 
+    def leak(self, round_no: int) -> str | None:
+        """Someone new learns a secret. Returns who, or ``None`` when there is none to learn."""
+        return rumour_spread.leak(round_no)
+
     def todo(self, slug: str) -> list[str]:
         return rumour_tools.todo(slug)
 

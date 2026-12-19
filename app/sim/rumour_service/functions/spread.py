@@ -9,12 +9,18 @@ from __future__ import annotations
 
 import re
 
-from app.foundation.common_service import agents
-from app.foundation.database_service.repositories import events, observations, rumours, world_state
+from app.foundation.common_service import agents, seeded
+from app.foundation.database_service.repositories import (
+    bodies,
+    events,
+    observations,
+    rumours,
+    world_state,
+)
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.rumour_service.functions import matters, sources
 
-__all__ = ["ALIVE", "on_round"]
+__all__ = ["ALIVE", "leak", "on_round"]
 
 ALIVE = 72  # hours a story lives without being told
 FORGET = 480  # hours until it is gone for good
@@ -77,6 +83,31 @@ def _out(story: dict, round_no: int) -> None:
     events.append(round_no, "secret_out", actor=story["about"], target=story["about"],
                   public=False, data={"rumour": story["id"]},
                   text=f"Your secret is out. People are talking: {story['text']}")  # fmt: skip
+
+
+def leak(round_no: int) -> str | None:
+    """A letter left lying, a door left open: one more villager learns a secret (plan 39, the Story
+    Director). Returns who, or ``None``."""
+    seed, found = world_state.get_int("seed", 7), []
+    for story in rumours.latest(200):
+        if not story["secret"] or round_no - story["last_round"] > ALIVE:
+            continue
+        knows = rumours.learnt(story["id"]) | {story["about"]}
+        fresh = [b.slug for b in bodies.living() if b.status == "awake" and b.slug not in knows
+                 and not agents.is_player(b.slug)]  # fmt: skip
+        found += [(story, sorted(fresh))] if fresh else []
+    if not found:
+        return None
+    rng = seeded.rng(seed, round_no, "leak")
+    story, fresh = rng.choice(found)
+    slug = rng.choice(fresh)
+    rumours.add_hop(story["id"], slug, round_no)
+    rumours.touch(story["id"], round_no)
+    events.append(round_no, "secret_found", actor=slug, target=slug, public=False,
+                  data={"rumour": story["id"]},
+                  text=f"You came upon something not meant for you: {story['text']}")  # fmt: skip
+    _out(story, round_no)
+    return slug
 
 
 def _heard_by(after: int, since_round: int) -> dict[int, set[str]]:

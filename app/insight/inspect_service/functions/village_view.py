@@ -137,6 +137,7 @@ _KEY = {
     "boat_missed": "world", "punched": "crime", "stole": "crime", "broke_in": "crime",
     "attacked": "crime", "script_result": "overseer", "tax_set": "town", "appointed": "town",
     "price_change": "overseer", "weather_change": "overseer", "trader_stock": "overseer",
+    "married": "social", "occasion_booked": "social", "place_built": "town", "director": "overseer",
 }  # fmt: skip
 
 

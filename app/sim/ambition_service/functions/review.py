@@ -4,12 +4,14 @@ way. And the words a villager reads about it each turn.
 
 from __future__ import annotations
 
+import itertools
+
 from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import ambitions, bodies, events
 from app.mind.memory_service import get_memory_manager
 from app.sim.ambition_service.functions import choose, kinds
 
-__all__ = ["line", "on_round", "todo", "view"]
+__all__ = ["clashes", "line", "on_round", "todo", "view"]
 
 REACHED_MOOD, LOST_MOOD = 20, -15
 _STEPS = {
@@ -44,6 +46,17 @@ def _in_the_way(slug: str, want: kinds.Want) -> str:
     ):
         return f" {_first(want.target)} wants to beat you too."
     return ""
+
+
+def clashes() -> list[tuple[str, str]]:
+    """Pairs of villagers who want the same thing, or who each want to beat the other."""
+    wants = {a["slug"]: (a["kind"], a["target"]) for a in ambitions.open_() if a["rank"] == 0}
+    found = []
+    for a, b in itertools.combinations(sorted(wants), 2):
+        same = wants[a] == wants[b] and wants[a][0] in kinds.EXCLUSIVE
+        if same or (wants[a] == ("rival", b) and wants[b] == ("rival", a)):
+            found.append((a, b))
+    return found
 
 
 def line(slug: str) -> str:

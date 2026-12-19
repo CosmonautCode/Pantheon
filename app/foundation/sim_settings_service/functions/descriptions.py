@@ -81,11 +81,13 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "FIRE_CHANCE": ("Disasters", "Random fires", "Chance of a fire somewhere on the island each day (0 to 1); doubled in a heatwave", True),
     "WEAR_FLOOR": ("Disasters", "Wear floor", "Weather and age never take a building below this condition", True),
     "OVERGROWTH": ("Disasters", "Overgrowth", "Neglected places and roads grow over", True),
+    "DIRECTOR": ("Village life", "Story Director", "What happens when the village is quiet for long, or in trouble for long: off, calm (after 24 quiet hours), natural (12) or dramatic (5)", True),
     "CALENDAR": ("Village life", "Calendar", "Weekly events: name, place, from, to, what it gives", True),
 }  # fmt: skip
 
 # Settings that take one of a few words.
 CHOICES: dict[str, tuple[str, ...]] = {
+    "DIRECTOR": ("off", "calm", "natural", "dramatic"),
     "TURN_MODE": ("turns", "dynamic"),
     "STARTING_REGIME": ("democracy", "emergency rule", "dictatorship"),
 }

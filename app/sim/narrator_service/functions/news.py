@@ -1,0 +1,16 @@
+"""What counts as news: a village where none of it happened for hours is a quiet one."""
+
+from __future__ import annotations
+
+__all__ = ["BIG"]
+
+BIG = frozenset({
+    "died", "faded", "buried", "married", "event_held", "ambition_reached", "project_done",
+    "place_built", "contract_opened", "proposal_submitted", "proposal_passed",
+    "proposal_rejected", "election_opened", "election_result", "ruling", "loan_defaulted",
+    "stole", "broke_in", "attacked", "punched", "arson", "killed", "fraud", "detained",
+    "fire_started", "place_destroyed", "outbreak_started", "evacuation_ordered", "aid_landed",
+    "newcomer_arrived", "left_island", "group_formed", "world_sickness", "world_shortage",
+    "world_glitch", "world_festival", "world_bounty", "world_fire", "world_trader",
+    "world_leak", "world_rats", "world_storm", "world_wallet", "world_letter", "secret_found",
+})  # fmt: skip

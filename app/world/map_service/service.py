@@ -112,6 +112,9 @@ class MapManager:
     async def walk(self, run: TurnRun, key: str, *, carry: bool = True) -> str:
         return await map_walking.walk(run, key, carry=carry)
 
+    def bring(self, slug: str, key: str, round_no: int) -> int | None:
+        return map_walking.bring(slug, key, round_no)
+
     def late(self, slug: str, round_no: int) -> int:
         """Minutes of this hour a villager spent finishing last hour's walk."""
         return map_walking.late(slug, round_no)

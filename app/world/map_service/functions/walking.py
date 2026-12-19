@@ -16,7 +16,7 @@ from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, world_state
 from app.world.map_service.functions import boards, opening, paths, places, weather
 
-__all__ = ["barred", "late", "on_round", "sky", "walk"]
+__all__ = ["barred", "bring", "late", "on_round", "sky", "walk"]
 
 HOUR = 60
 
@@ -86,6 +86,22 @@ async def walk(run: TurnRun, key: str, *, carry: bool = True) -> str:
     if turned:  # doc 35
         return f"You reach {target.name}. ZOMBIE! {', '.join(turned)} is here. Get out now!"
     return f"You walk to {target.name} ({minutes} minutes)." + (f" {note}" if note else "")
+
+
+def bring(slug: str, key: str, round_no: int) -> int | None:
+    """``slug`` walks to ``key`` before the hour's turns: they are expected there (an occasion).
+    Returns the minutes, or ``None`` when the way is barred or longer than an hour."""
+    me = bodies.get(slug)
+    if me is None or me.place not in places.PLACES or barred(me, me.place, key):
+        return None
+    origin, minutes = me.place, paths.walk_minutes(me.place, key, storm=sky(round_no) == "storm")
+    if minutes > HOUR:
+        return None
+    _move(slug, origin, key, round_no)
+    events.append(round_no, "moved", actor=slug, place=key,
+                  text=f"{me.first_name} arrived at {places.PLACES[key].name}.",
+                  data={"from": origin, "to": key, "minutes": minutes})  # fmt: skip
+    return minutes
 
 
 def on_round(round_no: int) -> list[str]:
