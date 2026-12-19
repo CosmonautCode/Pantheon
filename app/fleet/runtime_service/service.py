@@ -16,6 +16,7 @@ from app.fleet.runtime_service.functions import rounds as runtime_rounds
 from app.fleet.runtime_service.functions import sims as runtime_sims
 from app.fleet.runtime_service.functions import simulations as runtime_simulations
 from app.fleet.runtime_service.functions import snapshots as runtime_snapshots
+from app.fleet.runtime_service.functions import unattended as runtime_unattended
 from app.fleet.runtime_service.functions import world as runtime_world
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.common_service import agents
@@ -172,6 +173,11 @@ class RuntimeManager:
 
     def compare(self, settings: Settings, first: str, second: str) -> dict:
         return runtime_compare.compare(settings, first, second)
+
+    async def play_unwatched(self, settings: Settings, job: dict, *, hours: int, note,
+                             wanted) -> bool:  # fmt: skip
+        """The Lab: play one world to its end in this process. True when it got there."""
+        return await runtime_unattended.play(settings, job, hours=hours, note=note, wanted=wanted)
 
     def job(self) -> dict:
         return runtime_simulations.job()

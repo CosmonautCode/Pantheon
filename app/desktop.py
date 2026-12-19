@@ -37,6 +37,7 @@ pyi_splash = (
 
 __all__ = ["ICON", "MENU", "SPLASH", "data_home", "progress", "run"]
 
+LAB_FLAG = "--lab-run"  # this start plays one world of the Lab, with no window (plan 39)
 START_TIMEOUT_S = 120.0  # the first start loads the local models, which takes a while
 STOP_TIMEOUT_S = 20.0
 TICK_S = 0.15
@@ -164,7 +165,14 @@ def _clear_unpacked() -> None:
         logging.getLogger(__name__).info("Removed an old unpacked copy: %s", name)
 
 
+def lab_run(job: str) -> None:
+    """Play one world of the Lab and leave. The exe starts itself so: it has no python beside it."""
+    importlib.import_module("app.fleet.lab_service.functions.worker").main([job])
+
+
 def run() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == LAB_FLAG:
+        return lab_run(sys.argv[2])
     home = data_home()
     if home is not None:  # before the settings are first read
         os.environ.setdefault("PANTHEON_DATA_DIR", str(home))

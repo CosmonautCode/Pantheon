@@ -95,7 +95,7 @@
 
   async function home() {
     el.innerHTML = `<div class="menu-home skeleton" aria-busy="true"><div class="sk" style="height:44px;width:75%"></div>
-      <div class="brand-rule"></div>${skButtons(7)}</div>`;
+      <div class="brand-rule"></div>${skButtons(8)}</div>`;
     const [{ simulations, last }, ai] = await Promise.all([api("/api/sims"), api("/api/ai/ready").catch(() => null)]);
     const lastSim = simulations.find((s) => s.id === last);
     const noAi = ai && !ai.ready;
@@ -108,6 +108,7 @@
       <nav class="menu-buttons">${cont}
         ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}
         ${item("m-scenarios", "Scenarios", "Worlds with a goal, and your achievements")}
+        ${item("m-lab", "The Lab", "Play a world several times and compare")}
         ${item("m-load", "Load simulation", n ? `${n} saved` : "Nothing saved yet", { off: !n })}
         ${item("m-editor", "Editor", "Make and change maps and agents")}
         ${item("m-ai", "AI", aiNote, { tip: "Where the villagers think: NVIDIA, a local model, or both" })}
@@ -115,6 +116,7 @@
     el.querySelector(".menu-item")?.focus();
     document.getElementById("m-new").onclick = async () => { if (await aiReady()) Setup.show(el, home); };
     document.getElementById("m-scenarios").onclick = () => Scenarios.show(el, home);
+    document.getElementById("m-lab").onclick = () => Lab.show(el, home);
     document.getElementById("m-ai").onclick = goAi;
     document.getElementById("m-load").onclick = load;
     document.getElementById("m-settings").onclick = () => AppSettings.show(el, home);
