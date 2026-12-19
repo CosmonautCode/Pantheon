@@ -12,6 +12,7 @@ from app.foundation.database_service.repositories import (
     town,
     world_state,
 )
+from app.foundation.sim_settings_service import get_sim_settings_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.a2a_service.functions import family
 from app.sim.turn_service import get_turn_manager
@@ -55,6 +56,7 @@ async def test_breaking_a_law_files_a_complaint_and_the_fine_goes_to_the_treasur
 
 
 async def test_a_fine_the_guilty_cannot_pay_becomes_a_debt(world):
+    get_sim_settings_manager().set_values({"JURY_TRIALS": False})  # the Warden fines alone
     bodies.update("vince", credits=10)
     bodies.update("rex", place="park")  # doc 35: the watchman sees it
     events.append(3, "killed", actor="vince", target="odette", place="park", text="killed", data={})
