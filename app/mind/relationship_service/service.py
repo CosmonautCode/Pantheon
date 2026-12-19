@@ -34,6 +34,9 @@ class RelationshipManager:
     async def sentiment(self, text: str) -> float | None:
         return await rel_sentiment.score_or_none(text)
 
+    def level_of(self, trust: int) -> str:
+        return rel_score.level_of(trust)
+
     def saw(self, other: str, place: str, round_no: int) -> None:
         rel_score.saw(other, place, round_no)
 

@@ -1,5 +1,6 @@
-"""The year (plan 39, feature 10): four seasons of ``SEASON_DAYS`` days from spring on day 1, what
-each does to the land, and the snow that lies. With ``SEASON_DAYS`` 0 (older saves) there are none.
+"""The year (plan 39, feature 10): four seasons of ``SEASON_DAYS`` days, ``FIRST_SEASON`` on day 1,
+what each does to the land, and the snow that lies. With ``SEASON_DAYS`` 0 (older saves) there are
+none.
 
 State: ``world_state["snow"]``, how deep the snow lies, 0 to 100.
 """
@@ -10,8 +11,8 @@ from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["NAMES", "WINTER", "describe", "days_to_winter", "half_way", "index", "settle", "snow",
-           "snowing", "yields"]  # fmt: skip
+__all__ = ["NAMES", "WINTER", "describe", "days_to_winter", "first", "half_way", "index", "settle",
+           "snow", "snowing", "yields"]  # fmt: skip
 
 NAMES = ("spring", "summer", "autumn", "winter")
 AUTUMN, WINTER = 2, 3
@@ -21,7 +22,14 @@ _FALLS, _TRODDEN, _MELTS = 8, 1, 6  # snow an hour: while it snows, in dry winte
 def index(round_no: int) -> int | None:
     """0 spring to 3 winter, or ``None`` in a world without seasons."""
     days = int(defaults.SEASON_DAYS)
-    return (village_time.day_of(round_no) - 1) // days % 4 if days > 0 else None
+    if days <= 0:
+        return None
+    return ((village_time.day_of(round_no) - 1) // days + first()) % 4
+
+
+def first() -> int:
+    """The season of day 1, as ``index`` counts them."""
+    return NAMES.index(defaults.FIRST_SEASON)
 
 
 def _day_in(round_no: int) -> int:

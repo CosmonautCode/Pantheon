@@ -13,12 +13,17 @@ from app.foundation.database_service.repositories import bodies, events, scripts
 from app.sim.narrator_service.functions import god, world_events
 from app.world.economy_service import get_economy_manager
 
-__all__ = ["METRICS", "OPS", "cancel", "create", "measure", "run_due"]
+__all__ = ["METRICS", "OPS", "actions", "cancel", "create", "measure", "run_due"]
 
 logger = logging.getLogger(__name__)
 METRICS = ("events", "sick", "cash_total", "treasury", "living")
 OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b,
        "<": lambda a, b: a < b, "==": lambda a, b: a == b}  # fmt: skip
+
+
+def actions() -> tuple[str, ...]:
+    """What a scheduled event may do."""
+    return (*god.ACTIONS, "world_event")
 
 
 def _do(round_no: int, step: dict) -> str:
@@ -46,8 +51,8 @@ def measure(condition: dict, start: int, end: int) -> int:
 
 
 def create(round_no: int, **spec: object) -> int:
-    if spec.get("action") not in (*god.ACTIONS, "world_event"):
-        raise ValueError(f"action must be one of {', '.join((*god.ACTIONS, 'world_event'))}")
+    if spec.get("action") not in actions():
+        raise ValueError(f"action must be one of {', '.join(actions())}")
     condition = spec.get("condition")
     if condition and (condition.get("metric") not in METRICS or condition.get("op") not in OPS):
         raise ValueError("a condition needs a metric and an operator")

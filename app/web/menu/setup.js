@@ -103,7 +103,8 @@
     }
   }
 
-  async function show(el, back) {
+  // ``making``: the screen makes a scenario with a goal instead of starting a world (scenarios.js).
+  async function show(el, back, making = null) {
     el.innerHTML = `<div class="menu-panel wide skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="setup">
       <section class="card2 preview"><div class="sk" style="height:46px"></div><div class="sk" style="flex:1;margin-top:12px"></div></section>
       <section class="card2 options">${'<div class="sk sk-row" style="height:34px;margin:8px 0"></div>'.repeat(10)}</section></div></div>`;
@@ -116,7 +117,7 @@
     const groups = [...new Set(setup.settings.map((s) => s.group))];
     let map = setup.maps.some((m) => m.key === "lemnos") ? "lemnos" : setup.maps[0].key;
     const split = (label) => { const m = label.match(/^(.*?)\s*\((.*)\)$/); return m ? [m[1], m[2]] : [label, ""]; };
-    el.innerHTML = `<div class="menu-panel wide"><div class="page-head"><h2>New simulation</h2></div>
+    el.innerHTML = `<div class="menu-panel wide"><div class="page-head"><h2>${making ? "New scenario" : "New simulation"}</h2></div>
       <div class="setup"><section class="card2 preview">
         <div class="section-head"><h3>World</h3></div>
         <div class="map-picks">${setup.maps.map((m) => { const [name, about] = split(m.label);
@@ -125,7 +126,8 @@
         <div class="seed-row"><label for="seed">Luck seed</label><input id="seed" type="number" value="${Math.floor(Math.random() * 100000)}">
           <button id="dice" title="Pick another seed">&#9861;</button><small>Chance only: weather, the boat, wear, world events. The same seed repeats them.</small></div></section>
       <section class="card2 options">
-        <div class="section-head"><h3>Name</h3></div><input id="sim-name" class="name-input" type="text" maxlength="40" value="My world">
+        <div class="section-head"><h3>Name</h3></div><input id="sim-name" class="name-input" type="text" maxlength="40" value="${making ? "My scenario" : "My world"}">
+        ${making ? Scenarios.form(making.measures) : ""}
         <div class="section-head"><h3>Agents <span id="n-agents"></span></h3><span><button class="linkish" id="all">All</button><button class="linkish" id="none">None</button></span></div>
         <div class="roster">${setup.roster.map((v) => `<label class="agent-chip" title="${esc(v.role)}"><input type="checkbox" data-villager="${v.slug}" checked><i style="background:${esc(v.colour)}"></i>${esc(v.name)}</label>`).join("")}</div>
         <div class="section-head"><h3>Round mode</h3><span class="muted">can change later on the AI page</span></div>
@@ -138,7 +140,7 @@
       </section></div>
       <div class="action-bar"><span class="grow" id="changes"></span><span class="error" id="err"></span>
         <button id="reset" title="Put every setting back to its default">Reset all</button>
-        <button class="start primary" id="start" title="Create the simulation and open it, paused">Start simulation</button>
+        <button class="start primary" id="start" title="${making ? "Keep it among the scenarios" : "Create the simulation and open it, paused"}">${making ? "Save scenario" : "Start simulation"}</button>
         <button class="back" id="back">Back</button></div></div>`;
     const preview = async () => {
       el.querySelectorAll("[data-map]").forEach((b) => b.classList.toggle("on", b.dataset.map === map));
@@ -177,7 +179,7 @@
     };
     el.querySelectorAll(".group > summary").forEach((sm) => (sm.onclick = (e) => { e.preventDefault(); slide(sm.parentElement); }));
     el.querySelector("#back").onclick = back;
-    el.querySelector("#reset").onclick = () => show(el, back);
+    el.querySelector("#reset").onclick = () => show(el, back, making);
     el.querySelector("#start").onclick = () => {
       const err = el.querySelector("#err");
       let body;
@@ -188,6 +190,10 @@
           values: { ...read(el, setup.settings), ...SetupGov.read(el, gov), ...SetupLaws.read(el), TURN_MODE: RoundMode.read(el), TURN_LANES: RoundMode.lanes(el, rounds) }, villagers };
       } catch (e) { err.textContent = `Check the settings: ${e.message || e}`; return; } // e.g. a table that is not valid JSON
       el.querySelector("#start").disabled = true; // one click makes one simulation
+      if (making) {
+        Scenarios.save(el, body).then(making.done).catch((e) => { err.textContent = Scenarios.say(e); el.querySelector("#start").disabled = false; });
+        return;
+      }
       Menu.launch(() => Menu.post("/api/sims", body), `Building ${body.name}`);
     };
     RoundMode.bind(el, rounds);

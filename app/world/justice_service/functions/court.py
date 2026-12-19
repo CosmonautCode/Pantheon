@@ -156,7 +156,8 @@ def verdict(event: dict, there: list[Body], round_no: int) -> str:
     found = record.evidence(complaint)
     count = f"The jury finds {_first(accused)} {{}} by {max(yes, len(votes) - yes)} to " \
             f"{min(yes, len(votes) - yes)}."  # fmt: skip
-    data = {"complaint": complaint["id"], "votes": votes, "guilty_in_truth": bool(found)}
+    data = {"complaint": complaint["id"], "votes": votes, "guilty": yes * 2 > len(votes),
+            "guilty_in_truth": bool(found)}
     if yes * 2 > len(votes):
         text = count.format("guilty")
         warden.rule(complaint, round_no)

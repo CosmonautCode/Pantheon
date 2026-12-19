@@ -214,3 +214,12 @@ html.fade-in body { animation: page-in 0.8s ease both; }
 .hc-stored span { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; }
 .hc-stored .hc-none { background: none; border: none; color: var(--dim); padding: 0; }
 .hc-foot { margin-top: 6px; font-size: 11px; color: var(--dim); }
+
+/* Plan 39: the goal of a scenario, and an achievement earned. */
+.goal-card { position: absolute; right: 12px; top: 10px; width: 280px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 8px; font-size: 12px; }
+.goal-head { width: 100%; display: flex; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 6px 0; font-size: 13px; text-align: left; }
+.goal-head span { color: var(--dim); white-space: nowrap; }
+.goal-card ul { list-style: none; margin: 0; padding: 0; } .goal-card p { margin: 6px 0 0; color: var(--dim); }
+.goal-card li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; } .goal-card li b { white-space: nowrap; }
+.goal-card li.good b { color: var(--accent); } .goal-card li.bad b { color: var(--warn); }
+.earned-line { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 60; display: flex; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; }

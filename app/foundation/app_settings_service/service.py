@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from app.foundation.app_settings_service.functions import honours as app_honours
 from app.foundation.app_settings_service.functions import secrets as app_secrets
 from app.foundation.app_settings_service.functions import store as app_store
 
@@ -30,6 +31,20 @@ class AppSettingsManager:
     def set_values(self, values: dict[str, Any]) -> dict[str, Any]:
         app_store.set_values({k: v for k, v in values.items() if k != "nvidia_keys"})
         return self.values()
+
+    # Scenario results and achievements belong to the player, not to one world (plan 39).
+    def record_score(self, scenario: str, score: int, medal: str | None) -> None:
+        app_honours.record_score(scenario, score, medal)
+
+    def best_scores(self) -> dict[str, dict[str, Any]]:
+        return app_honours.best_scores()
+
+    def achieved(self) -> dict[str, dict[str, Any]]:
+        return app_honours.achieved()
+
+    def achieve(self, key: str, where: str) -> bool:
+        """True the first time only."""
+        return app_honours.achieve(key, where)
 
     def api_keys(self) -> list[str]:
         """The keys in full, for configuring the model client only."""

@@ -63,6 +63,9 @@ class NarratorManager:
     def cancel_script(self, script_id: int) -> None:
         narrator_scripts.cancel(script_id)
 
+    def script_actions(self) -> tuple[str, ...]:
+        return narrator_scripts.actions()
+
     def script_metrics(self) -> dict:
         return {"metrics": narrator_scripts.METRICS, "ops": tuple(narrator_scripts.OPS)}
 

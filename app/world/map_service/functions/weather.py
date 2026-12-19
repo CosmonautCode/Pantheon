@@ -42,20 +42,21 @@ _WORDS = {
 }
 
 
-def _summer(block: int, season_days: int) -> float:
+def _summer(block: int, season_days: int, first: int) -> float:
     """-1 (winter) to 1 (summer). A world without seasons has a 40-day year; with them, the peaks
     are in the middle of summer and of winter."""
     if not season_days:
         return math.sin(2 * math.pi * (block * BLOCK) / (40 * 24))
-    return math.sin(2 * math.pi * (block * BLOCK / 24 - season_days / 2) / (4 * season_days))
+    day = block * BLOCK / 24 + first * season_days
+    return math.sin(2 * math.pi * (day - season_days / 2) / (4 * season_days))
 
 
 @lru_cache(maxsize=8)
-def _chain(seed: int, blocks: int, season_days: int) -> tuple[str, ...]:
+def _chain(seed: int, blocks: int, season_days: int, first: int) -> tuple[str, ...]:
     state, found = "clear", []
     for block in range(blocks):
         weights = dict(_NEXT[state])
-        summer = _summer(block, season_days)
+        summer = _summer(block, season_days, first)
         if "heatwave" in weights:
             weights["heatwave"] = max(0, weights["heatwave"] * (1 + 2 * summer))
         for wet in ("rain", "storm"):
@@ -71,7 +72,7 @@ def _chain(seed: int, blocks: int, season_days: int) -> tuple[str, ...]:
 def natural(seed: int, round_no: int) -> str:
     block = max(0, round_no) // BLOCK
     size = (block // 256 + 1) * 256  # grow in steps so the cache is reused
-    return _chain(seed, size, int(defaults.SEASON_DAYS))[block]
+    return _chain(seed, size, int(defaults.SEASON_DAYS), seasons.first())[block]
 
 
 def override() -> dict | None:

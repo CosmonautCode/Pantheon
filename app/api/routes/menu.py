@@ -15,7 +15,7 @@ from app.foundation.sim_settings_service import get_sim_settings_manager
 from app.world.governance_service import get_governance_manager
 from app.world.map_service import get_map_manager
 
-__all__ = ["router"]
+__all__ = ["need_ai", "router", "started"]
 
 router = APIRouter(prefix="/api/sims")
 
@@ -57,7 +57,7 @@ class NewSimulation(BaseModel):
     villagers: list[str] | None = None
 
 
-def _need_ai() -> None:
+def need_ai() -> None:
     """A simulation needs a provider that can answer (plan 28): a key or a local model."""
     found = get_runtime_manager().ai_ready()
     if not found["ready"]:
@@ -73,7 +73,7 @@ def _need_ai() -> None:
 
 @router.post("")
 async def create(body: NewSimulation, request: Request) -> dict[str, Any]:
-    _need_ai()
+    need_ai()
     if body.map not in {m["key"] for m in get_map_manager().maps()}:
         raise HTTPException(422, f"no map called {body.map}")
     library = get_library_manager()
@@ -92,7 +92,7 @@ async def create(body: NewSimulation, request: Request) -> dict[str, Any]:
             settings, body.name, body.map, body.seed, body.values, body.villagers
         )
 
-    return _started(runtime.start_job("create", work))
+    return started(runtime.start_job("create", work))
 
 
 @router.post("/continue")
@@ -111,15 +111,15 @@ async def close() -> dict[str, Any]:
 
 @router.post("/{sim_id}/open")
 async def open_simulation(sim_id: str, request: Request) -> dict[str, Any]:
-    _need_ai()
+    need_ai()
     settings = request.app.state.settings
     if sim_id not in {s["id"] for s in get_runtime_manager().simulations(settings)}:
         raise HTTPException(404, f"no simulation {sim_id}")
-    return _started(get_runtime_manager().start_job(
+    return started(get_runtime_manager().start_job(
         "open", lambda: get_runtime_manager().open_simulation(settings, sim_id)))  # fmt: skip
 
 
-def _started(started: bool) -> dict[str, Any]:
+def started(started: bool) -> dict[str, Any]:
     """Opening and creating run in the background: poll ``GET /api/sims`` for ``job``."""
     if not started:
         raise HTTPException(409, "a simulation is already being opened")

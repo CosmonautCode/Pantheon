@@ -1,0 +1,25 @@
+{
+ "key": "two-houses", "label": "Two Houses",
+ "tagline": "End a feud before it ends somebody.",
+ "story": "Three families hold with the Harbour and three with the Farm, and they have not shared a table since the flood. Nobody remembers who started it. They still pass each other every day, at the Market, at the well and at the bar. Make them like each other, or at least stop hating each other.",
+ "seed": 23, "days": 8, "end_hour": 21, "early": 2,
+ "villagers": ["jonas", "tilly", "mira", "rosa", "silas", "nell", "rex", "hugo", "odette", "bram", "agnes"],
+ "values": {
+  "DIRECTOR": "calm",
+  "STARTING_TIES": [
+   ["jonas", "tilly", 85, 80, 0], ["jonas", "mira", 80, 70, 0], ["tilly", "mira", 80, 75, 0],
+   ["rosa", "silas", 85, 80, 0], ["rosa", "nell", 80, 75, 0], ["silas", "nell", 80, 70, 0],
+   ["jonas", "rosa", 15, -50, 0], ["jonas", "silas", 15, -50, 0], ["jonas", "nell", 20, -40, 0],
+   ["tilly", "rosa", 20, -40, 0], ["tilly", "silas", 15, -45, 0], ["tilly", "nell", 15, -50, 0],
+   ["mira", "rosa", 25, -35, 0], ["mira", "silas", 20, -40, 0], ["mira", "nell", 25, -35, 0]
+  ]
+ },
+ "steps": [
+  {"title": "Words at the Market", "day": 1, "hour": 10, "action": "thought", "params": {"agent": "jonas", "message": "The Harbour people have never once said sorry. Perhaps nobody has ever asked them to."}},
+  {"title": "A hard year", "day": 3, "hour": 9, "action": "announce", "params": {"style": "notice", "message": "The nets are torn and the barn roof leaks. Neither side can mend both alone."}}
+ ],
+ "win": [{"metric": "bond", "op": ">=", "value": 0, "groups": [["jonas", "tilly", "mira"], ["rosa", "silas", "nell"]]}],
+ "lose": [{"metric": "deaths", "op": ">", "value": 0}],
+ "medals": {"metric": "bond", "op": ">=", "silver": 10, "gold": 25, "groups": [["jonas", "tilly", "mira"], ["rosa", "silas", "nell"]]},
+ "powers": ["thought", "message", "announce", "gift", "appear"]
+}

@@ -1,0 +1,21 @@
+{
+ "key": "the-long-winter", "label": "The Long Winter",
+ "tagline": "Thirty days of cold, and food for twenty.",
+ "story": "The snow came in the first week and it will not go. The boat brings medicine and parts, but no food. What is on the shelves lasts twelve people about twenty days, if nobody takes more than their share. The wood is in the woods, the fish are under cold water, and the houses leak warmth.",
+ "seed": 5, "days": 30, "end_hour": 21,
+ "villagers": ["mira", "jonas", "odette", "rex", "tilly", "silas", "cyrus", "nell", "hugo", "rosa", "kodi", "crash"],
+ "values": {
+  "DIRECTOR": "calm", "FIRST_SEASON": "winter", "SEASON_DAYS": 30,
+  "MARKET_STOCK": {"flour": 70, "vegetables": 130, "bread": 110, "apple": 90, "fish": 60, "medicine": 4, "tea": 12},
+  "MANIFEST": {"flour": 0, "vegetables": 0, "fish": 0, "apple": 0, "medicine": 4, "parts": 3, "tea": 4},
+  "SEASON_YIELD": {"farm": [0.8, 1.3, 1.5, 0.2], "port": [1.0, 1.0, 1.0, 0.5]}
+ },
+ "steps": [
+  {"title": "Counting the shelves", "day": 1, "hour": 8, "action": "announce", "params": {"style": "notice", "message": "The shelves hold food for about twenty days. The winter is thirty days long. Somebody must decide who eats what."}},
+  {"title": "The worst of it", "day": 15, "hour": 6, "action": "set_weather", "params": {"key": "storm", "hours": 24, "message": "A blizzard comes in from the north."}}
+ ],
+ "win": [{"metric": "living", "op": ">=", "value": 8}],
+ "lose": [{"metric": "living", "op": "<", "value": 4}],
+ "medals": {"metric": "living", "op": ">=", "silver": 10, "gold": 12},
+ "powers": ["thought", "message", "announce"]
+}

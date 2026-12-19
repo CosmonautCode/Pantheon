@@ -17,6 +17,7 @@ from app.sim.a2a_service import get_a2a_manager
 from app.sim.ambition_service import get_ambition_manager
 from app.sim.narrator_service import get_narrator_manager
 from app.sim.rumour_service import get_rumour_manager
+from app.sim.scenario_service import get_scenario_manager
 from app.sim.turn_service import get_turn_manager
 from app.world.construction_service import get_construction_manager
 from app.world.disaster_service import get_disaster_manager
@@ -110,6 +111,7 @@ def wire() -> None:
         get_analytics_manager().on_round,
     ):
         turns.add_round_hook(hook)
+    turns.add_after_hook(get_scenario_manager().after_round)  # plan 39: won or lost?
     turns.add_after_hook(nights.keep)  # plan 39: a snapshot
     _wired = True
 

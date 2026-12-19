@@ -19,6 +19,7 @@ from app.fleet.runtime_service.functions import snapshots as runtime_snapshots
 from app.fleet.runtime_service.functions import world as runtime_world
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.common_service import agents
+from app.sim.scenario_service import ScenarioData, get_scenario_manager
 from app.sim.turn_service import get_turn_manager
 from app.world.village_service import get_village_manager
 
@@ -127,6 +128,18 @@ class RuntimeManager:
             settings, name, map_key, seed, values, villagers
         )
         return await self._open(sim_id, own, map_key=world_map, seed=seed)
+
+    async def play_scenario(self, settings: Settings, data: ScenarioData) -> dict:
+        """Plan 39: a new simulation with a goal."""
+        await self.close_simulation()
+        scenarios = get_scenario_manager()
+        sim_id, own, world_map = runtime_simulations.create(
+            settings, data.label, data.map, data.seed, scenarios.settings_of(data),
+            data.villagers, scenario=data.key,
+        )  # fmt: skip
+        found = await self._open(sim_id, own, map_key=world_map, seed=data.seed)
+        scenarios.begin(data, get_village_manager().current_round())
+        return found
 
     async def open_simulation(self, settings: Settings, sim_id: str) -> dict:
         await self.close_simulation()

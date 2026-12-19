@@ -31,6 +31,7 @@ from app.api.routes import (
     overseer,
     pages,
     player,
+    scenarios,
     simulation,
     world,
 )
@@ -79,7 +80,7 @@ def create_app(settings: Settings | None = None, owns_world: bool = True) -> Fas
     app.state.owns_world = owns_world
     for module in (
         world, agents, insight, economy, overseer, simulation, settings_routes, menu_routes,
-        editor, pages, player, ai, arrivals,
+        editor, scenarios, pages, player, ai, arrivals,
     ):  # fmt: skip
         app.include_router(module.router)
     app.mount("/static", pages.FreshStatic(directory=pages.WEB_DIR), name="static")  # old links
