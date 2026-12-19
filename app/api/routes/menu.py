@@ -126,6 +126,51 @@ def _started(started: bool) -> dict[str, Any]:
     return {"job": get_runtime_manager().job()}
 
 
+class Pin(BaseModel):
+    pinned: bool
+
+
+class Branch(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+
+
+@router.get("/{sim_id}/days")
+def days(sim_id: str, request: Request) -> dict[str, Any]:
+    """The nights kept of a simulation (plan 39)."""
+    try:
+        return {"days": get_runtime_manager().days(request.app.state.settings, sim_id)}
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from err
+
+
+@router.post("/{sim_id}/days/{round_no}/pin")
+def pin_day(sim_id: str, round_no: int, body: Pin, request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    try:
+        return get_runtime_manager().pin_day(settings, sim_id, round_no, body.pinned)
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from err
+
+
+@router.post("/{sim_id}/days/{round_no}/branch")
+def branch(sim_id: str, round_no: int, body: Branch, request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    try:
+        return get_runtime_manager().branch(settings, sim_id, round_no, body.name)
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from err
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+
+
+@router.get("/{sim_id}/compare/{other}")
+def compare(sim_id: str, other: str, request: Request) -> dict[str, Any]:
+    try:
+        return get_runtime_manager().compare(request.app.state.settings, sim_id, other)
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from err
+
+
 @router.delete("/{sim_id}")
 async def delete(sim_id: str, request: Request) -> dict[str, Any]:
     await get_runtime_manager().delete_simulation(request.app.state.settings, sim_id)

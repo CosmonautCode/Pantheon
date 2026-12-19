@@ -9,11 +9,13 @@ from app.agent.llm_service import get_llm_manager
 from app.config import Settings
 from app.fleet.registry_service import get_registry_manager
 from app.fleet.runtime_service.functions import ai as runtime_ai
+from app.fleet.runtime_service.functions import compare as runtime_compare
 from app.fleet.runtime_service.functions import newcomer as runtime_newcomer
 from app.fleet.runtime_service.functions import player as runtime_player
 from app.fleet.runtime_service.functions import rounds as runtime_rounds
 from app.fleet.runtime_service.functions import sims as runtime_sims
 from app.fleet.runtime_service.functions import simulations as runtime_simulations
+from app.fleet.runtime_service.functions import snapshots as runtime_snapshots
 from app.fleet.runtime_service.functions import world as runtime_world
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.common_service import agents
@@ -141,6 +143,22 @@ class RuntimeManager:
         get_app_settings_manager().set_values({"last_simulation": sim_id})
         runtime_simulations.touch()
         return runtime_simulations.meta(own, sim_id)
+
+    # --- Rewind and branch (plan 39) -----------------------------------------------------
+
+    def days(self, settings: Settings, sim_id: str) -> list[dict]:
+        """The nights kept of a simulation. Raises ``KeyError`` for an unknown one."""
+        return runtime_snapshots.list_days(settings, sim_id)
+
+    def pin_day(self, settings: Settings, sim_id: str, round_no: int, pinned: bool) -> dict:
+        return runtime_snapshots.pin(settings, sim_id, round_no, pinned)
+
+    def branch(self, settings: Settings, sim_id: str, round_no: int, name: str) -> dict:
+        """A new simulation from a kept night; the one it came from is not touched."""
+        return runtime_snapshots.branch(settings, sim_id, round_no, name)
+
+    def compare(self, settings: Settings, first: str, second: str) -> dict:
+        return runtime_compare.compare(settings, first, second)
 
     def job(self) -> dict:
         return runtime_simulations.job()

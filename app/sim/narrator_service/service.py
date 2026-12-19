@@ -7,6 +7,7 @@ from app.sim.narrator_service.functions import avatar as narrator_avatar
 from app.sim.narrator_service.functions import director as narrator_director
 from app.sim.narrator_service.functions import god as narrator_god
 from app.sim.narrator_service.functions import god_world as narrator_god_world
+from app.sim.narrator_service.functions import news as narrator_news
 from app.sim.narrator_service.functions import night as narrator_night
 from app.sim.narrator_service.functions import overseer as narrator_overseer
 from app.sim.narrator_service.functions import press as narrator_press
@@ -64,6 +65,10 @@ class NarratorManager:
 
     def script_metrics(self) -> dict:
         return {"metrics": narrator_scripts.METRICS, "ops": tuple(narrator_scripts.OPS)}
+
+    def news_kinds(self) -> frozenset[str]:
+        """The kinds of event worth a line in the paper."""
+        return narrator_news.BIG
 
     def mood_of_the_story(self, round_no: int) -> dict:
         """How tense the village is, for how long it has been quiet, and what was played."""

@@ -128,7 +128,9 @@
     const sims = [...simulations].sort((a, b) => (b.last_played || 0) - (a.last_played || 0));
     el.innerHTML = `<div class="menu-panel"><div class="page-head"><h2>Load simulation</h2><span class="count">${sims.length} saved</span></div>
       ${sims.length ? `<div class="sim-list scroll">${sims.map((s) => `<div class="sim"><canvas data-map="${esc(s.map)}" aria-hidden="true"></canvas>
-        <div><div class="name">${esc(s.name)}</div><div class="meta">${esc(s.map)} | ${s.ended_day != null ? `ended on day ${s.ended_day}` : `day ${s.day}`} | ${ago(s.last_played)}</div></div>
+        <div><div class="name">${esc(s.name)}</div><div class="meta">${esc(s.map)} | ${s.ended_day != null ? `ended on day ${s.ended_day}` : `day ${s.day}`} | ${ago(s.last_played)}${s.parent ? ` | branched from ${esc(s.parent.name)}, day ${s.parent.day}` : ""}</div></div>
+        ${s.parent && sims.some((p) => p.id === s.parent.id) ? `<button data-compare="${esc(s.id)}" title="Set it beside the world it came from">Compare</button>` : "<span></span>"}
+        <button data-days="${esc(s.id)}" title="The nights kept of it: branch from any of them">Days</button>
         <button class="primary" data-open="${esc(s.id)}" title="Open it where it left off">Open</button>
         <button class="danger" data-del="${esc(s.id)}" title="Delete this simulation and its saves for good">Delete</button></div>`).join("")}</div>`
         : '<div class="empty-state"><p>No saved simulations yet.</p><button class="primary" id="first">New simulation</button></div>'}
@@ -138,6 +140,9 @@
     el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = async () => {
       if (await aiReady()) launch(() => post(`/api/sims/${b.dataset.open}/open`), "Opening the simulation");
     }));
+    const pick = (id) => sims.find((s) => s.id === id);
+    el.querySelectorAll("[data-days]").forEach((b) => (b.onclick = () => Days.show(el, pick(b.dataset.days), load)));
+    el.querySelectorAll("[data-compare]").forEach((b) => (b.onclick = () => Days.compare(el, pick(b.dataset.compare), load)));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
       const name = b.closest(".sim")?.querySelector(".name")?.textContent || "this simulation";
       if (!(await Confirm.ask({ title: `Delete ${name}?`, text: "The simulation and all its saves are deleted for good. This cannot be undone.", yes: "Delete", danger: true }))) return;

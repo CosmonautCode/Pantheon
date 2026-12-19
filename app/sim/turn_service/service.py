@@ -53,6 +53,9 @@ class TurnManager:
     def add_round_hook(self, hook) -> None:
         turn_scheduler.add_round_hook(hook)
 
+    def add_after_hook(self, hook) -> None:
+        turn_scheduler.add_after_hook(hook)
+
     def add_view_provider(self, **providers) -> None:
         turn_extras.add_provider(**providers)
 

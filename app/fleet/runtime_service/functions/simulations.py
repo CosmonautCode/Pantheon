@@ -140,10 +140,12 @@ def close() -> None:
 
 
 def delete(settings: Settings, sim_id: str) -> None:
+    if sim_id not in {m["id"] for m in list_all(settings)}:  # also keeps any path out of here
+        return
     if current()[0] == sim_id:
         close()
     sqlite.close_all()  # nothing of it may stay open: Windows would keep the files
-    shutil.rmtree(settings.SIMS_DIR / _clean(sim_id), ignore_errors=True)
+    shutil.rmtree(settings.SIMS_DIR / sim_id, ignore_errors=True)
 
 
 def wipe_legacy(settings: Settings) -> list[str]:

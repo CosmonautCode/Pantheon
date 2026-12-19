@@ -6,6 +6,7 @@ The one place that knows all domains. Called once when the world opens.
 from __future__ import annotations
 
 from app.agent.tool_service import get_tool_manager
+from app.fleet.runtime_service.functions import nights
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import TurnRun
 from app.insight.analytics_service import get_analytics_manager
@@ -109,6 +110,7 @@ def wire() -> None:
         get_analytics_manager().on_round,
     ):
         turns.add_round_hook(hook)
+    turns.add_after_hook(nights.keep)  # plan 39: a snapshot
     _wired = True
 
 
