@@ -84,6 +84,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "OVERGROWTH": ("Disasters", "Overgrowth", "Neglected places and roads grow over", True),
     "SEASON_DAYS": ("Village life", "Days in a season", "A year is four seasons, from spring. In winter it snows, little grows and people need fires. 0: no seasons", True),
     "FIRST_SEASON": ("Village life", "First season", "The season of day 1", False),
+    "NEIGHBOUR": ("Village life", "Neighbouring island", "Another island writes letters, signs treaties and raises tariffs. Rules only: it calls no model", True),
     "SEASON_YIELD": ("Economy", "Seasonal yield", "What a shift makes in spring, summer, autumn and winter, against the usual (1)", True),
     "FIREWOOD": ("Village life", "Firewood", "Hours a log burns, its price, logs from a shift and from gathering, and when the village pile is full", True),
     "DIRECTOR": ("Village life", "Story Director", "What happens when the village is quiet for long, or in trouble for long: off, calm (after 24 quiet hours), natural (12) or dramatic (5)", True),

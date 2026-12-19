@@ -28,15 +28,16 @@ __all__ = [
     "FAINT_REST", "FARM_OUTPUT_PER_SHIFT", "FIREWOOD", "FIRE_CHANCE", "FIRST_SEASON",
     "FISH_CHANCE", "FULL_DAY", "GOLF_LESSON_FEE", "HARVEST_BASE", "HUNGER", "JURY_TRIALS",
     "KETTLE_LOW", "KETTLE_STOCK", "LOW_ENERGY", "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE",
-    "MARKET_STOCK", "MAX_SHIFTS", "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY",
-    "OVERGROWTH", "OVERTIME", "PRICES", "PUBLIC_ROLES", "PUBLIC_WORKS_RESERVE", "QUIET_SHOP_HOURS",
-    "SALARY_HOUR", "SEASON_DAYS", "SEASON_YIELD", "SELL_HINT_AT", "SHIFT_ENERGY", "SHIFT_OUTPUT",
-    "SICK_LEAVE_HOURS", "SICK_LEAVE_PENALTY", "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL",
-    "SLEEP_RULES", "STARTING_CONTRACTS", "STARTING_COUNCIL", "STARTING_FOOD", "STARTING_KEEPERS",
-    "STARTING_KIT", "STARTING_LAWS", "STARTING_OFFICES", "STARTING_REGIME", "STARTING_TIES",
-    "STOCK_TOPUP", "TAVERN_DRINKS", "TAVERN_STOCK", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES",
-    "TURN_MODE", "UPKEEP_HOUR", "VOTE_RULES", "WAGE_FALLBACK", "WEAR_FLOOR", "WORKSHOP_FINISHED",
-    "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
+    "MARKET_STOCK", "MAX_SHIFTS", "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NEIGHBOUR",
+    "NIGHT_TALK_ENERGY", "OVERGROWTH", "OVERTIME", "PRICES", "PUBLIC_ROLES",
+    "PUBLIC_WORKS_RESERVE", "QUIET_SHOP_HOURS", "SALARY_HOUR", "SEASON_DAYS", "SEASON_YIELD",
+    "SELL_HINT_AT", "SHIFT_ENERGY", "SHIFT_OUTPUT", "SICK_LEAVE_HOURS", "SICK_LEAVE_PENALTY",
+    "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_CONTRACTS",
+    "STARTING_COUNCIL", "STARTING_FOOD", "STARTING_KEEPERS", "STARTING_KIT", "STARTING_LAWS",
+    "STARTING_OFFICES", "STARTING_REGIME", "STARTING_TIES", "STOCK_TOPUP", "TAVERN_DRINKS",
+    "TAVERN_STOCK", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
+    "VOTE_RULES", "WAGE_FALLBACK", "WEAR_FLOOR", "WORKSHOP_FINISHED", "WORK_FROM", "WORK_TO",
+    "ZERO_ENERGY_FADE",
 ]  # fmt: skip
 
 # --- A new world -----------------------------------------------------------------------------
@@ -193,12 +194,12 @@ OVERGROWTH = True  # neglected places and roads grow over (off for older saves)
 
 SEASON_DAYS = 8  # days in a season; a year is four. 0: no seasons (older saves)
 FIRST_SEASON = "spring"  # the season of day 1
+NEIGHBOUR = True  # the other island: letters, treaties and tariffs (off for older saves)
 # What a shift makes in each season, against the usual: spring, summer, autumn, winter.
 SEASON_YIELD = {"farm": [0.8, 1.3, 1.5, 0.3], "port": [1.0, 1.0, 1.0, 0.7],
                 "olive_grove": [0.5, 0.5, 2.0, 0.5]}  # fmt: skip
 # A log's hours and price, how many work and gathering give, and when the village pile is full.
-FIREWOOD = {"burn": 12, "price": 1, "shift": 4, "gather": 4,
-            "pile": 60}  # fmt: skip
+FIREWOOD = {"burn": 12, "price": 1, "shift": 4, "gather": 4, "pile": 60}
 
 # --- The Story Director (plan 39) ---------------------------------------------------------
 
@@ -213,7 +214,6 @@ CALENDAR = {  # weekday: (name, place, from hour, to hour, what it gives)
     "Saturday": ("Market day", "market", 9, 14, "full stalls and prices 20% lower"),
     "Sunday": ("Remembrance", "graveyard", 11, 12, "a gathering for the dead; mood +5, social +5"),
 }  # fmt: skip
-
 
 # --- How the values are served ---------------------------------------------------------------
 

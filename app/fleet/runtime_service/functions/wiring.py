@@ -6,7 +6,7 @@ The one place that knows all domains. Called once when the world opens.
 from __future__ import annotations
 
 from app.agent.tool_service import get_tool_manager
-from app.fleet.runtime_service.functions import nights
+from app.fleet.runtime_service.functions import migrants, nights
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import TurnRun
 from app.insight.analytics_service import get_analytics_manager
@@ -28,6 +28,7 @@ from app.world.item_service import get_item_manager
 from app.world.justice_service import get_justice_manager
 from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
+from app.world.neighbour_service import get_neighbour_manager
 from app.world.village_service import get_village_manager
 from app.world.work_service import get_work_manager
 
@@ -48,6 +49,7 @@ def wire() -> None:
         get_economy_manager(), get_item_manager(), get_work_manager(), get_narrator_manager(),
         get_governance_manager(), get_justice_manager(), get_gathering_manager(),
         get_disaster_manager(), get_construction_manager(), get_rumour_manager(),
+        get_neighbour_manager(),
     ):  # fmt: skip
         tools.register(owner.tools())
     turns, a2a = get_turn_manager(), get_a2a_manager()
@@ -91,12 +93,16 @@ def wire() -> None:
         flags=lambda run: economy.flags(run, work.keeper_of("bank")),  # plan 37: who keeps it now
         todo=lambda slug: economy.todo(slug, village.current_round(), work.keeper_of("bank")),
     )
+    abroad = get_neighbour_manager()
+    turns.add_view_provider(flags=abroad.flags, todo=abroad.todo)  # plan 39
     get_gathering_manager().on_held("trial", get_justice_manager().verdict)  # plan 39
     get_gathering_manager().on_held("protest", gov.protested)
     turns.add_round_hook(_economy_round)
     for hook in (
         get_map_manager().on_round,  # plan 39: those who set off last hour arrive first
+        abroad.on_round,  # plan 39: at 05:00, before the boat
         get_village_manager().on_round,
+        migrants.on_round,  # after the boat has docked
         get_disaster_manager().on_round,  # doc 35: fires burn after the hour's wear
         work.on_round,  # doc 34: work blocks play their shifts before turns are chosen
         get_item_manager().on_round,

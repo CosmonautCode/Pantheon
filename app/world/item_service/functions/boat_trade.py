@@ -21,6 +21,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue, inventory
+from app.world.neighbour_service import get_neighbour_manager
 from app.world.village_service import get_village_manager
 
 __all__ = [
@@ -63,8 +64,15 @@ def _docked() -> None:
         raise Refused("The boat is not in. It docks at 06:00 most mornings and leaves at 09:00.")
 
 
+def _asked(kind: str, share: float = 1.0) -> int:
+    """What the boat asks now: the island price, and what the other island adds or takes off."""
+    village = get_village_manager()
+    factor = get_neighbour_manager().import_factor(village.current_round())
+    return max(1, round(_base(kind) * share * factor))
+
+
 def wholesale_price(kind: str) -> int:
-    return max(1, round(_base(kind) * WHOLESALE))
+    return _asked(kind, WHOLESALE)
 
 
 async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
@@ -144,7 +152,7 @@ async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
         left = [k for k, n in village.boat_cargo().items() if n] + sorted(specials)
         raise Refused(f"The boat has for sale: {', '.join(left) or 'nothing left'}.")
     paid = get_economy_manager().import_purchase(
-        run.slug, _base(found.kind), run.round, f"A {found.kind}"
+        run.slug, _asked(found.kind), run.round, f"A {found.kind}"
     )
     if found.kind not in specials:
         village.take_boat_cargo(found.kind)
@@ -180,6 +188,7 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
     item_id = inventory.take(run.slug, found.kind)
     items.move(item_id, None, "gone")
     share = MASTER_SHARE if bodies.get(run.slug).skill("trading") >= 3 else EXPORT_SHARE
+    share *= get_neighbour_manager().export_factor(run.round)
     kept = get_economy_manager().export_sale(
         run.slug, max(1, round(_base(found.kind) * share)), run.round, f"A {found.kind}"
     )

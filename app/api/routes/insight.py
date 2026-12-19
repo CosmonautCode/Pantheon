@@ -9,6 +9,8 @@ from app.insight.analytics_service import get_analytics_manager
 from app.insight.inspect_service import get_inspect_manager
 from app.sim.narrator_service import get_narrator_manager
 from app.sim.rumour_service import get_rumour_manager
+from app.world.neighbour_service import get_neighbour_manager
+from app.world.village_service import get_village_manager
 
 __all__ = ["router"]
 
@@ -63,6 +65,13 @@ def matrix() -> dict:
 def rumours() -> dict:
     """Plan 39: every story with who told whom, the truth, and everyone's reputation."""
     return get_rumour_manager().page()
+
+
+@router.get("/neighbour")
+def neighbour() -> dict:
+    """Plan 39: the other island, the treaties and the history between us; ``null`` without one."""
+    village = get_village_manager()
+    return {"neighbour": get_neighbour_manager().view(village.current_round())}
 
 
 @router.get("/town")

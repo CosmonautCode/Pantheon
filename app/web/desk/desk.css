@@ -204,3 +204,11 @@ pre.paper { max-height: 260px; overflow: auto; font-family: Georgia, serif; }
 .repute td, .repute th { padding: 4px 6px; text-align: center; }
 .repute th:first-child { text-align: left; }
 @media (max-width: 900px) { .rumours { grid-template-columns: minmax(0, 1fr); } }
+
+/* Plan 39: the other island. */
+.abroad-page { padding: 0 22px 16px; overflow: auto; min-height: 0; } .abroad-page .cv-panel { justify-content: flex-start; } .abroad-page .cv-panel > p { margin: 0; }
+.abroad-page h3 { margin: 16px 0 6px; } .abroad-page h3:first-child { margin-top: 0; }
+.abroad-flag { display: inline-block; vertical-align: -2px; margin-right: 6px; width: 30px; height: 20px; border: 1px solid var(--line); border-radius: 3px; }
+table.abroad { background: none; width: 100%; border-collapse: collapse; } .abroad th, .abroad td { background: none; text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.abroad th { color: var(--dim); font-weight: 600; width: 40%; } .letter { font-size: 15px; line-height: 1.5; max-width: 60ch; }
+ul.plain { list-style: none; margin: 0; padding: 0; } ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--line); line-height: 1.45; }

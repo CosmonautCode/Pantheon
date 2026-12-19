@@ -1,6 +1,6 @@
-"""The Radio Station (doc 35 section 2b): order goods by radio for the next boat, and (later)
-talk to other islands. An order costs the wholesale price plus a radio fee of 20%, paid by the
-villager; it is handed to them when the boat docks at 06:00.
+"""The Radio Station (doc 35 section 2b): order goods by radio for the next boat, and
+talk to the other island (plan 39). An order costs the wholesale price plus a radio fee of 20%,
+paid by the villager; it is handed to them when the boat docks at 06:00.
 
 State: ``world_state["radio_orders"]`` [{slug, item, count, round}].
 """
@@ -16,6 +16,7 @@ from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, items, world_state
 from app.world.economy_service import get_economy_manager
 from app.world.item_service import get_item_manager
+from app.world.neighbour_service import get_neighbour_manager
 from app.world.village_service import get_village_manager
 
 __all__ = ["FEE", "TOOLS", "deliver", "orders", "radio_contact", "radio_order"]
@@ -53,12 +54,12 @@ async def radio_order(ctx: RunContext[TurnRun], item: str, count: int) -> str:
 
 
 async def radio_contact(ctx: RunContext[TurnRun], message: str) -> str:
-    """Try to raise another island on the radio.
+    """Talk to the other island by radio: how they are, and what they think of us.
 
     Args:
         message: What you say.
     """
-    return "Only static answers. Perhaps another day, perhaps another frequency."
+    return get_neighbour_manager().contact(ctx.deps, message)
 
 
 def deliver(round_no: int) -> int:
