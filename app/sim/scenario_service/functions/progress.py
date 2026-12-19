@@ -63,7 +63,8 @@ def _finish(record: dict[str, Any], data: ScenarioData, round_no: int, won: bool
     _save(record)
     get_app_settings_manager().record_score(data.key, score, medal)
     get_village_manager().set_paused(True)
-    events.append(round_no, "scenario_over", actor="overseer", text=f"{data.label} is {record['status']}. {why}",
+    events.append(round_no, "scenario_over", actor="overseer",
+                  text=f"{data.label} is {record['status']}. {why}",
                   data={"won": won, "medal": medal, "score": score})  # fmt: skip
     get_event_hub().publish("scenario.over", won=won)
 
