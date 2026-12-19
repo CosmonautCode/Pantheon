@@ -122,6 +122,7 @@ class VillageManager:
         village_boat.on_round(round_no)
         village_housing.settle(round_no)
         village_housing.leave_if_overdue(round_no, village_boat.docked(round_no))
+        village_housing.name_houses()
         village_calendar.on_round(round_no)
         maps = get_map_manager()
         places = [p.key for p in maps.places()]  # houses wear too
@@ -130,6 +131,10 @@ class VillageManager:
         village_overgrowth.on_hour(round_no)  # doc 35
 
     # --- Housing (doc 34) ----------------------------------------------------------------
+
+    def name_houses(self) -> None:
+        """Call each house after who lives there (also when a world opens)."""
+        village_housing.name_houses()
 
     def residents(self, home: int) -> list[str]:
         return village_housing.residents(home)

@@ -127,13 +127,19 @@
 .cv-work { padding: 8px 4px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .cv-work .lw-meta { color: var(--dim); }
 .cv-wood { background: repeating-linear-gradient(90deg, #4a3424 0 22px, #553c2a 22px 44px); border-color: #2e2016; }
-.cv-board { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px; }
-.cv-note { width: 190px; padding: 10px 12px; background: #efe5c8; color: #2a2620; transform: rotate(var(--tilt));
+/* Padding keeps the tilted notes inside the scroll box, which clips them. */
+.cv-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: start;
+  gap: 16px; padding: 12px 14px 16px; }
+.cv-note { min-width: 0; overflow-wrap: anywhere; padding: 10px 12px; background: #efe5c8; color: #2a2620; transform: rotate(var(--tilt));
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); font-size: 13px; position: relative; }
 .cv-note::before { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px;
   border-radius: 50%; background: #a23b2e; }
 .cv-note .who { color: #2a2620; }
 .cv-note p { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; }
+.cv-note.long summary { list-style: none; cursor: pointer; color: #2a2620; }
+.cv-note.long summary::-webkit-details-marker { display: none; }
+.cv-note.long:not([open]) p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+.cv-note.long:not([open]) summary::after { content: "Read all"; display: block; margin-top: 6px; font-size: 12px; color: #7a5a2e; text-decoration: underline; }
 .cv-paper { margin: 0; padding: 16px 18px; white-space: pre-wrap; background: #ece4cf; color: #24211c; border-radius: 4px;
   font-family: Georgia, "Times New Roman", serif; font-size: 13px; line-height: 1.5; }
 .cv-rules { flex: 1 1 0; min-height: 0; width: 100%; max-width: 1100px; }

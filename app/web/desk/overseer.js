@@ -39,6 +39,7 @@ const SEND = {
   summon: (f) => ["/api/overseer/newcomer", { slug: f.agent }],
   revive: (f) => ["/api/overseer/revive", { slug: f.agent }],
   remove: (f) => ["/api/overseer/god", { action: "remove_villager", agent: f.agent || null, message: f.message }],
+  job: (f) => ["/api/overseer/god", { action: "set_job", agent: f.agent, place: f.place, message: f.message }],
   weather: (f) => ["/api/overseer/god", { action: "set_weather", key: f.kind, hours: Number(f.hours), message: f.message }],
   condition: (f) => ["/api/overseer/god", { action: "set_condition", place: f.place, amount: Number(f.value), message: f.message }],
   fire: (f) => ["/api/overseer/god", { action: "start_fire", place: f.place, amount: Number(f.amount), message: f.message }],

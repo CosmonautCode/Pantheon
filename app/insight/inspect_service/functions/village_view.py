@@ -20,13 +20,13 @@ from app.foundation.database_service.repositories import (
     town,
     world_state,
 )
+from app.insight.inspect_service.functions import works_view as inspect_works
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service import get_governance_manager
 from app.world.item_service import get_item_manager
 from app.world.map_service import get_map_manager
 from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
-from app.world.work_service import get_work_manager
 
 __all__ = ["days", "economy", "export_lines", "matrix", "timeline", "town_view"]
 
@@ -40,7 +40,7 @@ def matrix() -> dict[str, Any]:
             rows = {r["other"]: r for r in relationships.all_rows()}
         cells[slug] = {
             o: {k: rows[o].get(k) for k in ("trust", "feeling", "level", "opinion", "romance")}
-            for o in slugs if o in rows
+            for o in slugs if o in rows and o != slug
         }  # fmt: skip
     return {"agents": [{"slug": p.slug, "name": p.name} for p in agents.profiles()],
             "cells": cells}  # fmt: skip
@@ -54,23 +54,15 @@ def town_view() -> dict[str, Any]:
     return {
         "proposals": found, "laws": town.active_laws(), "offices": town.offices(),
         "complaints": justice.complaints(limit=30), "notices": town.notices(15),
-        "newspaper": public.newspaper(), "projects": public.projects(None),
+        "newspaper": public.newspaper(),
+        "works": inspect_works.works(),  # building contracts: Public works
         "events": public.events_planned(),
         "nation": get_governance_manager().nation(),
         "vote_rules": get_governance_manager().vote_rules(),
         "politics": get_governance_manager().politics(world_state.get_int("round", 0)),
         "sleep_rules": get_needs_manager().sleep_rules(),
-        "watchman": _watchman(),
+        "engineer": get_governance_manager().engineer(),
     }  # fmt: skip
-
-
-def _watchman() -> str | None:
-    """The living villager whose workplace is the Watch House (there is no watchman office)."""
-    for slug, place in get_work_manager().workplaces().items():
-        body = bodies.get(slug)
-        if place == "watch_house" and body is not None and not body.is_dead:
-            return slug
-    return None
 
 
 def _buildings() -> list[dict[str, Any]]:

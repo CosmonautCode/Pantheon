@@ -4,7 +4,8 @@
 const { api, post, timeOf, esc } = Panels;
 const READ_ONLY = document.documentElement.dataset.readOnly === "1";
 const $ = (id) => document.getElementById(id);
-const canvas = $("map"), ctx = canvas.getContext("2d"), stage = $("stage");
+const canvas = $("map"), stage = $("stage");
+let ctx = canvas.getContext("2d");  // the lights pass draws the same list into its own layer
 const { Cam } = Iso;
 const state = {
   world: null, places: {}, agents: {}, feed: [], seen: new Set(), turns: new Map(), gone: new Set(), selected: null,
@@ -32,7 +33,8 @@ function resize() {
 function slot(place, i, n) {
   const p = state.places[place];
   if (!p) return [24, 16];
-  if (!p.indoor && p.kind !== "pond") {
+  const site = p.kind === "site" || p.building;  // builders stand in front of the works, not in them
+  if (!p.indoor && p.kind !== "pond" && !site) {
     const cols = Math.max(1, Math.floor((p.w - 0.6) / 1.4));
     return [p.x + 0.7 + (i % cols) * 1.4, p.y + 0.6 + (Math.floor(i / cols) % Math.max(1, p.h)) * 1.1];
   }
@@ -42,12 +44,12 @@ function slot(place, i, n) {
   return [dx + 0.5 + ((i % per) - (inRow - 1) / 2) * 0.7, dy + 0.55 + row * 0.8];
 }
 
-// A villager at an indoor place's door sorts against its building as a whole: in front of it
+// A villager at an indoor place's door (or a building site's) sorts against its building as a whole: in front of it
 // when the door faces the camera, behind it when the door faces away. (Sorted by the building's
 // middle, the far end of a long row could fall behind the Hall in some views.)
 function atDoorDepth(a) {
   const own = Iso.depth(a.gx, a.gy), p = state.places[a.body?.place];
-  if (!p?.indoor || a.moving || !p.door) return own;
+  if (!(p?.indoor || p?.kind === "site" || p?.building) || a.moving || !p.door) return own;
   const middle = Iso.depth(p.x + p.w / 2, p.y + p.h / 2);
   const facing = Iso.depth(p.door[0], p.door[1] + 1) > Iso.depth(p.door[0], p.door[1]);
   return facing ? Math.max(own, middle + 0.1) : Math.min(own, middle - 0.1);
@@ -90,6 +92,7 @@ async function learnFaces() {
 function applyWorld(world, animate, keepCamera = false) {
   state.world = Buildings.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
+  if (world.places) Ground.setPlaces(Object.values(state.places));  // their paving and crops are terrain
   // doc 35: each place's live state (open, condition, state, fire, overgrowth) on every refresh
   for (const [key, live] of Object.entries(world.place_states || {})) if (state.places[key]) Object.assign(state.places[key], live);
   // A place was built, or a building site came or went: the map itself changed, so fetch it whole.
@@ -274,6 +277,11 @@ function onScreen(x, y, margin = 140) {
 }
 
 // The depth of a place's far corner: its ground layer is drawn before anything on it.
+// A deck tile inside the harbour (the quay), not out on the pier.
+function inPort([x, y]) {
+  const p = state.places.port;
+  return !!p && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
+}
 function groundDepth(p) {
   return Math.min(...[[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].map(([x, y]) => Iso.depth(x, y))) - 0.5;
 }
@@ -300,41 +308,31 @@ function ambience(now, craft) {
 
 function objects(now) {
   const night = !!(state.replay !== null ? state.replayWorld?.night : state.world.night);
+  Homes.update(Object.values(state.agents), state.places, now, night);  // who sleeps inside, doors, dark windows
   const list = [];
   for (const p of Object.values(state.places)) {
     if (!onScreen(p.x + p.w / 2, p.y + p.h / 2, 260)) continue;
     if (p.kind === "site" || p.building) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Construction.draw(ctx, p, now)]);  // doc 35
     else if (p.indoor) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2), () => Buildings.building(ctx, p, night, now)]);
     if ((p.overgrowth || 0) >= 20) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.02, () => Overgrowth.place(ctx, p)]);  // doc 35
-    if (p.fire || p.burnt) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.01, () => Fire.draw(ctx, p, now, night)]);  // doc 35
+    if (night && p.fire) list.push([groundDepth(p), () => Fire.ground(ctx, p)]);  // its light, under the buildings
+    if (p.fire || p.burnt) list.push([Iso.depth(p.x + p.w / 2, p.y + p.h / 2) + 0.01, () => Fire.draw(ctx, p, now)]);  // doc 35
     else if (Wear.rank(p) >= 2) list.push([groundDepth(p), () => OpenWear.draw(ctx, p)]);  // doc 35: litter, bare ground
-    if (p.kind === "market") for (let x = p.x, i = 0; x < p.x + p.w - 0.5; x += 2, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.stall(ctx, x, p.y + 1, i)]);
-    if (p.kind === "square") {
-      const [cx, cy] = [p.x + p.w / 2 - 0.5, p.y + p.h / 2 - 0.5];
-      list.push([Iso.depth(cx + 0.5, cy + 0.5), () => Life.box(ctx, cx, cy, cx + 1, cy + 1, 6, 11, "#8d8d8d")]);
-      list.push([Iso.depth(p.x + p.w - 1.5, p.y + 1), () => Life.box(ctx, p.x + p.w - 3, p.y + 0.2, p.x + p.w - 0.2, p.y + 1.6, 6, 10, "#8a5a32")]);
-    }
-    if (p.kind === "park") for (let x = p.x + 1, i = 0; x < p.x + p.w - 1; x += 3, i++) if (OpenWear.stands(p, i)) list.push([Iso.depth(x + 0.5, p.y + 1.5), () => Life.box(ctx, x, p.y + 1.3, x + 1, p.y + 1.7, 6, 10, "#7a5230")]);
-    if (p.kind === "graveyard") {
-      // One headstone for each villager buried here (doc 24), in rows across the plot.
-      const graves = Object.values(state.agents).filter((a) => a.body?.status === "dead" && a.body.buried_round != null)
-        .sort((a, b) => a.body.buried_round - b.body.buried_round);
-      const cols = Math.max(1, Math.floor(p.w - 0.6));
-      graves.forEach((a, i) => {
-        const gx = p.x + 0.5 + (i % cols), gy = p.y + 0.5 + Math.floor(i / cols) * 0.9;
-        list.push([Iso.depth(gx + 0.2, gy + 0.1), () => Life.box(ctx, gx, gy, gx + 0.45, gy + 0.18, 6, 13, "#a3a39b")]);
-      });
-    }
-    if (p.kind === "olive_grove") { // olive trees in rows, and the stone press at one end
-      for (let x = p.x + 0.5; x < p.x + p.w - 2; x += 1.6) for (let y = p.y + 0.4; y < p.y + p.h - 0.5; y += 1.5) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, Math.floor(x), Math.floor(y), now)]);
-      list.push([Iso.depth(p.x + p.w - 1, p.y + 1), () => Life.box(ctx, p.x + p.w - 1.6, p.y + 0.4, p.x + p.w - 0.3, p.y + 1.6, 6, 12, "#b9ad96")]);
+    if (Outdoor.has(p)) {  // the open places: each prop at its own depth (outdoor.js)
+      const graves = p.kind === "graveyard" ? Object.values(state.agents).filter((a) => a.body?.status === "dead" && a.body.buried_round != null).length : 0;
+      for (const it of Outdoor.items(p, graves)) list.push([it[0], () => Outdoor.prop(ctx, it)]);
     }
     if (p.kind === "helipad") list.push([groundDepth(p) + 0.2, () => Heli.pad(ctx, p, night, now)]);  // doc 35
-    if (p.kind === "port") for (let x = p.x + 0.3; x < p.x + 3; x += 0.9) list.push([Iso.depth(x + 0.3, p.y + 0.4), () => Life.box(ctx, x, p.y + 0.1, x + 0.6, p.y + 0.7, 9, 15, "#a87a46")]);
   }
   const zoom = Iso.Cam.zoom;
-  for (const [x, y] of state.trees) if (zoom > 0.3 && onScreen(x, y)) list.push([Iso.depth(x + 0.5, y + 0.5), () => Life.tree(ctx, x, y, now)]);
+  for (const [x, y] of state.trees) if (zoom > 0.3 && onScreen(x, y)) list.push([Iso.depth(x + 0.5, y + 0.5), () => Trees.draw(ctx, x, y)]);
   for (const [x, y] of state.lamps) if (zoom > 0.4 && onScreen(x, y)) list.push([Iso.depth(x + 0.2, y + 0.2), () => Life.lamp(ctx, x, y, night)]);
+  for (const t of state.pier || []) {  // the pier among the boat and the villagers (ground_tex.js)
+    const [x, y] = t;
+    if (inPort(t) || !onScreen(x, y)) continue;
+    const back = Math.min(Iso.depth(x, y), Iso.depth(x + 1, y), Iso.depth(x, y + 1), Iso.depth(x + 1, y + 1));
+    list.push([back, () => GroundTex.pierTile(ctx, x, y)]);
+  }
   const port = state.places.port;
   // The boat sails in along a lane from the sea to the pier end, about 6 seconds, and out again
   // when it leaves (doc 34): k is 1 at the mooring, 0 out at sea.
@@ -362,7 +360,7 @@ function objects(now) {
   const w = state.world;
   Heli.update(w.flights, now);
   Crew.update(w, state.places, now);
-  list.push(...Crew.items(ctx, state.places, now));
+  list.push(...Crew.items(() => ctx, state.places, now));
   const c = w.crate && state.places[w.crate.place];
   if (c) list.push([Iso.depth(c.x + c.w / 2, c.y + c.h / 2), () => Heli.crate(ctx, w.crate, state.places)]);
   const craft = Heli.craft(state.places, now);
@@ -382,20 +380,42 @@ function follow() {
   Cam.y += (state.view.h / 2 - ly * Cam.zoom - Cam.y) * 0.08;
 }
 
+// Night (the user's report of 2026-12-18): lit windows must hide behind what stands in front of
+// them. The same list is drawn again into a layer where a light paints (Eng.emit) and everything
+// else erases, in the same order, and the layer is laid over the night sky.
+let lights = null;
+function lightsPass(list) {
+  const { w, h, dpr } = state.view, main = ctx;
+  lights ||= document.createElement("canvas");
+  if (lights.width !== canvas.width || lights.height !== canvas.height) { lights.width = canvas.width; lights.height = canvas.height; }
+  const l = lights.getContext("2d");
+  l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over";
+  l.clearRect(0, 0, lights.width, lights.height);
+  l.setTransform(dpr, 0, 0, dpr, 0, 0); l.globalCompositeOperation = "destination-out";
+  ctx = l; Eng.state.pass = "lights";
+  try { list.forEach(([, draw]) => draw()); } finally { ctx = main; Eng.state.pass = "scene"; }
+  ctx.drawImage(lights, 0, 0, w, h);
+}
+
 function frame(now) {
   const { w, h, dpr } = state.view;
   ctx.fillStyle = "#2b6896";
   ctx.fillRect(0, 0, w, h);
   if (state.world) {
     Iso.ease();
+    Models.frame();  // new building images wait until the zoom rests (models.js)
+    Outdoor.frame();  // and so do the open places' props (outdoor.js)
     follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);
+    GroundTex.deck(ctx, (state.pier || []).filter(inPort), onScreen);  // the quay's planks, sharp close in
     Overgrowth.roads(ctx, state.world.overgrown_roads);  // doc 35: roads going green
     const { list, night } = objects(now);
     list.forEach(([, draw]) => draw());
     Placer.draw(ctx);  // doc 35: a building being placed by hand
     Life.sky(ctx, state.replay !== null ? state.replayWorld : state.world, w, h, now);
+    if (night) lightsPass(list);
+    Homes.overlay(ctx, state.places, now);  // who is inside each house, and their "z"s
     if (night) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       state.lamps.forEach(([x, y]) => onScreen(x, y) && Life.glow(ctx, x + 0.2, y + 0.2, 25, 28));
@@ -502,7 +522,9 @@ function bindCamera() {
     if (Placer.active()) { const [gx, gy] = Iso.unproject(sx, sy); Placer.move(gx, gy, state.places); return; }  // doc 35
     const slug = pick(sx, sy);
     Object.entries(state.agents).forEach(([s, a]) => (a.hover = s === slug));
-    const p = slug ? null : placeAt(sx, sy), tip = $("tip");
+    const home = slug ? null : Homes.at(sx, sy, state.places);
+    Homes.hover(home, sx, sy);  // a house shows its card (homes.js)
+    const p = slug || home ? null : placeAt(sx, sy), tip = $("tip");
     if (p) { tip.textContent = `${p.name}${p.open ? "" : " (closed)"}`; tip.style.left = `${sx + 14}px`; tip.style.top = `${sy + 10}px`; tip.classList.remove("hidden"); }
     else tip.classList.add("hidden");
   };

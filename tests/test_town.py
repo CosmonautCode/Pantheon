@@ -1,11 +1,10 @@
-"""Phase 5: votes, laws that change gates, the Warden, detention, projects, the paper."""
+"""Phase 5: votes, laws that change gates, the Warden, detention, the paper."""
 
 from __future__ import annotations
 
 from app.foundation.database_service.repositories import (
     bodies,
     events,
-    items,
     justice,
     public,
     town,
@@ -124,20 +123,6 @@ async def test_the_warden_upholds_from_the_log_and_detention_removes_turns(world
     assert get_economy_manager().upkeep_debts()["silas"]["owed"] == 5  # €20 fine + €5 damages
     outcomes = await get_turn_manager().run_round()
     assert all(o.slug != "silas" for o in outcomes)
-
-
-async def test_a_project_completes_when_the_parts_are_in(world):
-    bodies.update("kodi", place="square")
-    for _ in range(5):
-        items.add("parts", "kodi")
-    world.script["kodi"] = [
-        [call("start_project", name="The Well", goal="clean water", parts_needed=5)],
-        [call("contribute", project_id=1, parts=5)],
-        END,
-    ]
-    await get_turn_manager().run_turn("kodi", "regular", 2)
-    assert public.get_project(1)["status"] == "done"
-    assert any(e["kind"] == "project_done" for e in events.latest(10))
 
 
 async def test_the_printer_sets_a_paper_at_seven(world):

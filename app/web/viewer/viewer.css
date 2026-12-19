@@ -198,3 +198,19 @@ html.fade-in body { animation: page-in 0.8s ease both; }
 .end-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 /* Doc 35: the time-lapse bar (ending.js). */
 .timelapse-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-radius: 8px; background: rgba(8, 16, 22, 0.88); color: #d8e7ef; border: 1px solid rgba(120, 190, 220, 0.25); font-size: 13px; }
+
+/* The house card on hover (homes.js): who lives there, who is inside, what is kept there. */
+.card.house-card { right: auto; width: 300px; pointer-events: none; font-size: 13px; z-index: 6; }
+.house-card h3 { font-size: 16px; }
+.hc-bar { height: 6px; border-radius: 3px; background: var(--soft); margin: 3px 0 4px; overflow: hidden; }
+.hc-bar > div { height: 100%; background: #6fb36f; }
+.hc-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; vertical-align: -1px; }
+.hc-who { display: grid; grid-template-columns: 14px 58px 1fr; gap: 1px 6px; align-items: baseline; margin: 2px 0; }
+.hc-state { font-weight: 600; }
+.hc-state.asleep { color: #5a6fb0; }
+.hc-state.awake { color: #2e8a5a; }
+.hc-doing { grid-column: 3; color: var(--dim); font-style: italic; }
+.hc-stored { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
+.hc-stored span { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; }
+.hc-stored .hc-none { background: none; border: none; color: var(--dim); padding: 0; }
+.hc-foot { margin-top: 6px; font-size: 11px; color: var(--dim); }

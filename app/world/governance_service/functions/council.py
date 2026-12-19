@@ -10,7 +10,7 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import events, world_state
+from app.foundation.database_service.repositories import events, town, world_state
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import budget, nation
 
@@ -56,7 +56,7 @@ def _announce(run: TurnRun, kind: str, text: str) -> None:
 
 
 async def appoint_councillor(ctx: RunContext[TurnRun], villager: str) -> str:
-    """As governor: appoint a councillor (at most two; each is paid from the Treasury).
+    """As governor: appoint a councillor (at most two, paid by the Treasury, no other seat).
 
     Args:
         villager: Who.
@@ -65,6 +65,10 @@ async def appoint_councillor(ctx: RunContext[TurnRun], villager: str) -> str:
     slug = agents.slug_for(villager)
     if slug is None or slug == run.slug or slug in found:
         raise Refused(f"{villager} cannot be appointed.")
+    office = next((o for o, h in town.offices().items() if h == slug), None)
+    if office:  # one villager, one seat (seats.py)
+        raise Refused(f"{agents.name_of(slug)} already holds a seat ({office}). One villager "
+                      "holds one seat.")  # fmt: skip
     if len(found) >= MAX_COUNCIL:
         raise Refused("The council is full. Dismiss someone first.")
     _set_members([*found, slug])

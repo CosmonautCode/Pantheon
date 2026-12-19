@@ -7,6 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items
 from app.world.economy_service import get_economy_manager
+from app.world.governance_service import get_governance_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
@@ -53,7 +54,8 @@ async def repair_place(ctx: RunContext[TurnRun]) -> str:
     value = village.change_condition(place.key, gain)
     events.record(run, "repaired", f"{me.first_name if me else run.slug} repaired {place.name}.",
                   data={"condition": value, "public_record": True})  # fmt: skip
-    return f"You repair {place.name}. " + village.describe_condition(place.key, place.name)
+    paid = get_governance_manager().pay_repair(run.slug, place.key, place.name, run.round)
+    return f"You repair {place.name}. " + village.describe_condition(place.key, place.name) + paid
 
 
 async def clear_weeds(ctx: RunContext[TurnRun]) -> str:

@@ -60,8 +60,8 @@ async def test_readers_buy_the_morning_paper_from_the_press(world):
     assert bodies.get("rex").credits == 4 and bodies.get("bram").credits >= 1
 
 
-async def test_finch_starts_hired_at_the_kettle_and_moba_gives_golf_lessons(world):
-    assert any("hired at the cafe" in line for line in extras.todo("finch"))
+async def test_finch_works_in_the_kettles_kitchen_and_moba_gives_golf_lessons(world):
+    assert any("You work there for Tilly" in line for line in extras.todo("finch"))  # plan 37
     bodies.update("moba", place="park", credits=0)
     bodies.update("odette", place="park", credits=10)
     await _turn(world, "moba", call("give_golf_lesson", villager="Odette"))

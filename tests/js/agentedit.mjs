@@ -33,6 +33,7 @@ let agents = [{ slug: "mira", name: "Mira", role: "doctor", colour: "#fff", temp
   { slug: "mine", name: "Mine", role: "", colour: "#fff", temperament: "", skills: {}, persona: "p", home: 0, builtin: false }];
 const call = async (url, method = "GET", body) => {
   if (url === "/api/editor/skills") return ["crafting"];
+  if (url === "/api/editor/workplaces") return ["cafe", "farm"];
   if (method === "PUT") { agents = [...agents.filter((a) => a.slug !== body.slug), { ...body, builtin: false }]; return body; }
   if (method === "DELETE") { agents = agents.filter((a) => !url.endsWith(a.slug)); return {}; }
   return agents;

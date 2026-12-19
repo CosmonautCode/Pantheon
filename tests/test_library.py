@@ -69,7 +69,7 @@ def test_built_in_agents_are_copied_and_unknown_skills_are_refused(settings, mon
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with _client(settings) as client:
         agents = {a["slug"]: a for a in client.get("/api/editor/agents").json()}
-        assert agents["mira"]["builtin"] and len(agents) == 17
+        assert agents["mira"]["builtin"] and len(agents) == 18
         copy = client.post("/api/editor/agents/mira/copy", json={"name": "Mira Two"}).json()
         assert copy["slug"] == "mira_two" and not copy["builtin"]
         copy["skills"] = {"juggling": 2}

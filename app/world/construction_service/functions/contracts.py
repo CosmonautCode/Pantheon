@@ -28,7 +28,7 @@ from app.world.village_service import get_village_manager
 
 __all__ = [
     "PRICES", "active", "all_", "check", "choose_site", "deliver", "finish", "get", "open_",
-    "progress", "work_hour",
+    "progress", "put", "work_hour",
 ]  # fmt: skip
 
 PRICES = {"construction_material": 4, "parts": 3}  # what a delivery is paid (the Market price)
@@ -51,12 +51,13 @@ def active() -> list[dict]:
     return [c for c in all_() if c["status"] != "done"]
 
 
-def _put(contract: dict) -> None:
+def put(contract: dict) -> None:
     _save([contract if c["id"] == contract["id"] else c for c in all_()])
 
 
 def check(kind: str) -> tuple[kinds.Cost, bool]:
-    """What building ``kind`` costs, and whether it is a rebuild. Raises ``Refused``."""
+    """What building ``kind`` costs, and whether it is a rebuild. Raises ``Refused``. (Dipping
+    into the Treasury's reserve is warned about when it is proposed: reserve_warning.)"""
     maps, village = get_map_manager(), get_village_manager()
     cost = kinds.cost_of(kind)
     if cost is None:
@@ -119,10 +120,15 @@ def choose_site(contract_id: int, number: int, slug: str | None, round_no: int) 
     if not 1 <= number <= len(contract["sites"]):
         raise Refused(f"Pick a site from 1 to {len(contract['sites'])}.")
     site = contract["sites"][number - 1]
+    if not sites.free(site):  # another site took this land after it was offered
+        contract["sites"] = sites.find(site["w"], site["h"])
+        put(contract)
+        raise Refused("Another building site has taken that land. Check the contracts again "
+                      "for the free sites now.")  # fmt: skip
     key = f"site_{contract['id']}"
     place_add.add_place(key, site["x"], site["y"], site["w"], site["h"])
     contract.update(status="building", site=key, chosen=site)
-    _put(contract)
+    put(contract)
     events.append(round_no, "site_chosen", actor=slug or "clerk", place=key,
                   text=f"The site of {_name(contract['kind'])} is chosen: {site['name']}.",
                   data={"reach": "village", "contract": contract_id})  # fmt: skip
@@ -147,7 +153,7 @@ def deliver(contract: dict, slug: str, kind: str, count: int) -> int:
         contract["budget"] -= pay
         contract["have"][kind] += count
         get_economy_manager().earn(slug, pay)
-        _put(contract)
+        put(contract)
     return count
 
 
@@ -161,7 +167,7 @@ def work_hour(contract: dict, slug: str, round_no: int) -> str:
     contract["budget"] -= pay
     if pay:
         get_economy_manager().earn(slug, pay)
-    _put(contract)
+    put(contract)
     if progress(contract) >= 1.0:
         return finish(contract, round_no)
     return f"You work on the site (€{pay}). It is {round(progress(contract) * 100)}% built."
@@ -185,7 +191,7 @@ def finish(contract: dict, round_no: int) -> str:
     if contract["budget"]:
         get_economy_manager().treasury_add(contract["budget"])
     contract.update(status="done", budget=0, place=key, done=round_no)
-    _put(contract)
+    put(contract)
     name = get_map_manager().place(key).name
     events.append(round_no, "place_built", actor="clerk", place=key,
                   text=f"{name.capitalize()} is finished and open!",

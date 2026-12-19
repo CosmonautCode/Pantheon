@@ -9,10 +9,13 @@ const ctx = new Proxy({}, {
   get: (t, key) => (key in t ? t[key] : () => ({ width: 10, addColorStop() {} })),
   set(t, key, value) { t[key] = value; return true; },
 });
-const context = { console, performance, Math, JSON, Number, Array, Object, String, Set, Map, Infinity, Date };
+const document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+const context = { console, performance, Math, JSON, Number, Array, Object, String, Set, Map, Infinity, Date, document, parseInt, devicePixelRatio: 1 };
 context.window = context;
 vm.createContext(context);
-for (const f of ["iso", "ground", "wear", "buildings", "props", "heli", "crew", "paths", "poses", "life"]) {
+const models = ["model_engine", "model_shapes", "model_kit", "model_houses", "model_houses2", "model_civic",
+  "model_town", "model_town2", "model_people", "model_cast", "models", "homes", "model_vessels", "model_heli", "model_responders"];  // the detailed models (life.js, buildings.js, heli.js)
+for (const f of ["iso", "ground", "wear", "banners", "buildings", ...models, "props", "heli", "crew", "paths", "poses", "life"]) {
   vm.runInContext(fs.readFileSync(path.join(webDir, "viewer", `${f}.js`), "utf8"), context);
 }
 const { Props, Heli, Crew, Paths, Poses, Life, Buildings, Ground } = context.window;
@@ -62,4 +65,12 @@ const [c] = crafts();
 report.noseFirst = c.flying && c[3] < 0; report.crewAboard = out() === 0;
 step(9000);
 report.gone = crafts().length === 0;
+// A villager faces the way they walk on the map; standing, they keep it while the camera moves.
+const Iso = context.window.Iso;
+const v = { gx: 5, gy: 5, moving: true };
+Life.faceOf(v); v.gx = 5.5; const east = Life.faceOf(v);
+v.moving = false; Iso.Cam.x += 300; Iso.Cam.zoom *= 1.7; v.gx += 0.0001;
+const kept = [1, 2, 3].map(() => Life.faceOf(v)).every((f) => f === east);
+Iso.Cam.rot = 2; const turned = Life.faceOf(v); Iso.Cam.rot = 0;
+report.facing = east === "se" && kept && turned === "nw";
 console.log(JSON.stringify(report));

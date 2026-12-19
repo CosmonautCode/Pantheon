@@ -52,8 +52,11 @@ function roof(ctx, x0, y0, x1, y1, zh, zr, colour) {
     .forEach(({ pl, d }) => poly(ctx, pl.map(([x, y, z]) => S(x, y, z)), shade(colour, d > centre ? 1.05 : 0.8)));
 }
 
-// A building in its state (doc 35): a change of state fades in over 2 seconds.
+// A building in its state (doc 35): a change of state fades in over 2 seconds. A kind with a
+// detailed model (models.js, the user's designs of 2026-12-18) is drawn by it; a ruin, and a kind
+// without one, the old way.
 function building(ctx, p, night, now) {
+  if (Models.building(ctx, p, night, now)) return;
   Wear.fade(ctx, p, now, (q) => drawBuilding(ctx, q, night, now));
 }
 
@@ -274,7 +277,7 @@ function label(ctx, p) {
   p.labelBox = null;
   if (p.kind === "home" || Iso.Cam.zoom < 0.55) return;
   const st = STYLE[p.kind];
-  const zTop = st ? 6 + st.h + st.r + (st.grand ? 30 : 10) : 16;
+  const zTop = Models.labelZ(p) ?? (st ? 6 + st.h + st.r + (st.grand ? 30 : 10) : 16);
   const [sx, sy] = S(p.x + p.w / 2, p.y + p.h / 2, zTop);
   const text = p.name.replace(/^the /, "").replace(/ \(the cafe\)/, "");
   ctx.font = `${Math.round(10 + Iso.Cam.zoom * 2)}px Segoe UI, sans-serif`;
@@ -286,5 +289,5 @@ function label(ctx, p) {
   ctx.fillText(text, sx - w / 2 + 5, sy - 1);
 }
 
-window.Buildings = { STYLE, building, label, world: null };  // world: whose flags fly (viewer.js)
+window.Buildings = { STYLE, building, frontWalls, label, world: null };  // world: whose flags fly (viewer.js)
 })();

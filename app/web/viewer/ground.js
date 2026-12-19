@@ -70,19 +70,10 @@ function detail(ctx, P, x, y, ch, z) {
     for (let i = 0.2; i < 1; i += 0.3) for (let j = 0.25; j < 1; j += 0.5) dot(i, j, y % 2 ? "#c9b043" : "#5f9a3b", 2.2);
   } else if (ch === ",") {
     if (r > 0.7) dot(0.3 + r * 0.4, 0.6, r > 0.85 ? "#f2a7c3" : "#f5e17a", 2);
-  } else if (ch === "P") {
-    dot(0.25, 0.3, "#ada090", 1.4);
-    dot(0.7, 0.65, "#ada090", 1.4);
   } else if (ch === '"' && r > 0.8) {
     dot(r, 1 - r, "#5f9a45", 2);
   } else if (ch === "s" && r > 0.75) {
     dot(r, 0.5, "#cdb97f", 1.5);
-  } else if (ch === "W") {
-    for (let i = 0.25; i < 1; i += 0.25) {
-      const [a, b] = [P(x + i, y, z), P(x + i, y + 1, z)];
-      ctx.strokeStyle = "rgba(60,35,15,0.45)";
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-    }
   }
 }
 
@@ -129,11 +120,29 @@ function step(job, budgetMs) {
       continue;
     }
     const base = COLOURS[ch] || COLOURS['"'];
-    const top = height(ch);
-    prism(ctx, P, x, y, top, ch === "W" && at(x, y + 1) === "~" ? -6 : 0, shade(base, 0.94 + hash(x, y) * 0.1));
-    detail(ctx, P, x, y, ch, top);
+    const top = height(ch), bottom = ch === "W" && at(x, y + 1) === "~" ? -6 : 0;
+    prism(ctx, P, x, y, top, bottom, shade(base, 0.94 + hash(x, y) * 0.1));
+    if (GroundTex.ROAD.has(ch)) GroundTex.setts(ctx, P, x, y, top, at, job.done.zoom >= 1);
+    else if (ch === "W") { GroundTex.pilings(ctx, P, x, y, top, bottom); GroundTex.planks(ctx, P, x, y, top, GroundTex.runOf(at, x, y)); }
+    else detail(ctx, P, x, y, ch, top);
   }
+  if (job.i >= tiles.length && !job.grounds) { job.grounds = true; openGrounds(job); }
   return job.i >= tiles.length;
+}
+
+// The open places' own ground (paving, crops, lawn: outdoor.js) over their tiles. Their models
+// draw through the camera, so the camera is pointed at this image while they draw.
+let open = [], openSig = "";
+function openGrounds(job) {
+  const C = Iso.Cam, keep = { zoom: C.zoom, x: C.x, y: C.y }, d = job.done;
+  Object.assign(C, { zoom: d.zoom, x: d.pad - d.x0 * d.zoom, y: d.pad - d.y0 * d.zoom });
+  try { for (const p of open) Outdoor.ground(job.ctx, p); } finally { Object.assign(C, keep); }
+}
+// The open places on the map: when one moves, comes or goes, the terrain is drawn again.
+function setPlaces(list) {
+  const o = list.filter((p) => window.Outdoor && Outdoor.has(p)), sig = o.map((p) => [p.key, p.x, p.y, p.w, p.h, p.door].join(",")).join(";");
+  if (sig === openSig) return;
+  open = o; openSig = sig; levels = {}; job = null;
 }
 
 let levels = {}, job = null;
@@ -177,5 +186,5 @@ function waves(ctx, now) {
   }
 }
 
-window.Ground = { setGrid, draw, waves, height: (x, y) => height(at(Math.floor(x), Math.floor(y))), at, hash, shade, poly };
+window.Ground = { setGrid, setPlaces, draw, waves, height: (x, y) => height(at(Math.floor(x), Math.floor(y))), at, hash, shade, poly };
 })();

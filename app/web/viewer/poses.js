@@ -31,17 +31,37 @@
     return { dy: breathe, dx: wander * Math.cos(p * 9), dz: wander * Math.sin(p * 9), head: Math.sin(t * 0.4) > 0.97 ? 1 : 0 };
   }
 
-  // Props and arms over the drawn body (sx, sy: its feet on screen). The props are in props.js.
-  function draw(ctx, a, sx, sy, z, now) {
+  // What the villager holds now: the tool of their place at work, a mug, a golf club, or a gun.
+  function holding(a, now) {
     const b = a.body, t = now / 1000 + phase(b.slug) * 20;
     const doing = a.doing && now < a.doing.until ? a.doing.kind : null;
-    const arm = (dx, dy) => { ctx.fillStyle = a.colour; ctx.fillRect(sx + dx * z, sy + dy * z, 2 * z, 5 * z); };
-    const hand = (dx, dy) => { ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx + (dx - 0.9) * z, sy + (dy - 0.9) * z, 1.8 * z, 1.8 * z); };
+    if (doing) {
+      const at = a.doing?.place || b.place;
+      const tool = doing === "work" ? (TOOLS[at] || (String(at).startsWith("site_") ? "hammer" : null)) : null;
+      return { doing, tool };
+    }
+    if (b.place === "tavern" && Math.sin(t * 0.8) > 0.6) return { doing: null, tool: "mug" };
+    if (b.slug === "moba" && b.place === "park") return { doing: null, tool: "club" };
+    return { doing: null, tool: null };
+  }
+  // Which of the figure's arms a pose uses (the figure leaves those out: model_people.js).
+  function uses(a, now) {
+    const { doing, tool } = holding(a, now);
+    if (!doing && !tool) return {};
+    return { near: true, far: tool === "crate" || tool === "book" };
+  }
+
+  // Props and arms over the drawn body (sx, sy: its feet on screen). The props are in props.js.
+  // Each hand is the figure's own arm reaching to it (look: the villager's look).
+  function draw(ctx, a, sx, sy, z, now, look) {
+    const b = a.body, t = now / 1000 + phase(b.slug) * 20;
+    const doing = a.doing && now < a.doing.until ? a.doing.kind : null;
+    const hand = (dx, dy) => People.reach(ctx, look, sx, sy, z, dx, dy);
+    const arm = (dx, dy) => hand(dx + 1.5, dy + 1);  // a raised arm: its hand near the old top
     const hold = (name, dx, dy, angle = 0, extra) => { Props.draw(ctx, name, sx + dx * z, sy + dy * z, z, { angle, extra }); hand(dx, dy); };
     const gun = a.gun && (/revolver/.test(a.gun) ? "revolver" : "pistol");
     if (doing === "shoot") {  // the arm straight out, with a flash and a kick
       const since = a.doing.until - now, kick = since > SHOW.shoot - 160 ? 1 : 0;
-      ctx.fillStyle = a.colour; ctx.fillRect(sx + 3 * z, sy - 14.5 * z, 5 * z, 2 * z);
       hold(gun || "revolver", 9 - kick, -13.6, kick * -0.25);
       if (since > SHOW.shoot - 110) Props.flash(ctx, sx + (9 - kick) * z, sy - 14.1 * z, z, kick * -0.25, 1, 7.5);
       return;
@@ -49,7 +69,7 @@
     if (gun) Props.draw(ctx, "holster", sx - 4.2 * z, sy - 7.5 * z, z);
     if (doing === "talk") { arm(4 + Math.sin(t * 9), -14 + Math.sin(t * 7) * 2); return; }
     if (doing === "eat") { arm(3, -19 + Math.abs(Math.sin(t * 4)) * 4); return; }
-    if (doing === "carry") { arm(4, -13.5); hold("bucket", 5.5, -9, Math.sin(t * 6) * 0.08); return; }
+    if (doing === "carry") { hold("bucket", 5.5, -9, Math.sin(t * 6) * 0.08); return; }
     if (doing === "throw") {  // swung up and out, and the water flies
       const up = Math.max(0, Math.sin(t * 6));
       hold("bucket", 6 + up * 3, -11 - up * 7, -up * 1.3, up < 0.6);
@@ -76,5 +96,5 @@
     if (a.waiting) { ctx.fillStyle = "#3b3b4a"; ctx.fillRect(sx + 1 * z, sy - 1 * z - Math.abs(Math.sin(t * 6)) * 2 * z, 3 * z, z); }
   }
 
-  window.Poses = { note, idle, draw, phase };
+  window.Poses = { note, idle, draw, phase, uses };
 })();

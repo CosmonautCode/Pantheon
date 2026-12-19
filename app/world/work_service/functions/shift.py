@@ -1,6 +1,6 @@
 """One shift of work (doc 34). The ``work`` tool plays one; a work block (``blocks.py``) plays one
 each hour with no model turn. A shift is allowed at your own place, at your public role's
-place, at a place where you are hired (your goods go to the employer), or on public works.
+place, as staff or hired at a place (your goods go to its keeper), or on public works.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, events, metric_flows
+from app.foundation.database_service.repositories import jobs as register
 from app.world.economy_service import get_economy_manager
 from app.world.item_service import get_item_manager
 from app.world.needs_service import get_needs_manager
@@ -16,23 +17,23 @@ from app.world.work_service.functions import employment
 
 __all__ = ["JOBS", "check", "play", "shifts_today"]
 
-JOBS = {  # place: (what the work is, goods made, the villager whose own place it is)
-    "farm": ("work the fields", "apple", "jonas"),
-    "workshop": ("work at the bench", "parts", "kodi"),
-    "cafe": ("help in the kitchen", "bread", "tilly"),
-    "clinic": ("help the doctor", None, "mira"),
-    "press": ("set type for the paper", None, "bram"),
-    "watch_house": ("patrol the village", None, "rex"),
-    "library": ("catalogue the archive", None, "odette"),
-    "market": ("run a stall", None, "silas"),
-    "park": ("busk and perform", None, None),  # nobody's own: Moba keeps it as a public role
-    "town_hall": ("do clerk work", None, "cyrus"),
-    "tavern": ("pull pints", None, "nell"),
-    "bank": ("count the vault", None, "hugo"),
-    "graveyard": ("dig and tend graves", "flowers", "agnes"),
-    "black_market": ("run odd jobs", None, "vince"),
-    "port": ("haul the nets", "fish", "rosa"),
-    "olive_grove": ("tend the olives and work the press", "olive_oil", "jonas"),
+JOBS = {  # place: (what the work is, goods made). Who works where is the job register (plan 37).
+    "farm": ("work the fields", "apple"),
+    "workshop": ("work at the bench", "parts"),
+    "cafe": ("help in the kitchen", "bread"),
+    "clinic": ("help the doctor", None),
+    "press": ("set type for the paper", None),
+    "watch_house": ("patrol the village", None),
+    "library": ("catalogue the archive", None),
+    "market": ("run a stall", None),
+    "park": ("busk and perform", None),
+    "town_hall": ("do clerk work", None),
+    "tavern": ("pull pints", None),
+    "bank": ("count the vault", None),
+    "graveyard": ("dig and tend graves", "flowers"),
+    "black_market": ("run odd jobs", None),
+    "port": ("haul the nets", "fish"),
+    "olive_grove": ("tend the olives and work the press", "olive_oil"),
 }
 _NAMES = {"apple": ("apple", "apples"), "vegetables": ("vegetable", "vegetables"),
           "flour": ("bag of flour", "bags of flour")}  # fmt: skip
@@ -49,7 +50,7 @@ def check(slug: str, place: str, round_no: int) -> dict:
     me = bodies.get(slug)
     if me is None or place not in JOBS:
         raise Refused("There is no work here.")
-    owner = JOBS[place][2]
+    owner = register.keeper_of(place)
     if place == "clinic" and me.skill("medicine") < 1:
         raise Refused("Only someone with Medicine skill can work at the Clinic.")
     if me.energy < defaults.TIRED_ENERGY:
@@ -60,13 +61,21 @@ def check(slug: str, place: str, round_no: int) -> dict:
         raise Refused(f"You have worked {defaults.MAX_SHIFTS} shifts today. Rest, eat, see people.")
     economy = get_economy_manager()
     own = owner == slug
-    role = defaults.PUBLIC_ROLES.get(slug, {}).get("place") == place
+    job = register.job_of(slug) or {}
+    staff = job.get("place") == place and job.get("post") == register.STAFF
+    role = job.get("place") == place and int(job.get("salary") or 0) > 0
     works = economy.public_works_post(slug) == place
+    in_public = place in economy.rules()["public_jobs"]
     hired = None if own or role or works else employment.contract(slug, place)
-    if not (own or role or works or hired):
-        raise Refused("Nobody has hired you here. Ask the owner to hire you, or work at your own "
-                      "place.")  # fmt: skip
-    public = (own and place in economy.rules()["public_jobs"]) or role or works
+    if staff and not hired and owner and not in_public:  # staff are paid by the keeper
+        hired = {"owner": owner, "worker": slug, "place": place, "wage": job.get("wage", 0)}
+    if staff and not (owner or in_public or role):
+        raise Refused("Nobody keeps this place now, so nobody pays for work here. Take it over "
+                      "(take_over) or find other work.")  # fmt: skip
+    if not (own or role or works or hired or staff):
+        raise Refused("Nobody has hired you here. Ask the keeper to hire you, take over a "
+                      "vacant place (take_over), or work at your own place.")  # fmt: skip
+    public = ((own or staff) and in_public) or role or works
     keeper = slug if own else (hired["owner"] if hired else None)
     return {"own": own, "public": public, "hired": hired, "works": works, "keeper": keeper}
 

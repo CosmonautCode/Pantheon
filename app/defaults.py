@@ -35,7 +35,7 @@ __all__ = [
     "SICK_LEAVE_HOURS",
     "SICK_LEAVE_PENALTY",
     "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
-    "STARTING_TIES", "STARTING_CONTRACTS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
+    "STARTING_TIES", "STARTING_CONTRACTS", "STARTING_KEEPERS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
     "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "STARTING_REGIME",
     "GOLF_LESSON_FEE", "KETTLE_LOW", "TAVERN_DRINKS", "TAVERN_STOCK",
     "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
@@ -57,8 +57,11 @@ STARTING_KIT = {  # a villager's own things on arrival
     "moba": ("golf_club",),
 }
 # Ties that exist before the world starts: (a, b, trust, feeling, romance), both ways.
-STARTING_TIES = (("finch", "kodi", 85, 85, 90), ("waffles", "finch", 75, 75, 0),
-                 ("moba", "finch", 75, 75, 0), ("waffles", "kodi", 75, 75, 0))  # fmt: skip
+STARTING_TIES = (("finch", "kodi", 90, 90, 90), ("waffles", "finch", 75, 75, 0),
+                 ("moba", "finch", 75, 75, 0), ("waffles", "kodi", 75, 75, 0),
+                 ("waffles", "moba", 75, 75, 0), ("crash", "moba", 90, 90, 95),
+                 ("crash", "waffles", 80, 75, 0),
+                 ("crash", "kodi", 75, 75, 0), ("crash", "finch", 75, 75, 0))  # fmt: skip
 # The Market trader's stall on day one, and what the supply boat brings each morning.
 # Sized for 19 villagers (about half as much again as for 15).
 MARKET_STOCK = {"flour": 12, "vegetables": 12, "construction_material": 4, "bread": 12,
@@ -111,10 +114,14 @@ PUBLIC_ROLES = {
     "kodi": {"place": "workshop", "salary": 14, "title": "island maintenance electrician"},
     "waffles": {"place": "town_hall", "salary": 14, "title": "treasurer and clerk"},
     "moba": {"place": "park", "salary": 14, "title": "Park groundskeeper"},
+    "crash": {"place": "workshop", "salary": 14, "title": "island engineer"},
 }
 # Jobs that exist when a world starts: (employer, worker, place, daily wage, days).
-STARTING_CONTRACTS = (("tilly", "finch", "cafe", 14, 14),)
-STARTING_OFFICES = {"mayor": "", "treasurer": "waffles"}  # filled once, when vacant ("" none)
+# The keeper of a place on day one, when more than one villager starts there.
+STARTING_KEEPERS = {"workshop": "kodi"}
+STARTING_CONTRACTS: tuple = ()  # plan 37: Finch is the Kettle's staff, not on a contract
+# Filled once, when vacant ("" none). Rex is the constable from day one (2026-12-18).
+STARTING_OFFICES = {"mayor": "", "treasurer": "waffles", "constable": "rex"}
 STARTING_COUNCIL: list[str] = []  # up to two councillors on day one
 # Laws in force on day one: a text, or {"kind", "text", "details"} of any law kind (doc 34).
 STARTING_LAWS: list = []

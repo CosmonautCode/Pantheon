@@ -14,7 +14,7 @@ from app.foundation.database_service.repositories import (
     public,
     town,
 )
-from app.sim.narrator_service.functions import god_disasters, god_world, mortality
+from app.sim.narrator_service.functions import god_disasters, god_jobs, god_world, mortality
 from app.sim.turn_service import get_turn_manager
 from app.world.economy_service import get_economy_manager
 from app.world.map_service import get_map_manager
@@ -191,6 +191,7 @@ ACTIONS = (
     *god_world.ACTIONS,
     *god_disasters.ACTIONS,
     *mortality.ACTIONS,
+    *god_jobs.ACTIONS,
 )
 
 
@@ -199,7 +200,8 @@ def act(action: str, **params: object) -> int:
         raise ValueError(f"action must be one of {', '.join(ACTIONS)}")
     round_no = get_village_manager().current_round()
     handler = (getattr(god_world, action, None) or getattr(god_disasters, action, None)
-               or getattr(mortality, action, None) or globals()[action])  # fmt: skip
+               or getattr(mortality, action, None) or getattr(god_jobs, action, None)
+               or globals()[action])  # fmt: skip
     found = handler(round_no, **params)
     broadcast()
     get_turn_manager().check_ending(round_no)  # the act may have taken the last villager

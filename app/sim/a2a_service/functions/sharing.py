@@ -38,7 +38,7 @@ async def ask_to_share_home(ctx: RunContext[TurnRun], villager: str, euros: int)
     offer_id = offers.create(run.slug, body.slug, given, {}, NOTE, run.round,
                              run.round + LIFETIME)  # fmt: skip
     events.record(run, "offered", f"{me.first_name} offered {body.first_name} €{euros} to share "
-                  f"house {body.home}; the upkeep is then split.", target=body.slug,
+                  f"{body.first_name}'s house; the upkeep is then split.", target=body.slug,
                   data={"offer": offer_id})  # fmt: skip
     return f"Offer #{offer_id} is made. {body.first_name} may accept or decline."
 
@@ -49,7 +49,7 @@ def on_accept(found: dict, accepter: str, round_no: int) -> str:
         return ""
     home = bodies.get(accepter).home
     get_village_manager().move_in(found["from_slug"], home, round_no)
-    return f" They now share house {home}."
+    return f" They now share {bodies.get(accepter).first_name}'s house."
 
 
 def flags(run: TurnRun) -> set[str]:

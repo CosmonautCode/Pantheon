@@ -29,7 +29,7 @@ class ToolManager:
         return tool_gating.for_turn(view)
 
     def tools_for(self, view: TurnView) -> list[Tool]:
-        return [tool_wrap.build(defn) for defn in tool_gating.for_turn(view)]
+        return [tool_wrap.build(defn) for defn in tool_gating.for_model(view)]
 
     async def invoke(self, defn: ToolDef, ctx: Any, kwargs: dict[str, Any]) -> str:
         """One call outside the model loop (the user's villager): same budget and records."""

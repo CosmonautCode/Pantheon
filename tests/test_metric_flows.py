@@ -15,6 +15,8 @@ def test_metric_flows_accumulate_by_round(world):
         "food_consumed": 1,
         "money_spent": 5,
         "money_earned": 3,
+        "food_brought": 0,
+        "food_bought": 0,
     }
     assert metric_flows.for_round(3)["food_produced"] == 4
     assert metric_flows.for_round(4) == {
@@ -22,6 +24,8 @@ def test_metric_flows_accumulate_by_round(world):
         "food_consumed": 0,
         "money_spent": 0,
         "money_earned": 0,
+        "food_brought": 0,
+        "food_bought": 0,
     }
 
 

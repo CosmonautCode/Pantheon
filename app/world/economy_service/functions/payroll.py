@@ -13,6 +13,7 @@ from collections import Counter
 from app import defaults
 from app.foundation.common_service import agents, village_time
 from app.foundation.database_service.repositories import bodies, events, town, world_state
+from app.foundation.database_service.repositories import jobs as register
 from app.world.economy_service.functions import (
     bank,
     bank_requests,
@@ -106,9 +107,10 @@ def _servants(workplaces: dict[str, str]) -> list[tuple[str, int, str]]:
     """``(villager, full-day salary, where they work)`` for every public servant."""
     rules = econ_rules.get()
     state = money_laws.state_jobs()  # doc 34: every workplace is a public job
+    roles = register.roles()  # plan 37: a role's own salary, not the servant's as well
     found = [(s, int(rules["salary"]), place) for s, place in workplaces.items()
-             if state or place in rules["public_jobs"]]  # fmt: skip
-    found += [(s, int(r["salary"]), r["place"]) for s, r in defaults.PUBLIC_ROLES.items()]
+             if (state or place in rules["public_jobs"]) and s not in roles]  # fmt: skip
+    found += [(s, int(r["salary"]), r["place"]) for s, r in roles.items()]
     return found + public_works.servants()
 
 
@@ -146,7 +148,7 @@ def _salaries(round_no: int, workplaces: dict[str, str], on_leave: set[str]) -> 
 
 def _banker_wage(round_no: int, workplaces: dict[str, str]) -> None:
     """The Bank pays its banker from its reserve, for the share of the day worked there."""
-    banker = next((s for s, place in workplaces.items() if place == "bank"), None)
+    banker = register.keeper_of("bank")
     pay = (
         round(int(econ_rules.get()["banker_wage"]) * workday.day_share(banker, round_no, "bank"))
         if banker

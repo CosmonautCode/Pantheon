@@ -29,12 +29,12 @@ SHARED = ("rules",)
 BUDGETS = {"people": 400, "memories": 625, "recently": 700, "todo": 450}
 
 
-def _soul() -> str:
+def _soul(office: list[str]) -> str:
     me = agents.profile()
     body = bodies.get(me.slug)  # the house can change (doc 34: newcomers, sharing)
     number = body.home if body is not None else me.home
     home = f"You live in house {number}." if number else "You have no home."
-    lines = [me.persona, f"You are {me.role}. {home}"]
+    lines = [me.persona, f"You are {me.role}. {home}", *office]
     lines += [entry["text"] for entry in journal.soul()]
     return "\n".join(line for line in lines if line)
 
@@ -61,6 +61,7 @@ async def build(
     query: str,
     round_no: int,
     places: frozenset[str] | None = None,
+    office: list[str] | None = None,
 ) -> PromptLayers:
     dropped: dict[str, int] = {}
     people, dropped["people"] = fit_lines(
@@ -73,7 +74,7 @@ async def build(
     recent, dropped["recently"] = fit_lines(recently, BUDGETS["recently"], keep="last")
     todo, dropped["todo"] = fit_lines(extra_todo + _todo(), BUDGETS["todo"])
     return PromptLayers(
-        soul=_soul(),
+        soul=_soul(office or []),
         rules=rules.rules_text(laws, places),
         tools=tools,
         where=where,

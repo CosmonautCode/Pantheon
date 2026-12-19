@@ -47,7 +47,7 @@ def populate(profiles: list[AgentProfile], round_no: int) -> list[str]:
             items.add(kind, profile.slug)
         events.append(
             round_no, "arrived", actor=profile.slug, place=start,
-            text=f"{profile.name} woke up in house {profile.home}." if profile.home
+            text=f"{profile.name} woke up at home." if profile.home
             else f"{profile.name} stepped onto the pier.",
         )  # fmt: skip
         added.append(profile.slug)
@@ -98,7 +98,7 @@ REVOLVER = "revolver"
 
 
 def arm_watchman() -> bool:
-    """Once per world: the watchman carries a loaded revolver. A shot kills (see use_on)."""
+    """Once per world: Rex, the constable, carries a loaded revolver. A shot kills (see use_on)."""
     rex = bodies.get("rex")
     if rex is None or world_state.get("watchman_armed"):
         return False

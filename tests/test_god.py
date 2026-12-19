@@ -57,4 +57,4 @@ async def test_prices_follow_the_overseer_and_history_records_each_hour(world):
     assert bodies.get("jonas").credits == 1  # 3 credits times 3
     await get_turn_manager().run_round()
     rows = get_analytics_manager().history()
-    assert rows and rows[-1]["living"] == 17 and "avg_mood" in rows[-1]
+    assert rows and rows[-1]["living"] == 18 and "avg_mood" in rows[-1]

@@ -7,6 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, justice, town
+from app.world.justice_service.functions import record
 from app.world.map_service import get_map_manager
 
 __all__ = ["TOOLS", "appeal", "detain", "file_complaint", "give_statement", "read_rulings"]
@@ -30,13 +31,16 @@ async def file_complaint(ctx: RunContext[TurnRun], villager: str, what: str) -> 
     slug = agents.slug_for(villager)
     if slug is None or slug == run.slug:
         raise Refused(f"You cannot accuse {villager}.")
+    claim = {"filer": run.slug, "accused": slug, "what": what.strip(), "round": run.round}
+    if record.already_ruled(claim):
+        raise Refused("The Warden already ruled on that. A crime is tried once (read_rulings).")
     cid = justice.add_complaint(run.slug, slug, what.strip()[:300], run.round)
     justice.set_status(cid, "reported")  # doc 35: waits for an arrest
     events.record(
         run, "complaint_filed", f"{_me(run)} filed complaint #{cid} against "
         f"{agents.name_of(slug)}: {what.strip()}", target=slug, data={"complaint": cid},
     )  # fmt: skip
-    return (f"Complaint #{cid} is filed. The constable or the watchman must now find and "
+    return (f"Complaint #{cid} is filed. The constable must now find and "
             f"arrest {agents.name_of(slug).split()[0]}; then the Warden rules.")
 
 

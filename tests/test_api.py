@@ -13,7 +13,7 @@ def test_the_api_serves_the_world_and_the_overseer_controls(settings, fake, monk
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with TestClient(create_app()) as client:
         world = client.get("/api/world").json()
-        assert len(world["agents"]) == 17 and len(world["map"]["grid"]) == 32
+        assert len(world["agents"]) == 18 and len(world["map"]["grid"]) == 32
         assert len(world["places"]) == 36 and world["paused"] is True
         assert client.get("/api/agents/mira").json()["name"] == "Mira Vance"
         assert client.get("/api/agents/nobody").status_code == 404
@@ -33,7 +33,7 @@ def test_the_desk_read_models_and_metrics_answer(settings, fake, monkeypatch):
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     with TestClient(create_app()) as client:
         metrics = client.get("/api/metrics").json()
-        assert metrics["M1 population"]["living"] == 17
+        assert metrics["M1 population"]["living"] == 18
         assert metrics["M8 economy"]["gini"] == 0.0
         matrix = client.get("/api/relationships/matrix").json()
         assert matrix["cells"]["mira"]["jonas"]["trust"] == 50
@@ -41,7 +41,8 @@ def test_the_desk_read_models_and_metrics_answer(settings, fake, monkeypatch):
         assert client.get("/api/economy").json()["treasury"] == 2000  # doc 35
         assert metrics["M8 economy"]["treasury"] == 2000  # doc 35
         lines = client.get("/api/events/export").text.strip().splitlines()
-        assert len(lines) == 17  # each villager woke up
+        assert len(lines) == 19  # each villager woke up, and the Clerk named the government
+        assert any("The Clerk announces: the" in line for line in lines)
     get_settings.cache_clear()
 
 

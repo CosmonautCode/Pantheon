@@ -97,14 +97,6 @@ const DRAW = {
     line(ctx, "#6a747b", 0.4, [[-2.8, 3], [2.8, 3]]);
     if (full) { ctx.fillStyle = "#5fa8d6"; ctx.beginPath(); ctx.ellipse(0, 1, 2.9, 0.8, 0, 0, Math.PI * 2); ctx.fill(); }
   },
-  nozzle(ctx) {
-    line(ctx, "#c9a227", 1.6, [[-4, 0], [2, 0]]); shape(ctx, "#b8942a", [[2, -1.2], [6, -0.6], [6, 0.6], [2, 1.2]]);
-  },
-  medkit(ctx) {
-    rect(ctx, "#f2f2ee", -3.5, 0, 7, 5); ctx.strokeStyle = "#b9b9b2"; ctx.lineWidth = 0.4; ctx.strokeRect(-3.5, 0, 7, 5);
-    line(ctx, "#8d8d86", 0.7, [[-1.4, 0], [-1.4, -1.2], [1.4, -1.2], [1.4, 0]]);
-    rect(ctx, "#d63a3a", -0.6, 1, 1.2, 3); rect(ctx, "#d63a3a", -1.5, 1.9, 3, 1.2);
-  },
 };
 
 // Draw prop ``name`` with the hand at screen point (sx, sy). ``facing``: 1 right, -1 left.

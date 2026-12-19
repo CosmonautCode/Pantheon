@@ -114,6 +114,7 @@ const Desk = {
     old.remove(); // el already sits after it, and stays put
     el.id = "page";
     el.scrollTop = scroll;
+    Desk.keep?.scroll?.(el, kept);
     if (tab) Desk.busy = false; // a tab switch may have cut short a page change that set it
   },
   // Old page -> skeleton (only if the page is slow) -> new page, each step a crossfade.

@@ -1,4 +1,4 @@
-"""The Olive Grove and Press (doc 25 phase 3): Jonas's second field on Lemonos and Mancia."""
+"""The Olive Grove and Press (doc 25 phase 3): a field on Lemonos and Mancia that starts vacant."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from app.foundation.database_service.repositories import bodies
 from app.sim.turn_service import get_turn_manager
 from app.world.item_service.functions import boat_trade, inventory
 from app.world.map_service.functions import custom, places, tiles
+from app.world.work_service import get_work_manager
 from tests.fakes import call
 
 
@@ -40,7 +41,10 @@ def test_the_grove_is_reached_by_name_only_where_it_exists(lemnos):
     assert places.resolve("the olive grove") is None
 
 
-async def test_jonas_picks_olives_and_presses_oil_that_the_boat_buys(world, lemnos):
+async def test_the_olive_groves_keeper_picks_olives_and_presses_oil_that_the_boat_buys(
+    world, lemnos
+):
+    get_work_manager().assign_job("jonas", "olive_grove", 1, "a test")  # plan 37: it starts vacant
     bodies.update("jonas", place="olive_grove", energy=80)
     for round_no in (2, 3, 4):
         world.script["jonas"] = [

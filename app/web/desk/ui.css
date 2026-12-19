@@ -191,6 +191,7 @@ a.who:hover { text-decoration: underline; }
 .rel-page .matrix { width: auto; border-collapse: separate; border-spacing: 2px; }
 .rel-page .matrix th, .rel-page .matrix td { padding: 2px 4px; font-size: 11px; border: 0; }
 .rel-page .matrix td.rel { min-width: 36px; height: 30px; line-height: 1.1; border-radius: 4px; }
+.rel-page .matrix td.self { background: var(--line); opacity: 0.35; border-radius: 4px; }
 .rel-page .matrix td.rel small { font-size: 10px; opacity: 0.8; }
 .rel-page .matrix thead th { position: sticky; top: 0; background: var(--panel); z-index: 2; }
 .rel-page .matrix tbody th { position: sticky; left: 0; background: var(--panel); z-index: 1; text-align: left; white-space: nowrap; }

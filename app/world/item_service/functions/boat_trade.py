@@ -16,6 +16,7 @@ from app.foundation.database_service.repositories import (
     custom_items,
     events,
     items,
+    metric_flows,
     world_state,
 )
 from app.world.economy_service import get_economy_manager
@@ -97,6 +98,7 @@ async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
         bought += 1
     if not bought:
         raise Refused(f"You cannot afford a {found.kind} at €{wholesale_price(found.kind)}.")
+    metric_flows.add(run.round, food_brought=bought if catalogue.is_food(found.kind) else 0)
     events.record(
         run,
         "wholesale",
@@ -147,6 +149,7 @@ async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
     if found.kind not in specials:
         village.take_boat_cargo(found.kind)
     inventory.grant(run.slug, found.kind)
+    metric_flows.add(run.round, food_bought=int(catalogue.is_food(found.kind)))
     events.record(
         run, "bought", f"{agents.name_of(run.slug).split()[0]} bought a {found.kind} off the boat."
     )

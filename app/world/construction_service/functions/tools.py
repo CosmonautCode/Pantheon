@@ -8,10 +8,11 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items
-from app.world.construction_service.functions import contracts
+from app.world.construction_service.functions import contracts, kinds, overlap, place_add
 
 __all__ = [
-    "TOOLS", "build_here", "check_contracts", "choose_site", "deliver_materials", "flags", "todo",
+    "TOOLS", "build_here", "buildable_places", "check_contracts", "choose_site",
+    "deliver_materials", "flags", "todo",
 ]  # fmt: skip
 
 
@@ -28,6 +29,7 @@ def _here(run: TurnRun) -> dict:
 
 async def check_contracts(ctx: RunContext[TurnRun]) -> str:
     """The village's building contracts: what is being built, where, and what it still needs."""
+    overlap.renew()
     lines = []
     for c in contracts.active():
         need, have = c["need"], c["have"]
@@ -42,7 +44,37 @@ async def check_contracts(ctx: RunContext[TurnRun]) -> str:
             f"{have['construction_material']}/{need['construction_material']}, parts "
             f"{have['parts']}/{need['parts']}; €{c['wage']} a day for builders."
         )
-    return "\n".join(lines) or "Nothing is being built."
+    return "\n".join(lines) or "Nothing is being built. buildable_places lists what can be."
+
+
+_HOW = ("To start one, put it to a vote at the Town Hall: submit_proposal with kind "
+        "construction, place (as written above), villager (the foreman) and amount (the "
+        "builders' daily wage). The Treasury pays the budget when it passes.")  # fmt: skip
+
+
+async def buildable_places(ctx: RunContext[TurnRun]) -> str:
+    """What the village can really build now, what each costs, and what is already being
+    built. Check this before you plan, promise or propose a building: anything not listed here
+    cannot be built."""
+    if not place_add.can_change():
+        return "This island's map cannot change: nothing new can be built."
+    under_way, room = {c["kind"] for c in contracts.active()}, kinds.room()
+    lines = []
+    for b in kinds.buildable():
+        cost = kinds.cost_of(b["key"])
+        if b["key"] in under_way and b["key"] != kinds.HOME:
+            continue
+        what = f"rebuild {b['name']}" if b["rebuild"] else b["name"]
+        wait = "" if cost.budget <= room else " It would dip into the Treasury's reserve."
+        lines.append(f"- {what} (place \"{b['key'].replace('_', ' ')}\"): {cost.material} "
+                     f"construction material, {cost.parts} parts, {cost.hours} work hours, "
+                     f"€{cost.budget} from the Treasury.{wait}")  # fmt: skip
+    busy = [f"#{c['id']} {c['kind'].replace('_', ' ')}" for c in contracts.active()]
+    head = "Being built now: " + ", ".join(busy) + "." if busy else "Nothing is being built now."
+    if not lines:
+        return head + " Nothing else can be built: every place stands."
+    return (f"{head}\n{kinds.room_text()}\nThe village can build:\n" + "\n".join(lines)
+            + "\n" + _HOW)  # fmt: skip
 
 
 async def choose_site(ctx: RunContext[TurnRun], contract_id: int, site: int) -> str:
@@ -123,6 +155,7 @@ def todo(slug: str) -> list[str]:
 
 
 TOOLS = (
+    ToolDef(buildable_places, minutes=2),
     ToolDef(check_contracts, tier="situational", needs=frozenset({"contract_open"}), minutes=2),
     ToolDef(choose_site, tier="situational", needs=frozenset({"picks_site"}), minutes=5),
     ToolDef(deliver_materials, tier="situational", needs=frozenset({"at_site"}), minutes=5),

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 
 from app import defaults
+from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import town, world_state
 
 __all__ = ["get", "laws_lines", "set_value"]
@@ -36,5 +37,7 @@ def set_value(key: str, value: object, nation: str = "halden") -> dict:
 def laws_lines() -> list[str]:
     n = get()
     leader = n["leader"] or "nobody yet (elect a governor at the Government Hall)"
+    if leader in agents.slugs():
+        leader = agents.name_of(leader)  # the name, not the slug
     return [f"{n['name']} is an {n['kind']}. Its leader is the governor: {leader}. "
             f"Tax on wages: {n['tax_rate']}%, paid into the Treasury."]  # fmt: skip

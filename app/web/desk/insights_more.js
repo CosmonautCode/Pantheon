@@ -53,12 +53,18 @@
       afford: (el) => L(el, { title: "Hungry villagers: with and without the price of a meal", integer: true, series: [
         { name: `hungry, under €${MEAL}`, values: count((b) => b.fullness < 40 && b.cash < MEAL) },
         { name: "hungry, can pay", values: count((b) => b.fullness < 40 && b.cash >= MEAL) }] }),
-      shifts: (el) => {
-        const places = {};
-        hist.forEach((h) => Object.entries(h.shifts || {}).forEach(([p, n]) => (places[p] = (places[p] || 0) + n)));
-        const top = Object.keys(places).sort((a, b) => places[b] - places[a]).slice(0, 6);
-        L(el, { title: "Shifts worked each hour, by workplace", integer: true,
-          series: top.map((p) => ({ name: p.replace(/_/g, " "), values: hist.map((h) => (h.shifts ? h.shifts[p] || 0 : null)) })) });
+      // Running totals since the first hour of every way food comes in (made here, brought to
+      // the Market by the boat, bought in) against what is eaten. A balance that keeps falling
+      // means the village lives off its stores; one that keeps rising means it makes too much.
+      balance: (el) => {
+        const run = (key) => { let sum = 0; return hist.map((h) => (h.food_produced == null ? null : (sum += h[key] || 0))); };
+        const made = run("food_produced"), brought = run("food_brought"), bought = run("food_bought"), eaten = run("food_consumed");
+        L(el, { title: "Food balance so far: in (made, boat, bought) minus eaten", integer: true, signed: true, series: [
+          { name: "balance", values: made.map((v, i) => (v == null ? null : v + brought[i] + bought[i] - eaten[i])) },
+          { name: "made here", values: made },
+          { name: "brought by boat", values: brought },
+          { name: "bought in", values: bought },
+          { name: "eaten", values: eaten }] });
       },
       lonely: (el) => Charts.bars(el, { title: "Loneliest now: social, lowest first", fit: true, ascending: true,
         items: now().map(([s, b]) => ({ label: `${first(s)} (mood ${b.mood})`, value: b.social })) }),

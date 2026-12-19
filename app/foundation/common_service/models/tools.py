@@ -90,6 +90,9 @@ class TurnRun:
     events: list[int] = field(default_factory=list)  # world events this turn wrote
     published: int = 0  # how many of ``events`` the Viewer has already been sent
     refusals: int = 0  # refused calls whose action was given back (at most ``FREE_REFUSALS``)
+    place_open: bool = True  # whether ``place`` is open now: a move sets it again
+    shut: frozenset[str] = frozenset()  # places a law or a disaster closes this turn
+    offered: frozenset[str] = frozenset()  # every tool the model may get this turn
 
     def spend(self, minutes: int) -> None:
         """Take village time. Raises ``Refused`` when the hour cannot hold it."""

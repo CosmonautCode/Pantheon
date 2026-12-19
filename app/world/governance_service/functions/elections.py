@@ -1,7 +1,9 @@
 """Elections for Governor (plan 14 E16). Under democracy the governor serves a term; when it
 ends, or when a recall passes or a petition forces it, an election opens at the Government Hall
 for a day. Anyone may stand; the candidate with the most votes wins; a tie keeps the sitting
-governor."""
+governor. While the seat is empty under democracy, an election opens at 08:00 each day. While
+an election is open, the Clerk calls everyone to vote at ``REMIND_HOURS``, naming the candidates
+and the turnout."""
 
 from __future__ import annotations
 
@@ -12,15 +14,17 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import events, town, world_state
-from app.world.governance_service.functions import vote_rules
+from app.foundation.database_service.repositories import bodies, events, town, world_state
+from app.world.governance_service.functions import seats, vote_rules
 
 __all__ = [
-    "TOOLS", "current", "on_round", "open_election", "stand_for_governor", "term_end",
-    "todo", "vote_for_governor",
+    "EMPTY_SEAT_HOUR", "REMIND_HOURS", "TOOLS", "current", "on_round", "open_election",
+    "remind", "stand_for_governor", "term_end", "todo", "vote_for_governor",
 ]  # fmt: skip
 
 _HALL = frozenset({"town_hall"})
+EMPTY_SEAT_HOUR = 8  # the founding notice promises an election at this hour
+REMIND_HOURS = (12, 16, 20)  # the Clerk's calls to vote while an election is open
 
 
 def current() -> dict | None:
@@ -98,13 +102,29 @@ def _close(found: dict, round_no: int) -> None:
         world_state.set_value("term_start", round_no)
     else:
         winner = tally[0][0]
+        left = seats.take("mayor", winner, round_no)  # one villager, one seat
         town.set_office("mayor", winner, round_no)
         world_state.set_value("term_start", round_no)
         counts = ", ".join(f"{agents.name_of(s)} {n}" for s, n in tally)
         text = f"{agents.name_of(winner)} is elected governor ({counts})."
+        if left:
+            text += f" They leave the seat of {' and '.join(left)}."
     events.append(round_no, "election_result", actor="clerk", place="town_hall",
                   text=f"The Clerk announces: {text}",
                   data={"reach": "village", "public_record": True})  # fmt: skip
+
+
+def remind(found: dict, round_no: int) -> None:
+    """The Clerk calls everyone to vote: the candidates, the turnout and the close."""
+    living = sum(1 for body in bodies.all_bodies() if not body.is_dead)
+    names = ", ".join(agents.name_of(c) for c in found["candidates"])
+    who = f"Candidates: {names}." if names else "Nobody stands yet: anyone may stand."
+    events.append(round_no, "clerk_notice", actor="clerk", place="town_hall",
+                  text=f"The Clerk calls everyone to vote for governor. {who} "
+                  f"{len(found['votes'])} of {living} have voted. Voting closes "
+                  f"{village_time.label(found['closes'])}: "
+                  "go to the Government Hall and vote (vote_for_governor), or stand.",
+                  data={"reach": "village"})  # fmt: skip
 
 
 def on_round(round_no: int, regime: str) -> None:
@@ -112,11 +132,17 @@ def on_round(round_no: int, regime: str) -> None:
     if found and round_no >= found["closes"]:
         _close(found, round_no)
         return
+    if found and village_time.hour_of(round_no) in REMIND_HOURS and round_no > found["opened"]:
+        remind(found, round_no)
     if world_state.get("term_start") is None and town.holder("mayor"):
         world_state.set_value("term_start", round_no)  # a governor from before terms existed
     end = term_end()
-    if regime == "democracy" and end is not None and round_no >= end and not found:
+    if regime != "democracy" or found:
+        return
+    if end is not None and round_no >= end:
         open_election(round_no, "the governor's term is over")
+    elif not town.holder("mayor") and village_time.hour_of(round_no) == EMPTY_SEAT_HOUR:
+        open_election(round_no, "there is no governor")
 
 
 def todo(slug: str, round_no: int) -> list[str]:

@@ -90,4 +90,4 @@ def test_the_viewer_draws_every_style_in_every_state():
     )  # fmt: skip
     assert out.returncode == 0, out.stderr
     found = json.loads(out.stdout.strip().splitlines()[-1])
-    assert found == {key: True for key in found} and len(found) == 4, (found, out.stderr)
+    assert found == {key: True for key in found} and len(found) == 5, (found, out.stderr)

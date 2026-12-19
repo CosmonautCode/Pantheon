@@ -21,6 +21,7 @@
       : `<td class="cell avg" style="background:hsl(${Math.round((v / 100) * 125)}, 65%, 86%)">${v}</td>`);
     const head = order.map((a, i) => `<th class="cell" data-c="${i}">${Desk.who(a.slug)}</th>`).join("");
     const rows = order.map((a) => `<tr><th>${Desk.who(a.slug)}</th>${order.map((b, i) => {
+      if (a.slug === b.slug) return `<td class="cell self" data-c="${i}"></td>`;
       const c = cell(a.slug, b.slug);
       if (!c) return `<td class="cell muted" data-c="${i}">-</td>`;
       const tip = `${first(a.slug)} about ${first(b.slug)}: ${c.level}, trust ${c.trust}, feeling ${c.feeling}, romance ${c.romance || 0}${c.opinion ? ". " + c.opinion : ""}`;

@@ -1,9 +1,10 @@
 """Reporting and arresting (doc 35, the user's rule of 2026-12-16).
 
-A witness or a victim reports a crime to an officer (the constable or the watchman) in person,
+A witness or a victim reports a crime to the officer (the constable) in person,
 or at the Watch House. The report waits. An officer must find the suspect, be at the same place,
 and arrest them: the suspect is taken to the Watch House and held, and the Warden rules on the
 case within the hour. A crime nobody reports, or a suspect nobody catches, goes unpunished.
+Stolen goods the suspect still carries go back to their owner at the arrest.
 """
 
 from __future__ import annotations
@@ -12,8 +13,8 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, justice
-from app.world.justice_service.functions import witness
+from app.foundation.database_service.repositories import bodies, events, items, justice
+from app.world.justice_service.functions import record, witness
 from app.world.map_service import get_map_manager
 
 __all__ = ["HOLD", "TOOLS", "arrest_suspect", "flags", "report_crime", "todo", "wanted"]
@@ -31,8 +32,8 @@ def wanted() -> list[dict]:
 
 
 async def report_crime(ctx: RunContext[TurnRun], villager: str) -> str:
-    """Report a crime you saw (or suffered) to the constable or the watchman: to one of them
-    here, or at the Watch House. An officer must then find and arrest the suspect.
+    """Report a crime you saw (or suffered) to the constable: in person here, or at the Watch
+    House. An officer must then find and arrest the suspect.
 
     Args:
         villager: Who did it.
@@ -44,8 +45,7 @@ async def report_crime(ctx: RunContext[TurnRun], villager: str) -> str:
     cops = witness.officers() - {run.slug}
     here = any(b.slug in cops for b in bodies.at_place(run.place))
     if run.place != get_map_manager().or_fallback("watch_house") and not here:
-        raise Refused("Report it to the constable or the watchman in person, or at the Watch "
-                      "House.")  # fmt: skip
+        raise Refused("Report it to the constable in person, or at the Watch House.")  # fmt: skip
     seen = witness.crimes_seen_by(run.slug, slug)
     if not seen:
         raise Refused(f"You did not see {agents.name_of(slug)} commit a crime that is not "
@@ -56,8 +56,34 @@ async def report_crime(ctx: RunContext[TurnRun], villager: str) -> str:
     return f"Report #{cid} is taken. An officer must now find and arrest {_first(slug)}."
 
 
+def _give_back(run: TurnRun, slug: str, cases: list[dict]) -> list[str]:
+    """Return each stolen item the suspect still carries to its owner. Returns what went back."""
+    carried = {item["id"]: item for item in items.held(slug)}
+    back, seen = [], set()
+    for crime in (c for case in cases for c in record.evidence(case)):
+        victim, kind = record.victim_of(crime), crime["data"].get("item")
+        if crime["kind"] != "stole" or not kind or crime["id"] in seen:
+            continue
+        if victim not in agents.slugs():
+            continue
+        seen.add(crime["id"])
+        exact = crime["data"].get("item_id")
+        item_id = exact if exact in carried else None
+        if exact is None:  # an older save names only the kind
+            item_id = next((i for i, item in carried.items() if item["kind"] == kind), None)
+        if item_id is None:
+            continue
+        carried.pop(item_id)
+        items.move(item_id, victim, "hand")
+        back.append(f"a {kind} to {_first(victim)}")
+        events.record(run, "returned", f"{_first(run.slug)} took a stolen {kind} from "
+                      f"{_first(slug)} and gave it back to {_first(victim)}.", target=victim,
+                      data={"reach": "village", "public_record": True})  # fmt: skip
+    return back
+
+
 async def arrest_suspect(ctx: RunContext[TurnRun], villager: str) -> str:
-    """As constable or watchman: arrest a reported suspect who is here with you. They are taken
+    """As constable: arrest a reported suspect who is here with you. They are taken
     to the Watch House, and the Warden rules on the case.
 
     Args:
@@ -72,6 +98,7 @@ async def arrest_suspect(ctx: RunContext[TurnRun], villager: str) -> str:
     if not cases:
         raise Refused(f"Nobody has reported {body.first_name} for a crime. You need a report "
                       "(or to see it yourself) before an arrest.")  # fmt: skip
+    back = _give_back(run, slug, cases)
     for case in cases:
         justice.set_status(case["id"], "open")  # the Warden rules within the hour
     cell = get_map_manager().or_fallback("watch_house")
@@ -80,7 +107,8 @@ async def arrest_suspect(ctx: RunContext[TurnRun], villager: str) -> str:
     events.record(run, "arrested", f"{_first(run.slug)} arrested {body.first_name} "
                   f"(report {numbers}) and took them to the Watch House.", target=slug,
                   data={"reach": "village", "public_record": True})  # fmt: skip
-    return f"You arrest {body.first_name} and take them to the Watch House for the Warden."
+    given = f" You return the stolen goods: {', '.join(back)}." if back else ""
+    return f"You arrest {body.first_name} and take them to the Watch House for the Warden.{given}"
 
 
 def flags(run: TurnRun) -> set[str]:

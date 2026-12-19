@@ -7,6 +7,7 @@ from app.world.map_service.functions import boards as map_boards
 from app.world.map_service.functions import check as map_check
 from app.world.map_service.functions import custom as map_custom
 from app.world.map_service.functions import hearing as map_hearing
+from app.world.map_service.functions import house_names as map_house_names
 from app.world.map_service.functions import opening as map_opening
 from app.world.map_service.functions import paths as map_paths
 from app.world.map_service.functions import places as map_places
@@ -59,6 +60,10 @@ class MapManager:
 
     def is_complete(self, data: MapData) -> bool:
         return not map_custom.missing(data) and bool(data.homes)
+
+    def name_houses(self, residents: dict[int, list[str]]) -> None:
+        """Call each house after who lives there (house number to first names)."""
+        map_house_names.name_houses(map_places.PLACES, residents)
 
     def places(self) -> list[Place]:
         return list(map_places.PLACES.values())

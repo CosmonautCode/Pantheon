@@ -15,7 +15,7 @@ from app.foundation.database_service.repositories import bodies, events, world_s
 from app.world.map_service import get_map_manager
 
 __all__ = ["LEAVE_AFTER", "empty_houses", "homeless", "leave_if_overdue", "move_in",
-           "residents", "settle"]  # fmt: skip
+           "name_houses", "residents", "settle"]  # fmt: skip
 
 LEAVE_AFTER = 48  # hours with no home before the villager leaves the island
 
@@ -29,6 +29,15 @@ def residents(home: int) -> list[str]:
     """The living villagers on the island whose house this is."""
     return [b.slug for b in bodies.all_bodies()
             if b.home == home and not b.is_dead and b.status != AWAY]  # fmt: skip
+
+
+def name_houses() -> None:
+    """Call each house after the living villagers on the island who live there."""
+    found: dict[int, list[str]] = {}
+    for body in sorted(bodies.all_bodies(), key=lambda b: b.name):
+        if body.home and not body.is_dead and body.status != AWAY:
+            found.setdefault(body.home, []).append(body.first_name)
+    get_map_manager().name_houses(found)
 
 
 def empty_houses() -> list[int]:
@@ -54,9 +63,11 @@ def move_in(slug: str, home: int, round_no: int) -> None:
         found.setdefault(slug, round_no)
     world_state.set_value("homeless_since", json.dumps(found))
     if home:
-        name = bodies.get(slug).name
+        name_houses()  # the house is called after its new resident now
+        place = get_map_manager().place(f"home_{home}")
+        house = place.name if place else f"house {home}"
         events.append(round_no, "moved_in", actor=slug, place=f"home_{home}",
-                      text=f"{name} moved into house {home}.")  # fmt: skip
+                      text=f"{bodies.get(slug).name} moved into {house}.")  # fmt: skip
 
 
 def settle(round_no: int) -> list[str]:

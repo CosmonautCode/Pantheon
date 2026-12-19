@@ -65,60 +65,85 @@ function glow(ctx, x, y, zTop, radius) {
   ctx.fillRect(sx - radius * z, sy - radius * z, radius * 2 * z, radius * 2 * z);
 }
 
+// A villager with their detailed figure (model_people.js, the user's designs of 2026-12-18): their
+// own look (model_cast.js, made up for a new agent), facing the way they walk, legs and arms
+// swinging, lying down asleep or dead, arms out as a zombie.
+function lookOf(a) {
+  const b = a.body;
+  return Cast.look(b.slug, a.colour, b.role || "");
+}
+// The way a villager faces: the way they last walked on the map (not their place on screen, which
+// the camera and the idle sway move), seen from the camera's present turn.
+function faceOf(a) {
+  if (a.moving && a._gx !== undefined) {
+    const dx = a.gx - a._gx, dy = a.gy - a._gy;
+    if (Math.hypot(dx, dy) > 0.01) a.heading = [dx, dy];
+  }
+  a._gx = a.gx; a._gy = a.gy;
+  if (!a.heading) return "se";
+  const [rx, ry] = Iso.rot(a.heading[0], a.heading[1]), [ox, oy] = Iso.rot(0, 0);
+  const sx = (rx - ox) - (ry - oy), sy = (rx - ox) + (ry - oy);  // the walk's direction on screen
+  return (sy >= 0 ? "s" : "n") + (sx >= 0 ? "e" : "w");
+}
+// Lying on the ground: the figure turned on its side (``grey``: a body, not yet buried).
+function lying(ctx, L, sx, sy, z, grey) {
+  ctx.save(); ctx.translate(sx, sy - 2 * z); ctx.rotate(-Math.PI / 2);
+  if (grey) ctx.globalAlpha = 0.85;
+  People.draw(ctx, grey ? { ...L, top: "#4f4f58", legs: "#3a3a40", skin: "#b8b4ac", coat: null, jacket: "#4f4f58" } : L, 0, 0, z, { noShadow: true });
+  ctx.restore();
+}
+
+const SIZE = 0.8;  // villagers at 80% of their designed size (the user's choice of 2026-12-18)
+
 function villager(ctx, a, now) {
-  const z = Iso.Cam.zoom, b = a.body;
+  const zoom = Iso.Cam.zoom, z = zoom * SIZE, b = a.body;
   if (b.status === "dead" && b.buried_round != null) return null; // buried: a headstone shows it
   let [sx, sy] = S(a.gx, a.gy, Ground.height(a.gx, a.gy));
   if (a.shutIn && !a.moving && b.status !== "dead") return [sx, sy - 24 * z];  // doc 35: behind the boards, out of sight
+  if (Homes.inside(a)) return [sx, sy - 24 * z];  // asleep inside the house (homes.js)
+  const L = lookOf(a);
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath(); ctx.ellipse(sx, sy, 5 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
   if (a.acting || a.selected) {
     ctx.strokeStyle = a.selected ? "#ffffff" : "#2b8fd6"; ctx.lineWidth = 1.5 * z;
     ctx.beginPath(); ctx.ellipse(sx, sy, 8 * z, 3.5 * z, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  if (b.status === "dead") { // a body lying where they fell, grey, until it is buried
-    ctx.fillStyle = "#4f4f58"; ctx.fillRect(sx - 7 * z, sy - 4 * z, 14 * z, 4 * z);
-    ctx.fillStyle = "#d8d4cc"; ctx.fillRect(sx - 11 * z, sy - 5 * z, 5 * z, 5 * z);
-    return [sx, sy - 6 * z];
-  }
+  if (b.status === "dead") { lying(ctx, L, sx, sy, z, true); return [sx, sy - 6 * z]; }  // where they fell, until buried
   // Lie down only on arrival: the status changes when the walk home starts, not when it ends.
   if ((b.status === "asleep" || b.status === "unconscious") && !a.moving) {
-    ctx.fillStyle = a.colour; ctx.fillRect(sx - 6 * z, sy - 4 * z, 12 * z, 4 * z);
-    ctx.fillStyle = "#f1c27d"; ctx.fillRect(sx - 9 * z, sy - 5 * z, 4 * z, 4 * z);
-    ctx.fillStyle = "#16324a"; ctx.font = `${Math.round(10 * z)}px Segoe UI, sans-serif`;
+    lying(ctx, L, sx, sy, z, false);
+    ctx.fillStyle = "#16324a"; ctx.font = `${Math.round(10 * zoom)}px Segoe UI, sans-serif`;
     ctx.fillText(b.status === "asleep" ? "z" : "x", sx + 4 * z, sy - 8 * z - ((now / 400) % 4) * z);
     return [sx, sy - 6 * z];
   }
   const pose = Poses.idle(a, now);  // doc 34: breathing, a head turn, a short wander
   if (!a.moving) { sx += pose.dx * 14 * z; sy += pose.dz * 7 * z - pose.dy * z; }
-  const step = a.moving ? Math.sin(now / 90) * 1.5 * z : 0;
-  ctx.fillStyle = "#3b3b4a";
-  ctx.fillRect(sx - 3 * z, sy - 6 * z + step, 2 * z, 6 * z);
-  ctx.fillRect(sx + 1 * z, sy - 6 * z - step, 2 * z, 6 * z);
+  const facing = faceOf(a), walk = a.moving ? (now / 420) % 1 : null;
   const zombie = b.status === "zombie", infected = !!a.infected;
-  ctx.fillStyle = a.colour; ctx.fillRect(sx - 4 * z, sy - 15 * z, 8 * z, 9 * z);
-  ctx.fillStyle = zombie ? "#8fa88a" : infected ? "#d8c9a0" : "#f1c27d";  // doc 35: grey-green, or pale
-  ctx.fillRect(sx - 3 * z, sy - 21 * z, 6 * z, 6 * z);
-  ctx.fillStyle = a.hair; ctx.fillRect(sx - 3 * z + pose.head * z, sy - 22 * z, 6 * z, 2 * z);
-  if (zombie) {  // arms out in front, and a bite mark
-    ctx.fillStyle = "#8fa88a"; ctx.fillRect(sx + 2 * z, sy - 14 * z + step, 8 * z, 2 * z); ctx.fillRect(sx + 2 * z, sy - 11 * z - step, 8 * z, 2 * z);
-    ctx.fillStyle = "#9b2b2b"; ctx.fillRect(sx - 3 * z, sy - 13 * z, 2 * z, 2 * z);
-    return [sx, sy - 24 * z];
+  if (zombie) {  // doc 35; their own clothes, torn, and arms out (model_responders.js)
+    Responders.zombie(ctx, L, sx, sy, z, { facing, walk, now });
+    return [sx, sy - 27 * z];
   }
-  Poses.draw(ctx, a, sx, sy, z, now);
+  const look = infected ? { ...L, skin: "#d8c9a0", blush: false } : L;  // doc 35
+  const flip = facing[1] === "w", busy = Poses.uses(a, now);
+  People.draw(ctx, look, sx, sy, z, { facing, walk, free: busy });
+  ctx.save();
+  if (flip) { ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.translate(-sx, 0); }  // the poses face the same way
+  Poses.draw(ctx, a, sx, sy, z, now, look);
+  ctx.restore();
   if (a.working) {  // doc 34: at work in a block, with the hours left
-    ctx.fillStyle = "#f3d98b"; ctx.font = `${Math.round(9 * z)}px Segoe UI, sans-serif`;
-    ctx.fillText(`\u2692 ${a.working}h`, sx + 5 * z, sy - 24 * z);
+    ctx.fillStyle = "#f3d98b"; ctx.font = `${Math.round(9 * zoom)}px Segoe UI, sans-serif`;
+    ctx.fillText(`\u2692 ${a.working}h`, sx + 5 * z, sy - 26 * z);
   }
   if (a.panic) {  // doc 35: a zombie is here
     ctx.fillStyle = "#e03b2f"; const up = Math.abs(Math.sin(now / 140)) * 2;
-    ctx.fillRect(sx - 0.9 * z, sy - (32 + up) * z, 1.8 * z, 5 * z); ctx.fillRect(sx - 0.9 * z, sy - (26 + up) * z, 1.8 * z, 1.8 * z);
+    ctx.fillRect(sx - 0.9 * z, sy - (34 + up) * z, 1.8 * z, 5 * z); ctx.fillRect(sx - 0.9 * z, sy - (28 + up) * z, 1.8 * z, 1.8 * z);
   }
   if (b.status === "detained") {
     ctx.fillStyle = "#888";
-    for (let i = -6; i <= 6; i += 3) ctx.fillRect(sx + i * z, sy - 24 * z, z, 24 * z);
+    for (let i = -6; i <= 6; i += 3) ctx.fillRect(sx + i * z, sy - 26 * z, z, 26 * z);
   }
-  return [sx, sy - 24 * z];
+  return [sx, sy - 27 * z];
 }
 
 function overseer(ctx, o, now) {
@@ -182,5 +207,5 @@ function sky(ctx, world, vw, vh, now) {
   if (world.weather === "heatwave") { ctx.fillStyle = "rgba(255,180,60,0.1)"; ctx.fillRect(0, 0, vw, vh); }
 }
 
-window.Life = { tree, stall, box, lamp, glow, villager, overseer, bubble, nameTag, sky };
+window.Life = { SIZE, tree, stall, box, lamp, glow, villager, overseer, bubble, nameTag, sky, faceOf };
 })();

@@ -12,7 +12,7 @@ from pydantic_ai import RunContext
 from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, events, world_state
+from app.foundation.database_service.repositories import bodies, events, metric_flows, world_state
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import boat_trade, catalogue
 from app.world.village_service import get_village_manager
@@ -54,6 +54,8 @@ def standing_order(round_no: int) -> dict[str, int]:
             village.add_to_market(kind)
             stock[kind] = stock.get(kind, 0) + 1
             bought[kind] = bought.get(kind, 0) + 1
+    food = sum(n for k, n in bought.items() if catalogue.is_food(k))
+    metric_flows.add(round_no, food_brought=food)
     if bought:
         listed = ", ".join(f"{n} {k}" for k, n in bought.items())
         events.append(round_no, "restocked", actor=trader, place="market",

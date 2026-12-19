@@ -13,21 +13,12 @@ from app.world.work_service.functions import shift, skills
 
 __all__ = [
     "TOOLS",
-    "WORKPLACES",
     "help_with_work",
     "study_skill",
     "teach",
     "treat_agent",
     "work",
 ]
-
-# A full day of 8 shifts (2 energy each) plus 16 waking hours (3 an hour) costs 64 of 80.
-WORKPLACES = {
-    "mira": "clinic", "jonas": "farm", "odette": "library", "rex": "watch_house",
-    "tilly": "cafe", "silas": "market", "kodi": "workshop", "bram": "press",
-    "cyrus": "town_hall", "nell": "tavern", "hugo": "bank", "agnes": "graveyard",
-    "vince": "black_market", "rosa": "port",
-}  # fmt: skip
 
 
 def _me(slug: str) -> Body:

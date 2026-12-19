@@ -131,9 +131,10 @@ def _stuck(me: Body) -> str | None:
 
 def _closed(me: Body, run: TurnRun) -> tuple[str, str | None]:
     weather = get_map_manager().weather(get_village_manager().seed(), run.round)
-    return weather, get_map_manager().closed_reason(
-        me.place, run.round, weather, extras.closed_places()
-    )
+    run.shut = extras.closed_places()  # a move during the turn checks its new place by these
+    closed = get_map_manager().closed_reason(me.place, run.round, weather, run.shut)
+    run.place_open = closed is None
+    return weather, closed
 
 
 def _gates(me: Body, run: TurnRun, closed: str | None) -> TurnView:
@@ -170,7 +171,7 @@ def prepare(run: TurnRun, trigger: list[dict]) -> Prepared:
     unseen = observations.unseen()
     who_slugs = {o["source"] for o in unseen if o["kind"] == TO_ME and o["source"]}
     who_slugs |= {e["actor"] for e in trigger if e.get("actor")}
-    who_slugs &= set(agents.slugs())
+    who_slugs &= set(agents.slugs()) - {run.slug}  # nobody is described to themselves
     rel = get_relationship_manager()
     who = "\n".join(rel.describe(s, full=True) for s in sorted(who_slugs)) or None
     defs = get_tool_manager().defs_for(view)

@@ -8,27 +8,22 @@ import json
 
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.errors import DatabaseNotConfigured
+from app.foundation.database_service.repositories import jobs as register
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["HIGH", "LOW", "SHOPS", "get", "override", "owner_of", "owners", "set_owners",
-           "set_price"]  # fmt: skip
+__all__ = ["HIGH", "LOW", "SHOPS", "get", "override", "owner_of", "owners", "set_price"]
 
 LOW, HIGH = 0.5, 3.0
 SHOPS = ("cafe", "market", "tavern", "black_market", "press")
-_owners: dict[str, str] = {}
-
-
-def set_owners(workplaces: dict[str, str]) -> None:
-    _owners.clear()
-    _owners.update({place: slug for slug, place in workplaces.items() if place in SHOPS})
 
 
 def owner_of(place: str) -> str | None:
-    return _owners.get(place)
+    """The shop's keeper (plan 37: the job register), or None."""
+    return register.keeper_of(place) if place in SHOPS else None
 
 
 def owners() -> set[str]:
-    return set(_owners.values())
+    return {slug for slug in map(owner_of, SHOPS) if slug}
 
 
 def _load() -> dict[str, dict[str, int]]:

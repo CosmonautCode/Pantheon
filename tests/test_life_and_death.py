@@ -54,7 +54,7 @@ def test_a_curse_that_leaves_some_health_kills_nobody(world):
 
 def test_striking_everyone_ends_the_world_at_once(world):
     _strike(None)
-    assert "17 by the will of Themis" in get_turn_manager().ending()["reason"]
+    assert "18 by the will of Themis" in get_turn_manager().ending()["reason"]
     assert get_village_manager().is_paused()
 
 

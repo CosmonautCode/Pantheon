@@ -7,7 +7,7 @@
 const { poly } = Ground;
 const S = (x, y, z) => Iso.screen(x, y, z);
 const IN = 7, SPIN = 1.5, OUT = 7;  // seconds: the flight in, spinning up, the flight out
-let fleet = null;  // flight id: {flight, came, left, n, facing}; null until the first snapshot
+let fleet = null;  // flight id: {flight, came, left, n, dir}; null until the first snapshot
 function pad(ctx, p, night, now) {
   const [x0, y0, x1, y1] = [p.x + 0.3, p.y + 0.3, p.x + p.w - 0.3, p.y + p.h - 0.3];
   poly(ctx, [S(x0, y0, 6.1), S(x1, y0, 6.1), S(x1, y1, 6.1), S(x0, y1, 6.1)], "#9a9a94");
@@ -25,63 +25,18 @@ function pad(ctx, p, night, now) {
   poly(ctx, [[wx, wy - 16 * Iso.Cam.zoom], [wx + 10 * Iso.Cam.zoom, wy - 14 * Iso.Cam.zoom + wave], [wx, wy - 12 * Iso.Cam.zoom]], "#f08a24");
 }
 
-// The helicopter (an Airbus H125-style light helicopter) at screen point (sx, sy), from
-// ``where``: it faces the way it flies.
+// The helicopter (model_heli.js; the user's design of 2026-12-19) where ``sky`` says: it faces
+// the way it flies across the ground, and keeps that heading while it stands. (sx, sy) are
+// unused: the model places itself in the world.
 function body(ctx, sx, sy, now, sky) {
-  // The H125 seen from the side, in its own frame: nose to the right (+x), facing turns it.
-  const z = Iso.Cam.zoom, k = KIND_LOOK[sky.kind] || KIND_LOOK.food, rotor = sky.rotor ?? 1;
-  const [gx, gy, height, dx, dy] = sky, moving = Math.hypot(dx, dy) > 0.001;
-  const [ax] = S(gx, gy, height), [bx] = S(gx + dx, gy + dy, height);
-  const facing = !moving ? sky.facing || 1 : bx >= ax ? 1 : -1;
-  if (sky.craft) sky.craft.facing = facing;  // kept while it sits on the pad
-  const [shx, shy] = S(gx, gy, 6);  // its shadow on the ground, smaller the higher it flies
-  const shade = Math.max(0.15, 1 - (height - 8) / 90);
-  ctx.fillStyle = `rgba(0,0,0,${0.22 * shade})`;
-  ctx.beginPath(); ctx.ellipse(shx, shy, 22 * z * shade, 6 * z * shade, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.scale(facing * z, z);
-  ctx.rotate(moving ? 0.12 : 0);  // the nose dips in forward flight
-  const fill = (c, draw) => { ctx.fillStyle = c; ctx.beginPath(); draw(); ctx.fill(); };
-  ctx.strokeStyle = "#3a3f45"; ctx.lineWidth = 1.2;  // the skids and their cross tubes
-  ctx.beginPath(); ctx.moveTo(-12, 9); ctx.lineTo(12, 9); ctx.quadraticCurveTo(15, 9, 15, 7);
-  ctx.moveTo(-7, 9); ctx.lineTo(-6, 4); ctx.moveTo(6, 9); ctx.lineTo(5, 4); ctx.stroke();
-  fill(k.body, () => {  // the tail boom, tapering to the fin
-    ctx.moveTo(-8, -1); ctx.lineTo(-34, -3); ctx.lineTo(-34, 0); ctx.lineTo(-8, 3); ctx.closePath();
-  });
-  fill(k.trim, () => { ctx.moveTo(-31, -3); ctx.lineTo(-36, -12); ctx.lineTo(-39, -12); ctx.lineTo(-36, 0); ctx.closePath(); });  // the fin
-  fill(k.trim, () => ctx.rect(-27, -1, 6, 1.6));  // the small horizontal stabiliser
-  fill("rgba(60,60,60,0.35)", () => ctx.ellipse(-36, -4, 1.2, 5, 0, 0, Math.PI * 2));  // tail rotor blur
-  fill(k.body, () => {  // the cabin: deep, rounded, high at the back
-    ctx.moveTo(-10, -6); ctx.quadraticCurveTo(-4, -10, 6, -9); ctx.quadraticCurveTo(15, -8, 16, 0);
-    ctx.quadraticCurveTo(15, 5, 8, 5); ctx.lineTo(-8, 5); ctx.quadraticCurveTo(-12, 2, -10, -6); ctx.closePath();
-  });
-  fill(k.trim, () => ctx.rect(-9, 1, 22, 2));  // the livery stripe
-  fill("#9fd0ee", () => {  // the big glass nose and the side windows
-    ctx.moveTo(4, -8.5); ctx.quadraticCurveTo(14, -8, 15.5, -1); ctx.lineTo(8, -1); ctx.lineTo(5, -8); ctx.closePath();
-  });
-  fill("#86b8d6", () => ctx.rect(-5, -7, 8, 5));
-  fill(k.body, () => { ctx.moveTo(-8, -9); ctx.quadraticCurveTo(-3, -13, 4, -11); ctx.lineTo(4, -9); ctx.lineTo(-8, -8); ctx.closePath(); });  // the engine cowling
-  ctx.strokeStyle = "#3a3f45"; ctx.lineWidth = 1.4;  // the rotor mast
-  ctx.beginPath(); ctx.moveTo(-1, -12); ctx.lineTo(-1, -15); ctx.stroke();
-  ctx.restore();
-  // The main rotor, drawn flat (not mirrored or tilted): a disc blur and two sweeping blades.
-  const [mx, my] = [sx - facing * z, sy - 15 * z];
-  ctx.fillStyle = `rgba(70,70,70,${0.16 * rotor})`;
-  ctx.beginPath(); ctx.ellipse(mx, my, 30 * z, 5 * z, 0, 0, Math.PI * 2); ctx.fill();
-  const spin = rotor > 0 ? (now / 35) % (Math.PI * 2) : 0.4;  // still while it waits on the ground
-  ctx.strokeStyle = "rgba(40,40,40,0.8)"; ctx.lineWidth = Math.max(1, 1.3 * z);
-  for (const a of [spin, spin + Math.PI * (2 / 3), spin + Math.PI * (4 / 3)]) {
-    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(a) * 30 * z, my + Math.sin(a) * 5 * z); ctx.stroke();
-  }
+  const [gx, gy, height, dx, dy] = sky, len = Math.hypot(dx, dy);
+  const dir = len > 0.001 ? [dx / len, dy / len] : sky.craft?.dir || [1, 0];
+  if (sky.craft) sky.craft.dir = dir;
+  const h = HeliModel.heli(gx, gy, height + 1.2, dir, sky.kind, { now, rotor: sky.rotor ?? 1 });
+  h.first.forEach(([, f]) => f(ctx));
+  Eng.scene(h.items, ctx);
+  h.last[1](ctx);
 }
-// Liveries by what it carries.
-const KIND_LOOK = {
-  firefighters: { body: "#c8352a", trim: "#f2f2ee" },
-  medics: { body: "#f2f2ee", trim: "#d63a3a" },
-  soldiers: { body: "#56613f", trim: "#3a4230" },
-  food: { body: "#2f6fb3", trim: "#f2f2ee" },
-};
 
 // Follow the server's list: new flights fly in, flights gone from it fly off.
 function update(flights, now) {
@@ -93,7 +48,7 @@ function update(flights, now) {
     const taken = new Set([...fleet.values()].filter((c) => c.flight.place === f.place).map((c) => c.n));
     let n = 0;
     while (taken.has(n)) n++;
-    fleet.set(f.id, { flight: f, came: first ? -1e9 : now, left: null, n, facing: -1 });  // there before this page opened: on the ground
+    fleet.set(f.id, { flight: f, came: first ? -1e9 : now, left: null, n, dir: null });  // there before this page opened: on the ground
   }
   for (const [id, craft] of fleet) {
     if (!(flights || []).some((f) => f.id === id) && craft.left === null) craft.left = now;
@@ -124,19 +79,28 @@ function craft(places, now) {
     };
     const [x, y, h] = at(now), [x2, y2] = at(now + 50);
     const one = [x, y, h, x2 - x, y2 - y], since = (now - c.came) / 1000;
-    one.kind = c.flight.kind; one.craft = c; one.facing = c.facing;
+    one.kind = c.flight.kind; one.craft = c;
     one.rotor = c.left !== null || since < IN ? 1 : Math.max(0, 1 - (since - IN) / 3);
     one.flying = c.left !== null || since < IN;
     found.push(one);
   }
   return found;
 }
+// The food crate (the user's design of 2026-12-19): slatted, on a pallet, strapped, with a white
+// cross, until it is empty.
 function crate(ctx, c, places) {
-  const p = c && c.left > 0 ? places[c.place] : null;
+  const p = c && c.left > 0 ? places[c.place] : null, E = Eng;
   if (!p) return;
-  const [sx, sy] = S(p.x + p.w / 2, p.y + p.h / 2, 6), z = Iso.Cam.zoom;
-  ctx.fillStyle = "#8a6a3a"; ctx.fillRect(sx - 8 * z, sy - 9 * z, 16 * z, 9 * z);
-  ctx.fillStyle = "#e8e2d0"; ctx.fillRect(sx - 6 * z, sy - 7 * z, 12 * z, 2 * z);
+  const x = p.x + p.w / 2, y = p.y + p.h / 2;
+  const x0 = x - 0.5, y0 = y - 0.4, x1 = x + 0.5, y1 = y + 0.4, H = 13;
+  const face = (g, f, w) => {
+    for (let v = 2.6; v < H; v += 2.6) E.line(g, f, 0, v, w, v, "#6e4e2c", 0.45);
+    for (const u of [0, w - 0.08]) E.rect(g, f, u, 0, u + 0.08, H, "#7a5630");
+    for (const u of [w * 0.22, w * 0.78]) E.rect(g, f, u - 0.02, 0, u + 0.02, H, "#2f6fb3");
+    E.rect(g, f, w / 2 - 0.17, 3.4, w / 2 + 0.17, 9.8, "#2f6fb3"); E.rect(g, f, w / 2 - 0.035, 4.3, w / 2 + 0.035, 8.9, "#f4f4f2"); E.rect(g, f, w / 2 - 0.11, 5.9, w / 2 + 0.11, 7.3, "#f4f4f2");
+  };
+  E.drawFaces(ctx, E.box(x0 - 0.06, y0 - 0.06, 6, x1 + 0.06, y1 + 0.06, 8, "#8a6a42"));
+  E.drawFaces(ctx, E.box(x0, y0, 8, x1, y1, 8 + H, "#a87e4a", { s: face, n: face, e: face, w: face, topColour: "#bb9058", top: (g, f) => { for (const u of [0.22, 0.78]) E.rect(g, f, u - 0.02, 0, u + 0.02, 0.8, "#2f6fb3"); } }));
 }
 
 window.Heli = { pad, body, update, offset, landed, craft, crate };

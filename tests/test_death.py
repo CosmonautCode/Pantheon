@@ -130,7 +130,7 @@ def test_the_status_is_dead_and_old_faded_villagers_migrate_to_dead_and_buried(t
     with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute("INSERT INTO bodies (slug, name, role, home, place, status) "
                      "VALUES ('jonas', 'Jonas', 'busker', 9, 'park', 'faded')")  # fmt: skip
-    assert migrations.apply(db, migrations.WORLD_DIR) == ["0012"]
+    assert migrations.apply(db, migrations.WORLD_DIR)[0] == "0012"
     with closing(sqlite3.connect(db)) as conn:
         row = conn.execute(
             "SELECT status, buried_round FROM bodies WHERE slug = 'jonas'"

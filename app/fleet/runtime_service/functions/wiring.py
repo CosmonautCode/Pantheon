@@ -63,10 +63,6 @@ def wire() -> None:
         todo=lambda slug: get_work_manager().routine(slug, village.current_round())
     )
     economy, work = get_economy_manager(), get_work_manager()
-    banker = next((s for s, place in work.workplaces().items() if place == "bank"), None)
-    economy.set_banker(banker)
-    economy.set_shop_owners(work.workplaces())
-    work.set_owners(work.workplaces())
     turns.add_view_provider(todo=work.todo, flags=work.flags)
     turns.add_view_provider(todo=get_justice_manager().todo, flags=get_justice_manager().flags)
     disasters = get_disaster_manager()
@@ -78,8 +74,8 @@ def wire() -> None:
         todo=lambda slug: get_item_manager().pantry_todo(slug, village.current_round())
     )
     turns.add_view_provider(
-        flags=lambda run: economy.flags(run, banker),
-        todo=lambda slug: economy.todo(slug, village.current_round(), banker),
+        flags=lambda run: economy.flags(run, work.keeper_of("bank")),  # plan 37: who keeps it now
+        todo=lambda slug: economy.todo(slug, village.current_round(), work.keeper_of("bank")),
     )
     turns.add_round_hook(_economy_round)
     for hook in (
@@ -89,6 +85,7 @@ def wire() -> None:
         get_item_manager().on_round,
         a2a.on_round,
         gov.on_round,
+        building.on_round,
         get_justice_manager().on_round,
         get_narrator_manager().on_round,
         get_analytics_manager().on_round,
