@@ -227,7 +227,7 @@ function onWorldEvent(e) {
   const a = state.agents[e.actor];
   Poses.note(a, e);  // doc 34: talk, work and eat poses
   if (e.actor === "soldiers" && (e.kind === "shot" || e.kind === "zombie_shot")) Crew.fire(e.place, performance.now());  // the soldiers there
-  sounds(e);  // doc 35: shots, the fire bell, the siren
+  sounds(e);  // doc 35: one sound per event (shots, the fire bell, a hammer blow, the helicopter)
   if (NOW_EVENTS.has(e.kind)) refresh(true);  // doc 35: the Overseer's acts show at once, not next hour
   if (a && e.kind in SPEECH) { a.bubble = SPEECH[e.kind] ? e.data.line : "..."; a.bubbleUntil = performance.now() + 8000; }
   else if (a && e.kind === "emoted" && !a.moving) { a.bubble = `*${e.data.emote}*`; a.bubbleUntil = performance.now() + 3000; }
@@ -295,23 +295,19 @@ function groundDepth(p) {
   return Math.min(...[[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].map(([x, y]) => Iso.depth(x, y))) - 0.5;
 }
 
-// Doc 35: one-off sounds from events, from where they happen.
-const EVENT_SOUNDS = { shot: "shot", zombie_shot: "shot", zombie_here: "groan", fire_alarm: "bell", aid_landed: "siren" };
+// Doc 35: one-off sounds from events, from where they happen. Every sound plays once, when its
+// event happens: nothing repeats while a fire burns, a site is worked or a helicopter flies (the
+// user's rule of 2026-12-23: long-running sounds get annoying).
+const EVENT_SOUNDS = { shot: ["shot"], zombie_shot: ["shot"], zombie_here: ["groan"], fire_alarm: ["bell"],
+  aid_landed: ["rotor", "siren"], worked: ["hammer"] };
 function sounds(e) {
-  const name = EVENT_SOUNDS[e.kind], p = state.places[e.place];
-  if (!name || !p || (name === "siren" && !["medics", "firefighters"].includes(e.data?.kind))) return;
+  const p = state.places[e.place];
+  if (!EVENT_SOUNDS[e.kind] || !p || (e.kind === "worked" && e.data?.site === undefined)) return;
   const [sx, sy] = Iso.screen(p.x + p.w / 2, p.y + p.h / 2);
-  WorldSound.play(name, sx, sy, state.view.w, state.view.h);
-}
-
-// Doc 35: sounds that go on while their source is on screen.
-function ambience(now, craft) {
-  const at = (x, y) => Iso.screen(x, y), { w, h } = state.view;
-  for (const p of Object.values(state.places)) {
-    if ((p.kind === "site" || p.building) && Object.values(state.agents).some((a) => a.body?.place === p.key && a.body.status === "awake")) WorldSound.play("hammer", ...at(p.x, p.y), w, h, now);
+  for (const name of EVENT_SOUNDS[e.kind]) {
+    if (name === "siren" && !["medics", "firefighters"].includes(e.data?.kind)) continue;
+    WorldSound.play(name, sx, sy, state.view.w, state.view.h);
   }
-  for (const a of Object.values(state.agents)) if (a.body?.status === "zombie" && a.gx !== undefined) WorldSound.play("groan", ...at(a.gx, a.gy), w, h, now);
-  for (const c of craft) if (c.rotor > 0) WorldSound.play("rotor", ...at(c[0], c[1]), w, h, now);
 }
 
 function objects(now) {
@@ -373,7 +369,6 @@ function objects(now) {
   const c = w.crate && state.places[w.crate.place];
   if (c) list.push([Iso.depth(c.x + c.w / 2, c.y + c.h / 2), () => Heli.crate(ctx, w.crate, state.places)]);
   const craft = Heli.craft(state.places, now);
-  ambience(now, craft);
   for (const c of craft) list.push([Iso.depth(c[0], c[1]) + (c.flying ? 0.5 : 0), () => { const [sx, sy] = Iso.screen(c[0], c[1], c[2]); Heli.body(ctx, sx, sy, now, c); }]);
   if (state.overseer && state.replay === null) list.push([Iso.depth(state.overseer.gx, state.overseer.gy), () => (state.overseer.anchor = Life.overseer(ctx, state.overseer, now))]);
   list.sort((p, q) => p[0] - q[0]);

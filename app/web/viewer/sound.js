@@ -1,7 +1,7 @@
 // World sounds (doc 35, section 9), made in the browser with Web Audio: the fire bell, the
-// helicopter's rotor, a siren, rifle shots and hammering. A burning place makes no sound (the
-// user's rule of 2026-12-23: its whoosh and ticks were harsh). Only the zombie groans are
-// recordings. A sound plays only when its source is on screen and is quieter the
+// helicopter's rotor, a siren, rifle shots and hammering. Each plays once, when something
+// happens. No sound repeats while a fire burns or a site is worked (the user's rule of
+// 2026-12-23). Only the zombie groans are recordings. A sound plays only when its source is on screen and is quieter the
 // further it is from the middle. The volume is set on the Settings page, and starts at half.
 (() => {
 "use strict";
@@ -97,8 +97,9 @@ const SOUNDS = {
   groan,
   hammer: (ctx, k, at) => { noise(ctx, 0.8 * k, at, 0.05, 2200, "bandpass", 0.001); tone(ctx, "sine", 240, 170, 0.35 * k, at, 0.09); },
 };
-// The least time between two of the same sound, in milliseconds.
-const EVERY = { rotor: () => 520, hammer: () => 650, groan: () => 8000 + Math.random() * 8000, bell: () => 5000, siren: () => 3000, shot: () => 90 };
+// The least time between two of the same sound, in milliseconds (events that come together
+// do not stack).
+const EVERY = { rotor: () => 2000, hammer: () => 2000, groan: () => 4000, bell: () => 5000, siren: () => 3000, shot: () => 90 };
 
 // Play ``name`` from a screen point, unless it is too soon after the last.
 function play(name, sx, sy, w, h, now = performance.now()) {

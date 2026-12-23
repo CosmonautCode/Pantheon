@@ -48,4 +48,11 @@ def test_a_burning_place_makes_no_sound_but_the_fire_bell_still_rings():
     sound = (WEB / "viewer" / "sound.js").read_text("utf-8")
     viewer = (WEB / "viewer" / "viewer.js").read_text("utf-8")
     assert "fire:" not in sound and 'play("fire"' not in viewer
-    assert "bell:" in sound and 'fire_alarm: "bell"' in viewer
+    assert "bell:" in sound and 'fire_alarm: ["bell"]' in viewer
+
+
+def test_every_sound_plays_once_from_its_event_and_nothing_repeats_on_its_own():
+    viewer = (WEB / "viewer" / "viewer.js").read_text("utf-8")
+    assert "ambience" not in viewer and viewer.count("WorldSound.play(") == 1
+    for kind in ('worked: ["hammer"]', 'aid_landed: ["rotor", "siren"]', 'zombie_here: ["groan"]'):
+        assert kind in viewer, kind
