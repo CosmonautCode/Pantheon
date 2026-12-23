@@ -1,58 +1,115 @@
-Pantheon - Proprietary Software Licence
+Pantheon - End User Licence Agreement
 
 Copyright (c) 2026 CosmonautCode. All rights reserved.
+
+By downloading, installing or using Pantheon you agree to this licence. If you do not agree, do
+not download, install or use it.
 
 1. Ownership
 
 Pantheon (the "Software") includes its source code, object code, executables, designs, artwork,
-logos, documents, data files and every copy or part of them. The Software is the property of the
-copyright holder named above. It is protected by copyright law and by international treaties.
-The Software is licensed, not sold.
+models, music, sounds, characters, maps, scenarios, logos, documents and data files, and every
+copy or part of them. The Software is the property of the copyright holder named above. It is
+protected by copyright law and by international treaties. The Software is licensed, not sold.
+This licence gives you only the rights written in section 2. The copyright holder keeps every
+other right.
 
-2. No rights granted without written permission
+2. What you may do
 
-You may not do any of the following without the prior written permission of the copyright holder:
+The copyright holder gives you a free, personal, non-exclusive, non-transferable and revocable
+licence to:
 
-  a. copy, reproduce or install the Software, except as section 3 allows;
-  b. modify, translate, adapt or make derivative works of the Software;
-  c. distribute, publish, sell, rent, lease, sublicense, share, upload or otherwise make the
-     Software available to any other person;
-  d. reverse engineer, decompile or disassemble the Software, except where applicable law
-     expressly permits it despite this restriction;
-  e. remove or change any copyright notice, licence text, logo or other mark of ownership;
-  f. use the Software, its design, its systems or any part of it to build, train or offer a
-     competing product or service.
+  a. download the Software from the official Pantheon repository or its releases page;
+  b. install it and use it on computers that you own or control, for your own personal,
+     non-commercial use;
+  c. run it from its source code, unchanged, for the same personal use;
+  d. make backup copies for your own use;
+  e. make and share screenshots, videos, streams and written content that show the Software,
+     and earn money from them (for example from advertising or donations), if you do not
+     present the content as made or approved by the copyright holder;
+  f. share saves, villagers, maps and scenarios that you made with the Software, through the
+     Software's own sharing feature or as the files it makes.
 
-3. Testers
+3. What you may not do
 
-A person who receives a copy directly from the copyright holder for testing may install and use
-that copy only for the testing the copyright holder asked for, and only for the period allowed.
-That person may not pass the copy, or any access to it, to anyone else. This permission ends
-when the copyright holder says so, or when the testing ends. On that date the person must delete
-every copy.
+You may not, unless the copyright holder gives you permission in writing:
 
-4. Feedback
+  a. modify, translate, adapt or make derivative works of the Software, or publish or share a
+     changed version of it;
+  b. copy, distribute, publish, re-upload, mirror, sell, rent, lease, lend or sublicense the
+     Software or any part of it, or make it available for others to download (send people to the
+     official repository instead);
+  c. use the Software, or any part of it, for a commercial purpose, except as section 2e allows;
+  d. reverse engineer, decompile or disassemble the Software, except where the law expressly
+     permits it despite this restriction;
+  e. take out and use the Software's artwork, models, music, sounds, characters or code in any
+     other product, game, service or work;
+  f. remove or change any copyright notice, licence text, logo or other mark of ownership;
+  g. use the Software, its design, its systems or any part of it to build, train or offer a
+     competing product or service, or to train a machine learning model;
+  h. get around any technical limit in the Software, or help another person to do any of the
+     things in this section.
+
+4. The source code
+
+The source code is visible so that you can read it and run the Software from it. This does not
+make the Software open source, and it does not give you any right that section 2 does not give.
+Viewing the repository, and forking it where the code-hosting service's own terms require, are
+allowed only to the extent those terms require. A fork gives no right to change, publish or
+distribute the Software.
+
+5. Your content
+
+Your saves, and the villagers, maps and scenarios that you make, belong to you. When you share
+them with other people, you let those people use them with the Software.
+
+6. AI providers and AI output
+
+The Software sends prompts to the AI provider that you choose, or runs a model on your own
+computer. You are responsible for your own accounts and keys, and you must follow the terms of
+each provider and model that you use. What the villagers say and do comes from language models.
+It can be wrong, strange or upsetting, and it is not the copyright holder's view or advice.
+
+7. Updates
+
+The copyright holder may update, change or stop the Software at any time. This licence covers
+every update, unless an update comes with a different licence.
+
+8. Feedback
 
 If you send ideas, reports or suggestions about the Software, the copyright holder may use them
 freely and with no obligation to you.
 
-5. Third-party components
+9. Third-party components
 
 The Software uses third-party open-source components (for example Python, FastAPI, Uvicorn,
-pywebview and their dependencies). Each of those components stays under its own licence. This
-licence does not change those licences, and it does not restrict the rights they give you over
-those components alone.
+pywebview, llama.cpp and their dependencies). Each of those components stays under its own
+licence, listed in THIRD_PARTY_NOTICES.md. This licence does not change those licences, and it
+does not restrict the rights they give you over those components alone.
 
-6. No warranty
+10. No warranty
 
-The Software is provided "as is", without warranty of any kind, express or implied, including
-the warranties of merchantability, fitness for a particular purpose and non-infringement. The
-copyright holder is not liable for any claim, damage or other liability that comes from the
-Software or its use, to the full extent the law permits.
+The Software is provided "as is" and "as available", without warranty of any kind, express or
+implied, including the warranties of merchantability, fitness for a particular purpose and
+non-infringement. The copyright holder does not promise that the Software will work without
+errors or interruptions, or that it will keep your data safe. Keep your own backups.
 
-7. Termination
+11. Limitation of liability
 
-Any use that breaks this licence ends your permission to use the Software at once. You must then
-stop all use and delete every copy.
+To the full extent the law permits, the copyright holder is not liable for any direct, indirect,
+incidental, special or consequential damage, loss of data or loss of profit that comes from the
+Software or its use, even if told that such damage was possible. Nothing in this licence limits a
+liability that the law does not allow to be limited, or takes away a right that consumer law
+gives you and that cannot be taken away.
 
-For permission requests, contact the copyright holder.
+12. Termination
+
+This licence lasts until it ends. If you break it, your permission to use the Software ends at
+once, without notice. The copyright holder may also end this licence for anyone. When it ends,
+you must stop all use and delete every copy. Sections 1, 3, 4, 8, 10 and 11 continue after it
+ends.
+
+13. Contact
+
+For permission requests or questions about this licence, contact the copyright holder through the
+official Pantheon repository.

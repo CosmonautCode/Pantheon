@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/python-3.11+-3776ab?style=flat-square&labelColor=27272a" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/made%20with-uv-de5fe9?style=flat-square&labelColor=27272a" alt="Made with uv" />
   <img src="https://img.shields.io/badge/built%20on-pydantic--ai-e92063?style=flat-square&labelColor=27272a" alt="Built on Pydantic AI" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-proprietary-52525b?style=flat-square&labelColor=27272a" alt="Proprietary licence" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-free_to_play-52525b?style=flat-square&labelColor=27272a" alt="Free to play licence" /></a>
 </p>
 
 </div>
@@ -349,7 +349,7 @@ To change the logo or the splash, edit `scripts/make_icon.py` and run
 | What changed in each version | [CHANGELOG.md](CHANGELOG.md) |
 | Ideas for later versions | [BACKLOG.md](BACKLOG.md) |
 | Open-source parts and their licences | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
-| Licence terms | [LICENSE](LICENSE) |
+| What you may and may not do | [LICENSE](LICENSE) |
 
 ---
 
@@ -357,9 +357,18 @@ To change the logo or the splash, edit `scripts/make_icon.py` and run
 
 Copyright (c) 2026 CosmonautCode. All rights reserved.
 
-Pantheon is proprietary software. It is not open source. The full terms are in
-[LICENSE](LICENSE). The third-party open-source components that Pantheon uses stay under their own
-licences (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+Pantheon is free to download and play, but it is not open source. The full terms are in
+[LICENSE](LICENSE). In short:
+
+| You may | You may not |
+|---|---|
+| Download Pantheon from this repository and play it on your own computers | Change the game, or share a changed version |
+| Run it from the source code, unchanged | Re-upload, sell or redistribute the game or any part of it |
+| Make and share screenshots, videos and streams, and earn from them | Use its art, music, characters or code in other work |
+| Share your own saves, villagers, maps and scenarios | Use it to build or train a competing product or an AI model |
+
+The third-party open-source components that Pantheon uses stay under their own licences (see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 **Disclaimer:** the villagers' words and actions come from language models and can be wrong,
 strange or upsetting. Pantheon is a simulation for entertainment and study. Nothing a villager
