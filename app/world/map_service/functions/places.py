@@ -5,7 +5,7 @@ module that holds it sees the current map.
 
 from __future__ import annotations
 
-from app.world.map_service.functions import house_names
+from app.world.map_service.functions import house_names, site_names
 from app.world.map_service.functions.map_halden import HALDEN
 from app.world.map_service.functions.map_lemnos import LEMNOS
 from app.world.map_service.functions.map_mancia import MANCIA
@@ -114,4 +114,4 @@ def resolve(text: str, own_home: int | None = None) -> str | None:
     for place in PLACES.values():
         if wanted == place.name.lower().removeprefix("the ") or wanted == place.kind:
             return place.key
-    return None
+    return site_names.find(wanted, PLACES)  # "the fire station" before it stands: its site

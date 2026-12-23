@@ -7,19 +7,6 @@ branch merged into `main` starts a new minor version (0.4.0, 0.5.0). Each fix br
 `main` on its own is a patch version (0.4.1). Work committed straight to `main` before the first
 feature branch is in 0.0.1 and 0.1.x, one version for each milestone. Dates are commit dates.
 
-## [Unreleased]
-
-### Changed
-- The licence: Pantheon is free to download from its GitHub repository and to use. Nobody may
-  change, redistribute or rework it, or claim it as their own.
-
-### Removed
-- Cinema mode (the cinema button and the C key). The record button stays.
-
-### Fixed
-- Villagers in the Graveyard and at the Farm are no longer drawn behind the railings and fences
-  they stand in front of.
-
 ## [1.0.0] - 2026-12-23
 
 Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
@@ -76,19 +63,28 @@ Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
 - The Chamber always shows one whole proposal on the floor.
 - "Mainland" is now "Altis" everywhere. Kastri is now Malden.
 - The main menu shows "1.0.0" (`APP_VERSION` in `app/config.py`).
-- The licence is an end user licence for a paid game. The README is written for the public
-  release, with a flight over the island and screenshots.
+- The licence: Pantheon is free to download from its GitHub repository and to use. Nobody may
+  change, redistribute or rework it, or claim it as their own. The README is written for the
+  public release, with a flight over the island and screenshots.
 
 ### Removed
 - The Olive Grove, olives and olive oil. An older save loses any olives that it still holds.
 - Scenario goals, medals and achievements, and the scenario card over the map.
 - The Lab.
+- Cinema mode (the cinema button and the C key). The record button stays.
 
 ### Fixed
 - The map stays drawn after another tab is shown.
 - Villagers in the Park stay in front of the hedge and the benches.
 - Animals are there as soon as a world is made or opened.
 - Every "While you were away" card has a picture, also for a reached ambition.
+- Villagers in the Graveyard and at the Farm are no longer drawn behind the railings and fences
+  they stand in front of.
+- Building sites: each site is called after what will stand there ("the Fire Station building
+  site"), and `go_to` finds it by that name. The contracts say where each site is, how many
+  work hours are done, and the next step. When the materials are all in, villagers are told
+  that only work is left and to use `build_here`. Villagers can deliver and build as soon as
+  they reach a site, not only from the next hour.
 
 ## [0.5.0] - 2026-12-17
 
