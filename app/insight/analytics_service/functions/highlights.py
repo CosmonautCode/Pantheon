@@ -1,5 +1,5 @@
-"""What is worth looking at (plan 39, feature 16): how much each kind of event matters. The cinema
-camera, "While you were away" and the Chronicle all choose by these weights, so they agree."""
+"""What is worth looking at (plan 39, feature 16): how much each kind of event matters. "While you
+were away" and the Chronicle both choose by these weights, so they agree."""
 
 from __future__ import annotations
 

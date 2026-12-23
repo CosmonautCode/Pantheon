@@ -1,6 +1,6 @@
 // Keyboard use on the world page (plan 39, feature 20): pause and speed, the next or previous
 // villager, the Desk tabs by number, and ? for a list of every key. The camera keys are in
-// viewer.js, Esc in escmenu.js and C in cinema.js. The villager badges take Tab and Enter.
+// viewer.js and Esc in escmenu.js. The villager badges take Tab and Enter.
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -9,7 +9,7 @@
     ["[ and ]", "Previous or next villager (opens the card)"], ["1 to 9, 0", "The tabs across the top"],
     ["W A S D or arrows", "Move the camera"], ["Q and E", "Turn the camera"], ["+ and -", "Zoom"],
     ["R", "Back to the whole island"], ["F", "Follow the villager you chose, or the action"],
-    ["C", "Cinema mode"], ["Tab, then Enter", "Move between buttons and villagers, and press one"],
+    ["Tab, then Enter", "Move between buttons and villagers, and press one"],
     ["Esc", "Close a card or a list, or open the menu"], ["?", "This list"],
   ];
   let help = null;

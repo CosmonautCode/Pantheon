@@ -7,6 +7,15 @@ branch merged into `main` starts a new minor version (0.4.0, 0.5.0). Each fix br
 `main` on its own is a patch version (0.4.1). Work committed straight to `main` before the first
 feature branch is in 0.0.1 and 0.1.x, one version for each milestone. Dates are commit dates.
 
+## [Unreleased]
+
+### Removed
+- Cinema mode (the cinema button and the C key). The record button stays.
+
+### Fixed
+- Villagers in the Graveyard and at the Farm are no longer drawn behind the railings and fences
+  they stand in front of.
+
 ## [1.0.0] - 2026-12-23
 
 Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.

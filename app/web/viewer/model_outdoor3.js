@@ -79,10 +79,10 @@ function farm(P) {
     if (pen) flat(ctx, pen.x0 + 0.1, pen.y0 + 0.1, pen.x1 - 0.1, pen.y1 - 0.1, BASE, "#8fae5c");
     else if (shed) flat(ctx, P.x + P.w - 1.5, P.y + 0.2, P.x + P.w - 0.1, P.y + P.h - 0.1, BASE, "#a89470");
   };
-  const items = sides(P).map(([x0, y0, x1, y1, s]) => fence(x0, y0, x1, y1, gap(P, s)));
+  const items = sides(P).flatMap(([x0, y0, x1, y1, s]) => pieces(x0, y0, x1, y1, gap(P, s), fence));
   if (pen) {  // the paddock's own fence, with a gate in the middle
     const [x0, y0, x1, y1] = pen.side === "e" ? [pen.x0, pen.y0, pen.x0, pen.y1] : [pen.x0, pen.y0, pen.x1, pen.y0];
-    items.push(fence(x0, y0, x1, y1, [0.42, 0.58]));
+    items.push(...pieces(x0, y0, x1, y1, [0.42, 0.58], fence));
   }
   if (shed) {
     const s0 = shed.x0, s1 = shed.y1;
@@ -104,6 +104,21 @@ function farm(P) {
   return { ground, items };
 }
 
+// A side in pieces a tile long, each sorted at its own middle, with the gate's gap [g0, g1] (0..1
+// along the side) handed to the piece it falls in. One long side sorted at its middle drew over
+// villagers standing near its ends (the Park's hedge had the same fault). The Farm's fences and
+// the Graveyard's railings use it.
+function pieces(x0, y0, x1, y1, g, make) {
+  const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))), out = [];
+  for (let k = 0; k < n; k++) {
+    const t0 = k / n, t1 = (k + 1) / n, [ax, ay] = along(x0, y0, x1, y1, t0), [bx, by] = along(x0, y0, x1, y1, t1);
+    const lo = g ? Math.max(g[0], t0) : 1, hi = g ? Math.min(g[1], t1) : 0;
+    if (lo <= t0 && hi >= t1) continue;  // the whole piece is the gate
+    out.push(make(ax, ay, bx, by, hi > lo ? [(lo - t0) * n, (hi - t0) * n] : null));
+  }
+  return out;
+}
+
 // ---- The Graveyard: dark grass, a gravel path, railings on a stone plinth with a gate, a
 // headstone for each villager buried here, cypresses.
 function graveyard(P, graves = 0) {
@@ -113,7 +128,7 @@ function graveyard(P, graves = 0) {
     flat(ctx, P.x + 0.15, P.y + P.h - 0.55, P.x + P.w - 0.15, P.y + P.h - 0.1, BASE, "#cfc4ae");
     if (side === "s") flat(ctx, dx + 0.15, P.y + P.h - 0.1, dx + 0.85, P.y + P.h, BASE, "#cfc4ae");
   };
-  const items = sides(P).map(([x0, y0, x1, y1, s]) => OutdoorFarm.railing(x0, y0, x1, y1, gap(P, s)));
+  const items = sides(P).flatMap(([x0, y0, x1, y1, s]) => pieces(x0, y0, x1, y1, gap(P, s), OutdoorFarm.railing));
   const cols = Math.max(1, Math.floor(P.w - 0.6));
   for (let i = 0; i < graves; i++) items.push(OutdoorFarm.headstone(P.x + 0.4 + (i % cols), P.y + 0.3 + Math.floor(i / cols) * 0.9, i));
   if (side === "s") items.push(OutdoorFarm.pillar(dx + 0.05, P.y + P.h), OutdoorFarm.pillar(dx + 0.95, P.y + P.h), lamp(dx - 0.25, P.y + P.h + 0.25, 16));

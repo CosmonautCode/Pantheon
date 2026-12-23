@@ -48,7 +48,7 @@ def chronicle() -> dict:
 
 @router.get("/chronicle/away")
 def away() -> dict:
-    """The last days in a few cards, and how much each kind of event matters (cinema mode)."""
+    """The last days in a few cards, and how much each kind of event matters."""
     analytics = get_analytics_manager()
     return {"cards": analytics.away(get_village_manager().current_round()),
             "weights": analytics.event_weights()}  # fmt: skip
