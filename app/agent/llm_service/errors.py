@@ -13,6 +13,7 @@ __all__ = [
     "LlmRateLimitedError",
     "LlmTimeoutError",
     "LlmUnavailableError",
+    "ModelListFailed",
 ]
 
 
@@ -54,3 +55,7 @@ class LlmContextTooLong(LlmError):
 
 class LlmCancelled(LlmError):
     """The run was cancelled."""
+
+
+class ModelListFailed(LlmError):
+    """The online provider's model list could not be read (plan 41)."""

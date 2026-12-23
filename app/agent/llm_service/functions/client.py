@@ -1,4 +1,4 @@
-"""The OpenAI-compatible client for the NVIDIA endpoint.
+"""The OpenAI-compatible client for the online provider (NVIDIA or another, plan 41).
 
 Module-level state: one pooled ``AsyncOpenAI`` client (timeout and retries
 built in), the model id, and the last known provider state.
@@ -28,7 +28,7 @@ from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from app.agent.llm_service.errors import LlmNotReady
 from app.agent.llm_service.functions import chat_model as llm_chat_model
 from app.agent.llm_service.functions import limiter as llm_limiter
-from app.agent.llm_service.functions import provider_log
+from app.agent.llm_service.functions import provider_log, request_shape
 from app.agent.llm_service.functions import route as llm_route
 from app.agent.llm_service.models.generation import ModelState
 from app.foundation.common_service.clock import now_ms
@@ -78,9 +78,11 @@ def _cap_retry_after(response: httpx.Response) -> None:
 
 class _RateLimitedTransport(httpx.AsyncBaseTransport):
     def __init__(
-        self, api_keys: Sequence[str], transport: httpx.AsyncBaseTransport | None = None
+        self, api_keys: Sequence[str], transport: httpx.AsyncBaseTransport | None = None,
+        profile: dict | None = None,
     ) -> None:
         self._api_keys = tuple(api_keys)
+        self._profile = profile or {}
         self._transport = transport if transport is not None else httpx.AsyncHTTPTransport()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
@@ -91,7 +93,11 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
         async with llm_limiter.slot(priority=llm_limiter.current_priority(), key_index=key_index):
             # A transport made before the keys changed may hold fewer keys than the limiter.
             api_key = self._api_keys[key_index % len(self._api_keys)]
-            request.headers["Authorization"] = f"Bearer {api_key}"
+            request = request_shape.shape(request, self._profile)
+            if api_key:
+                request.headers["Authorization"] = f"Bearer {api_key}"
+            else:  # a server on this computer (Ollama, LM Studio) takes no key
+                request.headers.pop("Authorization", None)
             try:
                 response = await self._transport.handle_async_request(request)
             except httpx.TimeoutException:
@@ -140,20 +146,26 @@ class _RateLimitedTransport(httpx.AsyncBaseTransport):
 
 
 def configure(
-    *, api_keys: Sequence[str], base_url: str, model: str, timeout: float, max_retries: int
+    *, api_keys: Sequence[str], base_url: str, model: str, timeout: float, max_retries: int,
+    profile: dict | None = None, keyless: bool = False,
 ) -> None:
+    """``keyless``: the provider takes no key (one slot, no Authorization header)."""
     global _client, _model_id, _state
     _model_id = model
     api_keys = tuple(dict.fromkeys(key.strip() for key in api_keys if key and key.strip()))
-    if not api_keys:
-        _client, _state = None, ModelState(state="unconfigured", model=model, detail="no API key")
+    if not api_keys and keyless:
+        api_keys = ("",)
+    if not api_keys or not base_url or not model:
+        detail = "no API key" if not api_keys else "no address" if not base_url else "no model"
+        _client, _state = None, ModelState(state="unconfigured", model=model, detail=detail)
         return
+    transport = _RateLimitedTransport(api_keys, profile=profile)
     _client = AsyncOpenAI(
-        api_key=api_keys[0],
+        api_key=api_keys[0] or "none",
         base_url=base_url,
         timeout=timeout,
         max_retries=max_retries,
-        http_client=httpx.AsyncClient(transport=_RateLimitedTransport(api_keys)),
+        http_client=httpx.AsyncClient(transport=transport),
     )
     _state = ModelState(state="unknown", model=model)
 

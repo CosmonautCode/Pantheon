@@ -158,8 +158,9 @@ and the village grows its own history from that. You watch, and when you want to
 - **Editor** — Make your own maps and villagers.
 - **Comfort** — Text size, colour-blind chart colours, less motion, sound captions and full
   keyboard use.
-- **Your choice of AI** — NVIDIA's hosted Nemotron, or a local model on your own GPU through
-  llama.cpp, or both with automatic fallback.
+- **Your choice of AI** — Any provider that speaks the OpenAI format (NVIDIA, OpenAI, Google
+  Gemini, Anthropic, xAI, DeepSeek, Mistral, Ollama, LM Studio or your own address), or a local
+  model on your own GPU through llama.cpp, or both with automatic fallback.
 
 ---
 
@@ -210,7 +211,8 @@ uv run --group desktop python -m app.desktop
 **Requirements:**
 - Python 3.11 or later
 - [uv](https://docs.astral.sh/uv/) package manager
-- An NVIDIA API key from [build.nvidia.com](https://build.nvidia.com/), or a GPU for a local model
+- A key for an online AI provider (for example from [build.nvidia.com](https://build.nvidia.com/)),
+  Ollama or LM Studio running on your computer, or a GPU for a local model
 
 From source, everything is stored in `app/data/` (not in git): `app.db` holds the app settings and
 keys, and each simulation has its own folder under `app/data/simulations/`.
@@ -232,15 +234,19 @@ Double-click `Pantheon.exe`, or run `uv run python -m app.main` from the project
 ### 3. Choose your AI
 Open **AI** on the main menu.
 
-- **NVIDIA (hosted).** Sign in at [build.nvidia.com](https://build.nvidia.com/), open any model page
-  and choose **Get API Key**. Paste the key and press **Test**. Keys are stored encrypted on your
-  computer and never shown in full.
+- **Online.** Choose a provider in the list: NVIDIA, OpenAI, Google Gemini, Anthropic, xAI,
+  DeepSeek, Mistral, Ollama, LM Studio, or Custom for any other OpenAI-compatible address. Paste
+  the provider's key (Ollama and LM Studio need none), press **List models** and pick a model
+  that supports tool calls, then **Save** and **Test the connection**. Each provider keeps its
+  own keys. Keys are stored encrypted on your computer and never shown in full. For NVIDIA, sign
+  in at [build.nvidia.com](https://build.nvidia.com/), open any model page and choose **Get API
+  Key**.
 - **Local model.** Pantheon checks your hardware, suggests a model that fits your GPU, and
   downloads the llama.cpp engine and the model for you.
-- **Hybrid.** NVIDIA first, with the local model when an NVIDIA request fails.
+- **Hybrid.** The online provider first, with the local model when a request to it fails.
 
-> **Privacy:** with NVIDIA, each villager's prompt goes to NVIDIA's API. With a local model,
-> nothing leaves your computer. Your saves always stay on your computer.
+> **Privacy:** with an online provider, each villager's prompt goes to that provider's API. With
+> a local model, Ollama or LM Studio, nothing leaves your computer. Your saves always stay on your computer.
 
 ### 4. Start a simulation
 Choose **New simulation**. Pick a map, name the simulation, choose the villagers and the
@@ -269,7 +275,7 @@ simulation** and **Continue last** bring a simulation back where it left off.
 
 | You see | Do this |
 |---------|---------|
-| "No AI provider is set up yet" | Open **AI** on the main menu and add an NVIDIA key or a local model |
+| "No AI provider is set up yet" | Open **AI** on the main menu and set up an online provider or a local model |
 | Villagers think for a long time | The hosted model is busy. Choose a slower speed, or use a local model |
 | "Windows protected your PC" | Choose **More info**, then **Run anyway** |
 | The window stays blank on Windows 10 | Install the Microsoft Edge WebView2 runtime |

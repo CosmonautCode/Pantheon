@@ -23,6 +23,11 @@
 .ai-page h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--dim); font-weight: 600; }
 .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
 .ai-head h3 { margin: 0; }
+.ol-pick { display: flex; align-items: center; gap: 8px; }
+.ol-pick select { min-width: 160px; }
+.ol-model { display: flex; gap: 8px; width: 100%; }
+.ol-model input { flex: 1; min-width: 0; }
+#ai-nvidia .setting.block input[data-k="llm_base_url"] { width: 100%; box-sizing: border-box; }
 .ai-actions { display: flex; gap: 8px; }
 button.small { padding: 4px 10px; font-size: 12px; }
 

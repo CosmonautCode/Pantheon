@@ -7,9 +7,9 @@
   const { call, esc } = AppSettings;
   const STEPS = [
     ["#ai-chips", "What is ready", "These marks show the state of the AI at a glance. When one says \"Not ready to start a simulation\", set up one provider below first."],
-    ["#ai-provider", "Where the villagers think", "<b>NVIDIA</b>: hosted models, fast and strong, with a key from build.nvidia.com. <b>Local</b>: a model on this computer, free and private. <b>Hybrid</b>: NVIDIA first, and the local model when NVIDIA fails."],
+    ["#ai-provider", "Where the villagers think", "<b>Online</b> (the first button, named after the provider you choose below): NVIDIA, OpenAI, Gemini, Anthropic, and any other provider that speaks the OpenAI format. <b>Local</b>: a model on this computer, free and private. <b>Hybrid</b>: the online provider first, and the local model when it fails."],
     ["#ai-computer", "This computer", "What Pantheon found here: the graphics card, the processor and the memory. It decides which local models fit and how fast a turn is."],
-    ["#ai-nvidia", "NVIDIA keys", "For NVIDIA or Hybrid only: paste a key, then press Test the connection. Skip this card if you use a local model."],
+    ["#ai-nvidia", "The online provider", "Choose a provider in the list, paste its key, press List models to pick a model, then Save and Test the connection. Each provider keeps its own keys. Skip this card if you use a local model."],
     ["#ai-models", "Local models", "Models that run on this computer, best fit first, with the time one villager turn takes. Download a model, then press Use."],
     ["#ai-engine", "The local engine", "The program that runs a local model. Download it once. Pantheon picks the fastest version for your graphics card."],
   ];
@@ -20,7 +20,7 @@
 
   function last(s) {
     const m = pick(s);
-    if (!m) return ["#ai-models", "Where to start", "No tested model fits this computer well. Choose NVIDIA above and add a key, or download the model at the top of the list."];
+    if (!m) return ["#ai-models", "Where to start", "No tested model fits this computer well. Set up an online provider above, or download the model at the top of the list."];
     const turn = m.turn_minutes < 1 ? "under a minute" : `about ${m.turn_minutes} min`;
     const slow = s.hardware && !s.hardware.gpu ? `<b>${AiModels.SLOW}</b> If you still want a local model, this is the best one. ` : "";
     const quick = s.recommended.find((f) => f.fastest);

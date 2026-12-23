@@ -18,8 +18,8 @@ from app.agent.local_model_service.service import EngineNotFound, ModelNotInstal
 from app.fleet.runtime_service.functions import rounds, simulations
 from app.foundation.app_settings_service import get_app_settings_manager
 
-__all__ = ["HYBRID_KEYS", "apply", "fetch_engine", "ready", "set_provider", "status", "stop_engine",
-           "use"]  # fmt: skip
+__all__ = ["HYBRID_KEYS", "apply", "fetch_engine", "list_models", "online_name", "ready",
+           "set_provider", "status", "stop_engine", "switch_online", "use"]  # fmt: skip
 
 HYBRID_KEYS = ("hybrid_fail_limit", "hybrid_window_seconds", "hybrid_cooloff_seconds")
 
@@ -58,9 +58,13 @@ def apply() -> None:
 
 
 def _has_key() -> bool:
-    if get_app_settings_manager().api_keys():
-        return True
-    return get_llm_manager().state().state != "unconfigured"  # a key from .env
+    """The online provider is set up: its key (or none needed), its address and its model."""
+    return get_llm_manager().state().state != "unconfigured"
+
+
+def online_name() -> str:
+    """The online provider's name, for the page's words (plan 41)."""
+    return get_llm_manager().preset(get_app_settings_manager().provider())["name"]
 
 
 def _has_local(saved: dict[str, Any]) -> bool:
@@ -72,12 +76,16 @@ def ready() -> dict[str, Any]:
     saved = get_app_settings_manager().values()
     provider, key, local = saved["ai_provider"], _has_key(), _has_local(saved)
     ok = {"nvidia": key, "local": local, "hybrid": key or local}[provider]
+    name = online_name()
+    needs = get_llm_manager().preset(get_app_settings_manager().provider())["keys"] == "required"
+    online = f"Finish the {name} setup ({'key, ' if needs else ''}address and model)"
     why = None if ok else {
-        "nvidia": "Add an NVIDIA key, or choose Local and download a model.",
-        "local": "Download a local model and press Use, or choose NVIDIA and add a key.",
-        "hybrid": "Add an NVIDIA key or a local model.",
+        "nvidia": f"{online}, or choose Local and download a model.",
+        "local": f"Download a local model and press Use, or choose {name} and set it up.",
+        "hybrid": f"{online}, or download a local model.",
     }[provider]  # fmt: skip
-    return {"ready": ok, "provider": provider, "why": why, "has_key": key, "has_local": local}
+    return {"ready": ok, "provider": provider, "why": why, "has_key": key, "has_local": local,
+            "online": name}
 
 
 async def set_provider(values: dict[str, Any]) -> None:
@@ -144,13 +152,46 @@ def status() -> dict[str, Any]:
         "ready": ready(), "provider": saved["ai_provider"], "local_model": saved["local_model"],
         "local_thinking": saved["local_thinking"], "tour_done": saved["ai_tour_done"],
         "hybrid": {k: saved[k] for k in HYBRID_KEYS}, "route": llm.route(),
-        "nvidia": {"keys": saved["nvidia_keys"], "model": saved["llm_model"],
+        "nvidia": {"keys": _masked_keys(saved), "model": saved["llm_model"],
                    "base_url": saved["llm_base_url"], "rpm": saved["llm_rpm"],
                    "concurrency": saved["llm_concurrency"], "state": llm.state().state,
-                   "cooldown_s": llm.usage()["cooldown_s"]},
+                   "detail": llm.state().detail, "cooldown_s": llm.usage()["cooldown_s"],
+                   "preset": {"id": saved["llm_provider"], **public_preset(saved)}},
+        "presets": llm.presets(),
         "hardware": local.hardware(), "recommended": local.recommendations(),
         "installed": local.installed(), "downloads": local.downloads(),
         "engine": local.engine(), "engine_lines": local.engine_lines()[-12:],
         # Round mode (plan 31): shown on this page only inside a simulation.
         "round": rounds.info() if simulations.current()[0] else None,
     }  # fmt: skip
+
+
+def _masked_keys(saved: dict[str, Any]) -> list[str]:
+    provider = saved["llm_provider"]
+    if provider == "nvidia":
+        return saved["nvidia_keys"]
+    return saved["provider_keys"].get(provider, [])
+
+
+def public_preset(saved: dict[str, Any]) -> dict[str, Any]:
+    found = get_llm_manager().preset(saved["llm_provider"])
+    return {k: v for k, v in found.items() if k != "profile"}
+
+
+def switch_online(preset_id: str) -> None:
+    """Make ``preset_id`` the online provider (plan 41); its last setup, or the preset's."""
+    llm = get_llm_manager()
+    if preset_id not in {p["id"] for p in llm.presets()}:
+        raise KeyError(preset_id)
+    found = llm.preset(preset_id)
+    defaults = {"llm_base_url": found["base_url"], "llm_model": found["model"],
+                "llm_rpm": found["rpm"]}  # fmt: skip
+    get_app_settings_manager().switch_provider(preset_id, defaults)
+
+
+async def list_models() -> list[str]:
+    """The models the online provider serves, asked with its first key."""
+    app = get_app_settings_manager()
+    keys = app.api_keys()
+    base_url = app.values()["llm_base_url"]
+    return await get_llm_manager().list_models(base_url, keys[0] if keys else None)

@@ -11,7 +11,7 @@
   // Plan 30 in-game tests: on a processor alone one game hour took 20 min or more.
   const SLOW = "No graphics card found. A local model runs on the processor and is very, very slow: "
     + "in our tests one game hour took 20 minutes or more, against about 3 minutes with a graphics card. "
-    + "We recommend NVIDIA (above) instead.";
+    + "We recommend an online provider (above) instead.";
   const slowWarning = (s) => (s.hardware && !s.hardware.gpu ? `<p class="ai-slow" role="alert">${SLOW}</p>` : "");
 
   function rows(s) {

@@ -61,7 +61,7 @@
     const g = document.createElement("div");
     g.className = "ai-gate";
     g.innerHTML = `<div class="ai-gate-box" role="dialog" aria-modal="true" aria-labelledby="gate-title"><h2 id="gate-title">Please set up AI providers first</h2>
-      <p>The villagers need a model to think with. ${esc(why || "Add an NVIDIA key, or download a local model.")}</p>
+      <p>The villagers need a model to think with. ${esc(why || "Set up an online provider, or download a local model.")}</p>
       <div class="row"><button class="back" id="gate-no">Not now</button><button class="primary" id="gate-go">Set up AI</button></div></div>`;
     document.body.append(g);
     requestAnimationFrame(() => g.classList.add("open"));
@@ -100,18 +100,18 @@
     const [{ simulations, last }, ai] = await Promise.all([api("/api/sims"), api("/api/ai/ready").catch(() => null)]);
     const lastSim = simulations.find((s) => s.id === last);
     const noAi = ai && !ai.ready;
-    const aiNote = ai ? `${{ nvidia: "NVIDIA", local: "Local model", hybrid: "Hybrid: NVIDIA and a local model" }[ai.provider]}${noAi ? ", not set up" : ""}` : "Provider and models";
+    const aiNote = ai ? `${{ nvidia: ai.online, local: "Local model", hybrid: `Hybrid: ${ai.online} and a local model` }[ai.provider]}${noAi ? ", not set up" : ""}` : "Provider and models";
     const n = simulations.length;
     // With something to continue, Continue leads; otherwise New simulation does.
     const cont = lastSim ? item("m-continue", "Continue", `${lastSim.name}, day ${lastSim.day}`, { primary: true, tip: "Open it where it left off" }) : "";
     el.innerHTML = `<div class="menu-home"><h1><img class="logo" src="../pantheon.svg" alt="">PANTHEON</h1><div class="brand-rule"></div>
-      ${noAi ? '<p class="menu-hint">No AI provider is set up yet. Open <b>AI</b> to add an NVIDIA key or a local model.</p>' : ""}
+      ${noAi ? '<p class="menu-hint">No AI provider is set up yet. Open <b>AI</b> to set up an online provider or a local model.</p>' : ""}
       <nav class="menu-buttons">${cont}
         ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}
         ${item("m-scenarios", "Scenarios", "Interesting starts to play through and watch")}
         ${item("m-load", "Load simulation", n ? `${n} saved` : "Nothing saved yet", { off: !n })}
         ${item("m-editor", "Editor", "Make and change maps and agents")}
-        ${item("m-ai", "AI", aiNote, { tip: "Where the villagers think: NVIDIA, a local model, or both" })}
+        ${item("m-ai", "AI", aiNote, { tip: "Where the villagers think: an online provider, a local model, or both" })}
         ${item("m-settings", "Settings", "Music")}</nav></div>`;
     el.querySelector(".menu-item")?.focus();
     document.getElementById("m-new").onclick = async () => { if (await aiReady()) Setup.show(el, home); };

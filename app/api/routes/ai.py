@@ -1,4 +1,5 @@
-"""The AI page (plan 28): the provider, NVIDIA keys and pace, local models, the engine.
+"""The AI page (plan 28): the provider, the online provider's keys and pace (any
+OpenAI-compatible provider, plan 41), local models, the engine.
 
 Keys are never returned in full. Downloads run in the background: poll ``GET /api/ai``.
 """
@@ -10,6 +11,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.agent.llm_service.service import ModelListFailed
 from app.agent.local_model_service import get_local_model_manager
 from app.agent.local_model_service.service import (
     DownloadFailed,
@@ -76,6 +78,29 @@ async def nvidia(body: NvidiaChange, request: Request) -> dict[str, Any]:
 
 class NewKey(BaseModel):
     key: str = Field(min_length=8, max_length=400)
+
+
+class OnlineProvider(BaseModel):
+    provider: str = Field(min_length=1, max_length=40)
+
+
+@router.post("/online/provider")
+async def online_provider(body: OnlineProvider, request: Request) -> dict[str, Any]:
+    """Plan 41: another online provider. Its own keys, address and model come back."""
+    try:
+        get_runtime_manager().switch_online_provider(request.app.state.settings, body.provider)
+    except KeyError as err:
+        raise HTTPException(404, f"no provider called {body.provider}") from err
+    return get_runtime_manager().ai_status()
+
+
+@router.get("/online/models")
+async def online_models() -> dict[str, Any]:
+    """The models the online provider serves, for the model picker."""
+    try:
+        return {"models": await get_runtime_manager().list_online_models()}
+    except ModelListFailed as err:
+        raise HTTPException(502, str(err)) from err
 
 
 @router.post("/nvidia/keys")
