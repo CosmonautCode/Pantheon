@@ -12,3 +12,7 @@ docs/
 vendor/
 build/
 dist/
+
+# Project instructions for AI agents: local only, never in git
+Agents.md
+AGENTS.md
