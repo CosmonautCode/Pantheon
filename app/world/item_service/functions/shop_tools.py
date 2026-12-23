@@ -80,7 +80,9 @@ async def stock_shelf(ctx: RunContext[TurnRun], item: str, count: int = 1) -> st
         items.move(inventory.take(run.slug, found.kind), run.slug, "shop")
         put += 1
     left = len(items.held(run.slug, "shop"))
-    return f"{put} {found.kind} put on your shelf. {left} things on the shelf now."
+    back = get_economy_manager().refund(run.slug, put * round(found.price))
+    paid = f" The till pays you €{back} for it." if back else ""
+    return f"{put} {found.kind} put on your shelf. {left} things on the shelf now.{paid}"
 
 
 TOOLS = (

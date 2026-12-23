@@ -135,7 +135,7 @@ async def _economy_round(round_no: int) -> None:
     if village_time.hour_of(round_no) == 18:  # payday: employers pay the day's wages
 
         def pay(owner: str, worker: str, amount: int) -> None:
-            economy.sale(owner, worker, amount, "A day's wage")
+            economy.sale(economy.payer(owner), worker, amount, "A day's wage")
             economy.garnish(worker, amount, round_no)
 
         get_work_manager().payday(round_no, pay, economy.day_share)

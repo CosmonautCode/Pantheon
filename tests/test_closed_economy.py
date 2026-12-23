@@ -80,7 +80,8 @@ async def test_a_meal_uses_the_cafe_shelf_and_pays_the_cook(world):
     items.add("bread", "tilly", held_in="shop")
     before = economy.money_supply()["total"]
     await _turn(world, "rex", call("buy_meal"))
-    assert bodies.get("tilly").credits > 0 and bodies.get("rex").fullness >= 60
+    assert economy.means(economy.payer("tilly")) > 0  # the Kettle's till and the cook's pocket
+    assert bodies.get("rex").fullness >= 60
     assert economy.money_supply()["total"] == before
     bodies.update("rex", credits=10)
     await _turn(world, "rex", call("buy_meal"), round_no=5)

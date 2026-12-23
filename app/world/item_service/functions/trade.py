@@ -89,7 +89,8 @@ async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
     if trader != run.slug:
         price = tools_places.stall_price(found, me, True)
         try:
-            get_economy_manager().sale(trader, run.slug, price, f"A {found.kind}")
+            economy = get_economy_manager()
+            economy.sale(economy.payer(trader), run.slug, price, f"A {found.kind}")
         except Refused as err:
             items.move(item_id, run.slug, "hand")
             raise Refused(f"{_first(trader)} cannot afford it. List it yourself.") from err

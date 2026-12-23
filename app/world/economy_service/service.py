@@ -8,12 +8,16 @@ from app.world.economy_service.functions import accounts as economy_accounts
 from app.world.economy_service.functions import bank as economy_bank
 from app.world.economy_service.functions import bank_requests as economy_bank_requests
 from app.world.economy_service.functions import bank_tools as economy_bank_tools
+from app.world.economy_service.functions import books as economy_books
+from app.world.economy_service.functions import business_tools as economy_business_tools
+from app.world.economy_service.functions import businesses as economy_businesses
 from app.world.economy_service.functions import econ_rules as economy_rules
 from app.world.economy_service.functions import ledger as economy_ledger
 from app.world.economy_service.functions import payroll as economy_payroll
 from app.world.economy_service.functions import public_works as economy_public_works
 from app.world.economy_service.functions import relief as economy_relief
 from app.world.economy_service.functions import shop_prices as economy_shop_prices
+from app.world.economy_service.functions import tills as economy_tills
 from app.world.economy_service.functions import tools as economy_tools
 from app.world.economy_service.functions import workday as economy_workday
 
@@ -125,9 +129,11 @@ class EconomyManager:
     ) -> None:
         economy_payroll.on_round(round_no, workplaces, on_leave, event)
         economy_relief.on_round(round_no)
+        economy_businesses.on_round(round_no)  # plan 39: after the wages
 
     def todo(self, slug: str, round_no: int, banker: str | None) -> list[str]:
-        return economy_payroll.todo(slug, round_no, banker) + economy_public_works.todo(slug)
+        return (economy_payroll.todo(slug, round_no, banker) + economy_public_works.todo(slug)
+                + economy_business_tools.todo(slug))  # fmt: skip
 
     # --- Public works (doc 34, O5) ---------------------------------------------------------
 
@@ -138,7 +144,32 @@ class EconomyManager:
         economy_public_works.harvest(goods, count)
 
     def flags(self, run: TurnRun, banker: str | None) -> set[str]:
-        return {"banker"} if banker and run.slug == banker else set()
+        found = {"banker"} if banker and run.slug == banker else set()
+        return found | economy_business_tools.flags(run)
+
+    # --- Businesses (plan 39) --------------------------------------------------------------
+
+    def payer(self, slug: str) -> str:
+        """Who pays for a shopkeeper's stock and staff: the shop's till, or the villager."""
+        return economy_tills.payer(slug)
+
+    def hold(self, account: str, amount: int, why: str) -> None:
+        """Take money out of an account, to be paid out or released later."""
+        economy_accounts.hold(account, amount, why)
+
+    def release(self, account: str, amount: int) -> None:
+        economy_accounts.release(account, amount)
+
+    def means(self, account: str) -> int:
+        """What an account (a till or a villager) can pay now."""
+        return economy_tills.means(account)
+
+    def refund(self, slug: str, amount: int) -> int:
+        """A keeper brought stock to a shop somebody else owns: the till pays for it."""
+        return economy_books.refund(slug, amount)
+
+    def businesses(self) -> list[dict]:
+        return economy_businesses.view()
 
     def tools(self) -> tuple[ToolDef, ...]:
-        return economy_tools.TOOLS + economy_bank_tools.TOOLS
+        return economy_tools.TOOLS + economy_bank_tools.TOOLS + economy_business_tools.TOOLS

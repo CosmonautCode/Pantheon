@@ -37,6 +37,7 @@ def standing_order(round_no: int) -> dict[str, int]:
     world_state.set_value("restocked_day", day)
     if body is None or body.is_dead:
         return {}
+    payer = economy.payer(trader)
     stock, cargo, targets = village.market_stock(), village.boat_cargo(), levels()
 
     def first(kind: str) -> tuple[int, float]:  # the cheapest, then the lowest-stocked
@@ -47,9 +48,9 @@ def standing_order(round_no: int) -> dict[str, int]:
     for kind in order:
         price = boat_trade.wholesale_price(kind)
         while stock.get(kind, 0) < targets[kind] and village.boat_cargo().get(kind, 0) > 0:
-            if bodies.get(trader).credits - round(price * 1.1) < FLOAT:
+            if economy.means(payer) - round(price * 1.1) < FLOAT:
                 break
-            economy.import_purchase(trader, price, round_no, f"Restock {kind}")
+            economy.import_purchase(payer, price, round_no, f"Restock {kind}")
             village.take_boat_cargo(kind)
             village.add_to_market(kind)
             stock[kind] = stock.get(kind, 0) + 1

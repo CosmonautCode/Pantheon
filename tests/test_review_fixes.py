@@ -57,7 +57,8 @@ async def test_readers_buy_the_morning_paper_from_the_press(world):
     bodies.update("rex", place="square", credits=5)
     await _turn(world, "rex", call("read_newspaper"), round_no=2)
     await _turn(world, "rex", call("read_newspaper"), round_no=3)  # bought once a day
-    assert bodies.get("rex").credits == 4 and bodies.get("bram").credits >= 1
+    economy = get_economy_manager()  # the paper's price goes to the Press's till
+    assert bodies.get("rex").credits == 4 and economy.means(economy.payer("bram")) >= 1
 
 
 async def test_finch_works_in_the_kettles_kitchen_and_moba_gives_golf_lessons(world):

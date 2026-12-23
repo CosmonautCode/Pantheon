@@ -97,7 +97,8 @@ async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
     for _ in range(min(max(1, count), have, 20)):
         try:
             spent += economy.import_purchase(
-                run.slug, wholesale_price(found.kind), run.round, f"Wholesale {found.kind}"
+                economy.payer(run.slug), wholesale_price(found.kind), run.round,
+                f"Wholesale {found.kind}",
             )
         except Refused:
             break
