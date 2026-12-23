@@ -58,6 +58,7 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     path.write_text(json.dumps(fixtures), encoding="utf-8")
     viewer = _run("viewer", path)
     assert viewer["errors"] == []
+    assert viewer["hiddenCanvasPreserved"]
     assert viewer["calls"]["fill"] > 48 * 32  # every tile, then buildings and villagers
     assert viewer["badges"] == 18 and viewer["replayClock"].startswith("REPLAY | Day 1")
     desk = _run("desk", path)

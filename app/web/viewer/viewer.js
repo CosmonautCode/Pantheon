@@ -20,6 +20,9 @@ function hair(hex) {
 
 function resize() {
   const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  // A hidden World view (another tab open) measures 0 by 0. Sizing the canvas to that would blank
+  // it, and at night the lights pass would then draw from an empty canvas and stop the loop.
+  if (r.width < 1 || r.height < 1) return;
   const first = !state.view.w;
   // Setting a canvas size blanks it, so only do it when the size really changed.
   if (!first && Math.round(r.width) === Math.round(state.view.w) && Math.round(r.height) === Math.round(state.view.h) && dpr === state.view.dpr) return;
@@ -392,6 +395,7 @@ function lightsPass(list) {
   const { w, h, dpr } = state.view, main = ctx;
   lights ||= document.createElement("canvas");
   const size = main.canvas;  // the map, or a picture being taken (shoot)
+  if (!w || !h || !size?.width || !size?.height) return;  // nothing to draw into yet
   if (lights.width !== size.width || lights.height !== size.height) { lights.width = size.width; lights.height = size.height; }
   const l = lights.getContext("2d");
   l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over";
