@@ -12,7 +12,7 @@ from __future__ import annotations
 from random import Random
 from typing import Any
 
-__all__ = ["CHARACTERS", "advance", "first", "toward"]
+__all__ = ["CHARACTERS", "START_MONEY", "advance", "first", "toward"]
 
 CHARACTERS = ("greedy", "proud", "kind", "wary")
 _RULERS = ("Ione Marsh", "Petros Kale", "Thea Lund", "Orrin Vass", "Dimitra Sole", "Ansel Roe",
@@ -23,6 +23,7 @@ _TROUBLES = {
     "blight": ("blight killed half their crop", 15, 50),
 }
 _FLAGS = ("#7a3b69", "#3f7d4f", "#b0562c", "#4c5fa8")
+START_MONEY = 13233  # Malden's cash on day 1 (the user's choice of 2026-12-23)
 
 
 def _ruler(rng: Random, not_this: str = "") -> dict[str, str]:
@@ -35,7 +36,7 @@ def first(rng: Random) -> dict[str, Any]:
     return {"id": "malden", "name": "Malden", "full": "Malden Free Traders",
             "flag": rng.choice(_FLAGS), "governor": _ruler(rng),
             "people": rng.randint(180, 240), "food": rng.randint(14, 30),
-            "money": rng.randint(600, 1600), "mood": rng.randint(50, 70),
+            "money": START_MONEY, "mood": rng.randint(50, 70),
             "regard": 0, "tariff": 0, "closed_until": 0, "trouble": None, "last_letter": 0,
             "letter": None, "signed": [], "arrivals": 0, "welcomed": 0, "history": []}  # fmt: skip
 
