@@ -20,8 +20,8 @@ from app.foundation.common_service import agents, seeded, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, world_state
 
-__all__ = ["TOOLS", "adopt_pet", "flags", "load", "name_pet", "on_round", "owned_by", "todo",
-           "where"]  # fmt: skip
+__all__ = ["TOOLS", "adopt_pet", "flags", "load", "name_pet", "on_round", "owned_by", "settle",
+           "todo", "where"]  # fmt: skip
 
 _KEY = "pets"
 STRAY_CHANCE, MOST_STRAYS = 0.25, 2  # a stray on a boat morning; strays waiting at once
@@ -99,6 +99,14 @@ def _time_passes(found: list[dict[str, Any]], round_no: int) -> list[dict[str, A
             bodies.add_stats(owner.slug, mood=1)  # company
         kept.append(pet)
     return kept
+
+
+def settle(round_no: int) -> None:
+    """Moba's fox is there from the start, before the first hour."""
+    if defaults.ANIMALS:
+        found = load()
+        _first_pet(found, round_no)
+        _save(found)
 
 
 def on_round(round_no: int, boat_in: bool) -> None:

@@ -14,6 +14,7 @@ from app.foundation.database_service.repositories import journal, relationships
 from app.mind.memory_service import get_memory_manager
 from app.mind.relationship_service import get_relationship_manager
 from app.sim.turn_service import get_turn_manager
+from app.world.animal_service import get_animal_manager
 from app.world.governance_service import get_governance_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
@@ -106,6 +107,7 @@ def open_world(
     get_work_manager().seed_jobs(village.current_round())
     # Now, not at the first hour: a new world is paused, and its government must already show.
     get_governance_manager().found(village.current_round())
+    get_animal_manager().settle(village.current_round())  # plan 39: on the map while paused
     configure_model(settings)
     wiring.wire()
     return slugs

@@ -15,7 +15,7 @@ from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import events, jobs, world_state
 
-__all__ = ["GIVE_HOUR", "START", "give", "load"]
+__all__ = ["GIVE_HOUR", "START", "give", "load", "settle"]
 
 GIVE_HOUR = 6
 START = {"goats": 3, "hens": 6, "hungry": 0}
@@ -31,6 +31,12 @@ def _save(found: dict[str, Any]) -> None:
     world_state.set_value(_KEY, json.dumps(found))
 
 
+def settle() -> None:
+    """The herd is there from the start, before the first hour, for the map to show."""
+    if defaults.ANIMALS and not world_state.get(_KEY):
+        _save(START)
+
+
 def _fed(round_no: int) -> bool:
     """Somebody worked at the Farm in the last day."""
     worked = events.since(round_no - village_time.ROUNDS_PER_DAY, frozenset({"worked"}))
@@ -42,8 +48,7 @@ def give(round_no: int, grant) -> dict[str, int]:
     they go to the Market stall (``grant`` gets ``None``). Returns what was given."""
     if not defaults.ANIMALS:
         return {}
-    if not world_state.get(_KEY):
-        _save(START)  # the herd is there from the first hour, for the map to show
+    settle()
     if village_time.hour_of(round_no) != GIVE_HOUR or round_no < 1:
         return {}
     found = load()

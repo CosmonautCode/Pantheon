@@ -3,12 +3,15 @@ is worked, strays come on the boat to be adopted, Moba has a fox, and fishing tr
 
 from __future__ import annotations
 
+import json
+
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import bodies, events, items, jobs, world_state
 from app.foundation.sim_settings_service import get_sim_settings_manager
 from app.sim.turn_service import get_turn_manager
 from app.world.animal_service import get_animal_manager
 from app.world.animal_service.functions import farm, pets
+from app.world.village_service import get_village_manager
 from app.world.work_service import get_work_manager
 from app.world.work_service.functions import trips
 from tests.fakes import call
@@ -123,8 +126,17 @@ async def test_a_boat_lost_in_a_storm_is_searched_for_or_its_crew_drowns(world, 
     assert bodies.get("jonas").is_dead
 
 
-def test_a_world_without_animals_has_none(world):
+def test_a_new_world_has_its_herd_and_the_fox_before_the_first_hour(world):
+    assert json.loads(world_state.get("farm_animals")) == farm.START
+    assert [p["kind"] for p in pets.owned_by("moba")] == ["fox"]
+    snap = get_village_manager().snapshot(include_map=False)["animals"]
+    assert snap["farm"]["goats"] == 3 and snap["pets"][0]["owner"] == "moba"
+
+
+def test_a_world_without_animals_gets_no_new_ones(world):
     get_sim_settings_manager().set_values({"ANIMALS": False})
+    before = pets.load()
+    get_animal_manager().settle(1)
     pets.on_round(1, boat_in=True)
-    assert pets.load() == [] and world_state.get("pets_started") is None
+    assert pets.load() == before
     assert farm.give(_morning(2), lambda *_a: None) == {}

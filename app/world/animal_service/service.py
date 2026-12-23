@@ -16,6 +16,11 @@ __all__ = ["AnimalManager"]
 class AnimalManager:
     """Keeps the animals; stateless."""
 
+    def settle(self, round_no: int) -> None:
+        """A new or opened world: the herd and the first pet are there before the first hour."""
+        animal_farm.settle()
+        animal_pets.settle(round_no)
+
     async def on_round(self, round_no: int) -> None:
         animal_farm.give(round_no, self._grant)
         animal_pets.on_round(round_no, get_village_manager().boat_docked())
