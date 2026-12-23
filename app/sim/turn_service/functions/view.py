@@ -100,13 +100,28 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     return "\n".join(lines)
 
 
+WHISPERS, WHISPER_CHARS = 3, 300  # the Overseer's thoughts kept in one turn, and their length
+
+
+def _few_whispers(unseen: list[dict]) -> tuple[list[dict], int]:
+    """Only the newest few of the Overseer's thoughts, so many of them cannot fill the model's
+    context (the user's report of 2026-12-23). Returns the rest, and how many were left out."""
+    thoughts = [o for o in unseen if o["kind"] == "overseer_thought"]
+    dropped = {o["id"] for o in thoughts[:-WHISPERS]}
+    return [o for o in unseen if o["id"] not in dropped], len(dropped)
+
+
 def recently(unseen: list[dict]) -> list[str]:
     maps = get_map_manager()
-    lines = []
+    unseen, dropped = _few_whispers(unseen)
+    lines = [f"({dropped} older thoughts came to you and have faded.)"] if dropped else []
     for obs in unseen:
         place = maps.place(obs["place"]) if obs["place"] else None
         at = f" at {place.name}" if place else ""
-        lines.append(f"{village_time.label(obs['round'])}{at}: {obs['text']}")
+        text = obs["text"]
+        if obs["kind"] == "overseer_thought" and len(text) > WHISPER_CHARS:
+            text = text[:WHISPER_CHARS].rsplit(" ", 1)[0] + "..."
+        lines.append(f"{village_time.label(obs['round'])}{at}: {text}")
     return lines
 
 

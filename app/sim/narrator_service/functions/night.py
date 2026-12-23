@@ -28,13 +28,14 @@ async def night_due(round_no: int) -> int:
     if village_time.hour_of(round_no) != NIGHT_HOUR or round_no < 20:
         return 0
     done, wants = 0, get_ambition_manager()
-    for body in bodies.all_bodies():
-        if body.is_dead or agents.is_player(body.slug):  # the user writes no model diary
-            continue
+    writers = [b for b in bodies.all_bodies()  # the user writes no model diary
+               if not b.is_dead and not agents.is_player(b.slug)]  # fmt: skip
+    for body in writers:
         get_event_hub().publish(
             "system.status", state="night_work",
             text=f"Night work (02:00): {body.name}'s diary and relationship reviews "
-            f"({done + 1} of 10). Up to 40 model calls; turns resume after.",
+            f"({done + 1} of {len(writers)}). Up to "
+            f"{len(writers) * (1 + _REVIEWS_PER_NIGHT)} model calls; turns resume after.",
         )  # fmt: skip
         with agents.use(body.slug):
             await get_social_manager().nightly_diary(
