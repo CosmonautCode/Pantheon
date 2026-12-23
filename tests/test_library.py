@@ -122,5 +122,5 @@ def test_a_new_map_starts_blank_and_stays_a_draft_until_complete(settings, monke
         found = client.post("/api/editor/maps/check", json=draft).json()
         assert {p.get("need") for p in found} >= {"square", "port", "home"}
         kinds = client.get("/api/editor/places").json()
-        assert len(kinds) == 21 and {"key", "name", "w", "h"} <= set(kinds[0])  # doc 35: +3
+        assert len(kinds) == 20 and {"key", "name", "w", "h"} <= set(kinds[0])  # no grove
     get_settings.cache_clear()
