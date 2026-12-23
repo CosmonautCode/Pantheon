@@ -9,7 +9,7 @@ from random import Random
 from typing import Any
 
 from app.foundation.common_service.models.tools import Refused
-from app.foundation.database_service.repositories import town
+from app.foundation.database_service.repositories import hall_store, town
 from app.world.economy_service import get_economy_manager
 from app.world.neighbour_service.functions import state as store
 from app.world.neighbour_service.functions import treaties
@@ -92,7 +92,7 @@ def answer(state: dict[str, Any], yes: bool, round_no: int) -> str:
         economy.pay("mainland", "treasury", amount, "A grant from Altis")
         text = f"Altis sends the Treasury €{amount}."
     elif kind == "arms":
-        state["arms"] += ARMS
+        hall_store.put("m16", ARMS)  # real items in the hall's store
         text = (f"{ARMS} M16 rifles from Altis are locked in the Government Hall. The governor "
                 "decides who carries them.")
     else:

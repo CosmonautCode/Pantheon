@@ -29,7 +29,7 @@
 
   Desk.moneyCard = (m) => {
     if (!m) return "";
-    const parts = [["villagers", m.villagers, "#2b8fd6"], ["Treasury", m.treasury, "#e0a526"], ["Bank", m.bank, "#4caf7a"]];
+    const parts = [["villagers", m.villagers, "#2b8fd6"], ["Treasury", m.treasury, "#e0a526"], ["Bank", m.bank, "#4caf7a"], ["public works", m.works || 0, "#9a7bc8"]];
     const share = (v) => (m.total ? (100 * v) / m.total : 0);
     const balance = m.exports - m.imports;
     return `<div class="card2 money-card" title="A closed economy: money only enters or leaves through the boat (and the Overseer's gifts)">

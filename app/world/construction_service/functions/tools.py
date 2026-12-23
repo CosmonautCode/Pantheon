@@ -15,6 +15,7 @@ from app.world.construction_service.functions import (
     contracts,
     kinds,
     overlap,
+    payments,
     place_add,
     site_names,
 )
@@ -56,15 +57,20 @@ async def check_contracts(ctx: RunContext[TurnRun]) -> str:
             f"{round(contracts.progress(c) * 100)}% built, work {have['hours']:g}/"
             f"{need['hours']} hours, material "
             f"{have['construction_material']}/{need['construction_material']}, parts "
-            f"{have['parts']}/{need['parts']}, €{c['wage']} a day for builders. "
-            f"{site_names.step(c)}"
+            f"{have['parts']}/{need['parts']}, €{c['wage']} a day for builders and "
+            f"€{c.get('foreman_wage') or kinds.foreman_wage(c['wage'])} for the foreman, "
+            f"€{c['budget']} of its budget left. {site_names.step(c)}"
         )
     return "\n".join(lines) or "Nothing is being built. buildable_places lists what can be."
 
 
-_HOW = ("To start one, put it to a vote at the Town Hall: submit_proposal with kind "
-        "construction, place (as written above), villager (the foreman) and amount (the "
-        "builders' daily wage). The Treasury pays the budget when it passes.")  # fmt: skip
+_HOW = (
+    "To start one, put it to a vote at the Town Hall: submit_proposal with kind "
+    "construction, place (as written above), villager (the foreman), amount (the "
+    "builders' daily wage) and foreman_wage (the foreman's, usually more: they lead). The "
+    "budget is the materials at the Market price and every work hour at those wages. The "
+    "Treasury moves it to public works when it passes, and gets back what is not spent."
+)
 
 
 async def buildable_places(ctx: RunContext[TurnRun]) -> str:
@@ -74,21 +80,28 @@ async def buildable_places(ctx: RunContext[TurnRun]) -> str:
     if not place_add.can_change():
         return "This island's map cannot change: nothing new can be built."
     under_way, room = {c["kind"] for c in contracts.active()}, kinds.room()
-    lines = []
+    wage, stored, lines = kinds.MIN_WAGE, contracts.stored(), []
+    foreman = kinds.foreman_wage(wage)
     for b in kinds.buildable():
         cost = kinds.cost_of(b["key"])
+        cost = cost.half() if b["rebuild"] else cost
         if b["key"] in under_way and b["key"] != kinds.HOME:
             continue
         what = f"rebuild {b['name']}" if b["rebuild"] else b["name"]
-        wait = "" if cost.budget <= room else " It would dip into the Treasury's reserve."
+        budget = kinds.budget(cost, wage, foreman, stored)
+        wait = "" if budget <= room else " It would dip into the Treasury's reserve."
         lines.append(f"- {what} (place \"{b['key'].replace('_', ' ')}\"): {cost.material} "
-                     f"construction material, {cost.parts} parts, {cost.hours} work hours, "
-                     f"€{cost.budget} from the Treasury.{wait}")  # fmt: skip
+                     f"construction material, {cost.parts} parts, {cost.hours} work hours: "
+                     f"a budget of €{budget} at the lowest wages.{wait}")  # fmt: skip
     busy = [f"#{c['id']} {c['kind'].replace('_', ' ')}" for c in contracts.active()]
     head = "Being built now: " + ", ".join(busy) + "." if busy else "Nothing is being built now."
     if not lines:
         return head + " Nothing else can be built: every place stands."
-    return (f"{head}\n{kinds.room_text()}\nThe village can build:\n" + "\n".join(lines)
+    held = (f"The Government Hall's store holds {stored['construction_material']} construction "
+            f"material and {stored['parts']} parts: they go to the next site.\n"
+            if any(stored.values()) else "")  # fmt: skip
+    return (f"{head}\n{kinds.room_text()}\n{held}The village can build "
+            f"(builders €{wage} a day, foreman €{foreman}):\n" + "\n".join(lines)
             + "\n" + _HOW)  # fmt: skip
 
 
@@ -118,7 +131,7 @@ async def deliver_materials(ctx: RunContext[TurnRun], item: str, count: int) -> 
     held = [i for i in items.held(run.slug) if i["kind"] == kind][: max(0, count)]
     if not held:
         raise Refused(f"You carry no {kind.replace('_', ' ')}.")
-    taken = contracts.deliver(contract, run.slug, kind, len(held))
+    taken = payments.deliver(contract, run.slug, kind, len(held))
     if not taken and contract["have"][kind] >= contract["need"][kind]:
         raise Refused(f"The site has all the {kind.replace('_', ' ')} it needs. "
                       + site_names.step(contract))  # fmt: skip
@@ -128,7 +141,7 @@ async def deliver_materials(ctx: RunContext[TurnRun], item: str, count: int) -> 
         items.move(item_row["id"], None, "gone")
     events.record(run, "delivered", f"{_first(run.slug)} delivered {taken} "
                   f"{kind.replace('_', ' ')} to the building site.")  # fmt: skip
-    return f"You hand over {taken} and are paid €{taken * contracts.PRICES[kind]}."
+    return f"You hand over {taken} and are paid €{taken * kinds.PRICES[kind]}."
 
 
 async def build_here(ctx: RunContext[TurnRun]) -> str:
@@ -138,7 +151,7 @@ async def build_here(ctx: RunContext[TurnRun]) -> str:
     me = bodies.get(run.slug)
     if me is None or me.energy < 15:
         raise Refused("You are too tired to build.")
-    line = contracts.work_hour(contract, run.slug, run.round)
+    line = payments.work_hour(contract, run.slug, run.round)
     bodies.add_stats(run.slug, energy=-4)
     events.record(run, "worked", f"{_first(run.slug)} worked on the building site.",
                   data={"site": contract["id"]})  # fmt: skip

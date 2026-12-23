@@ -31,7 +31,7 @@ def _me(run: TurnRun) -> str:
 async def submit_proposal(
     ctx: RunContext[TurnRun], kind: str, text: str, villager: str | None = None,
     amount: int | None = None, place: str | None = None, tool: str | None = None,
-    office: str | None = None, details: str | None = None,
+    office: str | None = None, details: str | None = None, foreman_wage: int | None = None,
 ) -> str:  # fmt: skip
     """Put a proposal to the village vote (see the voting rules: a majority of votes cast).
 
@@ -45,7 +45,9 @@ async def submit_proposal(
             percent), repeal (amount: the law's number), or construction (build a place
             the island lacks, or rebuild a destroyed one: place, e.g. "library", "radio
             station", "fire station", "helipad" or "house"; villager: the foreman; amount:
-            the builders' daily wage), or evacuate (everyone leaves the island for good).
+            the builders' daily wage; foreman_wage: the foreman's, usually more as they
+            lead), cancel_construction (amount: the project's number; its unspent budget goes
+            back to the Treasury), or evacuate (everyone leaves the island for good).
         text: The proposal in one or two sentences, as it would read in the constitution.
         villager: For a seat (default: you), fund and ban: who it is about.
         amount: For fund: how much, in euros.
@@ -55,6 +57,7 @@ async def submit_proposal(
         office: Not needed: the seat is the kind.
         details: For curfew "from=21, to=6"; punishment "fines=3, detention=4"; wealth_tax
             "threshold=60".
+        foreman_wage: For construction: the foreman's daily wage.
     """
     run = ctx.deps
     kind = kind.strip().lower()
@@ -67,7 +70,8 @@ async def submit_proposal(
         raise Refused(f"Kinds are: {', '.join(kinds)}.")
     if kind == "office" and not villager:
         villager = agents.name_of(run.slug)  # standing for a seat oneself
-    found = proposal_forms.details(kind, villager, amount, place, tool, office, details)
+    found = proposal_forms.details(kind, villager, amount, place, tool, office, details,
+                                   foreman_wage)
     if kind == "fund":
         grants.check_once(found.get("villager"), run.round)
     if requests.only_requests():  # no vote: it goes to the governor (the user's report)

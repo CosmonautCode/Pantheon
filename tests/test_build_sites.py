@@ -10,7 +10,7 @@ from app.foundation.common_service.models.tools import Refused, TurnRun
 from app.foundation.database_service.repositories import bodies, items
 from app.sim.turn_service import get_turn_manager
 from app.world.construction_service import get_construction_manager
-from app.world.construction_service.functions import contracts, place_add, tools
+from app.world.construction_service.functions import contracts, payments, place_add, tools
 from app.world.governance_service.functions import laws
 from app.world.map_service import get_map_manager
 from app.world.map_service.functions import custom, places, tiles
@@ -86,7 +86,7 @@ def test_sites_keep_their_names_when_another_is_finished_and_after_a_reopen(own_
     library, radio = _site("library"), _site("radio_station")
     contract = _supply(contracts.get(library["id"]))
     while contracts.get(contract["id"])["status"] != "done":
-        contracts.work_hour(contracts.get(contract["id"]), "mira", 5)
+        payments.work_hour(contracts.get(contract["id"]), "mira", 5)
     assert get_map_manager().place(radio["site"]).name == "the Radio Station building site"
     custom.register(place_add.overlay(own_map))  # the world is opened again
     get_construction_manager().name_sites()

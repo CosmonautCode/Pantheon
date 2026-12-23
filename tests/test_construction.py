@@ -9,7 +9,14 @@ from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, events, items
 from app.sim.turn_service import get_turn_manager
 from app.world.construction_service import get_construction_manager
-from app.world.construction_service.functions import contracts, kinds, place_add, sites, tools
+from app.world.construction_service.functions import (
+    contracts,
+    kinds,
+    payments,
+    place_add,
+    sites,
+    tools,
+)
 from app.world.economy_service import get_economy_manager
 from app.world.governance_service.functions import laws
 from app.world.map_service import get_map_manager
@@ -62,9 +69,9 @@ def test_a_place_already_standing_cannot_be_built_again(own_map):
 
 
 def test_a_destroyed_place_is_rebuilt_at_half_cost(own_map):
-    full = kinds.cost_of("workshop").budget
+    half = kinds.budget(kinds.cost_of("workshop").half(), 14, 21)
     get_village_manager().set_condition("workshop", 0)
-    assert get_construction_manager().check("workshop") == full // 2
+    assert get_construction_manager().check("workshop") == half
 
 
 def test_a_world_on_a_built_in_map_cannot_build(world):
@@ -95,13 +102,13 @@ def test_work_stops_without_materials(own_map):
     contract = _open()
     contracts.choose_site(contract["id"], 1, "kodi", 4)
     with pytest.raises(Refused, match="needs more construction material"):
-        contracts.work_hour(contracts.get(contract["id"]), "mira", 5)
+        payments.work_hour(contracts.get(contract["id"]), "mira", 5)
 
 
 def test_a_delivery_is_paid_from_the_budget(own_map):
     contract = _open()
     bodies.update("mira", credits=0)
-    taken = contracts.deliver(contract, "mira", "parts", 2)
+    taken = payments.deliver(contract, "mira", "parts", 2)
     assert taken == 2 and bodies.get("mira").credits == 6
 
 
@@ -111,7 +118,7 @@ def test_a_finished_place_stands_on_the_map_and_survives_a_reopen(own_map):
     contract = _supply(contracts.get(contract["id"]))
     line = ""
     while contracts.get(contract["id"])["status"] != "done":
-        line = contracts.work_hour(contracts.get(contract["id"]), "mira", 5)
+        line = payments.work_hour(contracts.get(contract["id"]), "mira", 5)
     assert "is finished" in line and get_map_manager().place("library") is not None
     assert get_village_manager().condition("library") == 100
     assert get_map_manager().place(f"site_{contract['id']}") is None
@@ -128,7 +135,7 @@ def test_the_government_can_build_a_new_house(own_map):
     contracts.choose_site(contract["id"], 1, "kodi", 4)
     _supply(contracts.get(contract["id"]))
     while contracts.get(contract["id"])["status"] != "done":
-        contracts.work_hour(contracts.get(contract["id"]), "kodi", 5)
+        payments.work_hour(contracts.get(contract["id"]), "kodi", 5)
     assert len([p for p in get_map_manager().places() if p.kind == "home"]) == homes + 1
 
 
@@ -143,7 +150,7 @@ def test_materials_carried_to_the_site_are_handed_over(own_map, world):
     bodies.update("mira", place=f"site_{contract['id']}", credits=0)
     for _ in range(2):
         items.add("construction_material", "mira")
-    taken = contracts.deliver(contracts.get(contract["id"]), "mira", "construction_material", 2)
+    taken = payments.deliver(contracts.get(contract["id"]), "mira", "construction_material", 2)
     assert taken == 2
 
 
@@ -170,7 +177,7 @@ def test_the_overseer_page_lists_what_can_be_raised_with_its_size(own_map):
 async def test_buildable_places_lists_only_what_can_be_built_and_how_to_start_it(own_map):
     text = await tools.buildable_places(None)
     assert "library" in text and "helipad" in text and "submit_proposal" in text
-    assert "market" not in text.lower().split("can build:")[1]  # it stands: not on the list
+    assert '(place "market")' not in text  # it stands: not on the list
     _open("library")
     text = await tools.buildable_places(None)
     assert "Being built now: #" in text and '(place "library")' not in text

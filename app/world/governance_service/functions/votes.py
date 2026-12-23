@@ -41,6 +41,7 @@ KINDS = (
     "wealth_tax",
     "repeal",
     "construction",  # doc 35: build a place (place: its kind; villager: the foreman)
+    "cancel_construction",  # stop a building project (amount: its number); the budget returns
     "evacuate",  # doc 35: leave the island for good (in a democracy, by vote)
 )  # at the Hall (doc 34: any law kind)
 ALL_KINDS = (*KINDS, "appeal")

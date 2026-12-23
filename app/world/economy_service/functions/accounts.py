@@ -1,7 +1,8 @@
 """The closed economy (plan 15): every euro moves between accounts. Only money that crosses
 the island's edge (imports, exports, the Overseer's gifts and fines) is recorded as a money
 flow; transfers inside the island are not. Accounts are villagers
-(their cash), the Treasury, the Bank's reserve and Altis, the one account outside the
+(their cash), the Treasury, the public works account (``works_fund.py``), the Bank's reserve
+and Altis, the one account outside the
 island, reached only through the boat (and the Overseer's gifts, logged as from it). Each shop has
 a till, an account of its own (``tills.py``).
 
@@ -16,7 +17,14 @@ import json
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, metric_flows, town, world_state
-from app.world.economy_service.functions import bank, econ_rules, ledger, shop_prices, tills
+from app.world.economy_service.functions import (
+    bank,
+    econ_rules,
+    ledger,
+    shop_prices,
+    tills,
+    works_fund,
+)
 
 __all__ = [
     "BANK", "MAINLAND", "TREASURY", "export_sale", "flows", "hold", "import_purchase",
@@ -31,6 +39,8 @@ def _out(account: str, amount: int, why: str) -> None:
         return
     if account == TREASURY:
         ledger.treasury_add(-amount)
+    elif account == works_fund.WORKS:
+        works_fund.add(-amount)
     elif account == BANK:
         if bank.reserve() < amount:
             raise Refused(f"The Bank holds only €{bank.reserve()}.")
@@ -46,6 +56,8 @@ def _in(account: str, amount: int) -> None:
         return
     if account == TREASURY:
         ledger.treasury_add(amount)
+    elif account == works_fund.WORKS:
+        works_fund.add(amount)
     elif account == BANK:
         bank.add_reserve(amount)
     elif tills.is_till(account):
@@ -156,6 +168,6 @@ def money_supply() -> dict[str, int]:
     cash = sum(b.credits for b in bodies.all_bodies())
     treasury = ledger.treasury()
     reserve = bank.reserve()
-    shops = tills.total()
+    shops, works = tills.total(), works_fund.balance()
     return {"villagers": cash, "treasury": treasury, "bank": reserve, "shops": shops,
-            "total": cash + treasury + reserve + shops}  # fmt: skip
+            "works": works, "total": cash + treasury + reserve + shops + works}  # fmt: skip
