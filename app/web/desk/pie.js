@@ -3,8 +3,10 @@
 "use strict";
 (() => {
   const esc = (s) => Desk.esc(s);
-  // Evenly spread hues, alternating light and dark, so neighbours never look alike.
-  const colour = (i, n) => `hsl(${Math.round((i * 360) / Math.max(n, 1))}, ${i % 2 ? 62 : 72}%, ${i % 2 ? 42 : 55}%)`;
+  // Evenly spread hues, alternating light and dark, so neighbours never look alike. With the
+  // colour-blind setting (comfort.js) the slices take its eight safe colours in turn.
+  const safe = () => (window.Comfort?.read().colourSafe ? Comfort.SAFE : null);
+  const colour = (i, n) => safe()?.[i % safe().length] ?? `hsl(${Math.round((i * 360) / Math.max(n, 1))}, ${i % 2 ? 62 : 72}%, ${i % 2 ? 42 : 55}%)`;
 
   function arc(cx, cy, r, inner, a0, a1) {
     const p = (a, rad) => [cx + rad * Math.sin(a), cy - rad * Math.cos(a)];

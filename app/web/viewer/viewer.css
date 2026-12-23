@@ -71,6 +71,7 @@ body.replaying .stage { outline: 3px solid var(--warn); outline-offset: -3px; }
 .badge { display: flex; flex-direction: column; min-width: 0; padding: 2px 7px; white-space: nowrap;
   border: 1px solid var(--line); cursor: pointer; background: var(--soft); border-radius: 6px; }
 .badge.acting { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(43,143,214,0.35); }
+.badge.chosen { border-color: #1f5f99; background: #e4eff9; }
 .badge.dead { position: relative; background: #f6cfcb; border-color: #c0392b; }
 .badge.dead .n { color: #7a1f16; }
 .badge.dead .s { visibility: hidden; }  /* the label lies over the numbers: they mean nothing now */
