@@ -217,13 +217,9 @@ html.fade-in body { animation: page-in 0.8s ease both; }
 .hc-foot { margin-top: 6px; font-size: 11px; color: var(--dim); }
 
 /* Plan 39: the goal of a scenario, and an achievement earned. */
-.goal-card { position: absolute; right: 12px; top: 10px; width: 280px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 8px; font-size: 12px; }
-.goal-head { width: 100%; display: flex; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 6px 0; font-size: 13px; text-align: left; }
-.goal-head span { color: var(--dim); white-space: nowrap; }
-.goal-card p { margin: 6px 0 0; color: var(--dim); line-height: 1.45; } .goal-card .goal-tag { color: var(--ink); }
 
 /* Plan 39: cinema mode and the cards of the last days. */
-body.cinema .bar, body.cinema .side, body.cinema .foot, body.cinema .cam, body.cinema .hint, body.cinema .card, body.cinema .goal-card, body.cinema .tip { display: none !important; }
+body.cinema .bar, body.cinema .side, body.cinema .foot, body.cinema .cam, body.cinema .hint, body.cinema .card, body.cinema .tip { display: none !important; }
 body.cinema .layout { grid-template-columns: 1fr; }
 .cinema-line { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); max-width: min(860px, 86%); padding: 10px 20px; border-radius: 8px; background: rgba(6, 12, 16, 0.78); color: #f3efe4; font-size: 19px; line-height: 1.45; text-align: center; text-wrap: balance; pointer-events: none; }
 .cinema-line:empty { display: none; } .cinema-line.in { animation: line-in 0.5s ease-out; }

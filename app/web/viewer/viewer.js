@@ -243,7 +243,6 @@ function onMessage(msg) {
   Busy.seen(msg);
   if (msg.type === "world.event") return onWorldEvent(msg.event);
   if (msg.type === "world.ended") return window.Ending?.check();  // doc 34: the popup
-  if (msg.type === "scenario.over") return window.Goals?.check();  // plan 39
   if (msg.type === "system.status") {
     Paths.setDeadline(msg.state === "between_hours" ? msg.until_ms : 0);
     const waiting = ["rate_limit", "night_work", "printer", "summary", "hour_start"].includes(msg.state);
@@ -277,7 +276,6 @@ function onMessage(msg) {
     }
     return;
   }
-  if (msg.type === "round.ended") window.Goals?.check();
   if (msg.type.startsWith("round.") || msg.type === "aid.moved") refresh(true);  // aid.moved: the crews walk on
 }
 
@@ -632,7 +630,6 @@ async function start() {
   setOverseer((await api("/api/overseer/where")).place);
   Pantheon.subscribe(onMessage);  // live events (transport.js)
   window.Ending?.check();
-  window.Goals?.check();
   window.Away?.greet(state);
   requestAnimationFrame(frame);
 }
