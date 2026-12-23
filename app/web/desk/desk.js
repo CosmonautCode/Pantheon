@@ -3,7 +3,7 @@
 (() => {
 "use strict";
 const LIVE_PAGES = new Set(["Overview", "Agents", "Turn", "Relationships", "Rumours", "Government", "Economy", "Insights", "Events"]);
-const FADE_MS = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
+const FADE_MS = 220;
 const SKELETON_AFTER_MS = 120; // a page ready sooner fades straight in, with no skeleton between
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -28,7 +28,7 @@ async function crossfade(old, el, seq) {
   el.getBoundingClientRect(); // both start from where they are now
   el.style.opacity = "1";
   old.style.opacity = "0";
-  await wait(FADE_MS);
+  await wait(window.Comfort?.calm() ? 0 : FADE_MS);
   if (seq !== Desk.seq || !old.isConnected) return false;
   el.style.cssText = "";
   el.classList.remove("page-ghost");

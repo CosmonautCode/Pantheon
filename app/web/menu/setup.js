@@ -82,7 +82,7 @@
   }
 
   // Open or close a group of settings with a slide (none if you asked for less motion).
-  const STILL = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const STILL = Comfort.calm();
   function slide(group) {
     const body = group.querySelector(".group-body");
     if (STILL || !body.animate) { group.open = !group.open; return; }

@@ -117,7 +117,7 @@
     // canvas fills the window, or with fit: "box" its own box; it stops once it leaves the page,
     // and skips frames while it is hidden.
     function start(canvas, { cx = null, fit = "window", lines = 84 } = {}) {
-      const ctx = canvas.getContext("2d"), still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const ctx = canvas.getContext("2d"), still = Comfort.calm();
       const [lo, hi] = o.colours;
       const colours = Array.from(RAMP, (_, k) => { const a = k / (RAMP.length - 1);
         const curve = o.warm ? [a, a, a * a] : [a * a, a, a]; // cold: red comes in last; warm: blue

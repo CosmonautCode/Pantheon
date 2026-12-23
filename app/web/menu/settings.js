@@ -26,14 +26,30 @@
     try { const v = Number(JSON.parse(localStorage.getItem(SOUND_KEY) || "{}").volume); return Number.isFinite(v) ? v : 0.5; } catch { return 0.5; }
   }
 
+  // Plan 39: comfort.js keeps these and applies them at once.
+  const tick = (id, on) => `<input id="${id}" type="checkbox" ${on ? "checked" : ""}>`;
+  const comfortCard = (c) => `<section class="card2 settings-form full"><h3>Comfort</h3>
+    <div class="setting"><div class="lbl"><b>Text size</b><small>The panels and pages; the map keeps its own zoom</small></div>
+      <div class="control"><select id="cf-text">${Comfort.SIZES.map((s) => `<option value="${s}" ${s === c.text ? "selected" : ""}>${Math.round(s * 100)}%</option>`).join("")}</select></div></div>
+    <div class="setting"><div class="lbl"><b>Colour-blind chart colours</b><small>Colours that stay apart for most kinds of colour blindness</small></div>
+      <div class="control">${tick("cf-safe", c.colourSafe)}</div></div>
+    <div class="setting"><div class="lbl"><b>Less motion</b><small>No sliding, fading or moving backgrounds. On by itself if your computer asks for it</small></div>
+      <div class="control">${tick("cf-calm", c.calm)}</div></div>
+    <div class="setting"><div class="lbl"><b>Sound captions</b><small>A line at the foot of the screen names each world sound</small></div>
+      <div class="control">${tick("cf-captions", c.captions)}</div></div></section>`;
+
   function show(el, back) {
     el.innerHTML = `<div class="menu-panel settings-page"><div class="page-head"><h2>Settings</h2></div>
-      <div class="settings-grid scroll">${musicCard(Music.read())}</div>
+      <div class="settings-grid scroll">${musicCard(Music.read())}${comfortCard(Comfort.read())}</div>
       <div class="settings-save"><span class="muted">Changes apply at once.</span>${back ? '<button class="back" id="back">Back</button>' : ""}</div></div>`;
     if (back) el.querySelector("#back").onclick = back;
     const vol = el.querySelector("#music-volume");
     el.querySelector("#music-on").onchange = (e) => { Music.set({ on: e.target.checked }); vol.disabled = !e.target.checked; };
     vol.oninput = () => Music.set({ volume: Number(vol.value) / 100 });
+    el.querySelector("#cf-text").onchange = (e) => Comfort.set({ text: Number(e.target.value) });
+    el.querySelector("#cf-safe").onchange = (e) => Comfort.set({ colourSafe: e.target.checked });
+    el.querySelector("#cf-calm").onchange = (e) => Comfort.set({ calm: e.target.checked });
+    el.querySelector("#cf-captions").onchange = (e) => Comfort.set({ captions: e.target.checked });
     el.querySelector("#world-sound").oninput = (e) => {
       try { localStorage.setItem(SOUND_KEY, JSON.stringify({ volume: Number(e.target.value) / 100 })); } catch { /* private mode */ }
     };

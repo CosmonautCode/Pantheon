@@ -45,7 +45,7 @@
     sessionStorage.setItem("pantheon-away", "1");
     document.body.classList.add("leaving");
     Music.fadeOut();
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = Comfort.calm();
     setTimeout(() => { location.href = "../viewer/index.html"; }, calm ? 0 : 450);
   }
 
@@ -72,7 +72,7 @@
     g.querySelector("#gate-go").focus();
   }
 
-  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = () => Comfort.calm();
 
   // The menu fades out, the AI page is drawn, and it fades in.
   function goAi() {
