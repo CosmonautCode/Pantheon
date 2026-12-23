@@ -9,6 +9,10 @@ feature branch is in 0.0.1 and 0.1.x, one version for each milestone. Dates are 
 
 ## [Unreleased]
 
+### Changed
+- The licence: Pantheon is free to download from its GitHub repository and to use. Nobody may
+  change, redistribute or rework it, or claim it as their own.
+
 ### Removed
 - Cinema mode (the cinema button and the C key). The record button stays.
 
