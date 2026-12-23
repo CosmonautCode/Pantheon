@@ -81,6 +81,9 @@ Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
 - Villagers in the Park stay in front of the hedge and the benches.
 - Animals are there as soon as a world is made or opened.
 - Every "While you were away" card has a picture, also for a reached ambition.
+- Replay ends cleanly. The button reads "back to live" while you replay, and the bar's newest
+  hour, Esc and resume also end it. The orange outline and the bar no longer stay after a
+  replay. An hour still loading when the replay ends no longer brings it back.
 - Villagers in the Graveyard and at the Farm are no longer drawn behind the railings and fences
   they stand in front of.
 - Building sites: each site is called after what will stand there ("the Fire Station building
