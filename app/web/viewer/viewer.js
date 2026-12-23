@@ -308,7 +308,6 @@ function sounds(e) {
 function ambience(now, craft) {
   const at = (x, y) => Iso.screen(x, y), { w, h } = state.view;
   for (const p of Object.values(state.places)) {
-    if (p.fire) WorldSound.play("fire", ...at(p.x + p.w / 2, p.y + p.h / 2), w, h, now);
     if ((p.kind === "site" || p.building) && Object.values(state.agents).some((a) => a.body?.place === p.key && a.body.status === "awake")) WorldSound.play("hammer", ...at(p.x, p.y), w, h, now);
   }
   for (const a of Object.values(state.agents)) if (a.body?.status === "zombie" && a.gx !== undefined) WorldSound.play("groan", ...at(a.gx, a.gy), w, h, now);
