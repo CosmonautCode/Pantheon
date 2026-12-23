@@ -79,5 +79,25 @@
     return window.pywebview.api.save_file(name, bytes);
   }
 
-  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog, saveStats, saveFile };
+  // A whole simulation as a file (plan 39). Desktop: the app writes and reads it after a dialog.
+  // Browser: a download, and an upload of a file the user picked.
+  async function saveSimulation(simId) {
+    if (!desktop) { location.href = `/api/share/sims/${encodeURIComponent(simId)}/file`; return { saved: `${simId}.pantheon` }; }
+    await ready;
+    return window.pywebview.api.save_simulation(simId);
+  }
+  async function openSimulationFile() {
+    if (desktop) { await ready; return window.pywebview.api.open_simulation_file(); }
+    const file = await new Promise((resolve) => {
+      const input = Object.assign(document.createElement("input"), { type: "file", accept: ".pantheon" });
+      input.onchange = () => resolve(input.files[0] || null);
+      input.click();
+    });
+    if (!file) return {};
+    const r = await fetch("/api/share/sims/upload", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file });
+    const out = await r.json().catch(() => ({}));
+    return r.ok ? out : { detail: out.detail || "refused" };
+  }
+
+  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog, saveStats, saveFile, saveSimulation, openSimulationFile };
 })();

@@ -33,6 +33,7 @@ from app.api.routes import (
     pages,
     player,
     scenarios,
+    share,
     simulation,
     world,
 )
@@ -82,7 +83,7 @@ def create_app(settings: Settings | None = None, owns_world: bool = True) -> Fas
     app.state.owns_world = owns_world
     for module in (
         world, agents, insight, economy, overseer, simulation, settings_routes, menu_routes,
-        editor, scenarios, lab, pages, player, ai, arrivals,
+        editor, scenarios, lab, share, pages, player, ai, arrivals,
     ):  # fmt: skip
         app.include_router(module.router)
     app.mount("/static", pages.FreshStatic(directory=pages.WEB_DIR), name="static")  # old links
@@ -116,12 +117,14 @@ def build_host(
     *,
     push: Callable[[str], object],
     ask_path: Callable[[str], str | None],
+    ask_open: Callable[[str], str | None] = lambda kinds: None,
 ) -> bridge.Host:
     """The app for the desktop window: no server, no port (plan 33). ``push`` sends events to
-    the window, ``ask_path`` asks where to save a file."""
+    the window, ``ask_path`` asks where to save a file and ``ask_open`` which file to open."""
     get_app_settings_manager().open(settings.APP_PATH)
     app = create_app(settings=settings, owns_world=False)
-    return bridge.Host(app, lambda: world_open(settings), push=push, ask_path=ask_path)
+    return bridge.Host(app, lambda: world_open(settings), push=push, ask_path=ask_path,
+                       ask_open=ask_open)  # fmt: skip
 
 
 @asynccontextmanager

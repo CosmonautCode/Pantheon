@@ -135,12 +135,23 @@
       ${sims.length ? `<div class="sim-list scroll">${sims.map((s) => `<div class="sim"><canvas data-map="${esc(s.map)}" aria-hidden="true"></canvas>
         <div><div class="name">${esc(s.name)}</div><div class="meta">${esc(s.map)} | ${s.ended_day != null ? `ended on day ${s.ended_day}` : `day ${s.day}`} | ${ago(s.last_played)}${s.parent ? ` | branched from ${esc(s.parent.name)}, day ${s.parent.day}` : ""}</div></div>
         ${s.parent && sims.some((p) => p.id === s.parent.id) ? `<button data-compare="${esc(s.id)}" title="Set it beside the world it came from">Compare</button>` : "<span></span>"}
+        <button data-share="${esc(s.id)}" title="Save the whole world as one file to give to someone">Share</button>
         <button data-days="${esc(s.id)}" title="The nights kept of it: branch from any of them">Days</button>
         <button class="primary" data-open="${esc(s.id)}" title="Open it where it left off">Open</button>
         <button class="danger" data-del="${esc(s.id)}" title="Delete this simulation and its saves for good">Delete</button></div>`).join("")}</div>`
         : '<div class="empty-state"><p>No saved simulations yet.</p><button class="primary" id="first">New simulation</button></div>'}
-      <div class="panel-foot"><button class="back" id="back">Back</button></div></div>`;
+      <p class="error" id="load-note" role="status"></p>
+      <div class="panel-foot"><button class="back" id="back">Back</button><button id="load-open" title="Add a world someone gave you as a .pantheon file">Open a shared world</button></div></div>`;
     document.getElementById("back").onclick = home;
+    const note = (t) => (document.getElementById("load-note").textContent = t);
+    document.getElementById("load-open").onclick = async () => {
+      try { const added = await Share.openSimulation(); if (added) load(); } catch (e) { note(Share.say(e)); }
+    };
+    el.querySelectorAll("[data-share]").forEach((b) => (b.onclick = async () => {
+      b.disabled = true; note("Making the file. A big world takes a little while.");
+      try { const out = await Share.simulation(b.dataset.share); note(out.saved ? `Saved ${out.saved}` : out.detail || ""); } catch (e) { note(Share.say(e)); }
+      b.disabled = false;
+    }));
     document.getElementById("first")?.addEventListener("click", () => Setup.show(el, home));
     el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = async () => {
       if (await aiReady()) launch(() => post(`/api/sims/${b.dataset.open}/open`), "Opening the simulation");

@@ -88,7 +88,7 @@
       count();
     }
     el.querySelector("#ae-actions").innerHTML = `${a && !a.builtin ? '<button class="danger" id="ae-delete">Delete</button>' : ""}
-      ${a ? `<button id="ae-copy" class="${a.builtin ? "primary" : ""}">Duplicate</button>` : ""}
+      ${a ? `<button id="ae-share" title="Save this agent as a file to give to someone">Share</button><button id="ae-copy" class="${a.builtin ? "primary" : ""}">Duplicate</button>` : ""}
       ${a && !a.builtin ? '<button class="primary" id="ae-save">Save</button>' : ""}`;
     note(text);
   }
@@ -119,6 +119,7 @@
       const a = current(), id = e.target.closest("button")?.id;
       if (!a || !id) return;
       if (id === "ae-save") await save(read(a), "Saved");
+      if (id === "ae-share") { try { const out = await Share.file("agent", a.slug, a.name); note(out.saved ? `Saved ${out.saved}` : out.detail || ""); } catch (err) { note(err.message); } }
       if (id === "ae-copy") {
         try { const made = await call(`/api/editor/agents/${a.slug}/copy`, "POST", { name: `${a.name} (copy)` }); await reload(made.slug, `Made ${made.name}`); }
         catch (err) { note(err.message); }

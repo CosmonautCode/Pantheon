@@ -116,6 +116,15 @@ def _push(window: webview.Window, events: str) -> None:
     window.run_js(f"window.Pantheon && Pantheon.onEvents({events})")
 
 
+def _ask_open(window: webview.Window, kinds: str) -> str | None:
+    """Ask which file to open. None when the user cancels."""
+    kinds = (kinds, "All files (*.*)")
+    chosen = window.create_file_dialog(webview.FileDialog.OPEN, file_types=kinds)
+    if not chosen:
+        return None
+    return chosen if isinstance(chosen, str) else chosen[0]
+
+
 def _ask_path(window: webview.Window, name: str) -> str | None:
     """Ask where to save a file. None when the user cancels."""
     chosen = window.create_file_dialog(webview.FileDialog.SAVE, save_filename=name)
@@ -136,9 +145,11 @@ def _boot(window: webview.Window, settings: config.Settings, log: Path, state: d
             settings,
             push=lambda events: _push(window, events),
             ask_path=lambda name: _ask_path(window, name),
+            ask_open=lambda kinds: _ask_open(window, kinds),
         )
         state["host"] = host
-        window.expose(host.call, host.save_event_log, host.save_stats, host.save_file)
+        window.expose(host.call, host.save_event_log, host.save_stats, host.save_file,
+                      host.save_simulation, host.open_simulation_file)  # fmt: skip
         host.start(START_TIMEOUT_S)
     except Exception as err:  # the boundary: a failed start is shown in the window, not lost
         _fail(window, log, err)

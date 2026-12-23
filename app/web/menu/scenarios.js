@@ -12,6 +12,7 @@ window.Scenarios = (() => {
     <p class="tagline">${esc(s.tagline)}</p><p class="muted">${esc(s.story)}</p>
     ${list("To win:", s.goals)}${list("You lose if:", s.losing)}
     <div class="scenario-foot"><span class="muted">${esc(best(s.best))}</span>
+      <button data-share="${esc(s.key)}" title="Save this scenario as a file to give to someone">Share</button>
       ${s.builtin ? "" : `<button class="danger" data-del="${esc(s.key)}" title="Delete this scenario. Worlds already started from it stay">Delete</button>`}
       <button class="primary" data-play="${esc(s.key)}">Play</button></div></article>`;
 
@@ -31,6 +32,10 @@ window.Scenarios = (() => {
     el.querySelectorAll("[data-play]").forEach((b) => (b.onclick = () => {
       const s = data.scenarios.find((x) => x.key === b.dataset.play);
       launch(() => post(`/api/scenarios/${s.key}/play`), `Building ${s.label}`);
+    }));
+    el.querySelectorAll("[data-share]").forEach((b) => (b.onclick = async () => {
+      const s = data.scenarios.find((x) => x.key === b.dataset.share);
+      try { const out = await Share.file("scenario", s.key, s.label); el.querySelector("#scn-error").textContent = out.saved ? `Saved ${out.saved}` : out.detail || ""; } catch (e) { el.querySelector("#scn-error").textContent = Share.say(e); }
     }));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
       const s = data.scenarios.find((x) => x.key === b.dataset.del);

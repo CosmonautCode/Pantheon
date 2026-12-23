@@ -65,7 +65,7 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
 
 /* Load. */
 .sim-list { display: flex; flex-direction: column; gap: 10px; }
-.sim { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto auto auto; gap: 14px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+.sim { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto auto auto auto; gap: 14px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
 .sim canvas { width: 64px; height: 64px; object-fit: contain; border-radius: 6px; background: #0b2436; }
 .sim .name { font-size: 15px; font-weight: 600; }
 .sim .meta { color: var(--dim); font-size: 12px; margin-top: 2px; }
@@ -179,7 +179,7 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
 body.menu-page:has(.menu-panel.ai-page) #menu-backdrop { display: none; }
 
 /* Back sits at the bottom right of every screen. */
-.panel-foot { display: flex; justify-content: flex-end; margin-top: 20px; }
+.panel-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 /* Every button along the bottom of a screen (Back, Save, Start, Reset all) has one size. */
 .panel-foot button, .action-bar button, .settings-save button { min-width: 150px; height: 40px; padding: 0 20px; font-size: 14px; }
 .panel-foot .back, .action-bar .back, .settings-save .back { border-color: var(--line); color: var(--ink); }
