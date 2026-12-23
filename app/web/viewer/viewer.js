@@ -39,7 +39,9 @@ function slot(place, i, n) {
   const site = p.kind === "site" || p.building;  // builders stand in front of the works, not in them
   if (!p.indoor && p.kind !== "pond" && !site) {
     const cols = Math.max(1, Math.floor((p.w - 0.6) / 1.4));
-    return [p.x + 0.7 + (i % cols) * 1.4, p.y + 0.6 + (Math.floor(i / cols) % Math.max(1, p.h)) * 1.1];
+    // In the Park the first row stands in front of the benches, not among them (the user's report).
+    const park = p.kind === "park" && p.h >= 2, front = park ? 1.0 : 0.6, step = park ? 0.75 : 1.1;
+    return [p.x + 0.7 + (i % cols) * 1.4, p.y + front + (Math.floor(i / cols) % Math.max(1, p.h)) * step];
   }
   // In rows in front of the door, as wide as the building's front; more wrap into a row further out.
   const [dx, dy] = p.door, per = Math.max(3, Math.floor(p.w / 0.7)), row = Math.floor(i / per);

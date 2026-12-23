@@ -84,18 +84,24 @@ function park(P, stands = () => true) {
       }
     }
   };
-  const hedge = mark(K.prop(P.x + 0.1, P.y + 0.05, P.x + P.w - 0.1, P.y + 0.3, (ctx) => {
-    E.drawFaces(ctx, E.box(P.x + 0.1, P.y + 0.05, BASE, P.x + P.w - 0.1, P.y + 0.3, BASE + 6, "#3f7a35", { topColour: "#4f8f40" }));
-    ctx.fillStyle = "#5a9c48";
-    for (let x = P.x + 0.2; x < P.x + P.w - 0.15; x += 0.2) { const [sx, sy] = S(x, P.y + 0.18, BASE + 6); ctx.beginPath(); ctx.arc(sx, sy, 1.8 * Iso.Cam.zoom, 0, 7); ctx.fill(); }
-  }), 12);
+  // The hedge in pieces a tile long, each sorted at its own middle: one long piece sorted at the
+  // park's middle hid villagers standing in front of its ends (the user's report of 2026-12-23).
+  const hedge = [];
+  for (let x0 = P.x + 0.1; x0 < P.x + P.w - 0.15; x0 += 1) {
+    const x1 = Math.min(x0 + 1, P.x + P.w - 0.1);
+    hedge.push(mark(K.prop(x0, P.y + 0.05, x1, P.y + 0.3, (ctx) => {
+      E.drawFaces(ctx, E.box(x0, P.y + 0.05, BASE, x1, P.y + 0.3, BASE + 6, "#3f7a35", { topColour: "#4f8f40" }));
+      ctx.fillStyle = "#5a9c48";
+      for (let x = x0 + 0.1; x < x1 - 0.05; x += 0.2) { const [sx, sy] = S(x, P.y + 0.18, BASE + 6); ctx.beginPath(); ctx.arc(sx, sy, 1.8 * Iso.Cam.zoom, 0, 7); ctx.fill(); }
+    }), 12));
+  }
   const bx = P.x + P.w * 0.61, by = Math.min(P.y + P.h - 0.25, mid + 0.6);
   const bath = mark(K.prop(bx - 0.2, by - 0.2, bx + 0.2, by + 0.2, (ctx) => {
     drum(ctx, bx, by, BASE, BASE + 1, 0.2, "#cbbfa6"); drum(ctx, bx, by, BASE + 1, BASE + 7, 0.07, "#cbbfa6");
     drum(ctx, bx, by, BASE + 7, BASE + 8.4, 0.28, "#cbbfa6", "#5b9cc4");
   }), 12);
   const bin = mark(K.prop(P.x + P.w * 0.51 - 0.1, P.y + 0.6, P.x + P.w * 0.51 + 0.1, P.y + 0.8, (ctx) => drum(ctx, P.x + P.w * 0.51, P.y + 0.7, BASE, BASE + 5, 0.09, "#2e5a3a", "#1e2a22")), 8);
-  const items = [hedge, bath, bin, lamp(P.x + P.w * 0.29, P.y + 0.6, 18), lamp(P.x + P.w * 0.74, P.y + 0.6, 18)];
+  const items = [...hedge, bath, bin, lamp(P.x + P.w * 0.29, P.y + 0.6, 18), lamp(P.x + P.w * 0.74, P.y + 0.6, 18)];
   for (let x = P.x + 1, i = 0; x < P.x + P.w - 1; x += 3, i++) if (stands(i)) items.push(bench(x, P.y + 0.45, "#7a5230"));
   if (P.w >= 5) items.push(tree(P.x + 0.45, P.y + P.h - 0.4, "broadleaf", 0.4), tree(P.x + P.w - 0.45, P.y + P.h - 0.45, "broadleaf", 0.8));
   return { ground, items };
