@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import sqlite3
+from contextlib import closing
+
 import pytest
 
 from app.fleet.registry_service import get_registry_manager
 from app.foundation.common_service import agents, village_time
 from app.foundation.database_service import get_database_manager
+from app.foundation.database_service.functions import migrations
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, observations
 
@@ -74,3 +78,19 @@ def test_village_time_starts_at_six_on_day_one():
     assert village_time.label(18) == "Day 2, 00:00"
     assert village_time.is_night(16) and not village_time.is_night(14)
     assert village_time.round_at(2, 6) == 24
+
+
+def test_a_save_is_copied_before_an_update_changes_its_database(tmp_path):
+    """Plan 39, feature 20: an old save keeps a copy of itself from before the migration."""
+    folder, db = tmp_path / "migrations", tmp_path / "world.db"
+    folder.mkdir()
+    (folder / "0001_first.sql").write_text("CREATE TABLE a (x INTEGER);", encoding="utf-8")
+    migrations.apply(db, folder)
+    assert not db.with_name("world.db.backup").exists()  # a new save has nothing to keep
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute("INSERT INTO a VALUES (7)")
+    (folder / "0002_second.sql").write_text("ALTER TABLE a ADD COLUMN y INTEGER;", encoding="utf-8")
+    assert migrations.apply(db, folder) == ["0002"]
+    with closing(sqlite3.connect(db.with_name("world.db.backup"))) as kept:
+        assert kept.execute("SELECT x FROM a").fetchall() == [(7,)]
+        assert [c[1] for c in kept.execute("PRAGMA table_info(a)")] == ["x"]
