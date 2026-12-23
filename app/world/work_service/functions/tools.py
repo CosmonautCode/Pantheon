@@ -39,8 +39,8 @@ def _other(run: TurnRun, name: str) -> Body:
 
 
 async def work(ctx: RunContext[TurnRun]) -> str:
-    """Work a shift. At your own place you make goods to sell (Farm, Olive Grove, Harbour,
-    Workshop, Graveyard) or keep your shop going; public servants are paid a daily salary. At
+    """Work a shift. At your own place you make goods to sell (Farm, Harbour, Workshop,
+    Graveyard) or keep your shop going; public servants are paid a daily salary. At
     someone else's place you work only when they hired you, and they pay your wage. For
     several hours in a row, use start_shift."""
     run = ctx.deps

@@ -1,5 +1,5 @@
-// The trees (the user's designs of 2026-12-19): the cone tree and the spruce of the woods, the
-// olive of the grove, the cypress and the broadleaf of the town. Each draws in screen space from
+// The trees (the user's designs of 2026-12-19): the cone tree and the spruce of the woods, and
+// the cypress and the broadleaf of the town. Each draws in screen space from
 // its ground point (sx, sy) at zoom z, so it is the same from every camera turn. k (0..1) varies
 // its size; sway moves its crown.
 (() => {
@@ -74,25 +74,5 @@ function broadleaf(ctx, sx, sy, z, k = 0.5, sway = 0, colour = "#477f36") {
   const s = 0.9 + k * 0.25;
   blobs(ctx, sx + sway, sy - 20 * z * s, z * s, [[-7, 2, 6], [6, 2, 6.5], [0, 3, 6], [-4, -4, 6.5], [5, -4, 6], [0, -9, 6], [-8, -3, 4.5], [9, -2, 4.5]], colour);
 }
-// The olive: a squat twisted trunk and a wide, airy, silver-green crown, with olives.
-function olive(ctx, sx, sy, z, k = 0.5, sway = 0) {
-  shadow(ctx, sx, sy, 12 * z, z);
-  ctx.lineCap = "round";
-  for (const [w, c, d] of [[4.4, "#6e6252", 0], [2.2, "#8f826e", -0.8]]) {
-    ctx.strokeStyle = c; ctx.lineWidth = w * z; ctx.beginPath();
-    ctx.moveTo(sx + d * z, sy); ctx.bezierCurveTo(sx - 4 * z, sy - 4 * z, sx + 4 * z, sy - 7 * z, sx + d * z, sy - 11 * z);
-    ctx.moveTo(sx + d * z, sy - 10 * z); ctx.quadraticCurveTo(sx - 4 * z, sy - 13 * z, sx - 7 * z, sy - 16 * z);
-    ctx.moveTo(sx + d * z, sy - 10 * z); ctx.quadraticCurveTo(sx + 5 * z, sy - 12 * z, sx + 7 * z, sy - 16 * z); ctx.stroke();
-  }
-  ctx.lineCap = "butt";
-  const cx = sx + sway, cy = sy - 19 * z, list = [[-8, 1, 5], [8, 1, 5], [0, 2, 5], [-4, -3, 5.5], [4, -3, 5.5], [0, -7, 5], [-10, -3, 3.5], [10, -3, 3.5]];
-  blobs(ctx, cx, cy, z, list, "#8a9a68");
-  for (let i = 0; i < 14; i++) {
-    const [dx, dy, r] = list[i % list.length], a = E.hash(i, k * 5) * 7, d = E.hash(k * 3, i) * r * 0.8;
-    ctx.fillStyle = i % 3 ? "#b8c49a" : "#3a3048";
-    ctx.beginPath(); ctx.arc(cx + (dx + Math.cos(a) * d) * z, cy + (dy + Math.sin(a) * d) * z, (i % 3 ? 1.1 : 0.8) * z, 0, 7); ctx.fill();
-  }
-}
-
-window.TreeShapes = { cone, spruce, cypress, broadleaf, olive };
+window.TreeShapes = { cone, spruce, cypress, broadleaf };
 })();

@@ -32,10 +32,7 @@
 
   // The yard beside the Farm's shed (model_outdoor3.js puts the shed at the east end of a farm at
   // least 7 wide), else a strip inside the front fence.
-  function yard(p) {
-    if (p.w >= 7 && p.h >= 2) return { x0: p.x + p.w - 1.45, x1: p.x + p.w - 0.3, y0: p.y + 0.35, y1: p.y + p.h - 0.35 };
-    return { x0: p.x + 0.5, x1: p.x + p.w - 0.5, y0: p.y + p.h - 0.6, y1: p.y + p.h - 0.35 };
-  }
+  const yard = (p) => FarmLayout.yard(p);  // the paddock, as model_outdoor3.js lays it out
 
   function farm(state, herd, now, push, seen) {
     const p = state.places.farm;

@@ -1,5 +1,5 @@
-// Parts of the farm, the grove and the graveyard: hay bales, the scarecrow, the olive press with
-// its jars and baskets, iron railings, gate pillars and headstones.
+// Parts of the farm and the graveyard: hay bales, the scarecrow, iron railings, gate pillars and
+// headstones.
 (() => {
 "use strict";
 const E = Eng, K = Kit, { S, mark, ring, drum, BASE } = OutdoorKit;
@@ -23,33 +23,6 @@ function scarecrow(x, y) {
     ctx.fillStyle = "#c8a050"; ctx.beginPath(); ctx.ellipse(sx, sy - 24.4 * z, 5.6 * z, 1.6 * z, 0, 0, 7); ctx.fill(); ctx.fillRect(sx - 2.6 * z, sy - 28 * z, 5.2 * z, 3.6 * z);
     ctx.fillStyle = "#2a2a2a"; ctx.fillRect(sx - 1.4 * z, sy - 22.6 * z, 0.8 * z, 0.8 * z); ctx.fillRect(sx + 0.6 * z, sy - 22.6 * z, 0.8 * z, 0.8 * z);
   }), 32);
-}
-// The olive press (a stone basin, an upright millstone, a beam), two jars and a basket.
-function press(px, py) {
-  const stone = mark(K.prop(px - 0.65, py - 0.65, px + 0.65, py + 0.65, (ctx) => {
-    const z = Iso.Cam.zoom;
-    drum(ctx, px, py, BASE, BASE + 5, 0.6, "#b9ad96", "#cfc4ae");
-    E.poly(ctx, ring(px, py, 0.45, BASE + 5, 24), "#8a7e68");
-    drum(ctx, px, py, BASE + 5, BASE + 14, 0.06, "#6b4a2b");
-    const [mx, my] = S(px - 0.12, py + 0.12, BASE + 9);
-    ctx.fillStyle = "#8d8880"; ctx.beginPath(); ctx.ellipse(mx + 1.2 * z, my, 3 * z, 5.6 * z, 0.5, 0, 7); ctx.fill();
-    ctx.fillStyle = "#b4aea4"; ctx.beginPath(); ctx.ellipse(mx, my, 3 * z, 5.6 * z, 0.5, 0, 7); ctx.fill();
-    ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.arc(mx, my, z, 0, 7); ctx.fill();
-    ctx.strokeStyle = "#7a5230"; ctx.lineWidth = 1.8 * z; ctx.beginPath(); ctx.moveTo(...S(px, py, BASE + 12)); ctx.lineTo(...S(px - 1.1, py + 0.3, BASE + 10)); ctx.stroke();
-  }), 22);
-  const jar = (x, y, s = 1) => mark(K.prop(x - 0.15, y - 0.15, x + 0.15, y + 0.15, (ctx) => {
-    const [sx, sy] = S(x, y, BASE), z = Iso.Cam.zoom * s, g = ctx.createLinearGradient(sx - 4 * z, 0, sx + 4 * z, 0);
-    g.addColorStop(0, "#d08a5a"); g.addColorStop(0.4, "#e09a68"); g.addColorStop(1, "#8a5434");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx - 1.2 * z, sy); ctx.bezierCurveTo(sx - 5 * z, sy - 3 * z, sx - 5 * z, sy - 9 * z, sx - 1.6 * z, sy - 12 * z);
-    ctx.lineTo(sx + 1.6 * z, sy - 12 * z); ctx.bezierCurveTo(sx + 5 * z, sy - 9 * z, sx + 5 * z, sy - 3 * z, sx + 1.2 * z, sy); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#b8784a"; ctx.fillRect(sx - 2 * z, sy - 13.4 * z, 4 * z, 1.6 * z);
-  }), 16);
-  const basket = (x, y) => mark(K.prop(x - 0.15, y - 0.15, x + 0.15, y + 0.15, (ctx) => {
-    drum(ctx, x, y, BASE, BASE + 3, 0.15, "#b08a50", "#3a3048");
-    const [sx, sy] = S(x, y, BASE + 3), z = Iso.Cam.zoom;
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? "#4a6a30" : "#2a2238"; ctx.beginPath(); ctx.arc(sx + (E.hash(i, x) - 0.5) * 4 * z, sy + (E.hash(x, i) - 0.5) * 1.6 * z, 0.9 * z, 0, 7); ctx.fill(); }
-  }), 6);
-  return [stone, jar(px - 0.35, py + 0.75), jar(px + 0.05, py + 0.85, 0.85), basket(px - 0.75, py + 0.85)];
 }
 // Iron railings on a low stone plinth, with a gap [g0, g1] for the gate.
 function railing(x0, y0, x1, y1, g) {
@@ -101,5 +74,5 @@ function headstone(x, y, i) {
   }), 22);
 }
 
-window.OutdoorFarm = { bales, scarecrow, press, railing, pillar, headstone };
+window.OutdoorFarm = { bales, scarecrow, railing, pillar, headstone };
 })();

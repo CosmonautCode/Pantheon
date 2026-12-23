@@ -22,7 +22,7 @@ from app.world.village_service import get_village_manager
 __all__ = ["TOOLS", "cancel_buy_order", "open_orders", "post_buy_order", "sell_to_order", "todo"]
 
 _SHOPS = frozenset({"cafe", "market", "tavern", "workshop", "press"})
-_PRODUCERS = ("farm", "port", "olive_grove")  # their keepers sell what they make
+_PRODUCERS = ("farm", "port")  # their keepers sell what they make
 MAX_OPEN = 4
 
 

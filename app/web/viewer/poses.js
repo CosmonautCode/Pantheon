@@ -9,8 +9,8 @@
   const KINDS = { said: "talk", asked: "talk", told: "talk", whispered: "talk", announced: "talk", worked: "work", ate: "eat",
     fetched_water: "carry", doused: "throw",
     shot: "shoot", zombie_shot: "shoot" };  // doc 35: the bucket line
-  const TOOLS = { farm: "hoe", olive_grove: "hoe", port: "rod", workshop: "hammer", market: "crate", library: "book" };
-  const OUTDOOR = new Set(["square", "market", "farm", "park", "port", "olive_grove", "graveyard"]);
+  const TOOLS = { farm: "hoe", port: "rod", workshop: "hammer", market: "crate", library: "book" };
+  const OUTDOOR = new Set(["square", "market", "farm", "park", "port", "graveyard"]);
 
   const phase = (slug) => [...(slug || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 1000, 7) / 1000;
 

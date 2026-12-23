@@ -10,7 +10,7 @@ const ITEMS = ["bread", "apple", "fish", "stew", "tea", "medicine", "flowers", "
 const PLACES = ["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "pond", "terminal"];
 // Doc 35: the buildings that can burn (open places do not).
 // Plan 37: the places a villager can work (shift.JOBS), and "none" to take a job away.
-const JOB_PLACES = ["none", "cafe", "tavern", "market", "farm", "olive_grove", "port", "workshop", "clinic", "library", "watch_house", "graveyard", "press", "bank", "town_hall", "park", "black_market"];
+const JOB_PLACES = ["none", "cafe", "tavern", "market", "farm", "port", "workshop", "clinic", "library", "watch_house", "graveyard", "press", "bank", "town_hall", "park", "black_market"];
 const BUILDINGS = ["cafe", "tavern", "library", "workshop", "press", "town_hall", "watch_house", "clinic", "bank", "black_market", "home_1", "home_2", "home_3"];
 const WEATHER = ["clear", "cloudy", "fog", "rain", "storm", "heatwave", "snow"];
 

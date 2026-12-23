@@ -34,7 +34,6 @@ JOBS = {  # place: (what the work is, goods made). Who works where is the job re
     "graveyard": ("dig and tend graves", "flowers"),
     "black_market": ("run odd jobs", None),
     "port": ("haul the nets", "fish"),
-    "olive_grove": ("tend the olives and work the press", "olive_oil"),
 }
 _NAMES = {"apple": ("apple", "apples"), "vegetables": ("vegetable", "vegetables"),
           "flour": ("bag of flour", "bags of flour")}  # fmt: skip

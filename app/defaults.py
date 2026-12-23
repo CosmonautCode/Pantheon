@@ -149,7 +149,7 @@ WAGE_FALLBACK = 5
 FARM_OUTPUT_PER_SHIFT = 6  # of the rotating crop (doc 35: was 4)
 HARVEST_BASE = 6  # apples picked, plus Farming skill (doc 35: was 4)
 # Doc 35: goods a shift makes elsewhere (1 where not listed). Workshop +1 with Crafting 2.
-SHIFT_OUTPUT = {"port": 2, "olive_grove": 2, "workshop": 2, "tavern": 6}  # tavern: drinks
+SHIFT_OUTPUT = {"port": 2, "workshop": 2, "tavern": 6}  # tavern: drinks
 FISH_CHANCE = 0.65  # a rod off the pier catches a fish this often (doc 35: was 0.5)
 WORKSHOP_FINISHED = True  # every third Workshop shift makes a chair, lantern or toolkit
 UPKEEP_HOUR, SALARY_HOUR = 7, 18
@@ -198,8 +198,7 @@ ANIMALS = True  # goats and hens at the Farm, pets, fishing trips (off for older
 BUSINESSES = True  # shops have a till and an owner, and can be sold and lost (off for older saves)
 NEIGHBOUR = True  # the other island: letters, treaties and tariffs (off for older saves)
 # What a shift makes in each season, against the usual: spring, summer, autumn, winter.
-SEASON_YIELD = {"farm": [0.8, 1.3, 1.5, 0.3], "port": [1.0, 1.0, 1.0, 0.7],
-                "olive_grove": [0.5, 0.5, 2.0, 0.5]}  # fmt: skip
+SEASON_YIELD = {"farm": [0.8, 1.3, 1.5, 0.3], "port": [1.0, 1.0, 1.0, 0.7]}
 # A log's hours and price, how many work and gathering give, and when the village pile is full.
 FIREWOOD = {"burn": 12, "price": 1, "shift": 4, "gather": 4, "pile": 60}
 DIRECTOR = "natural"  # how soon it stirs a quiet village: off, calm, natural or dramatic

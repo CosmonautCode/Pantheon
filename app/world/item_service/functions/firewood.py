@@ -1,6 +1,6 @@
 """Keeping warm in winter (plan 39, feature 10). A house with someone in it, and a public room with
 people in it, burn a log every ``FIREWOOD["burn"]`` hours: their own first, then one bought from the
-village pile. Wood comes from the Orchard, the Park and the Grove, from the farm's winter shifts and
+village pile. Wood comes from the Orchard and the Park, from the farm's winter shifts and
 from public works. In autumn the Clerk counts what is stored.
 """
 
@@ -156,10 +156,10 @@ def todo(slug: str, round_no: int) -> list[str]:
         return []
     when = "It is winter" if winter else f"Winter comes in {left} days"
     return [f"{when} and you have {wood} logs (your house burns 2 a day): gather_firewood at the "
-            "Orchard, the Park or the Grove, or it buys from the village pile."]  # fmt: skip
+            "Orchard or the Park, or it buys from the village pile."]  # fmt: skip
 
 
 TOOLS = (
-    ToolDef(gather_firewood, tier="place", places=frozenset({"farm", "park", "olive_grove"}),
+    ToolDef(gather_firewood, tier="place", places=frozenset({"farm", "park"}),
             minutes=30, kinds=REGULAR_ONLY, needs=frozenset({COLD_SEASON})),
 )  # fmt: skip

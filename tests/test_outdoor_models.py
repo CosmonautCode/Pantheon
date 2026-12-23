@@ -29,7 +29,7 @@ def report() -> dict:
 def test_every_open_place_draws_its_props_in_every_turn_by_day_and_night(report):
     assert report["failures"] == []
     assert set(report["items"]) == {
-        "square", "market", "port", "park", "farm", "olive_grove", "graveyard",
+        "square", "market", "port", "park", "farm", "graveyard",
     }  # fmt: skip
     assert all(n > 0 for n in report["items"].values())
 

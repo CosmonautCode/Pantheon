@@ -1,13 +1,13 @@
 // Building states on open places (doc 35, section 5): the Market, the Square, the Park, the
-// Harbour, the Farm, the Graveyard and the Olive Grove have no walls, so their state shows on
-// the ground: litter and broken boards when damaged, bare and broken patches when unsafe, and a
-// field of debris when ruined. Stalls and benches thin out as the place falls apart.
+// Harbour, the Farm and the Graveyard have no walls, so their state shows on the ground: litter
+// and broken boards when damaged, bare and broken patches when unsafe, and a field of debris when
+// ruined. Stalls and benches thin out as the place falls apart.
 (() => {
 "use strict";
 const { poly, hash } = Ground;
 const S = (x, y, z) => Iso.screen(x, y, z);
-const OPEN = new Set(["market", "square", "park", "port", "farm", "graveyard", "olive_grove"]);
-const BARE = { farm: "#8a6f4c", olive_grove: "#8a7a5a", park: "#7d8a55" };
+const OPEN = new Set(["market", "square", "park", "port", "farm", "graveyard"]);
+const BARE = { farm: "#8a6f4c", park: "#7d8a55" };
 
 // Does stall or bench number ``i`` still stand? Fewer as the state gets worse.
 function stands(p, i) {

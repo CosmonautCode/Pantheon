@@ -23,7 +23,7 @@ from app.world.village_service import get_village_manager
 
 __all__ = ["RELIEF", "SPARKS", "Act", "end_trades"]
 
-_TRADED = ("olive_oil", "chair", "lantern", "toolkit", "painting")  # at €1 half more is nothing
+_TRADED = ("chair", "lantern", "toolkit", "painting")  # at €1 half more is nothing
 _LEAK_AT = ("library", "cafe", "workshop", "town_hall", "press", "tavern", "clinic")
 
 

@@ -1,4 +1,4 @@
-// The open places, part 3: the Farm, the Olive Grove and the Graveyard.
+// The open places, part 3: the Farm and the Graveyard.
 (() => {
 "use strict";
 const E = Eng, K = Kit, { S, flat, mark, ring, drum, tree, lamp, gap, BASE } = OutdoorKit;
@@ -25,16 +25,39 @@ function fence(x0, y0, x1, y1, g, colour = "#8a6a44") {
 }
 
 // ---- The Farm: wheat, cabbages and carrots in rows, a tool shed, hay bales, a scarecrow, a
-// trough, and a fence with a gap at the door.
+// trough, and a fence with a gap at the door. A big farm has a fenced paddock with the shed in its
+// corner, where the animals graze (creatures.js): on the east side of a wide farm, along the south
+// side of a tall one. A small farm keeps the shed in a strip on its east side.
+function layout(P) {
+  const shed = P.w >= 7 && P.h >= 2;
+  if (P.w >= 12 && P.h >= 4) {
+    const pen = { x0: P.x + P.w - 4, y0: P.y, x1: P.x + P.w, y1: P.y + P.h, side: "e" };
+    return { pen, cropW: pen.x0 - P.x - 0.4, cropH: P.h, shed: { x0: P.x + P.w - 1.3, y0: P.y + 0.3, y1: P.y + 1.5 } };
+  }
+  if (P.h >= 7 && P.w >= 6) {
+    const pen = { x0: P.x, y0: P.y + P.h - 3, x1: P.x + P.w, y1: P.y + P.h, side: "s" };
+    return { pen, cropW: P.w - 0.4, cropH: P.h - 3, shed: { x0: P.x + P.w - 1.3, y0: pen.y0 + 0.3, y1: pen.y0 + 1.5 } };
+  }
+  return { pen: null, cropW: P.w - (shed ? 1.6 : 0) - 0.4, cropH: P.h,
+    shed: shed ? { x0: P.x + P.w - 1.3, y0: P.y + 0.3, y1: Math.min(P.y + 1.5, P.y + P.h - 0.3) } : null };
+}
+// Where the herd may wander: the paddock clear of the shed and the bales, or the shed's strip.
+function yard(P) {
+  const { pen, shed } = layout(P);
+  if (pen && pen.side === "e") return { x0: pen.x0 + 0.4, x1: pen.x1 - 0.4, y0: shed.y1 + 0.8, y1: pen.y1 - 0.4 };
+  if (pen) return { x0: pen.x0 + 0.4, x1: shed.x0 - 1.2, y0: pen.y0 + 0.4, y1: pen.y1 - 0.4 };
+  if (shed) return { x0: P.x + P.w - 1.45, x1: P.x + P.w - 0.3, y0: P.y + 0.35, y1: P.y + P.h - 0.35 };
+  return { x0: P.x + 0.5, x1: P.x + P.w - 0.5, y0: P.y + P.h - 0.6, y1: P.y + P.h - 0.35 };
+}
 function farm(P) {
-  const shed = P.w >= 7 && P.h >= 2, fw = P.w - (shed ? 1.6 : 0) - 0.4, a = P.x + 0.2;
-  const plots = [[a, a + fw * 0.45, "wheat"], [a + fw * 0.45 + 0.1, a + fw * 0.72, "cabbage"], [a + fw * 0.72 + 0.1, a + fw, "carrot"]];
+  const { pen, cropW, cropH, shed } = layout(P), a = P.x + 0.2;
+  const plots = [[a, a + cropW * 0.45, "wheat"], [a + cropW * 0.45 + 0.1, a + cropW * 0.72, "cabbage"], [a + cropW * 0.72 + 0.1, a + cropW, "carrot"]];
   const ground = (ctx) => {
     flat(ctx, P.x, P.y, P.x + P.w, P.y + P.h, BASE, "#7a9a4a");
     const zm = Iso.Cam.zoom;
     for (const [x0, x1, kind] of plots) {
-      flat(ctx, x0, P.y + 0.2, x1, P.y + P.h - 0.2, BASE, kind === "wheat" ? "#b89a4a" : "#6e5236");
-      for (let v = 0.35; v < P.h - 0.25; v += 0.4) {
+      flat(ctx, x0, P.y + 0.2, x1, P.y + cropH - 0.2, BASE, kind === "wheat" ? "#b89a4a" : "#6e5236");
+      for (let v = 0.35; v < cropH - 0.25; v += 0.4) {
         flat(ctx, x0, P.y + v - 0.06, x1, P.y + v + 0.06, BASE, kind === "wheat" ? "#a88a3e" : "#5a4028");
         for (let x = x0 + 0.12; x < x1 - 0.05; x += kind === "wheat" ? 0.1 : 0.3) {
           const [sx, sy] = S(x + E.hash(x, v) * 0.04, P.y + v + 0.12, BASE);
@@ -53,12 +76,17 @@ function farm(P) {
         }
       }
     }
-    if (shed) flat(ctx, P.x + P.w - 1.5, P.y + 0.2, P.x + P.w - 0.1, P.y + P.h - 0.1, BASE, "#a89470");
+    if (pen) flat(ctx, pen.x0 + 0.1, pen.y0 + 0.1, pen.x1 - 0.1, pen.y1 - 0.1, BASE, "#8fae5c");
+    else if (shed) flat(ctx, P.x + P.w - 1.5, P.y + 0.2, P.x + P.w - 0.1, P.y + P.h - 0.1, BASE, "#a89470");
   };
   const items = sides(P).map(([x0, y0, x1, y1, s]) => fence(x0, y0, x1, y1, gap(P, s)));
+  if (pen) {  // the paddock's own fence, with a gate in the middle
+    const [x0, y0, x1, y1] = pen.side === "e" ? [pen.x0, pen.y0, pen.x0, pen.y1] : [pen.x0, pen.y0, pen.x1, pen.y0];
+    items.push(fence(x0, y0, x1, y1, [0.42, 0.58]));
+  }
   if (shed) {
-    const s0 = P.x + P.w - 1.3, s1 = Math.min(P.y + 1.5, P.y + P.h - 0.3);
-    items.push(mark(K.body({ x0: s0, y0: P.y + 0.3, x1: s0 + 1.15, y1: s1, h: 14, wall: "#8a5a3a",
+    const s0 = shed.x0, s1 = shed.y1;
+    items.push(mark(K.body({ x0: s0, y0: shed.y0, x1: s0 + 1.15, y1: s1, h: 14, wall: "#8a5a3a",
       walls(c, f, len, h, side) {
         K.boards(c, f, len, h, "#8a5a3a", 1.4);
         for (let u = 0.15; u < len; u += 0.15) E.line(c, f, u, 0, u, h, "#6e4428", 0.35);
@@ -68,30 +96,11 @@ function farm(P) {
     }), 30));
     if (P.h >= 3) items.push(OutdoorFarm.bales(s0 - 0.05, s1 + 0.25));
   }
-  items.push(OutdoorFarm.scarecrow((plots[0][0] + plots[0][1]) / 2, P.y + P.h / 2));
-  if (P.h >= 2) items.push(mark(K.prop(plots[2][1] - 1, P.y + P.h - 0.75, plots[2][1] - 0.1, P.y + P.h - 0.4, (ctx) => {
-    E.drawFaces(ctx, E.box(plots[2][1] - 1, P.y + P.h - 0.75, BASE, plots[2][1] - 0.1, P.y + P.h - 0.4, BASE + 4, "#8d8a84", { topColour: "#4a7fa6" }));
+  items.push(OutdoorFarm.scarecrow((plots[0][0] + plots[0][1]) / 2, P.y + cropH / 2));
+  const t0 = pen ? pen.x0 + 0.35 : plots[2][1] - 1;  // the trough: in the paddock if there is one
+  if (P.h >= 2) items.push(mark(K.prop(t0, P.y + P.h - 0.75, t0 + 0.9, P.y + P.h - 0.4, (ctx) => {
+    E.drawFaces(ctx, E.box(t0, P.y + P.h - 0.75, BASE, t0 + 0.9, P.y + P.h - 0.4, BASE + 4, "#8d8a84", { topColour: "#4a7fa6" }));
   }), 8));
-  return { ground, items };
-}
-
-// ---- The Olive Grove: olive trees in rows on dry grass, the stone press with its millstone,
-// jars and baskets of olives, and a net under a tree.
-function grove(P) {
-  const ground = (ctx) => {
-    flat(ctx, P.x, P.y, P.x + P.w, P.y + P.h, BASE, "#a4b26a");
-    const z = Iso.Cam.zoom;
-    for (let i = 0; i < P.w * P.h * 5; i++) {
-      const [sx, sy] = S(P.x + E.hash(i, 7) * P.w, P.y + E.hash(9, i) * P.h, BASE);
-      ctx.fillStyle = i % 5 === 0 ? "#c8c0a8" : i % 2 ? "#8e9c58" : "#bcc47e"; ctx.fillRect(sx - 1.2 * z, sy - 0.5 * z, 2.4 * z, z);
-    }
-    if (P.w >= 4 && P.h >= 3) E.poly(ctx, ring(P.x + 2.6, P.y + 2.4, 0.75, BASE, 20), "rgba(60,110,70,0.55)");
-  };
-  const items = [];
-  for (let x = P.x + 0.5; x < P.x + P.w - 2; x += 1.6) for (let y = P.y + 0.4; y < P.y + P.h - 0.5; y += 1.5) {
-    items.push(mark(K.prop(x + 0.3, y + 0.3, x + 0.7, y + 0.7, (ctx) => { const [sx, sy] = S(x + 0.5, y + 0.5, BASE); TreeShapes.olive(ctx, sx, sy, Iso.Cam.zoom * 0.82, E.hash(x, y), 0); }), 36));
-  }
-  if (P.w >= 4) items.push(...OutdoorFarm.press(P.x + P.w - 0.95, P.y + Math.min(1, P.h / 2)));
   return { ground, items };
 }
 
@@ -113,6 +122,7 @@ function graveyard(P, graves = 0) {
   return { ground, items };
 }
 
-Object.assign(window.OutdoorModels, { farm, olive_grove: grove, graveyard });
+Object.assign(window.OutdoorModels, { farm, graveyard });
+window.FarmLayout = { layout, yard };
 window.OutdoorFence = { fence, sides };
 })();

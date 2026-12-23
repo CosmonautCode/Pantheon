@@ -1,6 +1,7 @@
 """Doc 34 section 6: the built-in Lemonos keeps its layout, the user's "New Map Design" of
-2026-12-19 (made in the map editor). The fixture is that map's places, houses and roads; a later
-edit to the built-in map that moves them fails here."""
+2026-12-19 (made in the map editor), with the user's change of 2026-12-23: the Farm moved to
+open grass and made wide, and the Olive Grove taken away. The fixture is that map's places,
+houses and roads; a later edit to the built-in map that moves them fails here."""
 
 from __future__ import annotations
 

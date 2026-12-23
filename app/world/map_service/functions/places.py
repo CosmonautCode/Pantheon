@@ -91,8 +91,7 @@ _ALIASES = {
     "back alley": "black_market", "vault": "bank",
     # The Statue of Themis keeps the key "terminal" (doc 23); the old names still lead there.
     "statue": "terminal", "themis": "terminal", "shrine": "terminal", "cape": "terminal",
-    "stage": "square", "olive grove": "olive_grove", "olives": "olive_grove",
-    "olive press": "olive_grove", "grove": "olive_grove",
+    "stage": "square",
 }  # fmt: skip
 
 

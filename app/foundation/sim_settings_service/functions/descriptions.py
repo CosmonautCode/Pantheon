@@ -46,7 +46,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "WAGE_FALLBACK": ("Work and pay", "Fallback wage", "Used only when no wage is set (€)", True),
     "FARM_OUTPUT_PER_SHIFT": ("Work and pay", "Farm output", "Crops made by a shift at the Farm", True),
     "HARVEST_BASE": ("Work and pay", "Apple harvest", "Apples picked, plus Farming skill", True),
-    "SHIFT_OUTPUT": ("Work and pay", "Shift output", "Goods a shift makes at the Harbour, the Olive Grove and the Workshop", True),
+    "SHIFT_OUTPUT": ("Work and pay", "Shift output", "Goods a shift makes at the Harbour and the Workshop", True),
     "WORKSHOP_FINISHED": ("Work and pay", "Workshop goods", "Every third Workshop shift makes a chair, lantern or toolkit for export", True),
     "FISH_CHANCE": ("Work and pay", "Fishing luck", "How often a rod off the pier catches a fish (0 to 1)", True),
     "UPKEEP_HOUR": ("Work and pay", "Upkeep hour", "When house upkeep is taken", True),

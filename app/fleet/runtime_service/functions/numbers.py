@@ -43,7 +43,7 @@ OLD = {  # the factory values before doc 34 (a saved dict is laid over the facto
 OLD_DOC35 = {  # the factory values before doc 35
     "FARM_OUTPUT_PER_SHIFT": 4,
     "HARVEST_BASE": 4,
-    "SHIFT_OUTPUT": {"port": 1, "olive_grove": 1, "workshop": 1},
+    "SHIFT_OUTPUT": {"port": 1, "workshop": 1},
     "FISH_CHANCE": 0.5,
     "WORKSHOP_FINISHED": False,
     "TAVERN_STOCK": [],
