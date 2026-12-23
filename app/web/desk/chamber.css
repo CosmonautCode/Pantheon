@@ -18,8 +18,8 @@
 .town-page > .subtabs button.on { background: var(--gold); color: #1a140a; border-color: var(--gold); }
 /* A hall never scrolls (a scrollbar would also push the right-hand column and banner inwards):
    everything is sized to fit, and the ballot and the panels scroll inside themselves. */
-.ch-hall { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center;
-  justify-content: space-between; gap: clamp(6px, 1.5cqh, 22px);
+.ch-hall { position: relative; flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; align-items: center;
+  justify-content: space-between; gap: clamp(4px, 1cqh, 16px);
   padding: clamp(6px, 1.2cqh, 16px) clamp(110px, 17cqw, 330px) clamp(14px, 2.5cqh, 30px); }
 /* Fluted columns along both walls. */
 .ch-hall::before, .ch-hall::after { content: ""; position: absolute; top: 0; bottom: 0; width: clamp(40px, 3.4cqw, 70px);
@@ -28,22 +28,24 @@
 .ch-hall::before { left: clamp(14px, 1.4cqw, 28px); } .ch-hall::after { right: clamp(14px, 1.4cqw, 28px); }
 
 /* The side banners hang most of the way down the walls (cloth 120 x 200, so width = 0.6 x height). */
+/* A banner never reaches the panels between them (the user's report of 2026-12-23): its width is
+   at most the wall left between the column and the hall's padding, for every government alike. */
 .ch-side { position: absolute; top: 0; height: clamp(160px, 72cqh, 900px); width: calc(clamp(160px, 72cqh, 900px) * 0.6);
-  max-width: 12cqw; }
+  max-width: min(12cqw, calc(clamp(110px, 17cqw, 330px) - clamp(62px, 5.6cqw, 110px) - 16px)); }
 .ch-side.left { left: clamp(62px, 5.6cqw, 110px); } .ch-side.right { right: clamp(62px, 5.6cqw, 110px); }
 .ch-crest { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; }
-.ch-banner { height: clamp(80px, 21cqh, 300px); width: calc(clamp(80px, 21cqh, 300px) * 0.6); }
+.ch-banner { height: clamp(56px, 13cqh, 220px); width: calc(clamp(56px, 13cqh, 220px) * 0.6); }
 .chamber .pole { fill: #8a6f3a; }
 .chamber h2.ch-name { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
-  font-size: clamp(20px, 3.4cqh, 40px); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); text-align: center; }
+  font-size: clamp(18px, 2.8cqh, 36px); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); text-align: center; }
 
 .ch-tier { flex: none; display: flex; justify-content: center; gap: clamp(14px, 2.4cqw, 48px); width: 100%; flex-wrap: wrap; }
 .ch-tier.ch-wide { justify-content: space-between; max-width: clamp(640px, 62cqw, 1300px); }
-.ch-seat { min-width: clamp(200px, 17cqw, 340px); padding: clamp(10px, 1.6cqh, 20px) clamp(16px, 1.6cqw, 30px); border-radius: 10px;
+.ch-seat { min-width: clamp(200px, 17cqw, 340px); padding: clamp(6px, 1cqh, 16px) clamp(16px, 1.6cqw, 30px); border-radius: 10px;
   text-align: center; display: flex; flex-direction: column; gap: clamp(4px, 0.7cqh, 10px); align-items: center;
   background: linear-gradient(180deg, var(--plaque), #151d25);
   border: 1px solid rgba(201, 164, 92, 0.55); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
-.ch-seat.ch-head { min-width: clamp(280px, 24cqw, 480px); padding: clamp(14px, 2.2cqh, 28px) clamp(22px, 2.2cqw, 40px); border-color: var(--gold); }
+.ch-seat.ch-head { min-width: clamp(280px, 24cqw, 480px); padding: clamp(8px, 1.4cqh, 22px) clamp(22px, 2.2cqw, 40px); border-color: var(--gold); }
 .ch-role { font-family: Georgia, "Times New Roman", serif; font-size: clamp(11px, 1.5cqh, 16px); letter-spacing: 0.25em;
   text-transform: uppercase; color: var(--gold); }
 .ch-who { font-size: clamp(15px, 2.3cqh, 24px); font-weight: 600; }
@@ -57,20 +59,21 @@
 .ch-dissolved { opacity: 0.75; }
 
 .ch-floor { flex: none; display: flex; justify-content: center; gap: clamp(30px, 5cqw, 100px); width: 100%; }
-.ch-plinth { min-width: clamp(220px, 18cqw, 360px); padding: clamp(10px, 1.6cqh, 20px) 18px clamp(12px, 1.8cqh, 22px); text-align: center;
+.ch-plinth { min-width: clamp(220px, 18cqw, 360px); padding: clamp(6px, 1cqh, 16px) 18px clamp(8px, 1.2cqh, 18px); text-align: center;
   display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, #2b3641, #1b232b);
   border-top: 4px solid #3d4a57; border-radius: 4px 4px 0 0; box-shadow: 0 8px 0 #121920; }
-.ch-plinth b { font-family: Georgia, "Times New Roman", serif; font-size: clamp(18px, 3cqh, 30px); text-transform: capitalize; color: #f1f5f8; }
+.ch-plinth b { font-family: Georgia, "Times New Roman", serif; font-size: clamp(16px, 2.4cqh, 28px); text-transform: capitalize; color: #f1f5f8; }
 
-/* The floor of the house: the ballot between the officers and the plinths; it scrolls alone. */
-.ch-ballot { flex: 1 1 0; min-height: 64px; width: 100%; max-width: clamp(640px, 62cqw, 1300px); display: flex; flex-direction: column;
+/* The floor of the house: the ballot between the officers and the plinths; it scrolls alone. It is
+   always tall enough for one whole proposal (the user's report of 2026-12-23). */
+.ch-ballot { flex: 1 1 0; min-height: min(262px, 40cqh); width: 100%; max-width: clamp(640px, 62cqw, 1300px); display: flex; flex-direction: column;
   gap: 8px; padding: 10px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); }
 .ch-ballot > .ch-role { margin: 0; text-align: center; }
 .ch-bills { overflow: auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-content: start; }
 .ch-bills > .ch-vacant { grid-column: 1 / -1; text-align: center; margin: 6px 0; }
 .chamber .bill { margin: 0; background: linear-gradient(180deg, var(--plaque), #151d25); border-color: rgba(201, 164, 92, 0.4); }
-/* A proposal shares four rows (header, text, vote bar, debate) with the cards beside it, so the
-   vote bars line up. The text has a fixed four-line box; the full text is in its tooltip. */
+/* A proposal shares four rows (header, text, vote bar, and who voted with the debate) with the
+   cards beside it, so the vote bars line up. The text has a fixed four-line box; the full text is in its tooltip. */
 .chamber .ch-bills > .bill { grid-row: span 4; display: grid; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
 .chamber .ch-bills > .bill.election { display: flex; flex-direction: column; gap: 6px; }
 .chamber .ch-bills .bill-text { --lines: 4; line-height: 1.4; min-height: calc(var(--lines) * 1.4em); max-height: calc(var(--lines) * 1.4em);
