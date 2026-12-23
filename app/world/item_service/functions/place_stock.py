@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from app.foundation.database_service.repositories import bodies, items
+from app.foundation.database_service.repositories import bodies, hall_store, items
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import bar, catalogue
 from app.world.village_service import get_village_manager
@@ -15,6 +15,8 @@ __all__ = ["set_prices", "set_stock", "stock_of"]
 
 def _holder(place: str) -> tuple[str | None, str]:
     """``(owner, held_in)`` of the goods a building holds."""
+    if place == hall_store.HALL:
+        return hall_store.HALL, hall_store.STORE
     if place.startswith("home_"):
         number = int(place.split("_")[1])
         resident = next((b.slug for b in bodies.all_bodies() if b.home == number), None)

@@ -119,7 +119,7 @@ def _legacy(kind: str) -> int:
     if get_map_manager().exists(kind):
         return 100
     found = [c for c in get_construction_manager().contracts()
-             if c["kind"] == kind and c["status"] != "done"]  # fmt: skip
+             if c["kind"] == kind and c["status"] not in ("done", "cancelled")]  # fmt: skip
     if found:
         have, need = found[0]["have"]["hours"], found[0]["need"]["hours"]
         return 50 + _share(have, need) * 45 // 100

@@ -1,14 +1,17 @@
 """Building contracts (doc 35 section 2). Only the government builds: a passed ``construction``
-proposal opens a contract and the Treasury sets its budget aside.
+proposal opens a contract, and the Treasury moves its budget to the public works account.
 
 1. Site: the server offers up to three free sites; the foreman picks one. A building site (a
    real place, ``site_<n>``) appears on the map. A rebuild uses the destroyed place itself.
-2. Materials: anyone delivers construction material and parts; the budget pays them the Market
-   price. Work cannot get ahead of the materials delivered.
-3. Work: each hour worked at the site counts one hour (the foreman's count one and a half) and
-   pays the wage from the budget.
-4. Done: the site becomes the place (or the ruin stands again at condition 100). What is left of
-   the budget goes back to the Treasury.
+2. Materials: anyone delivers construction material and parts, paid the Market price from the
+   budget. Material in the Government Hall's store goes to the site when the contract opens.
+   Work cannot get ahead of the materials delivered.
+3. Work: each hour worked counts one hour (the foreman's one and a half), paid from the budget
+   at the builders' or the foreman's wage.
+4. Done or cancelled: ``payments``. What is left of the budget goes back to the Treasury.
+
+The budget is the materials and the work at those wages (``kinds.budget``), so it pays for
+everything and no money leaves the island's accounts (the user's rule of 2026-12-23).
 
 State: ``world_state["build_contracts"]`` [contract]. A contract is a plain dict (see ``open_``).
 """
@@ -21,18 +24,18 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import events, world_state
 from app.world.construction_service.functions import kinds, place_add, site_names, sites
-from app.world.disaster_service import get_disaster_manager
 from app.world.economy_service import get_economy_manager
+from app.world.item_service import get_item_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
 __all__ = [
-    "PRICES", "active", "all_", "check", "choose_site", "deliver", "finish", "get", "open_",
-    "progress", "put", "work_hour",
+    "MATERIALS", "active", "all_", "check", "choose_site", "get", "name", "open_", "progress",
+    "put", "stored", "supplied",
 ]  # fmt: skip
 
-PRICES = {"construction_material": 4, "parts": 3}  # what a delivery is paid (the Market price)
-FOREMAN = 1.5
+MATERIALS = ("construction_material", "parts")
+_ENDED = ("done", "cancelled")
 
 
 def all_() -> list[dict]:
@@ -48,16 +51,23 @@ def get(contract_id: int) -> dict | None:
 
 
 def active() -> list[dict]:
-    return [c for c in all_() if c["status"] != "done"]
+    return [c for c in all_() if c["status"] not in _ENDED]
 
 
 def put(contract: dict) -> None:
     _save([contract if c["id"] == contract["id"] else c for c in all_()])
 
 
-def check(kind: str) -> tuple[kinds.Cost, bool]:
-    """What building ``kind`` costs, and whether it is a rebuild. Raises ``Refused``. (Dipping
-    into the Treasury's reserve is warned about when it is proposed: reserve_warning.)"""
+def stored() -> dict[str, int]:
+    """The construction material and parts in the Government Hall's store."""
+    items = get_item_manager()
+    return {k: items.hall_count(k) for k in MATERIALS}
+
+
+def check(kind: str, wage: int = kinds.MIN_WAGE,
+          foreman: int | None = None) -> tuple[kinds.Cost, bool, int]:  # fmt: skip
+    """What building ``kind`` costs, whether it is a rebuild, and its budget at these daily
+    wages. Raises ``Refused``. (Dipping into the reserve is warned about: reserve_warning.)"""
     maps, village = get_map_manager(), get_village_manager()
     cost = kinds.cost_of(kind)
     if cost is None:
@@ -71,35 +81,43 @@ def check(kind: str) -> tuple[kinds.Cost, bool]:
     if any(c["kind"] == kind for c in active()) and kind != kinds.HOME:
         raise Refused("That is already being built.")
     cost = cost.half() if rebuild else cost
-    if get_economy_manager().treasury() < cost.budget:
-        raise Refused(f"The Treasury cannot pay the €{cost.budget} it costs.")
-    return cost, rebuild
+    wage = max(kinds.MIN_WAGE, int(wage or 0))
+    budget = kinds.budget(cost, wage, kinds.foreman_wage(wage, foreman), stored())
+    if get_economy_manager().treasury() < budget:
+        raise Refused(f"The Treasury cannot pay the €{budget} it costs.")
+    return cost, rebuild, budget
 
 
-def open_(kind: str, foreman: str | None, wage: int, round_no: int,
-          site: dict | None = None) -> dict:  # fmt: skip
-    """A passed proposal: set the budget aside and open the contract. `site`: the one
-    site the Overseer chose on the map, instead of the three the server finds."""
-    cost, rebuild = check(kind)
-    get_economy_manager().treasury_add(-cost.budget)
+def open_(kind: str, foreman: str | None, wage: int, round_no: int, site: dict | None = None,
+          foreman_wage: int | None = None) -> dict:  # fmt: skip
+    """A passed proposal: move the budget to the public works account and open the contract.
+    ``site``: the one site the Overseer chose on the map, instead of the three the server
+    finds."""
+    cost, rebuild, budget = check(kind, wage, foreman_wage)
+    wage = max(kinds.MIN_WAGE, int(wage or 0))
     found = all_()
     contract = {
         "id": max((c["id"] for c in found), default=0) + 1, "kind": kind, "foreman": foreman,
-        "wage": max(int(wage or 0), 14), "budget": cost.budget, "rebuild": rebuild,
-        "status": "building" if rebuild else "site", "site": kind if rebuild else None,
+        "wage": wage, "foreman_wage": kinds.foreman_wage(wage, foreman_wage), "budget": budget,
+        "total": budget, "spent": {"materials": 0, "builders": 0, "foreman": 0},
+        "rebuild": rebuild, "status": "building" if rebuild else "site",
+        "site": kind if rebuild else None,
         "sites": [] if rebuild else [site] if site else sites.find(cost.w, cost.h),
         "need": {"construction_material": cost.material, "parts": cost.parts,
                  "hours": cost.hours},
         "have": {"construction_material": 0, "parts": 0, "hours": 0.0}, "opened": round_no,
     }  # fmt: skip
     if not rebuild and not contract["sites"]:
-        get_economy_manager().treasury_add(cost.budget)
         raise Refused("There is no free land big enough for it on the island.")
+    economy = get_economy_manager()
+    economy.pay("treasury", "works", budget, f"Public works: {_name(kind)}")
+    for k in MATERIALS:  # what the Government Hall keeps goes to the site first
+        contract["have"][k] = get_item_manager().hall_take(k, contract["need"][k])
     _save([*found, contract])
     what = "rebuild" if rebuild else "build"
     events.append(round_no, "contract_opened", actor="clerk", place="town_hall",
-                  text=f"The village will {what} {_name(kind)}: €{cost.budget} is set aside. "
-                  f"Builders earn €{contract['wage']} a day.",
+                  text=f"The village will {what} {_name(kind)}: €{budget} goes to public works. "
+                  f"Builders earn €{wage} a day, the foreman €{contract['foreman_wage']}.",
                   data={"reach": "village", "contract": contract["id"]})  # fmt: skip
     return contract
 
@@ -109,6 +127,10 @@ def _name(kind: str) -> str:
         return "a new house"
     found = kinds.known().get(kind)
     return found["name"] if found else kind.replace("_", " ")
+
+
+def name(contract: dict) -> str:
+    return _name(contract["kind"])
 
 
 def choose_site(contract_id: int, number: int, slug: str | None, round_no: int) -> dict:
@@ -140,62 +162,5 @@ def progress(contract: dict) -> float:
     return min(1.0, contract["have"]["hours"] / max(1, contract["need"]["hours"]))
 
 
-def _supplied(contract: dict) -> float:
-    return min(contract["have"][k] / max(1, contract["need"][k])
-               for k in ("construction_material", "parts"))  # fmt: skip
-
-
-def deliver(contract: dict, slug: str, kind: str, count: int) -> int:
-    """Take up to ``count`` of ``kind`` for the site and pay for them. Returns how many."""
-    room = contract["need"][kind] - contract["have"][kind]
-    count = max(0, min(count, room, contract["budget"] // PRICES[kind]))
-    if count:
-        pay = count * PRICES[kind]
-        contract["budget"] -= pay
-        contract["have"][kind] += count
-        get_economy_manager().earn(slug, pay)
-        put(contract)
-    return count
-
-
-def work_hour(contract: dict, slug: str, round_no: int) -> str:
-    """One hour of building. Returns a line for the worker."""
-    if progress(contract) >= _supplied(contract):
-        raise Refused("Work has stopped: the site needs more construction material and parts.")
-    step = FOREMAN if slug == contract["foreman"] else 1.0
-    contract["have"]["hours"] = min(contract["need"]["hours"], contract["have"]["hours"] + step)
-    pay = min(contract["budget"], max(1, round(contract["wage"] / 8)))
-    contract["budget"] -= pay
-    if pay:
-        get_economy_manager().earn(slug, pay)
-    put(contract)
-    if progress(contract) >= 1.0:
-        return finish(contract, round_no)
-    return f"You work on the site (€{pay}). It is {round(progress(contract) * 100)}% built."
-
-
-def finish(contract: dict, round_no: int) -> str:
-    village, kind = get_village_manager(), contract["kind"]
-    if contract["rebuild"]:
-        key = kind
-    elif kind == kinds.HOME:
-        place_add.remove_place(contract["site"])
-        site = contract["chosen"]
-        key = place_add.add_home(site["x"], site["y"])
-    else:
-        place_add.remove_place(contract["site"])
-        site = contract["chosen"]
-        place_add.add_place(kind, site["x"], site["y"], site["w"], site["h"])
-        key = kind
-    village.set_condition(key, 100)
-    get_disaster_manager().clear_burnt(key)
-    if contract["budget"]:
-        get_economy_manager().treasury_add(contract["budget"])
-    contract.update(status="done", budget=0, place=key, done=round_no)
-    put(contract)
-    site_names.apply(active())  # the map was laid out again: the other sites keep their names
-    name = get_map_manager().place(key).name
-    events.append(round_no, "place_built", actor="clerk", place=key,
-                  text=f"{name.capitalize()} is finished and open!",
-                  data={"reach": "village", "contract": contract["id"]})  # fmt: skip
-    return f"That was the last of it: {name} is finished!"
+def supplied(contract: dict) -> float:
+    return min(contract["have"][k] / max(1, contract["need"][k]) for k in MATERIALS)

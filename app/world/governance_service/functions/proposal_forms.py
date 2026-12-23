@@ -72,14 +72,19 @@ def _pairs(text: str | None) -> dict[str, str]:
     return found
 
 
-def _construction(place: str | None, villager: str | None, amount: int | None) -> dict:
+def _construction(place: str | None, villager: str | None, amount: int | None,
+                  foreman_wage: int | None = None) -> dict:  # fmt: skip
     """Doc 35: build ``place`` (a kind: library, radio station, house ...) with ``villager`` as
-    foreman and ``amount`` as the builders' daily wage. Refuses what cannot be built now."""
+    foreman, ``amount`` as the builders' daily wage and ``foreman_wage`` as the foreman's.
+    Refuses what cannot be built now."""
     wanted = "_".join((place or "").strip().lower().removeprefix("the ").split())
     kind = "home" if wanted in ("house", "home", "a_house", "new_house") else wanted
     kind = get_map_manager().resolve(kind) or kind
-    budget = get_construction_manager().check(kind)
-    found = {"build": kind, "budget": budget, "amount": max(14, int(amount or 14))}
+    wage = max(14, int(amount or 14))
+    budget = get_construction_manager().check(kind, wage, foreman_wage)
+    found = {"build": kind, "budget": budget, "amount": wage}
+    if foreman_wage:
+        found["foreman_wage"] = max(14, int(foreman_wage))
     slug = agents.slug_for(villager) if villager else None
     if villager and slug is None:
         raise Refused(f"There is no villager called {villager} to be foreman.")
@@ -91,10 +96,16 @@ _AMOUNT = {"basic_income": "amount", "price_cap": "amount", "wealth_tax": "perce
 
 
 def details(kind: str, villager: str | None, amount: int | None, place: str | None,
-            tool: str | None, office: str | None, extra: str | None) -> dict:  # fmt: skip
+            tool: str | None, office: str | None, extra: str | None,
+            foreman_wage: int | None = None) -> dict:  # fmt: skip
     """Raises ``Refused`` when the proposal is incomplete."""
     if kind == "construction":
-        return _construction(place, villager, amount)
+        return _construction(place, villager, amount, foreman_wage)
+    if kind == "cancel_construction":
+        if not amount:
+            raise Refused("Name the building project to cancel: amount is its number "
+                          "(check_contracts).")  # fmt: skip
+        return {"contract": int(amount)}
     found = _basic(kind, villager, amount, place, tool, office)
     if kind not in law_forms.KINDS or kind in ("law", "recipe", "close_place"):
         return found

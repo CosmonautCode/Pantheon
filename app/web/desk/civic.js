@@ -24,11 +24,16 @@
   function render(t) {
     const ledger = t.complaints.length ? `<ul class="cv-ledger">${t.complaints.map(complaint).join("")}</ul>` : none("No complaints. The ledger is clean.");
     // Public works: the buildings the village has under contract, the only works there are.
-    const STATE = { site: "waiting for a site", building: "being built", done: "finished" };
+    const STATE = { site: "waiting for a site", building: "being built", done: "finished", cancelled: "cancelled" };
+    // Where a project's budget went (the user's rule of 2026-12-23): nothing leaves the accounts.
+    const money = (w) => {
+      const s = w.spent || {}, back = w.status === "building" || w.status === "site" ? `€${w.budget} left` : `€${w.returned || 0} back to the Treasury`;
+      return `<span class="lw-meta">budget €${w.total}: materials €${s.materials || 0} | builders €${s.builders || 0} | foreman €${s.foreman || 0} | ${back}</span>`;
+    };
     const building = (w) => `<div class="cv-work"><b>${esc(w.rebuild ? `Rebuilding ${w.name}` : w.name)}</b>
-        <div class="meter-bar"><i style="width:${w.status === "done" ? 100 : pct(w.hours[0], w.hours[1])}%"></i></div>
+        <div class="meter-bar"><i style="width:${w.status === "done" ? 100 : pct(w.hours[0], w.hours[1])}%"></i></div>${money(w)}
         <span class="lw-meta">${esc(STATE[w.status] || w.status)}${w.site ? ` ${esc(w.site)}` : ""}${w.foreman ? ` | foreman ${esc(w.foreman)}` : ""}</span>
-        ${w.status === "done" ? "" : `<span class="lw-meta">material ${w.material[0]}/${w.material[1]} | parts ${w.parts[0]}/${w.parts[1]} | work ${w.hours[0]}/${w.hours[1]} h | builders €${w.wage} a day</span>`}</div>`;
+        ${w.status === "done" || w.status === "cancelled" ? "" : `<span class="lw-meta">material ${w.material[0]}/${w.material[1]} | parts ${w.parts[0]}/${w.parts[1]} | work ${w.hours[0]}/${w.hours[1]} h | builders €${w.wage}, foreman €${w.foreman_wage} a day</span>`}</div>`;
     const works = (t.works || []).length ? t.works.map(building).join("") : none("No buildings under way. A building starts with a vote at the Town Hall.");
     // A long notice shows its first lines; a click opens the whole text (a <details>, no script).
     const note = (n, i) => {

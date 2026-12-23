@@ -20,6 +20,7 @@ from app.world.economy_service.functions import shop_prices as economy_shop_pric
 from app.world.economy_service.functions import tills as economy_tills
 from app.world.economy_service.functions import tools as economy_tools
 from app.world.economy_service.functions import workday as economy_workday
+from app.world.economy_service.functions import works_fund as economy_works_fund
 
 __all__ = ["EconomyManager"]
 
@@ -53,6 +54,10 @@ class EconomyManager:
 
     def export_sale(self, seller: str, price: int, round_no: int, why: str) -> int:
         return economy_accounts.export_sale(seller, price, round_no, why)
+
+    def works_fund(self) -> int:
+        """The public works account: what is set aside for building contracts."""
+        return economy_works_fund.balance()
 
     def money_supply(self) -> dict:
         return economy_accounts.money_supply()

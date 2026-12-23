@@ -7,9 +7,17 @@ import json
 
 import pytest
 
-from app.foundation.database_service.repositories import bodies, events, items, town, world_state
+from app.foundation.database_service.repositories import (
+    bodies,
+    events,
+    hall_store,
+    items,
+    town,
+    world_state,
+)
 from app.sim.turn_service import get_turn_manager
 from app.world.economy_service import get_economy_manager
+from app.world.item_service import get_item_manager
 from app.world.item_service.functions import catalogue
 from app.world.neighbour_service import get_neighbour_manager
 from app.world.neighbour_service.functions import altis, altis_letters, levels, state, treaties
@@ -116,14 +124,15 @@ async def test_a_war_brings_a_levy_then_rifles_the_governor_hands_out(world):
     assert found["letter"]["kind"] == "arms"
     altis_letters.answer(found, True, 41)
     state.save(found)
-    assert found["arms"] == altis_letters.ARMS
+    assert hall_store.count("m16") == altis_letters.ARMS  # real items in the hall's store
+    assert get_item_manager().place_stock("town_hall") == {"m16": altis_letters.ARMS}
     assert "M16" in get_neighbour_manager().todo("cyrus")[-1]
     bodies.update("cyrus", place="town_hall")
     world.script["cyrus"] = [[call("issue_arms", villager="Rex")],
                              [call("end_turn", mood="fine", intention="carry on")]]  # fmt: skip
     await get_turn_manager().run_turn("cyrus", "regular", 50)
     assert items.holders("m16") == ["rex"]
-    assert state.load("altis")["arms"] == altis_letters.ARMS - 1
+    assert hall_store.count("m16") == altis_letters.ARMS - 1
 
 
 def test_the_m16_kills_whoever_it_is_used_on_and_shows_at_the_hip(world):

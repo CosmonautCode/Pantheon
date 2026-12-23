@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.foundation.database_service.repositories import hall_store as item_hall_store
 from app.world.item_service.functions import bar as item_bar
 from app.world.item_service.functions import boat_trade as item_boat_trade
 from app.world.item_service.functions import buy_orders as item_buy_orders
@@ -63,6 +64,16 @@ class ItemManager:
 
     def carry_limit(self, slug: str) -> int:
         return item_inventory.carry_limit(slug)
+
+    def hall_count(self, kind: str) -> int:
+        """How many of ``kind`` the Government Hall's store holds."""
+        return item_hall_store.count(kind)
+
+    def hall_put(self, kind: str, number: int) -> None:
+        item_hall_store.put(kind, number)
+
+    def hall_take(self, kind: str, number: int, to: str | None = None) -> int:
+        return item_hall_store.take(kind, number, to)
 
     def place_stock(self, place: str) -> dict[str, int]:
         return item_place_stock.stock_of(place)

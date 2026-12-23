@@ -66,10 +66,17 @@ def enact(proposal: dict, round_no: int) -> str:
     if kind == "construction":  # doc 35: the Treasury sets the budget aside
         try:
             get_construction_manager().open(details["build"], details.get("villager"),
-                                            int(details.get("amount") or 14), round_no)  # fmt: skip
+                                            int(details.get("amount") or 14), round_no,
+                                            details.get("foreman_wage"))  # fmt: skip
         except Refused as err:
             return f"It cannot be built after all: {err}"
         return "The building contract is open."
+    if kind == "cancel_construction":  # the user's rule of 2026-12-23: the budget comes back
+        try:
+            return get_construction_manager().cancel(int(details["contract"]), round_no, None,
+                                                     "the village voted for it")  # fmt: skip
+        except Refused as err:
+            return f"It cannot be cancelled: {err}"
     if kind == "evacuate":  # doc 35: each villager may still choose to stay
         get_disaster_manager().evacuate(round_no, None, forced=False)
         return "The island is to be evacuated. Board, or choose to stay."

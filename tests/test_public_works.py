@@ -65,7 +65,7 @@ async def _propose(world, slug: str, round_no: int) -> dict:
 async def test_a_building_that_dips_into_the_reserve_is_warned_about_once(own_map):
     """The user's rule of 2026-12-18: warn, do not forbid. Again in a later hour, it is filed."""
     economy = get_economy_manager()
-    economy.treasury_add(defaults.PUBLIC_WORKS_RESERVE + 400 - economy.treasury())  # €400 to spare
+    economy.treasury_add(defaults.PUBLIC_WORKS_RESERVE + 100 - economy.treasury())  # €100 to spare
     first = await _propose(world=own_map, slug="cyrus", round_no=3)
     assert first["refused"] and "Warning" in first["result"]
     assert "€600 in reserve" in first["result"]
@@ -73,4 +73,4 @@ async def test_a_building_that_dips_into_the_reserve_is_warned_about_once(own_ma
     assert again["refused"]  # the same hour: still a warning
     later = await _propose(world=own_map, slug="cyrus", round_no=4)
     assert not later["refused"], later["result"]
-    assert get_construction_manager().room() == 400
+    assert get_construction_manager().room() == 100

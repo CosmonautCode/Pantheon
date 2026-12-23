@@ -44,7 +44,7 @@ def survey() -> dict:
     """What is missing, what is being built, and the buildings under ``REPAIR_BELOW``."""
     build, village = get_construction_manager(), get_village_manager()
     kinds = [k for k in build.buildable() if k["key"] != "home"]
-    underway = {c["kind"] for c in build.contracts() if c["status"] != "done"}
+    underway = {c["kind"] for c in build.contracts() if c["status"] not in ("done", "cancelled")}
     places = [p for p in get_map_manager().places() if p.kind != "home"]
     worn = sorted((village.condition(p.key), p.name) for p in places
                   if village.condition(p.key) < REPAIR_BELOW)  # fmt: skip

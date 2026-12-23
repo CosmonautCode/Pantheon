@@ -63,6 +63,15 @@ Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
 - The Chamber always shows one whole proposal on the floor.
 - "Mainland" is now "Altis" everywhere. Kastri is now Malden.
 - The main menu shows "1.0.0" (`APP_VERSION` in `app/config.py`).
+- Building budgets are what the work costs: the materials at the Market price, and every work
+  hour at the builders' wage and the foreman's. The proposal sets both wages (`foreman_wage`),
+  and the foreman's is usually higher. The budget goes into a public works account, which is
+  counted in the money on the island. It pays the deliverers, the builders and the foreman,
+  and what is left goes back to the Treasury. Public works show each project's budget and
+  where the money went.
+- A building project can be cancelled, by the governor at the Government Hall or by a vote
+  (`cancel_construction`). The unspent budget goes back to the Treasury. The material not yet
+  built in goes to the Government Hall's store, and the next project uses it first.
 - The licence: Pantheon is free to download from its GitHub repository and to use. Nobody may
   change, redistribute or rework it, or claim it as their own. The README is written for the
   public release, with a flight over the island and screenshots.
@@ -81,6 +90,8 @@ Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
 - Villagers in the Park stay in front of the hedge and the benches.
 - Animals are there as soon as a world is made or opened.
 - Every "While you were away" card has a picture, also for a reached ambition.
+- Altis's M16s are real items in the Government Hall's store, so they show on its card. An
+  older save's rifles move there once.
 - Replay ends cleanly. The button reads "back to live" while you replay, and the bar's newest
   hour, Esc and resume also end it. The orange outline and the bar no longer stay after a
   replay. An hour still loading when the replay ends no longer brings it back.
