@@ -82,6 +82,15 @@ class FakeHost:
     def save_stats(self):
         return {}
 
+    def save_file(self, name, content):
+        return {}
+
+    def save_simulation(self, sim_id):
+        return {}
+
+    def open_simulation_file(self):
+        return {}
+
     def start(self, timeout):
         self.started = True
 
@@ -91,7 +100,7 @@ def test_the_window_opens_the_menu_as_a_file_and_calls_the_app_through_the_bridg
 ):
     made = {}
 
-    def build_host(_settings, *, push, ask_path):
+    def build_host(_settings, *, push, ask_path, ask_open=None):
         made["host"] = FakeHost(push, ask_path)
         return made["host"]
 
@@ -103,7 +112,8 @@ def test_the_window_opens_the_menu_as_a_file_and_calls_the_app_through_the_bridg
     desktop._boot(window, settings, tmp_path / "pantheon.log", state)
     host = made["host"]
     assert host.started and state["host"] is host
-    assert window.exposed == ["call", "save_event_log", "save_stats"]
+    assert window.exposed == ["call", "save_event_log", "save_stats", "save_file",
+                              "save_simulation", "open_simulation_file"]  # fmt: skip
     assert window.urls == [desktop.MENU.as_uri()] and window.urls[0].startswith("file:")
     host.push('[{"type": "tick"}]')
     assert window.scripts[-1] == 'window.Pantheon && Pantheon.onEvents([{"type": "tick"}])'

@@ -13,6 +13,7 @@ from app.world.village_service.functions import calendar as village_calendar
 from app.world.village_service.functions import clock as village_clock
 from app.world.village_service.functions import closures as village_closures
 from app.world.village_service.functions import conditions as village_conditions
+from app.world.village_service.functions import hearths as village_hearths
 from app.world.village_service.functions import housing as village_housing
 from app.world.village_service.functions import log as village_log
 from app.world.village_service.functions import market as village_market
@@ -129,6 +130,23 @@ class VillageManager:
         weather = maps.weather(village_clock.seed(), round_no)
         village_conditions.on_hour(places, weather, village_time.hour_of(round_no) == 0)
         village_overgrowth.on_hour(round_no)  # doc 35
+
+    # --- Fires and firewood (plan 39) ------------------------------------------------------
+
+    def warm(self, place: str, round_no: int) -> bool:
+        return village_hearths.warm(place, round_no)
+
+    def feed_fire(self, place: str, round_no: int) -> None:
+        village_hearths.feed(place, round_no)
+
+    def wood_pile(self) -> int:
+        return village_hearths.pile()
+
+    def add_wood(self, count: int) -> int:
+        return village_hearths.add_wood(count)
+
+    def take_wood(self) -> bool:
+        return village_hearths.take_wood()
 
     # --- Housing (doc 34) ----------------------------------------------------------------
 

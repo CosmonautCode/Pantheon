@@ -46,7 +46,8 @@ async def test_a_villager_buys_a_meal_at_the_tavern_and_the_keeper_is_paid(world
     bodies.update("mira", place="tavern", credits=20, fullness=30)
     found = await _act(world, "mira", call("buy_meal"))
     assert found[0]["refused"] == 0 and "stew" in found[0]["result"]
-    assert bodies.get(keeper).credits > 0 and bodies.get("mira").fullness > 30
+    economy = get_economy_manager()
+    assert economy.means(economy.payer(keeper)) > 0 and bodies.get("mira").fullness > 30
 
 
 async def test_an_empty_tavern_kitchen_refuses_a_meal(world):

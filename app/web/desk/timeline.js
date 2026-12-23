@@ -14,7 +14,7 @@ const ACTIONS = {
   start_fire: ["building", "fire_level", "message"], put_out_fire: ["fire_place", "message"],  // doc 35
   send_aid: ["aid_key", "message"], outbreak: ["agent", "message"], cure_outbreak: ["message"],
 };
-const LABEL = { announce: "announcement", money: "money in or out", influence: "influence people", thought: "plant a thought", set_price: "change a price", close_place: "close a place", gift: "gifts", set_weather: "weather", set_condition: "building condition", world_event: "world event", start_fire: "start a fire", put_out_fire: "put out a fire", send_aid: "aid from the Mainland", outbreak: "zombie outbreak", cure_outbreak: "cure the outbreak" };
+const LABEL = { announce: "announcement", money: "money in or out", influence: "influence people", thought: "plant a thought", set_price: "change a price", close_place: "close a place", gift: "gifts", set_weather: "weather", set_condition: "building condition", world_event: "world event", start_fire: "start a fire", put_out_fire: "put out a fire", send_aid: "aid from Altis", outbreak: "zombie outbreak", cure_outbreak: "cure the outbreak" };
 const EVENT_KINDS = ["sold", "bought", "worked", "crafted", "fished", "harvested", "voted", "event_held", "said", "repaired", "stole", "punched", "treated", "helped"];
 const roundAt = (day, hour) => (day - 1) * 24 + hour - 6;
 const dayOf = (round) => Math.floor((6 + round) / 24) + 1;
@@ -31,7 +31,7 @@ function field(prefix, name, ctx) {
     case "treasury": return `<label title="Money moves through the Treasury"><input type="checkbox" id="${id}" style="width:auto"> via the Treasury</label>`;
     case "stat": return sel(["health", "energy", "fullness", "mood", "social"]);
     case "price_key": return sel(["all", "wage", "meal", "drink", "treatment", "bread", "apple", "fish", "tea", "medicine", "parts"]);
-    case "weather_key": return sel(["clear", "cloudy", "fog", "rain", "storm", "heatwave"]);
+    case "weather_key": return sel(["clear", "cloudy", "fog", "rain", "storm", "heatwave", "snow"]);
     case "place": { const keys = ["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "terminal"];
       return sel(keys, keys.map((k) => (k === "terminal" ? "statue" : k.replace(/_/g, " ")))); }
     case "kind": return sel(ctx.kinds);
@@ -131,11 +131,14 @@ Desk.register("Timeline", async (el) => {
     </div></section>`;
   // The strip on top; below it the calendar on the left and, on the right, the scripted events
   // or, while you script one, the form as a drawer in their place. Only the panels scroll.
-  el.innerHTML = `<div class="tl-page fit-page"><h2>Timeline</h2>${strip(t, lastDay)}<div class="tl-body">
+  const d = t.director || {};
+  const mood = d.setting && d.setting !== "off" ? `<p class="muted">Story Director: ${esc(d.setting)} | tension ${d.tension} of 100 | ${d.quiet ? `no news for ${d.quiet} h` : "news this hour"}</p>` : "";
+  el.innerHTML = `<div class="tl-page fit-page"><div class="m-head"><h2>Timeline</h2><button id="to-book" title="The run as a book, a chapter for each day">Open the Chronicle</button></div>${mood}${strip(t, lastDay)}<div class="tl-body">
     <section class="card2 pane"><div class="pane-head"><h3>Calendar</h3><span class="muted">click a day to script an event on it</span></div>
     <div class="calendar fit-scroll">${days.map((d) => `<button class="day-cell${formOpen && d === picked ? " on" : ""}${d < today ? " past" : ""}${d === today ? " today" : ""}" data-day="${d}" title="Day ${d}: ${count(d)} key events, ${scripted(d)} scripted">
       <b>Day ${d}</b><span>${count(d)} events</span><span>${scripted(d)} scripted</span></button>`).join("")}</div></section>
     ${formOpen ? form : list}</div></div>`;
+  el.querySelector("#to-book").onclick = () => Desk.show("Chronicle");
   el.querySelectorAll("[data-day]").forEach((b) => (b.onclick = () => { picked = Number(b.dataset.day); formOpen = true; Desk.show("Timeline"); }));
   el.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = async () => { await Desk.post(`/api/overseer/scripts/${b.dataset.cancel}/cancel`); Desk.show("Timeline"); }));
   if (!formOpen) return;

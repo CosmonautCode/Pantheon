@@ -10,9 +10,9 @@ const ITEMS = ["bread", "apple", "fish", "stew", "tea", "medicine", "flowers", "
 const PLACES = ["market", "cafe", "clinic", "library", "workshop", "press", "town_hall", "watch_house", "farm", "port", "park", "square", "pond", "terminal"];
 // Doc 35: the buildings that can burn (open places do not).
 // Plan 37: the places a villager can work (shift.JOBS), and "none" to take a job away.
-const JOB_PLACES = ["none", "cafe", "tavern", "market", "farm", "olive_grove", "port", "workshop", "clinic", "library", "watch_house", "graveyard", "press", "bank", "town_hall", "park", "black_market"];
+const JOB_PLACES = ["none", "cafe", "tavern", "market", "farm", "port", "workshop", "clinic", "library", "watch_house", "graveyard", "press", "bank", "town_hall", "park", "black_market"];
 const BUILDINGS = ["cafe", "tavern", "library", "workshop", "press", "town_hall", "watch_house", "clinic", "bank", "black_market", "home_1", "home_2", "home_3"];
-const WEATHER = ["clear", "cloudy", "fog", "rain", "storm", "heatwave"];
+const WEATHER = ["clear", "cloudy", "fog", "rain", "storm", "heatwave", "snow"];
 
 const GROUPS = {
   Voice: { colour: "#7cc4ff", about: "Words from above" },
@@ -95,9 +95,9 @@ const EFFECTS = [
     fields: [{ kind: "choice", name: "place", label: "Building", values: BUILDINGS, labels: BUILDINGS.map((p) => p.replace(/_/g, " ")) }, f.slider("amount", "Fire", 5, 100, 30), f.text()] },
   { id: "putout", group: "Disasters", name: "Quench", cast: "Put out", about: "Put out one fire, or every fire on the island at once.",
     fields: [{ kind: "choice", name: "place", label: "Which fire", values: ["all", ...BUILDINGS], labels: ["every fire", ...BUILDINGS.map((p) => p.replace(/_/g, " "))] }, f.text()] },
-  { id: "aid", group: "Disasters", name: "Mainland aid", cast: "Send", about: "A helicopter brings aid at once, free: medics, firefighters, a food crate or soldiers. The governor is told at once, commands them and can send them away. Without a Helipad it lands on the Square.",
+  { id: "aid", group: "Disasters", name: "Altis aid", cast: "Send", about: "A helicopter brings aid at once, free: medics, firefighters, a food crate or soldiers. The governor is told at once, commands them and can send them away. Without a Helipad it lands on the Square.",
     fields: [f.choice("key", "Aid", ["medics", "firefighters", "food", "soldiers"]), f.text()] },
-  { id: "recall", group: "Disasters", name: "Recall aid", cast: "Recall", about: "The Mainland's people fly home at once.", fields: [f.text()] },
+  { id: "recall", group: "Disasters", name: "Recall aid", cast: "Recall", about: "Altis's people fly home at once.", fields: [f.text()] },
   { id: "build", group: "Disasters", name: "Raise", cast: "Place on the map", about: "Spawn a building: any kind the island lacks, or a new house. Its outline follows your mouse on the map, green where it can stand; click to raise it there, right-click or Esc to cancel. A ruin is made whole where it stands. The world must be on its own copy of a map.",
     fields: [{ kind: "choice", name: "place", label: "What", values: "buildable" }, f.text()] },
   { id: "destroy", group: "Disasters", name: "Ruin", cast: "Destroy", about: "A building falls to rubble (condition 0). Only a rebuild brings it back.",

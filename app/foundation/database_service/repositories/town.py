@@ -8,7 +8,7 @@ from app.foundation.database_service.repositories.rows import as_dicts, dumps, l
 __all__ = [
     "active_laws", "add_comment", "add_law", "add_notice", "add_proposal", "cast_vote",
     "comments_on", "end_law", "get_proposal", "holder", "laws_of", "notices", "offices",
-    "proposals", "set_office", "set_proposal_status", "votes_on",
+    "proposals", "set_office", "set_proposal_status", "set_status", "votes_on",
 ]  # fmt: skip
 
 
@@ -40,6 +40,12 @@ def proposals(status: str | None = None, limit: int = 50) -> list[dict]:
     with world_db.connect() as conn:
         rows = conn.execute(f"{sql} ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
     return [_proposal(r) for r in as_dicts(rows)]
+
+
+def set_status(proposal_id: int, status: str) -> None:
+    """Any status, from any (a request to the ruler, plan 39 fixes)."""
+    with world_db.write() as conn:
+        conn.execute("UPDATE proposals SET status = ? WHERE id = ?", (status, proposal_id))
 
 
 def set_proposal_status(proposal_id: int, status: str) -> bool:

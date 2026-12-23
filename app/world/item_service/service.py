@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from app.foundation.common_service.models.tools import ToolDef
+from app.foundation.common_service.models.tools import ToolDef, TurnRun
 from app.world.item_service.functions import bar as item_bar
 from app.world.item_service.functions import boat_trade as item_boat_trade
 from app.world.item_service.functions import buy_orders as item_buy_orders
 from app.world.item_service.functions import buying as item_buying
 from app.world.item_service.functions import catalogue as item_catalogue
+from app.world.item_service.functions import firewood as item_firewood
 from app.world.item_service.functions import food_order as item_food_order
 from app.world.item_service.functions import food_sources as item_food_sources
 from app.world.item_service.functions import hunger as item_hunger
@@ -15,6 +16,7 @@ from app.world.item_service.functions import inventory as item_inventory
 from app.world.item_service.functions import kitchen as item_kitchen
 from app.world.item_service.functions import menu_price as item_menu_price
 from app.world.item_service.functions import place_stock as item_place_stock
+from app.world.item_service.functions import quality as item_quality
 from app.world.item_service.functions import restock as item_restock
 from app.world.item_service.functions import selling as item_selling
 from app.world.item_service.functions import shelf as item_shelf
@@ -36,8 +38,13 @@ class ItemManager:
     def carried(self, slug: str) -> dict[str, int]:
         return dict(item_inventory.carried(slug))
 
-    def grant(self, slug: str, kind: str, count: int = 1) -> int:
-        return item_inventory.grant(slug, kind, count)
+    def grant(self, slug: str, kind: str, count: int = 1, made: str = "plain") -> int:
+        """``made``: plain, good or fine (plan 39)."""
+        return item_inventory.grant(slug, kind, count, made)
+
+    def quality_for(self, maker: str) -> str:
+        """How well this villager makes things now."""
+        return item_quality.of_maker(maker)
 
     def take(self, slug: str, kind: str) -> int:
         return item_inventory.take(slug, kind)
@@ -71,10 +78,23 @@ class ItemManager:
         item_restock.standing_order(round_no)  # doc 34, O4: once a day while the boat is in
         item_food_order.order(round_no)  # then food enough that the balance is not below zero
         item_menu_price.update()  # doc 34, O10
+        item_firewood.on_round(round_no)  # plan 39: fires in winter, the Clerk's count in autumn
+
+    def flags(self, run: TurnRun) -> set[str]:
+        return item_firewood.flags(run)
+
+    def cut_wood(self, slug: str, count: int, round_no: int, *, paid: bool) -> str:
+        """A winter shift: wood for the village pile. Returns a note for the worker."""
+        return item_firewood.cut(slug, count, round_no, paid=paid)
+
+    def stores(self) -> dict[str, int]:
+        """Days of food and firewood in the village."""
+        return item_firewood.stores()
 
     def urgent_todo(self, slug: str, round_no: int) -> list[str]:
         """Hunger and an empty kitchen: kept near the top, where the to-do is never cut."""
-        return item_hunger.todo(slug, round_no) + item_selling.shelf_todo(slug)
+        return (item_hunger.todo(slug, round_no) + item_firewood.todo(slug, round_no)
+                + item_selling.shelf_todo(slug))  # fmt: skip
 
     def eat_here(self, slug: str) -> str | None:
         return item_food_sources.eat_here(slug)
@@ -125,4 +145,5 @@ class ItemManager:
             + item_boat_trade.TOOLS
             + item_restock.TOOLS
             + item_buy_orders.TOOLS
+            + item_firewood.TOOLS
         )

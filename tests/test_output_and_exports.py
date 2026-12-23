@@ -27,7 +27,7 @@ def _held(slug: str, kind: str) -> int:
     return sum(1 for i in items.held(slug) if i["kind"] == kind)
 
 
-def test_a_farm_shift_makes_six_of_the_crop(world):
+def test_a_farm_shift_makes_six_of_the_crop(world, usual_yield):
     _ready("jonas", "farm")
     bodies.update("jonas", skills={})
     _, found = shift.play("jonas", "farm", NINE)
@@ -100,5 +100,5 @@ def test_a_world_that_set_its_own_rules_keeps_them(world):
 
 
 def test_a_new_world_is_marked_with_the_newest_numbers(world):
-    assert world_state.get("numbers") == "doc35"
+    assert world_state.get("numbers") == "doc39"
     assert json.loads(json.dumps(defaults.SHIFT_OUTPUT))["workshop"] == 2

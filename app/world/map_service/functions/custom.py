@@ -10,6 +10,7 @@ from app.world.map_service.functions.map_common import (
     CORE_KEYS,
     OPTIONAL_KEYS,
     PLACE_KEYS,
+    RETIRED_KEYS,
     build,
     describe,
 )
@@ -28,9 +29,10 @@ BUILT_IN = frozenset(places.MAPS)  # the maps that ship with the game; read-only
 RETIRED = frozenset({"halden"})
 
 
-# Halden has no room for the optional place, so its usual size is kept here.
-_OPTIONAL_SIZES = {"olive_grove": (8, 4), "radio_station": (4, 3), "helipad": (6, 5),
-                   "fire_station": (5, 4)}  # fmt: skip
+# The usual sizes that are not Halden's: the places it has no room for, and the Farm, which is
+# big enough for its crops and a paddock for the animals.
+_SIZES = {"farm": (14, 7), "radio_station": (4, 3), "helipad": (6, 5),
+          "fire_station": (5, 4)}  # fmt: skip
 
 
 def _mask(spec: MapSpec) -> list[str]:
@@ -64,7 +66,7 @@ def to_data(key: str) -> MapData:
 def kinds() -> list[dict]:
     """Every kind of building a map needs or may have, with its usual size (as on Halden), for
     the editor."""
-    sizes = {p.key: (p.w, p.h) for p in HALDEN.places if p.kind != "home"} | _OPTIONAL_SIZES
+    sizes = {p.key: (p.w, p.h) for p in HALDEN.places if p.kind != "home"} | _SIZES
     return [{"key": k, **describe(k), "w": sizes[k][0], "h": sizes[k][1],
              "optional": k not in CORE_KEYS} for k in PLACE_KEYS + OPTIONAL_KEYS]  # fmt: skip
 
@@ -83,9 +85,10 @@ def blank(key: str, label: str, width: int, height: int) -> MapData:
 
 def spec_of(data: MapData) -> MapSpec:
     """A playable map from data. Raises ``ValueError`` if a required place is missing."""
-    known = PLACE_KEYS + OPTIONAL_KEYS
+    known, spots = PLACE_KEYS + OPTIONAL_KEYS, {
+        k: v for k, v in data.places.items() if k not in RETIRED_KEYS}
     lacking = missing(data)
-    extra = [k for k in data.places if k not in known and not k.startswith("site_")]
+    extra = [k for k in spots if k not in known and not k.startswith("site_")]
     if lacking or extra or not data.homes:
         raise ValueError(f"places missing: {lacking or 'none'}; unknown: {extra or 'none'}; "
                          f"houses: {len(data.homes)}")  # fmt: skip
@@ -96,7 +99,7 @@ def spec_of(data: MapData) -> MapSpec:
 
     return MapSpec(
         key=data.key, label=data.label, width=data.width, height=data.height,
-        places=build(list(data.homes), dict(data.places)), is_land=lambda x, y: at(x, y) != "~",
+        places=build(list(data.homes), spots), is_land=lambda x, y: at(x, y) != "~",
         roads_y=(), roads_x=(), pier_length=data.pier_length,
         tiles_per_minute=data.tiles_per_minute, mask=rows, pier_dir=data.pier_dir,
         is_lake=lambda x, y: at(x, y) == "w",

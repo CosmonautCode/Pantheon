@@ -47,6 +47,7 @@ a = Analysis(
         ("app/web", "app/web"),  # the pages, scripts and styles
         ("app/foundation/database_service/migrations", "app/foundation/database_service/migrations"),
         ("app/world/map_service/data", "app/world/map_service/data"),  # the built-in maps
+        ("app/sim/scenario_service/data", "app/sim/scenario_service/data"),  # the scenarios
         ("app/agent/local_model_service/data", "app/agent/local_model_service/data"),  # models
         *collect_data_files("webview"),  # pywebview's own scripts
         *METADATA,

@@ -14,6 +14,7 @@ from app.foundation.database_service.repositories import (
     relationships,
     world_state,
 )
+from app.mind.relationship_service import get_relationship_manager
 from app.world.map_service import get_map_manager
 
 __all__ = [
@@ -76,7 +77,7 @@ def apply_ties(added: list[str]) -> None:
                         trust=trust,
                         feeling=feeling,
                         romance=romance,
-                        level="trusted" if trust >= 80 else "friend",
+                        level=get_relationship_manager().level_of(trust),
                     )
 
 

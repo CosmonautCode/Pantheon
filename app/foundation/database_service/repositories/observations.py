@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.foundation.database_service.functions import agent_db
 from app.foundation.database_service.repositories.rows import as_dicts
 
-__all__ = ["add", "mark_seen", "recent", "unseen"]
+__all__ = ["add", "event_ids", "mark_seen", "recent", "unseen"]
 
 
 def add(
@@ -24,6 +24,16 @@ def add(
             (round_no, event_id, kind, place, source, text),
         )
     return int(cursor.lastrowid)
+
+
+def event_ids(after: int, since_round: int) -> list[int]:
+    """The events after ``after`` that this agent saw or heard, from hour ``since_round`` on."""
+    with agent_db.connect() as conn:
+        rows = conn.execute(
+            "SELECT DISTINCT event_id FROM observations WHERE round >= ? AND event_id > ?",
+            (since_round, after),
+        ).fetchall()
+    return [row["event_id"] for row in rows]
 
 
 def unseen(limit: int = 60) -> list[dict]:

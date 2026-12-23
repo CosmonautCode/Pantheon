@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.fleet.registry_service.functions.ambitions import AMBITIONS
 from app.foundation.common_service.agents import AgentProfile
 
 __all__ = ["AGNES_PERSONA", "CRASH", "MOBA", "VILLAGERS", "VINCE_PERSONA", "WORKPLACES"]
@@ -68,6 +69,7 @@ def _v(slug, name, role, home, colour, temperament, skills, persona) -> AgentPro
     return AgentProfile(
         slug=slug, name=name, role=role, home=home, colour=colour, temperament=temperament,
         skills=skills, persona=persona, workplace=WORKPLACES.get(slug, ""),
+        ambition=AMBITIONS.get(slug),
     )  # fmt: skip
 
 

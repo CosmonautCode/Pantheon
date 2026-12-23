@@ -9,8 +9,10 @@ from pathlib import Path
 
 from app.fleet.library_service.functions import agents as library_agents
 from app.fleet.library_service.functions import maps as library_maps
+from app.fleet.library_service.functions import scenarios as library_scenarios
 from app.fleet.library_service.models import AgentData
 from app.foundation.common_service.agents import AgentProfile
+from app.sim.scenario_service import ScenarioData
 from app.world.map_service import MapData
 
 __all__ = ["AgentData", "LibraryManager", "MapData"]
@@ -19,10 +21,11 @@ __all__ = ["AgentData", "LibraryManager", "MapData"]
 class LibraryManager:
     """Reads and writes the editors' maps and agents; stateless."""
 
-    def __init__(self, maps, registry, work) -> None:
+    def __init__(self, maps, registry, work, scenarios) -> None:
         self._maps = maps
         self._registry = registry
         self._work = work
+        self._scenarios = scenarios
 
     # Maps. A map being drawn (a draft) is saved as a file but is only playable, and offered
     # for new simulations, once it has every place and at least one house.
@@ -127,6 +130,28 @@ class LibraryManager:
         """The library agents among ``slugs``, ready to join a simulation."""
         mine = library_agents.read_all(root)
         return [library_agents.as_profile(a) for a in mine if a.slug in slugs]
+
+    # Scenarios (plan 39).
+    def scenarios(self, root: Path) -> list[ScenarioData]:
+        return [*self._scenarios.built_in(), *library_scenarios.read_all(root, self._scenarios)]
+
+    def scenario(self, root: Path, key: str) -> ScenarioData:
+        for found in self.scenarios(root):
+            if found.key == key:
+                return found
+        raise KeyError(f"no scenario called {key}")
+
+    def save_scenario(self, root: Path, data: ScenarioData) -> ScenarioData:
+        taken = {s.key for s in self.scenarios(root)}
+        wrong = self._scenarios.problems(data)
+        if data.map not in {m["key"] for m in self._maps.maps()}:
+            wrong.append(f"there is no map called {data.map}")
+        if wrong:
+            raise ValueError("; ".join(wrong))
+        return library_scenarios.write(root, data, taken)
+
+    def delete_scenario(self, root: Path, key: str) -> bool:
+        return library_scenarios.delete(root, key)
 
     def houses(self, wanted: dict[str, int], count: int) -> dict[str, int]:
         return library_agents.houses(wanted, count)

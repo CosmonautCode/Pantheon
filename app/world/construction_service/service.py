@@ -46,6 +46,10 @@ class ConstructionManager:
         """For the Overseer page: every kind the island lacks (or has in ruins), and houses."""
         return build_kinds.buildable()
 
+    def lacking(self) -> set[str]:
+        """The kinds of place the island has never had, so someone may dream of them."""
+        return {k["key"] for k in build_kinds.buildable() if not k["rebuild"]} - {build_kinds.HOME}
+
     def room(self) -> int:
         """What the Treasury can set aside for building without dipping into its reserve."""
         return build_kinds.room()

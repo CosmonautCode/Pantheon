@@ -25,20 +25,28 @@ from app.world.needs_service import get_needs_manager
 from app.world.village_service import get_village_manager
 from app.world.work_service import get_work_manager
 
-__all__ = ["add_round_hook", "order", "play_alerts", "reset_hooks", "run_round", "take_turn"]
+__all__ = ["add_after_hook", "add_round_hook", "order", "play_alerts", "reset_hooks", "run_round",
+           "take_turn"]  # fmt: skip
 
 logger = logging.getLogger(__name__)
 RoundHook = Callable[[int], Awaitable[None]]
 MAX_CONVERSATION_TURNS = 16
 _hooks: list[RoundHook] = []
+_after: list[RoundHook] = []
 
 
 def add_round_hook(hook: RoundHook) -> None:
     _hooks.append(hook)
 
 
+def add_after_hook(hook: RoundHook) -> None:
+    """``hook`` runs between two hours, with the number of the hour to come (plan 39)."""
+    _after.append(hook)
+
+
 def reset_hooks() -> None:
     _hooks.clear()
+    _after.clear()
 
 
 async def take_turn(
@@ -92,16 +100,17 @@ def _at(slug: str, place: str) -> bool:
 
 
 async def _hold_events(round_no: int) -> list[TurnOutcome]:
-    """Events due now: the leader gets a 6-action turn, each guest a 2-action turn."""
+    """Scenes due now: the leader gets a 6-action turn, each other speaker a 2-action turn."""
     gathering = get_gathering_manager()
+    busy = get_village_manager().paused_agents() | get_work_manager().working(round_no)
     done: list[TurnOutcome] = []
-    for event in gathering.starting(round_no):
-        frame = [{"text": f'The event "{event["title"]}" is starting now.'}]
-        if event["leader_there"]:
-            done.append(await take_turn(event["leader"], "event_leader", round_no, frame))
-        for guest in event["attendees"]:
-            done.append(await take_turn(guest, "event_attendee", round_no, frame))
-        gathering.hold(event, round_no)
+    for event in gathering.starting(round_no, busy):
+        perceive.deliver_new()
+        for step in event["steps"]:
+            await gate.wait_if_paused()
+            done.append(await take_turn(step["slug"], step["kind"], round_no, [step["trigger"]]))
+        await gathering.hold(event, round_no)
+        perceive.deliver_new()
     return done
 
 
@@ -160,6 +169,14 @@ async def play_alerts() -> list[TurnOutcome]:
     return await lanes.run([], lambda job: _play(job, round_no))
 
 
+async def _run_hooks(hooks: list[RoundHook], round_no: int) -> None:
+    for hook in list(hooks):
+        try:
+            await hook(round_no)
+        except Exception:  # noqa: BLE001 - one broken system job must not stop the village
+            logger.exception("Round hook %s failed", getattr(hook, "__name__", hook))
+
+
 async def run_round() -> list[TurnOutcome]:
     """Play one village hour, then move the clock on."""
     village = get_village_manager()
@@ -172,16 +189,16 @@ async def run_round() -> list[TurnOutcome]:
                 "the Printer and the night work run before the first turn.")  # fmt: skip
     get_needs_manager().tick_all(round_no)
     perceive.deliver_new()
-    for hook in list(_hooks):
-        try:
-            await hook(round_no)
-        except Exception:  # noqa: BLE001 - one broken system job must not stop the village
-            logger.exception("Round hook %s failed", getattr(hook, "__name__", hook))
+    await _run_hooks(_hooks, round_no)
     perceive.deliver_new()
     outcomes: list[TurnOutcome] = await _panic(round_no)
-    outcomes += await _hold_events(round_no)
-    slugs = order(round_no, bodies.all_bodies())
+    scenes = await _hold_events(round_no)
+    outcomes += scenes
+    # Plan 39: a scene turn takes the place of the normal one (the user's villager keeps both).
+    spoke = {o.slug for o in scenes if o.status == "done" and not agents.is_player(o.slug)}
+    slugs = [s for s in order(round_no, bodies.all_bodies()) if s not in spoke]
     outcomes += await lanes.run(slugs, lambda job: _play(job, round_no))
     hub.publish("round.ended", round=round_no, turns=len(outcomes))
     village.advance()
+    await _run_hooks(_after, round_no + 1)
     return outcomes

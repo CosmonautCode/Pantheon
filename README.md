@@ -6,13 +6,13 @@ See [LICENSE](LICENSE).
 
 (Formerly called The Matrix. The folder on disk is still `Matrix`.)
 
-A small pixel village where ten LLM agents live, remember, trust, argue, trade, vote and look
+An island village where eighteen LLM agents live, remember, trust, argue, trade, vote and look
 after each other, turn by turn. It recreates the **Emergence World** experience (Emergence AI,
 2026) on top of the memory and trust systems built for the **Long Horizon Telegram Agent**
 (`C:\Users\crims\Desktop\HyenaBot`).
 
-Status: **phases 0 to 6 and the phase 8 options are built**.
-Phase 7, the 3-day and 15-day runs with tuning, is what remains.
+Status: **version 1.0.0** (seasons and snow, politics, trials, businesses, scenarios, the
+Chronicle, animals, and diplomacy with Malden and the Altis Federation). See `CHANGELOG.md`.
 
 ## Getting started
 
@@ -48,8 +48,8 @@ You need [uv](https://docs.astral.sh/uv/).
 
 From source, everything is stored in `app/data/` (git-ignored): `app.db` holds the app settings and keys,
 and each simulation has its own folder under `app/data/simulations/` with its world, villagers,
-settings and saves. To share a run with others, switch on the read-only server in Settings and
-restart; it serves a watch-only view (no controls, no private data) on its own port.
+settings and saves. Before an update changes a save's database, a copy of it is kept beside it
+(`world.db.backup`, and the same for each villager's `agent.db`).
 
 A `.env` file still works and overrides Settings (see `.env.example`), for anyone who prefers
 it. Upgrading from a version before simulations had their own folders removes the old single
@@ -95,7 +95,7 @@ components that Pantheon uses stay under their own licences.
 
 ```
                  ┌──────────────────── the village (one process) ───────────────────┐
-  you ── viewer ─┤  map + 14 locations ── world state (time, weather, items, laws)  │
+  you ── viewer ─┤  map + its places ─── world state (time, weather, items, laws)   │
   (pixel canvas, │        │                                                          │
    control desk) │   turn engine ── picks the next agent ── builds its prompt        │
                  │        │            (nine layers: soul, rules, tools, where,      │
@@ -110,18 +110,3 @@ components that Pantheon uses stay under their own licences.
                  │   memory + trust update (HyenaBot systems, one store per agent)   │
                  └───────────────────────────────────────────────────────────────────┘
 ```
-1. Folder build: pantheon.exe plus its supporting files
-
-uv run --group desktop --group dev pyinstaller pantheon.spec --noconfirm
-
-- Output: the folder dist\pantheon\, holding pantheon.exe and its _internal folder.
-- To run it: double-click dist\pantheon\pantheon.exe.
-- To send it: zip the whole dist\pantheon\ folder. The exe needs _internal next to it.
-
-2. Self-contained build: one .exe, nothing beside it
-
-uv run --group desktop --group dev pyinstaller pantheon_self_contained.spec --noconfirm
-
-- Output: the single file dist\Pantheon.exe, about 230 MB.
-- To run it: double-click dist\Pantheon.exe. The temple splash shows for about 30 seconds while it unpacks, then the window opens.
-- To send it: just that one file.

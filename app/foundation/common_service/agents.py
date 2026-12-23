@@ -65,6 +65,7 @@ class AgentProfile:
     skills: dict[str, int] = field(default_factory=dict)
     model: str | None = None  # D3: a villager's own model; None means the default
     workplace: str = ""  # plan 37: the place key they start work at ("" none)
+    ambition: dict | None = None  # plan 39: {kind, target, amount, why}; None: they choose
 
 
 _profiles: dict[str, AgentProfile] = {}

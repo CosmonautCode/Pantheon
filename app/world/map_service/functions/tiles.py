@@ -17,7 +17,7 @@ __all__ = ["WALKABLE", "clear", "grid", "is_land", "walkable"]
 
 WALKABLE = frozenset('s".P,FWD')
 _OPEN_FILL = {
-    "square": "P", "park": ",", "farm": "F", "market": "P", "port": "W", "olive_grove": ",",
+    "square": "P", "park": ",", "farm": "F", "market": "P", "port": "W",
 }  # fmt: skip
 
 

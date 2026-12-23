@@ -22,25 +22,22 @@ from collections.abc import Callable
 from typing import Any
 
 __all__ = [
-    "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
-    "BANK_LOW_STANDING", "BODY", "CALENDAR", "CARRY_LIMIT",
+    "ANIMALS", "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
+    "BANK_LOW_STANDING", "BED_REST", "BODY", "BUSINESSES", "CALENDAR", "CARRY_LIMIT",
     "CONDITION_START_RANGE", "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS",
-    "ECON_RULES", "FAINT_REST", "BED_REST",
-    "FARM_OUTPUT_PER_SHIFT", "FIRE_CHANCE", "FISH_CHANCE", "FULL_DAY", "HARVEST_BASE", "HUNGER",
-    "KETTLE_STOCK", "LOW_ENERGY",
-    "LUNCH_HOUR", "MANIFEST", "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS",
-    "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION", "NIGHT_TALK_ENERGY", "OVERGROWTH", "OVERTIME",
-    "PRICES",
-    "PUBLIC_ROLES", "PUBLIC_WORKS_RESERVE", "SALARY_HOUR", "SHIFT_ENERGY", "SHIFT_OUTPUT",
-    "SICK_LEAVE_HOURS",
-    "SICK_LEAVE_PENALTY",
-    "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_FOOD", "STARTING_KIT",
-    "STARTING_TIES", "STARTING_CONTRACTS", "STARTING_KEEPERS", "STOCK_TOPUP", "QUIET_SHOP_HOURS",
-    "STARTING_OFFICES", "STARTING_COUNCIL", "STARTING_LAWS", "STARTING_REGIME",
-    "GOLF_LESSON_FEE", "KETTLE_LOW", "TAVERN_DRINKS", "TAVERN_STOCK",
-    "SELL_HINT_AT", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
-    "VOTE_RULES",
-    "WAGE_FALLBACK", "WEAR_FLOOR", "WORKSHOP_FINISHED", "WORK_FROM", "WORK_TO", "ZERO_ENERGY_FADE",
+    "DIRECTOR", "ECON_RULES", "FAINT_REST", "FARM_OUTPUT_PER_SHIFT", "FIREWOOD", "FIRE_CHANCE",
+    "FIRST_SEASON", "FISH_CHANCE", "FULL_DAY", "GOLF_LESSON_FEE", "HARVEST_BASE", "HUNGER",
+    "JURY_TRIALS", "KETTLE_LOW", "KETTLE_STOCK", "LOW_ENERGY", "LUNCH_HOUR", "MANIFEST",
+    "MARKET_SCARCE", "MARKET_STOCK", "MAX_SHIFTS", "MAX_SOLO_SPEND", "MAX_SOLO_TAX", "NATION",
+    "NEIGHBOUR", "NIGHT_TALK_ENERGY", "OVERGROWTH", "OVERTIME", "PRICES", "PUBLIC_ROLES",
+    "PUBLIC_WORKS_RESERVE", "QUIET_SHOP_HOURS", "SALARY_HOUR", "SEASON_DAYS", "SEASON_YIELD",
+    "SELL_HINT_AT", "SHIFT_ENERGY", "SHIFT_OUTPUT", "SICK_LEAVE_HOURS", "SICK_LEAVE_PENALTY",
+    "SKILL_MAX_LEVEL", "SKILL_XP_PER_LEVEL", "SLEEP_RULES", "STARTING_CONTRACTS",
+    "STARTING_COUNCIL", "STARTING_FOOD", "STARTING_KEEPERS", "STARTING_KIT", "STARTING_LAWS",
+    "STARTING_OFFICES", "STARTING_REGIME", "STARTING_TIES", "STOCK_TOPUP", "TAVERN_DRINKS",
+    "TAVERN_STOCK", "TIRED_ENERGY", "TREASURY_START", "TURN_LANES", "TURN_MODE", "UPKEEP_HOUR",
+    "VOTE_RULES", "WAGE_FALLBACK", "WEAR_FLOOR", "WORKSHOP_FINISHED", "WORK_FROM", "WORK_TO",
+    "ZERO_ENERGY_FADE",
 ]  # fmt: skip
 
 # --- A new world -----------------------------------------------------------------------------
@@ -152,7 +149,7 @@ WAGE_FALLBACK = 5
 FARM_OUTPUT_PER_SHIFT = 6  # of the rotating crop (doc 35: was 4)
 HARVEST_BASE = 6  # apples picked, plus Farming skill (doc 35: was 4)
 # Doc 35: goods a shift makes elsewhere (1 where not listed). Workshop +1 with Crafting 2.
-SHIFT_OUTPUT = {"port": 2, "olive_grove": 2, "workshop": 2, "tavern": 6}  # tavern: drinks
+SHIFT_OUTPUT = {"port": 2, "workshop": 2, "tavern": 6}  # tavern: drinks
 FISH_CHANCE = 0.65  # a rod off the pier catches a fish this often (doc 35: was 0.5)
 WORKSHOP_FINISHED = True  # every third Workshop shift makes a chair, lantern or toolkit
 UPKEEP_HOUR, SALARY_HOUR = 7, 18
@@ -182,13 +179,29 @@ CRIMES = {  # kind: (fine to the Treasury, hours detained, damages to the victim
     "broke_in": (5, 4, 0), "vandalised": (5, 0, 0), "attacked": (20, 10, 5),
     "killed": (100, 48, 0), "broke_curfew": (5, 2, 0),
     "arson": (30, 24, 0), "refused_evacuation": (10, 0, 0), "fraud": (30, 12, 0),  # doc 35
+    "blackmailed": (30, 12, 0),  # plan 39
 }  # fmt: skip
+
+JURY_TRIALS = True  # serious crimes go before five villagers, not the Warden alone (plan 39)
 
 # --- Disasters (doc 35) --------------------------------------------------------------------
 
 FIRE_CHANCE = 0.10  # a random fire somewhere on the island, a day (doubled in a heatwave)
 WEAR_FLOOR = 10  # weather and age never take a place below this; only fire and the like do
 OVERGROWTH = True  # neglected places and roads grow over (off for older saves)
+
+# --- The seasons, the Story Director and the new parts of plan 39 ---------------------------
+
+SEASON_DAYS = 8  # days in a season; a year is four. 0: no seasons (older saves)
+FIRST_SEASON = "spring"  # the season of day 1
+ANIMALS = True  # goats and hens at the Farm, pets, fishing trips (off for older saves)
+BUSINESSES = True  # shops have a till and an owner, and can be sold and lost (off for older saves)
+NEIGHBOUR = True  # diplomacy: Malden and Altis, letters, treaties, events (off for older saves)
+# What a shift makes in each season, against the usual: spring, summer, autumn, winter.
+SEASON_YIELD = {"farm": [0.8, 1.3, 1.5, 0.3], "port": [1.0, 1.0, 1.0, 0.7]}
+# A log's hours and price, how many work and gathering give, and when the village pile is full.
+FIREWOOD = {"burn": 12, "price": 1, "shift": 4, "gather": 4, "pile": 60}
+DIRECTOR = "natural"  # how soon it stirs a quiet village: off, calm, natural or dramatic
 
 # --- The calendar ----------------------------------------------------------------------------
 
@@ -199,7 +212,6 @@ CALENDAR = {  # weekday: (name, place, from hour, to hour, what it gives)
     "Saturday": ("Market day", "market", 9, 14, "full stalls and prices 20% lower"),
     "Sunday": ("Remembrance", "graveyard", 11, 12, "a gathering for the dead; mood +5, social +5"),
 }  # fmt: skip
-
 
 # --- How the values are served ---------------------------------------------------------------
 

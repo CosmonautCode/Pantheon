@@ -3,7 +3,7 @@
 // villager, recent votes). Desk.moreCharts gives them by id, like chartsOf in insights.js.
 "use strict";
 (() => {
-  const WORK = new Set(["farm", "olive_grove", "workshop", "clinic", "library", "press", "market", "bank", "watch_house",
+  const WORK = new Set(["farm", "workshop", "clinic", "library", "press", "market", "bank", "watch_house",
     "town_hall", "graveyard", "port", "black_market"]);
   const LEISURE = new Set(["cafe", "tavern", "park", "square", "terminal"]);
   const MEAL = 3; // a hot meal at the Kettle (ECON_RULES "meal")

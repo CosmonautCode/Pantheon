@@ -48,6 +48,6 @@ def on_round(round_no: int) -> None:
         actor="boat",
         place="port",
         text=f"The supply boat has docked at the Harbour until 09:00 with {listed} for sale. "
-        "It also buys the island's goods (fish, apples, crafts) for the Mainland.",
+        "It also buys the island's goods (fish, apples, crafts) for Altis.",
         data={"reach": "village", "cargo": cargo},
     )

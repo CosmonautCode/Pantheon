@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from app.foundation.common_service.clock import now_ms
 from app.foundation.database_service.errors import DatabaseError, MigrationError
 from app.foundation.database_service.functions import sqlite
 
-__all__ = ["AGENT_DIR", "WORLD_DIR", "apply", "checksum", "split_statements"]
+__all__ = ["AGENT_DIR", "WORLD_DIR", "apply", "backup", "checksum", "split_statements"]
 
 _ROOT = Path(__file__).resolve().parent.parent / "migrations"
 WORLD_DIR, AGENT_DIR = _ROOT / "world", _ROOT / "agent"
@@ -97,12 +98,23 @@ def _apply_one(db: Path, migration: _Migration) -> None:
         raise MigrationError(f"migration {migration.name} failed: {err}") from err
 
 
+def backup(db: Path) -> Path:
+    """A copy of ``db`` as it is now, beside it as ``<name>.backup`` (plan 39, feature 20).
+    SQLite's own backup copies a database that is open, its write-ahead log included."""
+    target = db.with_name(db.name + ".backup")
+    with closing(sqlite3.connect(db)) as source, closing(sqlite3.connect(target)) as copy:
+        source.backup(copy)
+    return target
+
+
 def apply(db: Path, folder: Path) -> list[str]:
     """Apply the pending migrations in ``folder`` to ``db``. Returns their versions."""
     known = _load(folder)
     applied = _applied(db)
     _verify(known, applied)
     pending = [m for m in known if m.version not in applied]
+    if pending and applied:  # an existing save is about to change: keep a copy first
+        backup(db)
     for migration in pending:
         _apply_one(db, migration)
     return [m.version for m in pending]

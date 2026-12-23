@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 
 from app.foundation.common_service import agents
-from app.foundation.common_service.models.tools import Refused, TurnRun
+from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, TurnRun
 from app.foundation.database_service.models import Body
-from app.foundation.database_service.repositories import bodies, world_state
+from app.foundation.database_service.repositories import bodies, relationships, world_state
 from app.world.map_service import get_map_manager
 
 __all__ = [
-    "AIMED_LIMIT", "FIGURE_NAMES", "aim", "here", "is_figure", "overseer_here", "target",
-    "within_hearing",
+    "AIMED_LIMIT", "FIGURE_NAMES", "aim", "here", "is_figure", "overseer_here", "reach",
+    "target", "within_hearing",
 ]  # fmt: skip
 
 AIMED_LIMIT = 4  # actions aimed at one agent per turn (doc 05 guards)
@@ -57,6 +57,31 @@ def here(run: TurnRun, name: str, *, awake: bool = True) -> Body:
     if awake and body.status != "awake":
         raise Refused(f"{body.first_name} is {body.status}.")
     return body
+
+
+def _last_seen(body: Body) -> str | None:
+    return (relationships.get(body.slug) or {}).get("last_seen_place")
+
+
+async def reach(run: TurnRun, name: str) -> Body:
+    """A villager to talk to: someone here, or someone awake where the acting villager last saw
+    them, who is walked to first when the hour has room (plan 39, feature 2). Nobody is found by
+    magic: someone who has moved on since is not here."""
+    body = target(run, name)
+    if within_hearing(run, body):
+        return here(run, name)
+    maps, seen = get_map_manager(), _last_seen(body)
+    place = maps.place(seen) if seen else None
+    if body.status == "awake" and place and seen == body.place and run.kind in REGULAR_ONLY:
+        try:
+            run.walked = await maps.walk(run, seen, carry=False)
+        except Refused as err:
+            raise Refused(f"{body.first_name} is not here but at {place.name}. {err}") from err
+        return here(run, name)
+    hint = " Ask who has seen them."
+    if place and seen != run.place:
+        hint = f" You last saw them at {place.name}."
+    raise Refused(f"{body.first_name} is not here.{hint}")
 
 
 def aim(run: TurnRun, body: Body) -> None:

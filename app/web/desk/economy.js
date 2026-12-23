@@ -28,6 +28,16 @@
       ${READ_ONLY ? "" : `<details class="card2"><summary><b>Create an item</b> <span class="muted">name, price, effects, boat supply</span></summary>${Desk.itemForm()}</details>`}`;
   }
 
+  // Plan 39: each shop's till, owner and the last days of its books.
+  function shops(e) {
+    if (!e.businesses?.length) return Desk.empty("Shops have no tills in this world. New worlds do: the setting is under Economy.");
+    const who = (s) => (s === "treasury" ? "the Treasury" : Desk.nameOf(s));
+    const state = (b) => (b.auction ? `auction until ${Desk.time(b.auction.until)}` : b.missed ? `${b.missed} days without its wages paid` : b.asks ? `for sale, €${b.asks}` : "");
+    return `<div class="card2 fit-scroll">${Desk.table(e.businesses, [["Shop", (b) => esc(b.name)], ["Owner", (b) => esc(who(b.owner))], ["Keeper", (b) => (b.keeper ? esc(Desk.nameOf(b.keeper)) : "nobody")],
+      ["Till", (b) => `€${b.till}`], ["Worth", (b) => `€${b.value}`], ["Profit, last days", (b) => b.days.slice(-7).map((d) => `€${d.profit}`).join(" ") || "-"], ["", (b) => esc(state(b))]])}
+      <p class="muted">A shop's takings go into its till, and its stock and staff are paid from it. At 18:00 the profit goes to its owner. A shop of the Treasury gives its profit to its keeper. One that cannot pay its wages three days in a row is sold by the Bank.</p></div>`;
+  }
+
   function buildings(e) {
     const ed = Desk.editable("buildings");
     const hours = (b) => (b.hours ? `${String(b.hours[0]).padStart(2, "0")}:00 to ${String(b.hours[1]).padStart(2, "0")}:00` : "always open");
@@ -59,12 +69,12 @@
     const body = {
       Money: () => `<div class="grid2 eco-money eco-fill">${Desk.moneyCard(e.money)}<div class="card2" id="e-credits"></div></div>`,
       Rules: () => Desk.econCard(e),
-      Market: () => market(e, now), Buildings: () => buildings(e), Trade: () => trade(e),
+      Market: () => market(e, now), Shops: () => shops(e), Buildings: () => buildings(e), Trade: () => trade(e),
     }[tab]();
     el.innerHTML = `<div class="eco-page fit-page"><h2>Economy</h2><div class="tiles eco-tiles">${tile(`€${e.treasury}`, "Treasury")}${tile(`€${sum(e.credits)}`, "cash held by villagers")}
       ${tile(sum(e.market_stock), "goods on the Market stalls")}${tile(sum(e.boat_manifest), "goods the boat brings each morning")}
       ${tile(e.offers.length, "open offers")}${tile(e.loans.filter((l) => l.status !== "repaid").length, "loans not repaid")}</div>
-      ${Desk.subtabs(["Money", "Rules", "Market", "Buildings", "Trade"], tab, "Economy", (t) => (tab = t))}<div class="eco-body">${body}</div></div>`;
+      ${Desk.subtabs(["Money", "Rules", "Market", "Shops", "Buildings", "Trade"], tab, "Economy", (t) => (tab = t))}<div class="eco-body">${body}</div></div>`;
     if (tab === "Money") {
       Charts.pie(el.querySelector("#e-credits"), { title: "Cash by villager", prefix: "€", items: Object.entries(e.credits).map(([k, v]) => ({ label: Desk.nameOf(k), value: v })) });
     }

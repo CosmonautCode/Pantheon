@@ -19,7 +19,7 @@ from app.world.economy_service import get_economy_manager
 from app.world.justice_service.functions import enforcement, record
 from app.world.map_service import get_map_manager
 
-__all__ = ["overturn", "rule_due"]
+__all__ = ["overturn", "rule"]
 
 
 def _harsher(fine: int, detention: int) -> tuple[int, int]:
@@ -70,7 +70,8 @@ def _penalise(complaint: dict, found: list[dict], round_no: int, paid: dict) -> 
     return " and ".join(parts) or "is warned"
 
 
-def _rule(complaint: dict, round_no: int) -> None:
+def rule(complaint: dict, round_no: int) -> None:
+    """Check the record and rule. Serious cases come here from a jury (``court.py``)."""
     found = record.evidence(complaint)
     paid: dict = {"owed": 0}
     accused = agents.name_of(complaint["accused"])
@@ -89,6 +90,7 @@ def _rule(complaint: dict, round_no: int) -> None:
             )  # fmt: skip
     elif record.already_ruled(complaint):
         ruling = f"Dismissed: the Warden already ruled on what {filer} complains of."
+        status = "dismissed"
     else:
         ruling = f"Dismissed: nothing in the record supports {filer}'s complaint against {accused}."
         status = "dismissed"
@@ -100,13 +102,6 @@ def _rule(complaint: dict, round_no: int) -> None:
                   "filer": paid.get("victim") or complaint["filer"], "owed": paid["owed"],
                   "fine": paid.get("fine", 0)},
         )  # fmt: skip
-
-
-def rule_due(round_no: int) -> int:
-    due = [c for c in justice.complaints("open") if c["round"] < round_no]
-    for complaint in due:
-        _rule(complaint, round_no)
-    return len(due)
 
 
 def overturn(complaint_id: int, round_no: int) -> str:

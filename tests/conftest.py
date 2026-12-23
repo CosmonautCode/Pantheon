@@ -24,6 +24,7 @@ from app.fleet.runtime_service.functions import wiring
 from app.foundation.common_service import agents
 from app.foundation.database_service.functions import world_db
 from app.foundation.events_service.functions import hub
+from app.foundation.sim_settings_service import get_sim_settings_manager
 from app.mind.memory_service.functions import vectors as memory_vectors
 from app.sim.turn_service.functions import (
     alerts,
@@ -90,3 +91,9 @@ def world(settings, fake) -> FakeModel:
     get_runtime_manager().open(settings)
     limiter.configure(max_concurrency=4, rpm=100_000)
     return fake
+
+
+@pytest.fixture
+def usual_yield(world) -> None:
+    """A world without seasons: work makes its usual amount (plan 39: day 1 is in spring)."""
+    get_sim_settings_manager().set_values({"SEASON_DAYS": 0})

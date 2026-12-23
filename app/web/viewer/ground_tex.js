@@ -65,6 +65,7 @@ function deck(ctx, tiles, onScreen) {
     if (!onScreen(x, y, 60)) continue;
     poly(ctx, quad(P, x, y, x + 1, y + 1, 9), shade("#9c7246", 0.97));
     planks(ctx, P, x, y, 9, runOf(at, x, y), 0.5 * Iso.Cam.zoom);
+    window.Snow?.deck(ctx, quad(P, x, y, x + 1, y + 1, 9));
   }
 }
 
@@ -75,6 +76,7 @@ function pierTile(ctx, x, y) {
   pilings(ctx, P, x, y, 9, at(x, y + 1) === "~" ? -6 : 0);
   poly(ctx, quad(P, x, y, x + 1, y + 1, 9), shade("#9c7246", 0.97));
   planks(ctx, P, x, y, 9, runOf(at, x, y), 0.5 * Iso.Cam.zoom);
+  window.Snow?.deck(ctx, quad(P, x, y, x + 1, y + 1, 9));
 }
 
 window.GroundTex = { deck, pierTile, setts, planks, pilings, runOf, ROAD };

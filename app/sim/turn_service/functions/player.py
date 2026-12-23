@@ -54,19 +54,19 @@ def reset() -> None:
 
 
 def active() -> dict[str, Any] | None:
-    """The open turn for the You tab, or ``None``. The free end action is not counted."""
+    """The open turn for the You tab, or ``None``. Ending it costs no action."""
     if _open is None:
         return None
     run = _open.run
     return {
         "kind": run.kind, "round": run.round, "turn_id": run.turn_id,
-        "actions_left": max(0, run.calls_left - 1), "minutes_left": run.minutes_left,
+        "actions_left": run.calls_left, "minutes_left": run.minutes_left,
         "seconds_left": round(_open.left), "seconds": _open.seconds, "trigger": _open.trigger,
     }  # fmt: skip
 
 
 def _spent(run: TurnRun) -> bool:
-    return run.ended or run.calls_left <= 1
+    return run.ended or run.calls_left <= 0
 
 
 async def _wait(turn: _Turn) -> None:
@@ -98,7 +98,7 @@ async def take(slug: str, kind: str, round_no: int, trigger: list[dict] | None =
         body = bodies.get(slug)
         if body is None or body.status not in ("awake", "detained"):
             return TurnOutcome(slug, kind, None, "skipped")
-        calls, minutes = budgets.for_kind(kind)
+        calls, minutes = budgets.for_turn(kind, slug, round_no)
         run = TurnRun(slug=slug, round=round_no, turn_id=turns.start(round_no, kind), kind=kind,
                       calls_left=calls, minutes_left=minutes, place=body.place)  # fmt: skip
         seconds = _turn_seconds if kind in LONG_KINDS else _reply_seconds

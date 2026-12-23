@@ -1,4 +1,4 @@
-"""The Mainland's helicopter missions in real time (doc 35 section 2c): while a world is open,
+"""Altis's helicopter missions in real time (doc 35 section 2c): while a world is open,
 a step every couple of seconds (``disaster_service`` ``flights.tick``), between and during the
 hours and while the world is paused, so help that was called comes and works while you watch. Only a
 hunt for a villager stands still while the world is paused.

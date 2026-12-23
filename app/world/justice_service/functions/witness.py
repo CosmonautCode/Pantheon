@@ -19,13 +19,14 @@ from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, events, justice, town, world_state
 from app.world.justice_service.functions import enforcement
 
-__all__ = ["KEEP", "crimes_seen_by", "mark_reported", "officers", "on_round", "report", "todo"]
+__all__ = ["KEEP", "crimes_seen_by", "mark_reported", "officers", "on_round", "report", "saw",
+           "todo"]  # fmt: skip
 
 KEEP = 200  # crimes remembered
 _WORDS = {"punched": "punch", "shoved": "shove", "stole": "steal from", "insulted": "insult",
           "broke_in": "break in at", "vandalised": "vandalise", "attacked": "attack",
           "killed": "kill", "broke_curfew": "break the curfew at",
-          "arson": "set fire to"}  # fmt: skip
+          "arson": "set fire to", "blackmailed": "blackmail"}  # fmt: skip
 
 
 def officers() -> set[str]:
@@ -76,6 +77,8 @@ def on_round(round_no: int) -> int:
         victim = victim if victim in agents.slugs() else None
         seen = {b.slug for b in bodies.at_place(event["place"] or "")
                 if b.status == "awake" and b.slug != event["actor"]}  # fmt: skip
+        if not event["public"] and event["kind"] == "blackmailed":
+            seen = set()  # said in private: only the victim knows
         if victim:
             seen.add(victim)
         entry = {"event": event["id"], "accused": event["actor"], "kind": event["kind"],
@@ -94,6 +97,11 @@ def crimes_seen_by(slug: str, accused: str | None = None) -> list[dict]:
     """Crimes ``slug`` saw (or suffered) that nobody has reported yet."""
     return [e for e in _load() if slug in e["witnesses"] and not e.get("report")
             and (accused is None or e["accused"] == accused)]  # fmt: skip
+
+
+def saw(event_id: int) -> list[str]:
+    """Who saw the crime ``event_id``."""
+    return next((e["witnesses"] for e in _load() if e["event"] == event_id), [])
 
 
 def mark_reported(entry: dict, cid: int) -> None:

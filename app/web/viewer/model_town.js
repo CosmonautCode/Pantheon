@@ -22,6 +22,7 @@ function awning(b, u0, u1, z, out, drop, colours) {
     if (!E.visible(f)) return;
     E.poly(ctx, p.map((q) => E.S(...q)), E.lit(f, colours[0]));
     for (let u = 0, k = 0; u < u1 - u0; u += 0.16, k++) if (k % 2) E.rect(ctx, f, u, 0, Math.min(u1 - u0, u + 0.16), 1, colours[1]);
+    window.Snow?.cover(ctx, f);
     for (let u = 0; u < u1 - u0; u += 0.08) {  // a scalloped valance
       const a = E.S(b.x0 + u0 + u, b.y1 + out, z - drop), c = E.S(b.x0 + u0 + u + 0.08, b.y1 + out, z - drop), m = E.S(b.x0 + u0 + u + 0.04, b.y1 + out, z - drop - 1.6);
       E.poly(ctx, [a, c, m], E.lit(f, colours[Math.round(u / 0.16) % 2]));
@@ -39,6 +40,12 @@ function table(x, y, top, umbrella) {
     for (let i = 0; i < 8; i++) {
       const a0 = Math.PI + (i / 8) * Math.PI, a1 = Math.PI + ((i + 1) / 8) * Math.PI;
       E.poly(ctx, [[sx, sy - 3 * z], [sx + Math.cos(a0) * R, sy + Math.sin(a0) * R * -0.3 + 2 * z], [sx + Math.cos(a1) * R, sy + Math.sin(a1) * R * -0.3 + 2 * z]], i % 2 ? umbrella : "#f4f0e6");
+    }
+    const d = window.Snow?.level() || 0;
+    if (d) {  // snow lying on the canopy, thicker towards its peak
+      const r = R * (0.55 + 0.35 * d), pts = [[sx, sy - 3.6 * z]];
+      for (let i = 0; i <= 8; i++) { const a = Math.PI + (i / 8) * Math.PI; pts.push([sx + Math.cos(a) * r, sy + Math.sin(a) * r * -0.3 + (1.2 - 0.6 * (i % 2)) * z]); }
+      E.poly(ctx, pts, "#f3f7fc");
     }
   });
 }

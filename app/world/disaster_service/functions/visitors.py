@@ -1,4 +1,4 @@
-"""The Mainland's responders (doc 35 section 2c): scripted visitors, not villagers. They have no
+"""Altis's responders (doc 35 section 2c): scripted visitors, not villagers. They have no
 body, take no model turns and are never counted as villagers. They come four to a helicopter
 (``flights.py``) and walk from it to their work and back.
 
@@ -65,12 +65,12 @@ def walk_ticks(a: str, b: str) -> int:
 
 
 def at(place: str) -> str | None:
-    """Who of the Mainland's people stand here, in words (for the villagers' view)."""
+    """Who of Altis's people stand here, in words (for the villagers' view)."""
     roles = [v["role"] for v in all_() if v["place"] == place]
     if not roles:
         return None
     parts = [f"{roles.count(r)} {_LOOKS[r]}" for r in dict.fromkeys(roles)]
-    return "From the Mainland, here: " + ", ".join(parts) + "."
+    return "From Altis, here: " + ", ".join(parts) + "."
 
 
 def _needs_care(body) -> bool:
@@ -109,7 +109,7 @@ def work(crew: list[dict], round_no: int) -> str | None:
         return where
     if role == "firefighter":
         if fire.douse(here, DOUSE * len(crew)) <= 0:
-            fire.stop(here, round_no, "put out by the Mainland's firefighters")
+            fire.stop(here, round_no, "put out by Altis's firefighters")
         return here
     treated = _patients().get(here, [])
     for body in treated:
@@ -117,7 +117,7 @@ def work(crew: list[dict], round_no: int) -> str | None:
         bodies.update(body.slug, sick=False)
     names = ", ".join(b.first_name for b in treated)
     events.append(round_no, "medics_treated", actor="mainland", place=here,
-                  text=f"The Mainland's medics treated {names}.")  # fmt: skip
+                  text=f"Altis's medics treated {names}.")  # fmt: skip
     return here
 
 
@@ -128,7 +128,7 @@ def drop_crate(place: str) -> None:
 
 
 async def open_crate(ctx: RunContext[TurnRun]) -> str:
-    """Open the Mainland's food crate here and take 4 food."""
+    """Open Altis's food crate here and take 4 food."""
     run = ctx.deps
     crate = json.loads(world_state.get("aid_crate") or "{}")
     if crate.get("place") != run.place or int(crate.get("left", 0)) <= 0:
@@ -139,7 +139,7 @@ async def open_crate(ctx: RunContext[TurnRun]) -> str:
     crate["left"] = int(crate["left"]) - take
     world_state.set_value("aid_crate", json.dumps(crate))
     events.record(run, "opened_crate", f"{agents.name_of(run.slug).split()[0]} took food from "
-                  "the Mainland's crate.", data={"left": crate["left"]})  # fmt: skip
+                  "Altis's crate.", data={"left": crate["left"]})  # fmt: skip
     return f"You take {take} food. {crate['left']} left in the crate."
 
 

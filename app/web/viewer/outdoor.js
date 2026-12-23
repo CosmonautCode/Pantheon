@@ -32,8 +32,9 @@ function items(p, graves = 0) {
   return list;
 }
 
-function frame() {
+function frame(still = false) {
   pace.now = performance.now(); pace.left = PER_FRAME;
+  if (still) { pace.zoom = Iso.Cam.zoom; pace.changed = 0; pace.left = Infinity; return; }  // a picture: every image sharp at once
   if (Iso.Cam.zoom !== pace.zoom) { pace.zoom = Iso.Cam.zoom; pace.changed = pace.now; }
 }
 // The image of one prop at this zoom (up to MAX_ZOOM). While the zoom moves, or this frame's few

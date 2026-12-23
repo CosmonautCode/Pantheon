@@ -33,6 +33,8 @@ def flags(run: TurnRun) -> set[str]:
             found.add("job_posted")
         if job["taker"] == me and job["status"] == "taken":
             found.add("job_taken")
+    if loans.can_ask(me):
+        found.add("short_of_money")
     for loan in commitments.involving("loans", me, ("offered", "open")):
         if loan["borrower"] == me:
             found.add("loan_offered" if loan["status"] == "offered" else "in_debt")

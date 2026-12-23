@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from app.insight.analytics_service.functions import breakdowns as analytics_breakdowns
+from app.insight.analytics_service.functions import chronicle as analytics_chronicle
+from app.insight.analytics_service.functions import highlights as analytics_highlights
 from app.insight.analytics_service.functions import history as analytics_history
 from app.insight.analytics_service.functions import metrics as analytics_metrics
 from app.insight.analytics_service.functions import society as analytics_society
@@ -39,6 +41,17 @@ class AnalyticsManager:
     def ending(self) -> dict[str, Any]:
         """Doc 34: whether the world has ended, and if so the reason and the run's stats."""
         return analytics_story.ending()
+
+    def chronicle(self, round_no: int) -> dict[str, Any]:
+        """The run as a book, a chapter a day (plan 39)."""
+        return analytics_chronicle.book(round_no)
+
+    def away(self, round_no: int) -> list[dict[str, Any]]:
+        """The last days in a few cards."""
+        return analytics_highlights.away(round_no)
+
+    def event_weights(self) -> dict[str, int]:
+        return dict(analytics_highlights.WEIGHTS)
 
     def system(self) -> dict[str, Any]:
         return analytics_system.system()

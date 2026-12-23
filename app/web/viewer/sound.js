@@ -104,9 +104,10 @@ const EVERY = { fire: () => 420, rotor: () => 520, hammer: () => 650, groan: () 
 function play(name, sx, sy, w, h, now = performance.now()) {
   const k = near(sx, sy, w, h);
   if (!k || now < (next[name] || 0)) return;
+  next[name] = now + EVERY[name]();
+  window.Comfort?.caption(name);  // plan 39: shown even when the sound cannot play
   const ctx = ready();
   if (!ctx) return;
-  next[name] = now + EVERY[name]();
   SOUNDS[name](ctx, k * volume(), ctx.currentTime + 0.01);
 }
 

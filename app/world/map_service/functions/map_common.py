@@ -7,8 +7,8 @@ import math
 from app.world.map_service.models.place import Place
 
 __all__ = [
-    "BUILDABLE_KEYS", "CORE_KEYS", "OPTIONAL_KEYS", "PLACE_KEYS", "SITE", "build", "describe",
-    "hash01", "wobble",
+    "BUILDABLE_KEYS", "CORE_KEYS", "OPTIONAL_KEYS", "PLACE_KEYS", "RETIRED_KEYS", "SITE", "build",
+    "describe", "hash01", "wobble",
 ]  # fmt: skip
 
 # key: (name, kind, indoor, hours, capacity, blurb). Most businesses close at 22:00; the Watch
@@ -85,13 +85,6 @@ _SPEC = {
 
 # Optional places a map may have once.
 _OPTIONAL = {
-    "olive_grove": (
-        "the Olive Grove and Press",
-        False,
-        (6, 22),
-        None,
-        "silver olive trees and a stone press: olives and olive oil",
-    ),
     # Doc 35: places the village can build (no built-in map has them).
     "radio_station": (
         "the Radio Station",
@@ -118,6 +111,9 @@ OPTIONAL_KEYS: tuple[str, ...] = tuple(_OPTIONAL)
 # Doc 35 section 2a: a map must have these (food, government, a meeting place; and houses). Every
 # other place may be left out, and the village may build it later.
 CORE_KEYS: tuple[str, ...] = ("square", "port", "town_hall", "market", "farm")
+# Places taken out of the game (the Olive Grove, 2026-12-23). A saved map that has one opens
+# without it.
+RETIRED_KEYS: tuple[str, ...] = ("olive_grove",)
 BUILDABLE_KEYS: tuple[str, ...] = tuple(
     k for k in (*PLACE_KEYS, *OPTIONAL_KEYS) if k not in CORE_KEYS
 )

@@ -186,3 +186,24 @@ pre.paper { max-height: 260px; overflow: auto; font-family: Georgia, serif; }
 .hall-rules summary { font-weight: 600; color: var(--ink); }
 .hall-rules .r-groups { margin-top: 12px; }
 .r-save { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 10px; }
+
+/* Plan 39: an ambition with its progress, on the villager's profile. */
+.want { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 8px; align-items: center; margin: 4px 0; }
+.want .meter-bar { min-width: 0; }
+
+/* Plan 39: the Rumours page. Stories down the left, reputations on the right. */
+.rumours { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 14px; min-height: 0; }
+.rumours > .card2 { min-height: 0; overflow: auto; }
+.story { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.story:last-child { border-bottom: 0; }
+.story.old { opacity: 0.6; }
+.story h4 { margin: 0 0 4px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.story .truth { margin: 4px 0; font-size: 13px; }
+.story ol { margin: 6px 0 0; padding-left: 20px; font-size: 13px; }
+.story ol li { margin: 3px 0; overflow-wrap: anywhere; }
+.repute td, .repute th { padding: 4px 6px; text-align: center; }
+.repute th:first-child { text-align: left; }
+@media (max-width: 900px) { .rumours { grid-template-columns: minmax(0, 1fr); } }
+
+/* Plan 39: the other island. */
+ul.plain { list-style: none; margin: 0; padding: 0; } ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--line); line-height: 1.45; }

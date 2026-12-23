@@ -12,6 +12,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events
 from app.foundation.database_service.repositories import jobs as register
+from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service.functions import accounts, bank, bank_requests, econ_rules
 
 __all__ = [
@@ -117,11 +118,13 @@ async def loan_requests(ctx: RunContext[TurnRun]) -> str:
     for r in bank_requests.requests():
         body = bodies.get(r["slug"])
         why = bank.rule_allows(r["slug"], r["amount"], ctx.deps.round)
+        known = get_relationship_manager().repute_words(ctx.deps.slug, r["slug"])
         lines.append(
             f"- {body.name if body else r['slug']}: €{r['amount']} for {r['days']} days."
             f" Cash €{body.credits if body else 0}, saved "
             f"€{bank.savings().get(r['slug'], 0)}. The rule says: "
             f"{'yes' if why is None else 'no, ' + why}."
+            + (f" You know them as {known}." if known else "")
         )
     return "\n".join(lines) or "No loan requests are waiting."
 

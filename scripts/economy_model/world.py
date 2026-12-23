@@ -21,6 +21,7 @@ from .villagers import make_villagers
 __all__ = ["World", "run"]
 
 ASLEEP = {22, 23, 0, 1, 2, 3, 4}
+WINTER = 3
 PUBLIC_FIELD = ("apple", "vegetables", "flour")  # O5: the common field, one a shift
 
 
@@ -39,11 +40,22 @@ class World:
         self.contract_days = 14  # Finch at the Kettle (STARTING_CONTRACTS)
         self.slots: dict[str, set[int]] = {}
         self.rows: list[dict] = []
+        self.season: int | None = None
+        self.v_slug = ""  # whose goods the shift being worked makes
+        self.wood, self.cold_nights = 0.0, Counter()
         self.kettle_empty_day: int | None = None
+        self.farm_worked = False  # plan 39: the animals are fed when the Farm is worked
 
     # --- the hour ---------------------------------------------------------------------------
 
     def hour(self, day: int, h: int) -> None:
+        days_in = self.r.season_days
+        self.season = day // days_in % 4 if days_in else None
+        if h == 20 and self.season == WINTER:
+            self.heat()
+        if h == 6 and self.r.farm_animals and self.farm_worked:  # plan 39: milk and eggs
+            self.v["jonas"].food.update(milk=3, egg=3)
+            self.farm_worked = False
         if h == 6:
             self.docked = True
             trade.dock(self)
@@ -65,6 +77,35 @@ class World:
             self.payroll()
         if h == 23:
             days.night(self, day)
+
+    def harvest(self, place: str, count: int) -> int:
+        """What the season leaves of a shift's goods. A producer whose field is bare cuts wood."""
+        if self.season is None:
+            return count
+        share = count * defaults.SEASON_YIELD[place][self.season]
+        if place == "farm" and self.season == WINTER:
+            self.sell_wood(self.v_slug, defaults.FIREWOOD["shift"])
+        whole = int(share)
+        return whole + (self.rng.random() < share - whole)
+
+    def sell_wood(self, seller: str, count: int) -> None:
+        """The Treasury buys wood for the village pile, at half its price, until it is full."""
+        bought = min(count, max(0, defaults.FIREWOOD["pile"] - int(self.wood)))
+        self.wood += bought
+        self.ledger.pay(TREASURY, seller, bought * defaults.FIREWOOD["price"] / 2)
+
+    def heat(self) -> None:
+        """Winter: each villager's share of a fire, a day: wood from the pile, paid for."""
+        need = 24 / defaults.FIREWOOD["burn"] / 1.5  # about three live in two houses
+        for v in self.living():
+            price = need * defaults.FIREWOOD["price"]
+            if v.cash < 10:  # the poor gather their own
+                continue
+            if self.wood < need:
+                self.cold_nights[v.slug] += 1
+                continue
+            self.wood -= need
+            self.ledger.pay(v.slug, TREASURY, price)
 
     def open(self, place: str) -> bool:
         """A shop serves only while its owner lives (or the state runs it)."""
@@ -132,15 +173,22 @@ class World:
         if v.job == "worker" and self.contract_days <= 0 and not v.employer:
             return
         v.shifts += 1
+        self.v_slug = v.employer if v.employer not in ("", TREASURY) else v.slug
         place = "field" if v.employer == TREASURY else v.place
         if v.employer and v.employer != TREASURY:
             place = self.v[v.employer].place
+        if place == "farm":
+            self.farm_worked = True
         if place == "field":
-            self.public_store[PUBLIC_FIELD[v.shifts % 3]] += 1
+            if self.season == WINTER:  # nothing grows: public works cut wood
+                self.wood += defaults.FIREWOOD["shift"]
+            else:
+                self.public_store[PUBLIC_FIELD[v.shifts % 3]] += 1
         elif place in ("farm", "port"):
             owner = v.employer or v.slug
             goods = employment.goods_for(place, v.shifts)
             count = self.r.farm_output if place == "farm" else 1
+            count = self.harvest(place, count)
             store = self.public_store if self.r.state_jobs else self.v[owner].food
             store[goods] = store.get(goods, 0) + count
             self.ledger.flows["food_made"] += count
@@ -166,7 +214,9 @@ class World:
             elif v.job == "role":
                 self._wage(TREASURY, v, r.role_salary)
             elif v.job == "banker":
-                self._wage(BANK, v, self.r.banker_wage)
+                full = self.r.banker_wage
+                short = self.ledger.balance(BANK) < full and self.r.bank_backed
+                self._wage(TREASURY if short else BANK, v, full)
             elif v.job == "worker" and self.contract_days > 0:
                 payer, full = (TREASURY, r.salary) if state else ("tilly", r.contract_wage)
                 self._wage(payer, v, full)

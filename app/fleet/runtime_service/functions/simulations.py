@@ -100,9 +100,11 @@ def current() -> tuple[str | None, Settings | None]:
 
 
 def create(settings: Settings, name: str, map_key: str, seed: int, values: dict[str, Any],
-           villagers: list[str] | None) -> tuple[str, Settings, str]:  # fmt: skip
+           villagers: list[str] | None,
+           **more: Any) -> tuple[str, Settings, str]:  # fmt: skip
     """Make the folder, store the chosen settings, roster and a copy of the map. Opening it
-    populates the world. Returns the id, the folder's settings and the world's map key."""
+    populates the world. ``more`` goes into its meta. Returns the id, the folder's settings and the
+    world's map key."""
     sim_id = f"{_clean(name)}-{int(time.time())}"
     own = folder_settings(settings, sim_id)
     own.DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -112,7 +114,7 @@ def create(settings: Settings, name: str, map_key: str, seed: int, values: dict[
     world_map = cast.prepare(settings, own, sim_id, map_key, villagers)
     now = int(time.time())
     _write_meta(own, sim_id, {"id": sim_id, "name": name.strip(), "map": map_key, "seed": seed,
-                              "created": now, "last_played": now, "day": 1})  # fmt: skip
+                              "created": now, "last_played": now, "day": 1, **more})  # fmt: skip
     return sim_id, own, world_map
 
 
@@ -140,10 +142,12 @@ def close() -> None:
 
 
 def delete(settings: Settings, sim_id: str) -> None:
+    if sim_id not in {m["id"] for m in list_all(settings)}:  # also keeps any path out of here
+        return
     if current()[0] == sim_id:
         close()
     sqlite.close_all()  # nothing of it may stay open: Windows would keep the files
-    shutil.rmtree(settings.SIMS_DIR / _clean(sim_id), ignore_errors=True)
+    shutil.rmtree(settings.SIMS_DIR / sim_id, ignore_errors=True)
 
 
 def wipe_legacy(settings: Settings) -> list[str]:

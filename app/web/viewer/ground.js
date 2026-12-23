@@ -105,7 +105,8 @@ function startJob(dpr, zoom) {
   const tiles = [];
   for (let y = 0; y < Iso.H; y++) for (let x = 0; x < Iso.W; x++) tiles.push([Iso.depth(x + 0.5, y + 0.5), x, y]);
   tiles.sort((p, q) => p[0] - q[0]);
-  return { ctx, P, tiles, i: 0, done: { canvas, w, h, x0: b.x0, y0: b.y0, pad, zoom, rot: Cam.rot, rows: grid.length } };
+  return { ctx, P, tiles, i: 0, done: { canvas, w, h, x0: b.x0, y0: b.y0, pad, zoom, rot: Cam.rot, rows: grid.length,
+    snow: window.Snow?.level() || 0 } };
 }
 
 function step(job, budgetMs) {
@@ -126,7 +127,11 @@ function step(job, budgetMs) {
     else if (ch === "W") { GroundTex.pilings(ctx, P, x, y, top, bottom); GroundTex.planks(ctx, P, x, y, top, GroundTex.runOf(at, x, y)); }
     else detail(ctx, P, x, y, ch, top);
   }
-  if (job.i >= tiles.length && !job.grounds) { job.grounds = true; openGrounds(job); }
+  if (job.i >= tiles.length && !job.grounds) {
+    job.grounds = true;
+    openGrounds(job);
+    if (window.Snow?.level()) for (const [, x, y] of tiles) Snow.tile(ctx, P, x, y, grid[y][x], height(grid[y][x]));  // over the places' own ground too
+  }
   return job.i >= tiles.length;
 }
 
@@ -150,7 +155,7 @@ let levels = {}, job = null;
 function draw(ctx, dpr) {
   const { Cam } = Iso;
   if (!grid) return;
-  const stale = (c) => !c || c.rot !== Cam.rot || c.rows !== grid.length;
+  const stale = (c) => !c || c.rot !== Cam.rot || c.rows !== grid.length || c.snow !== (window.Snow?.level() || 0);
   if (Object.values(levels).some(stale)) { levels = {}; job = null; }
   const want = levelFor(Cam.zoom, dpr);
   if (!Object.keys(levels).length) {
@@ -186,5 +191,5 @@ function waves(ctx, now) {
   }
 }
 
-window.Ground = { setGrid, setPlaces, draw, waves, height: (x, y) => height(at(Math.floor(x), Math.floor(y))), at, hash, shade, poly };
+window.Ground = { setGrid, setPlaces, draw, waves, clear: () => { levels = {}; job = null; }, height: (x, y) => height(at(Math.floor(x), Math.floor(y))), at, hash, shade, poly };
 })();

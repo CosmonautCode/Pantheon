@@ -24,6 +24,9 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
         "time": village_time.label(round_no),
         "night": village_time.is_night(round_no),
         "weather": weather,
+        "season": maps.season(round_no),
+        "season_text": maps.describe_season(round_no),
+        "snow": maps.snow(),
         "paused": clock.is_paused(),
         "boat": boat.docked(round_no) or boat.charter(round_no),
         "paused_agents": sorted(clock.paused_agents()),
@@ -34,7 +37,7 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
         },  # fmt: skip
         "agents": [b.model_dump() for b in bodies.all_bodies()],
     }
-    # doc 35: the Mainland's people, the helicopter's last landing and the outbreak (kept by
+    # doc 35: Altis's people, the helicopter's last landing and the outbreak (kept by
     # the disaster domain in world_state; read here, so the village does not import it)
     data["visitors"] = json.loads(world_state.get("visitors") or "[]")
     data["flights"] = json.loads(world_state.get("flights") or "[]")  # helicopters on the ground
@@ -46,6 +49,9 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
     grown = json.loads(world_state.get("overgrowth") or "{}").get("roads", {})
     data["overgrown_roads"] = {k: v for k, v in grown.items() if v > 20}
     data["government"] = regime_style.style()  # the flags on the map
+    data["animals"] = {"farm": json.loads(world_state.get("farm_animals") or "null"),  # plan 39
+                       "pets": json.loads(world_state.get("pets") or "[]"),
+                       "trips": json.loads(world_state.get("fishing_trips") or "[]")}  # fmt: skip
     nation = json.loads(world_state.get("nations") or "{}").get("halden", {})
     data["flag"] = nation.get("flag")
     shut = frozenset(closures.closed_now(round_no))
@@ -62,10 +68,13 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
     return data
 
 
+_BUILT_IN_GUNS = ("m16",)  # the item catalogue's own: Altis's rifles (diplomacy)
+
+
 def _guns() -> list[str]:
     """The item kinds that kill when used on someone."""
-    return [i["kind"] for i in custom_items.all_items()
-            if i["target_effects"].get("health", 0) <= -100]  # fmt: skip
+    return [*_BUILT_IN_GUNS, *(i["kind"] for i in custom_items.all_items()
+                               if i["target_effects"].get("health", 0) <= -100)]  # fmt: skip
 
 
 def _place_states(maps: Any, round_no: int, weather: str, shut: frozenset[str]) -> dict:

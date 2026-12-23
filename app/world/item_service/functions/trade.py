@@ -13,7 +13,7 @@ from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items, world_state
 from app.world.economy_service import get_economy_manager
-from app.world.item_service.functions import catalogue, inventory, tools_places
+from app.world.item_service.functions import catalogue, inventory, quality, tools_places
 from app.world.village_service import get_village_manager
 
 __all__ = [
@@ -86,10 +86,12 @@ async def sell_item(ctx: RunContext[TurnRun], item: str) -> str:
     if found is None or trader is None:
         raise Refused(f"Nobody here buys {item}.")
     item_id = inventory.take(run.slug, found.kind)
+    made = (items.get(item_id) or {}).get("quality")
     if trader != run.slug:
-        price = tools_places.stall_price(found, me, True)
+        price = round(tools_places.stall_price(found, me, True) * quality.factor(made))
         try:
-            get_economy_manager().sale(trader, run.slug, price, f"A {found.kind}")
+            economy = get_economy_manager()
+            economy.sale(economy.payer(trader), run.slug, price, f"A {found.kind}")
         except Refused as err:
             items.move(item_id, run.slug, "hand")
             raise Refused(f"{_first(trader)} cannot afford it. List it yourself.") from err

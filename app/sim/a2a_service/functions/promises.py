@@ -34,7 +34,7 @@ async def promise(ctx: RunContext[TurnRun], villager: str, what: str, within_hou
         within_hours: By when, in village hours from now.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     due = run.round + max(1, min(72, within_hours))
     row = commitments.add(
         "promises",

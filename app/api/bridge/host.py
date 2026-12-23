@@ -9,6 +9,7 @@ as a request over HTTP has none (a player turn can take long).
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import logging
 import threading
@@ -37,11 +38,13 @@ class Host:
         *,
         push: Callable[[str], object],
         ask_path: Callable[[str], str | None],
+        ask_open: Callable[[str], str | None] = lambda kinds: None,
     ) -> None:
         self._app = app
         self._world = world  # opens and closes the world around the app (main.world_open)
         self._push = push  # sends a JSON list of events to the window
         self._ask_path = ask_path  # asks where to save a file; None when the user cancels
+        self._ask_open = ask_open  # asks for a file to open; None when the user cancels
         self._ready = threading.Event()
         self._error: BaseException | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -80,6 +83,57 @@ class Host:
     def save_stats(self) -> dict:
         """The same for the ending's stats (doc 34)."""
         return self._save(STATS_NAME, "/api/world/ending")
+
+    def save_file(self, name: str, content: str) -> dict:
+        """A file the page made (a chronicle, a clip), as base64: the user chooses where it goes.
+        Only the last part of ``name`` is offered, so it cannot point anywhere itself."""
+        target = self._ask_path(Path(name).name)
+        if not target:
+            return {"saved": None}
+        try:
+            Path(target).write_bytes(base64.b64decode(content, validate=True))
+        except (OSError, ValueError) as err:
+            return {"saved": None, "detail": str(err)}
+        return {"saved": str(target)}
+
+    def save_simulation(self, sim_id: str) -> dict:
+        """A whole simulation as one file, where the user chooses (plan 39): the bytes go from the
+        app to the disk here, never through the page."""
+        target = self._ask_path(f"{Path(sim_id).name}.pantheon")
+        if not target:
+            return {"saved": None}
+        return self._run(self._download(f"/api/share/sims/{sim_id}/file", Path(target)))
+
+    def open_simulation_file(self) -> dict:
+        """Ask for a shared simulation file and hand it to the app. Returns what it holds (with a
+        token to add it), ``{}`` when the user cancelled, or ``{detail}``."""
+        source = self._ask_open("Pantheon simulation (*.pantheon)")
+        if not source:
+            return {}
+        return self._run(self._upload(Path(source)))
+
+    def _run(self, work) -> dict:
+        if self._loop is None or self._client is None:
+            return {"detail": "the app is not running"}
+        return asyncio.run_coroutine_threadsafe(work, self._loop).result()
+
+    async def _download(self, path: str, target: Path) -> dict:
+        async with self._client.stream("GET", path) as answer:
+            if answer.status_code != 200:
+                return {"saved": None, "detail": (await answer.aread()).decode(errors="replace")}
+            with target.open("wb") as out:
+                async for chunk in answer.aiter_bytes():
+                    out.write(chunk)
+        return {"saved": str(target)}
+
+    async def _upload(self, source: Path) -> dict:
+        try:
+            body = source.read_bytes()
+        except OSError as err:
+            return {"detail": str(err)}
+        answer = await self._client.post("/api/share/sims/upload", content=body)
+        found = answer.json()
+        return found if answer.status_code == 200 else {"detail": found.get("detail", "refused")}
 
     def _save(self, name: str, path: str) -> dict:
         target = self._ask_path(name)

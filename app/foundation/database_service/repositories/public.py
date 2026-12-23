@@ -7,16 +7,21 @@ from app.foundation.database_service.repositories.rows import as_dicts, dumps, l
 
 __all__ = [
     "add_article", "add_event", "add_project", "articles_since", "contribute", "events_at",
-    "events_planned", "get_project", "members", "newspaper", "projects", "rsvp", "rsvps",
-    "save_newspaper", "set_event_status", "set_project_status", "add_reader",
+    "events_planned", "get_project", "members", "move_event", "newspaper", "projects", "rsvp",
+    "rsvps", "save_newspaper", "set_event_status", "set_project_status", "add_reader",
 ]  # fmt: skip
 
 
-def add_event(leader: str, title: str, place: str, round_no: int) -> int:
+def add_event(
+    leader: str, title: str, place: str, round_no: int, *, scene: str = "event",
+    roles: dict | None = None,
+) -> int:  # fmt: skip
+    """``scene``: what kind of occasion it is; ``roles``: whom it is for (plan 39)."""
     with world_db.write() as conn:
         cursor = conn.execute(
-            "INSERT INTO village_events (leader, title, place, round) VALUES (?, ?, ?, ?)",
-            (leader, title, place, round_no),
+            "INSERT INTO village_events (leader, title, place, round, scene, roles) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (leader, title, place, round_no, scene, dumps(roles or {})),
         )
         conn.execute(
             "INSERT OR IGNORE INTO rsvps (event_id, slug) VALUES (?, ?)", (cursor.lastrowid, leader)
@@ -27,9 +32,14 @@ def add_event(leader: str, title: str, place: str, round_no: int) -> int:
 def events_planned() -> list[dict]:
     with world_db.connect() as conn:
         rows = conn.execute(
-            "SELECT * FROM village_events WHERE status = 'planned' ORDER BY round"
+            "SELECT * FROM village_events WHERE status = 'planned' ORDER BY round, id"
         ).fetchall()
-    return as_dicts(rows)
+    return [{**row, "roles": loads(row["roles"], {})} for row in as_dicts(rows)]
+
+
+def move_event(event_id: int, round_no: int) -> None:
+    with world_db.write() as conn:
+        conn.execute("UPDATE village_events SET round = ? WHERE id = ?", (round_no, event_id))
 
 
 def events_at(round_no: int) -> list[dict]:

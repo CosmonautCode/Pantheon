@@ -9,6 +9,7 @@ from app.foundation.common_service import agents
 from app.foundation.database_service.repositories import bodies, items, relationships
 from app.main import create_app
 from app.sim.turn_service import get_turn_manager
+from app.world.economy_service import get_economy_manager
 from app.world.item_service import get_item_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
@@ -25,7 +26,9 @@ async def test_eating_restores_fullness_and_food_is_used_up(world):
     assert get_item_manager().carried("mira") == {"apple": 1}
 
 
-async def test_a_shift_makes_goods_at_your_own_place_and_nothing_unhired_elsewhere(world):
+async def test_a_shift_makes_goods_at_your_own_place_and_nothing_unhired_elsewhere(
+    world, usual_yield
+):
     bodies.update("jonas", place="farm")
     bodies.update("odette", place="farm")
     world.script["jonas"] = [[call("work")], END]
@@ -82,12 +85,14 @@ async def test_the_market_sells_only_its_stock_and_the_trader_chooses_what_to_bu
     assert village.market_stock()["fish"] == 0
     get_map_manager().set_weather("clear", 0, 48)
     bodies.update("silas", credits=100, place="port")
+    economy = get_economy_manager()
+    before = economy.means(economy.payer("silas"))  # the Market's till and his pocket
     await village.on_round(24)  # day 2, 06:00: the boat docks with its cargo
     assert village.boat_docked() and village.market_stock().get("tea", 0) == 0  # not automatic
     world.script["silas"] = [[call("buy_wholesale", item="tea", count=3)], END]
     await get_turn_manager().run_turn("silas", "regular", 25)  # he chooses what to stock
     assert village.market_stock()["tea"] == 3 and village.boat_cargo()["tea"] == 2
-    assert bodies.get("silas").credits < 100
+    assert economy.means(economy.payer("silas")) < before
 
 
 def test_the_economy_page_sets_stock_cargo_and_prices(settings, fake, monkeypatch):
@@ -141,4 +146,5 @@ async def test_the_bank_keeps_savings_and_the_tavern_sells_drinks(world):
     world.script["rosa"] = [[call("order_a_round")], END]
     await get_turn_manager().run_turn("rosa", "regular", 14)  # 20:00
     assert bodies.get("rosa").credits == 2 and bodies.get("rosa").mood > 50
-    assert bodies.get("nell").credits == 3  # the drink's price goes to the landlady
+    economy = get_economy_manager()
+    assert economy.means(economy.payer("nell")) == 3  # the drink's price goes to the Anchor

@@ -1,4 +1,4 @@
-"""Aid from the Mainland by helicopter (doc 35 section 2c).
+"""Aid from Altis by helicopter (doc 35 section 2c).
 
 The governor calls it at the Radio Station or the Government Hall; the Treasury pays; the island
 needs a Helipad. It lands 2 hours later, unless a storm grounds it (it waits for the first hour
@@ -22,6 +22,7 @@ from app.foundation.database_service.repositories import events, town, world_sta
 from app.world.disaster_service.functions import flights
 from app.world.economy_service import get_economy_manager
 from app.world.map_service import get_map_manager
+from app.world.neighbour_service import get_neighbour_manager
 
 __all__ = ["DELAY", "KINDS", "TOOLS", "call_aid", "on_round", "pad", "send"]
 
@@ -43,22 +44,23 @@ def _calls() -> list[dict]:
     return json.loads(world_state.get("aid_calls") or "[]")
 
 
-def send(kind: str, round_no: int, free: bool = True) -> None:
+def send(kind: str, round_no: int, free: bool = True, hours: int = DELAY) -> None:
     """The Overseer's aid (``free``) lands at once, storm or not, and starts work at once; a
-    governor's paid call is queued and lands in 2 hours."""
+    governor's paid call is queued and lands ``hours`` later (Altis decides: diplomacy)."""
     if free:
         _land(kind, round_no)
         return
     found = _calls()
-    found.append({"kind": kind, "due": round_no + DELAY, "free": free})
+    found.append({"kind": kind, "due": round_no + hours, "free": free})
     world_state.set_value("aid_calls", json.dumps(found))
 
 
 async def call_aid(ctx: RunContext[TurnRun], kind: str) -> str:
-    """As governor: call aid from the Mainland by helicopter, paid by the Treasury. medics
-    (€250: treat the sick and hurt for a day), firefighters (€300: put out fires), food (€150:
-    a crate of 40 food at the Helipad) or soldiers (€500: four soldiers with rifles who follow
-    your orders for two days). It lands at the Helipad in about two hours.
+    """As governor: call aid from Altis by helicopter, paid by the Treasury. At the usual price:
+    medics (€250: treat the sick and hurt for a day), firefighters (€300: put out fires), food
+    (€150: a crate of 40 food at the Helipad) or soldiers (€500: four soldiers with rifles who
+    follow your orders for two days). The better Altis thinks of us, the cheaper and sooner it
+    comes; it usually lands at the Helipad in about two hours.
 
     Args:
         kind: medics, firefighters, food or soldiers.
@@ -68,18 +70,21 @@ async def call_aid(ctx: RunContext[TurnRun], kind: str) -> str:
     if kind not in KINDS:
         raise Refused(f"Aid is one of: {', '.join(KINDS)}.")
     if town.holder("mayor") != run.slug:
-        raise Refused("Only the governor can call the Mainland for aid.")
+        raise Refused("Only the governor can call Altis for aid.")
     if not get_map_manager().exists("helipad"):
         raise Refused("There is nowhere for a helicopter to land. The island needs a Helipad.")
-    cost = KINDS[kind][0]
+    share, hours = get_neighbour_manager().aid_terms(kind, run.round, DELAY)
+    cost = max(1, round(KINDS[kind][0] * share))
     if get_economy_manager().treasury() < cost:
         raise Refused(f"The Treasury cannot pay the €{cost} it costs.")
-    get_economy_manager().pay("treasury", "mainland", cost, f"Aid from the Mainland: {kind}")
-    send(kind, run.round, free=False)
-    events.record(run, "aid_called", f"Governor {agents.name_of(run.slug)} called the Mainland "
+    get_economy_manager().pay("treasury", "mainland", cost, f"Aid from Altis: {kind}")
+    get_neighbour_manager().aid_paid(cost)
+    send(kind, run.round, free=False, hours=hours)
+    events.record(run, "aid_called", f"Governor {agents.name_of(run.slug)} called Altis "
                   f"for {kind} (€{cost}). A helicopter is coming.",
                   data={"reach": "village", "kind": kind})  # fmt: skip
-    return f"The Mainland answers: {kind} are on the way. About two hours."
+    when = "About an hour." if hours == 1 else f"About {hours} hours."
+    return f"Altis answers: {kind} are on the way, for €{cost}. {when}"
 
 
 def on_round(round_no: int, weather: str) -> list[str]:
@@ -108,7 +113,7 @@ def _land(kind: str, round_no: int) -> None:
     flights.land(kind, role, where, round_no + hours, round_no)
     name = get_map_manager().place(where).name
     events.append(round_no, "aid_landed", actor="mainland", place=where,
-                  text=f"A helicopter lands at {name}: {kind} from the Mainland.",
+                  text=f"A helicopter lands at {name}: {kind} from Altis.",
                   data={"reach": "village", "kind": kind})  # fmt: skip
 
 

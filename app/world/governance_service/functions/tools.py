@@ -7,7 +7,14 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents, village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, town
-from app.world.governance_service.functions import laws, proposal_forms, reserve_warning, votes
+from app.world.governance_service.functions import (
+    grants,
+    laws,
+    proposal_forms,
+    requests,
+    reserve_warning,
+    votes,
+)
 
 __all__ = [
     "TOOLS", "comment_on_proposal", "list_proposals", "post_notice", "read_constitution",
@@ -60,9 +67,11 @@ async def submit_proposal(
         raise Refused(f"Kinds are: {', '.join(kinds)}.")
     if kind == "office" and not villager:
         villager = agents.name_of(run.slug)  # standing for a seat oneself
-    if laws.votes_suspended():
-        raise Refused("Votes are suspended by decree: no proposals can be made.")
     found = proposal_forms.details(kind, villager, amount, place, tool, office, details)
+    if kind == "fund":
+        grants.check_once(found.get("villager"), run.round)
+    if requests.only_requests():  # no vote: it goes to the governor (the user's report)
+        return requests.file(run, kind, text.strip(), found)
     if kind == "construction":  # a warning first if it would dip into the reserve
         reserve_warning.warn(run.slug, found["build"], found["budget"], run.round)
     pid = votes.submit(run.slug, kind, text.strip(), found, run.round)

@@ -31,7 +31,8 @@ def _flags(body: Body, run: TurnRun) -> set[str]:
 
 def _people_here(me: Body) -> tuple[list[str], set[str]]:
     lines, slugs = [], set()
-    standing = get_relationship_manager().all_standing()
+    relations = get_relationship_manager()
+    standing = relations.all_standing()
     for body in bodies.at_place(me.place):
         if body.slug == me.slug:
             continue
@@ -41,7 +42,8 @@ def _people_here(me: Body) -> tuple[list[str], set[str]]:
             continue
         state = "" if body.status == "awake" else f" ({body.status})"
         doing = f", {body.intention}" if body.intention and body.status == "awake" else ""
-        rep = f" [standing {standing.get(body.slug, 50)}]"
+        known = relations.repute_words(me.slug, body.slug)  # plan 39: what they are known for
+        rep = f" [standing {standing.get(body.slug, 50)}{', ' + known if known else ''}]"
         lines.append(f"- {body.name}, {body.role}{rep}{state}{doing}")
     for dead in bodies.dead_at(me.place):  # doc 24: the dead lie here until they are buried
         lines.append(f"- The body of {dead.name} lies here. Nobody has buried it yet.")
@@ -65,8 +67,10 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     night = "night" if village_time.is_night(run.round) else "day"
     danger = get_disaster_manager().danger(me.slug)  # a zombie is here: before all else
     lines = [danger] if danger else []
+    season = f"{found}. " if (found := maps.describe_season(run.round)) else ""
     lines += [
-        f"{village_time.label(run.round)} ({night}). Weather: {maps.describe_weather(weather)}.",
+        f"{village_time.label(run.round)} ({night}). {season}Weather: "
+        f"{maps.describe_weather(weather)}.",
         f"You are at {place.name if place else me.place}: {place.blurb if place else ''}.",
     ]
     days = maps.forecast(get_village_manager().seed(), run.round, 2)
@@ -96,13 +100,28 @@ def _where(me: Body, run: TurnRun, weather: str, closed: str | None) -> str:
     return "\n".join(lines)
 
 
+WHISPERS, WHISPER_CHARS = 3, 300  # the Overseer's thoughts kept in one turn, and their length
+
+
+def _few_whispers(unseen: list[dict]) -> tuple[list[dict], int]:
+    """Only the newest few of the Overseer's thoughts, so many of them cannot fill the model's
+    context (the user's report of 2026-12-23). Returns the rest, and how many were left out."""
+    thoughts = [o for o in unseen if o["kind"] == "overseer_thought"]
+    dropped = {o["id"] for o in thoughts[:-WHISPERS]}
+    return [o for o in unseen if o["id"] not in dropped], len(dropped)
+
+
 def recently(unseen: list[dict]) -> list[str]:
     maps = get_map_manager()
-    lines = []
+    unseen, dropped = _few_whispers(unseen)
+    lines = [f"({dropped} older thoughts came to you and have faded.)"] if dropped else []
     for obs in unseen:
         place = maps.place(obs["place"]) if obs["place"] else None
         at = f" at {place.name}" if place else ""
-        lines.append(f"{village_time.label(obs['round'])}{at}: {obs['text']}")
+        text = obs["text"]
+        if obs["kind"] == "overseer_thought" and len(text) > WHISPER_CHARS:
+            text = text[:WHISPER_CHARS].rsplit(" ", 1)[0] + "..."
+        lines.append(f"{village_time.label(obs['round'])}{at}: {text}")
     return lines
 
 

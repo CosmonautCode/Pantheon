@@ -23,10 +23,15 @@
         <button class="hub-choice" id="ed-agents"><span class="hub-art">&#9786;</span><b>Agent editor</b>
           <small>Change an agent's name, look, skills and persona, or make a new one.</small></button>
       </div>
-      <div class="panel-foot"><button class="back" id="back">Back</button></div></div>`;
+      <p class="error" id="ed-note" role="status"></p>
+      <div class="panel-foot"><button class="back" id="back">Back</button><button id="ed-open" title="Add a villager, a map or a scenario someone gave you">Open a shared file</button></div></div>`;
     el.querySelector("#ed-maps").onclick = () => MapEdit.show(el, again);
     el.querySelector("#ed-agents").onclick = () => AgentEdit.show(el, again);
     el.querySelector("#back").onclick = back;
+    el.querySelector("#ed-open").onclick = async () => {
+      const note = el.querySelector("#ed-note");
+      try { const added = await Share.open(); if (added) note.textContent = `Added your ${added.kind} (${added.key}).`; } catch (err) { note.textContent = Share.say(err); }
+    };
   }
 
   window.Editor = { show, call, esc };

@@ -58,5 +58,46 @@
     return window.pywebview.api.save_stats();
   }
 
-  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog, saveStats };
+  // A file the page made (a chronicle, a clip). Desktop: the app asks where to save it. Browser: a
+  // download. Returns {saved} or {detail}, as the two above.
+  async function saveFile(name, blob) {
+    if (!desktop) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      return { saved: name };
+    }
+    await ready;
+    const bytes = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    return window.pywebview.api.save_file(name, bytes);
+  }
+
+  // A whole simulation as a file (plan 39). Desktop: the app writes and reads it after a dialog.
+  // Browser: a download, and an upload of a file the user picked.
+  async function saveSimulation(simId) {
+    if (!desktop) { location.href = `/api/share/sims/${encodeURIComponent(simId)}/file`; return { saved: `${simId}.pantheon` }; }
+    await ready;
+    return window.pywebview.api.save_simulation(simId);
+  }
+  async function openSimulationFile() {
+    if (desktop) { await ready; return window.pywebview.api.open_simulation_file(); }
+    const file = await new Promise((resolve) => {
+      const input = Object.assign(document.createElement("input"), { type: "file", accept: ".pantheon" });
+      input.onchange = () => resolve(input.files[0] || null);
+      input.click();
+    });
+    if (!file) return {};
+    const r = await fetch("/api/share/sims/upload", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file });
+    const out = await r.json().catch(() => ({}));
+    return r.ok ? out : { detail: out.detail || "refused" };
+  }
+
+  window.Pantheon = { desktop, subscribe, onEvents, saveEventLog, saveStats, saveFile, saveSimulation, openSimulationFile };
 })();

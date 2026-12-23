@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef
 from app.sim.narrator_service.functions import avatar as narrator_avatar
+from app.sim.narrator_service.functions import director as narrator_director
 from app.sim.narrator_service.functions import god as narrator_god
 from app.sim.narrator_service.functions import god_world as narrator_god_world
+from app.sim.narrator_service.functions import news as narrator_news
 from app.sim.narrator_service.functions import night as narrator_night
 from app.sim.narrator_service.functions import overseer as narrator_overseer
 from app.sim.narrator_service.functions import press as narrator_press
@@ -61,8 +63,19 @@ class NarratorManager:
     def cancel_script(self, script_id: int) -> None:
         narrator_scripts.cancel(script_id)
 
+    def script_actions(self) -> tuple[str, ...]:
+        return narrator_scripts.actions()
+
     def script_metrics(self) -> dict:
         return {"metrics": narrator_scripts.METRICS, "ops": tuple(narrator_scripts.OPS)}
+
+    def news_kinds(self) -> frozenset[str]:
+        """The kinds of event worth a line in the paper."""
+        return narrator_news.BIG
+
+    def mood_of_the_story(self, round_no: int) -> dict:
+        """How tense the village is, for how long it has been quiet, and what was played."""
+        return narrator_director.view(round_no)
 
     def world_event_kinds(self) -> tuple[str, ...]:
         return narrator_world_events.KINDS
@@ -78,11 +91,11 @@ class NarratorManager:
         return narrator_statue.TOOLS + narrator_press.TOOLS
 
     async def on_round(self, round_no: int) -> None:
-        """The Printer at 07:00, the night work at 02:00."""
-        narrator_world_events.maybe_happen(round_no)
+        """The Story Director, the Printer at 07:00, the night work at 02:00."""
         narrator_scripts.run_due(round_no)
         if get_turn_manager().deserted():
             return  # nobody to write for or to write about: no paper, summary or diaries
+        narrator_director.on_round(round_no)
         await narrator_summary.summarise_due(round_no)
         await narrator_printer.print_due(round_no)
         await narrator_night.night_due(round_no)

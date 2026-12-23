@@ -29,6 +29,7 @@ def as_data(profile: AgentProfile, builtin: bool) -> AgentData:
         slug=profile.slug, name=profile.name, role=profile.role, colour=profile.colour,
         temperament=profile.temperament, skills=dict(profile.skills), persona=profile.persona,
         model=profile.model, home=profile.home, workplace=profile.workplace, builtin=builtin,
+        ambition=profile.ambition,
     )  # fmt: skip
 
 
@@ -37,6 +38,7 @@ def as_profile(data: AgentData) -> AgentProfile:
         slug=data.slug, name=data.name, role=data.role, home=data.home, colour=data.colour,
         persona=data.persona, temperament=data.temperament, skills=dict(data.skills),
         model=data.model or None, workplace=data.workplace,
+        ambition=data.ambition.model_dump() if data.ambition else None,
     )  # fmt: skip
 
 

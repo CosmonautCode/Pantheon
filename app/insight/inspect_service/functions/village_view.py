@@ -95,6 +95,7 @@ def economy() -> dict[str, Any]:
         "money": get_economy_manager().money_supply()
         | get_economy_manager().trade_flows(world_state.get_int("round", 0)),
         "bank": get_economy_manager().bank_view(),
+        "businesses": get_economy_manager().businesses(),
         "upkeep_debts": get_economy_manager().upkeep_debts(),
         "offers": [o for slug in agents.slugs() for o in offers.open_from(slug)],
         "loans": loans,
@@ -137,6 +138,7 @@ _KEY = {
     "boat_missed": "world", "punched": "crime", "stole": "crime", "broke_in": "crime",
     "attacked": "crime", "script_result": "overseer", "tax_set": "town", "appointed": "town",
     "price_change": "overseer", "weather_change": "overseer", "trader_stock": "overseer",
+    "married": "social", "occasion_booked": "social", "place_built": "town", "director": "overseer",
 }  # fmt: skip
 
 

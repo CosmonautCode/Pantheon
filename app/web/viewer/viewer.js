@@ -20,6 +20,9 @@ function hair(hex) {
 
 function resize() {
   const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  // A hidden World view (another tab open) measures 0 by 0. Sizing the canvas to that would blank
+  // it, and at night the lights pass would then draw from an empty canvas and stop the loop.
+  if (r.width < 1 || r.height < 1) return;
   const first = !state.view.w;
   // Setting a canvas size blanks it, so only do it when the size really changed.
   if (!first && Math.round(r.width) === Math.round(state.view.w) && Math.round(r.height) === Math.round(state.view.h) && dpr === state.view.dpr) return;
@@ -36,7 +39,9 @@ function slot(place, i, n) {
   const site = p.kind === "site" || p.building;  // builders stand in front of the works, not in them
   if (!p.indoor && p.kind !== "pond" && !site) {
     const cols = Math.max(1, Math.floor((p.w - 0.6) / 1.4));
-    return [p.x + 0.7 + (i % cols) * 1.4, p.y + 0.6 + (Math.floor(i / cols) % Math.max(1, p.h)) * 1.1];
+    // In the Park the first row stands in front of the benches, not among them (the user's report).
+    const park = p.kind === "park" && p.h >= 2, front = park ? 1.0 : 0.6, step = park ? 0.75 : 1.1;
+    return [p.x + 0.7 + (i % cols) * 1.4, p.y + front + (Math.floor(i / cols) % Math.max(1, p.h)) * step];
   }
   // In rows in front of the door, as wide as the building's front; more wrap into a row further out.
   const [dx, dy] = p.door, per = Math.max(3, Math.floor(p.w / 0.7)), row = Math.floor(i / per);
@@ -93,6 +98,7 @@ function applyWorld(world, animate, keepCamera = false) {
   state.world = Buildings.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
   if (world.places) Ground.setPlaces(Object.values(state.places));  // their paving and crops are terrain
+  if ("snow" in world) window.Snow?.set(world.snow);  // plan 39: how deep it lies
   // doc 35: each place's live state (open, condition, state, fire, overgrowth) on every refresh
   for (const [key, live] of Object.entries(world.place_states || {})) if (state.places[key]) Object.assign(state.places[key], live);
   // A place was built, or a building site came or went: the map itself changed, so fetch it whole.
@@ -100,6 +106,7 @@ function applyWorld(world, animate, keepCamera = false) {
   if (!world.places && live.length && (live.some((k) => !state.places[k]) || Object.keys(state.places).some((k) => !world.place_states[k]))) reloadMap();
   if (world.map) {
     Ground.setGrid(world.map.grid);
+    state.grid = world.map.grid;  // plan 39: where the open sea is (creatures.js)
     Paths.setGrid(world.map.grid, world.map.walkable);
     if (!keepCamera) Iso.fit(state.view.w, state.view.h);
     state.trees = []; state.lamps = [];
@@ -122,6 +129,8 @@ function applyWorld(world, animate, keepCamera = false) {
     a.shutIn = !!state.places[body.place]?.boarded;
     a.panic = body.status === "awake" && (world.zombies || []).some((z) => world.agents.find((b) => b.slug === z)?.place === body.place);
   }
+  const sailing = Creatures.atSea(world);  // plan 39: drawn on the fishing boat instead
+  for (const a of Object.values(state.agents)) a.atSea = !!a.body && sailing.has(a.body.slug);
   Paths.setOvergrown(world.overgrown_roads);  // doc 35: overgrown roads are slow
   placeAgents(animate);
   renderClock();
@@ -215,6 +224,7 @@ const NOW_EVENTS = new Set(["aid_landed", "aid_left", "fire_started", "fire_out"
 function onWorldEvent(e) {
   if (state.replay !== null) return;
   Panels.addFeed(state, e, true);
+  window.Cinema?.note(e);
   const a = state.agents[e.actor];
   Poses.note(a, e);  // doc 34: talk, work and eat poses
   if (e.actor === "soldiers" && (e.kind === "shot" || e.kind === "zombie_shot")) Crew.fire(e.place, performance.now());  // the soldiers there
@@ -352,15 +362,16 @@ function objects(now) {
     list.push([Iso.depth(cx, cy), () => Boat.draw(ctx, cx, cy, now, dir, moving)]);
   }
   for (const a of Object.values(state.agents)) {
-    if (!a.body || a.body.status === "away") { a.anchor = null; continue; }
+    if (!a.body || a.body.status === "away" || a.atSea) { a.anchor = null; continue; }
     Paths.step(a, now);
     list.push([atDoorDepth(a) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
   }
-  // Doc 35: the Mainland's people, the food crate and the helicopter.
+  // Doc 35: Altis's people, the food crate and the helicopter.
   const w = state.world;
   Heli.update(w.flights, now);
   Crew.update(w, state.places, now);
   list.push(...Crew.items(() => ctx, state.places, now));
+  list.push(...Creatures.items(() => ctx, state, now, (x, y) => onScreen(x, y)));  // plan 39
   const c = w.crate && state.places[w.crate.place];
   if (c) list.push([Iso.depth(c.x + c.w / 2, c.y + c.h / 2), () => Heli.crate(ctx, w.crate, state.places)]);
   const craft = Heli.craft(state.places, now);
@@ -387,7 +398,9 @@ let lights = null;
 function lightsPass(list) {
   const { w, h, dpr } = state.view, main = ctx;
   lights ||= document.createElement("canvas");
-  if (lights.width !== canvas.width || lights.height !== canvas.height) { lights.width = canvas.width; lights.height = canvas.height; }
+  const size = main.canvas;  // the map, or a picture being taken (shoot)
+  if (!w || !h || !size?.width || !size?.height) return;  // nothing to draw into yet
+  if (lights.width !== size.width || lights.height !== size.height) { lights.width = size.width; lights.height = size.height; }
   const l = lights.getContext("2d");
   l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over";
   l.clearRect(0, 0, lights.width, lights.height);
@@ -398,14 +411,19 @@ function lightsPass(list) {
 }
 
 function frame(now) {
+  paint(now);
+  requestAnimationFrame(frame);
+}
+
+function paint(now, still = false) {
   const { w, h, dpr } = state.view;
   ctx.fillStyle = "#2b6896";
   ctx.fillRect(0, 0, w, h);
   if (state.world) {
-    Iso.ease();
-    Models.frame();  // new building images wait until the zoom rests (models.js)
-    Outdoor.frame();  // and so do the open places' props (outdoor.js)
-    follow();
+    if (!still) Iso.ease();
+    Models.frame(still);  // new building images wait until the zoom rests (models.js)
+    Outdoor.frame(still);  // and so do the open places' props (outdoor.js)
+    if (!still && !window.Cinema?.steer(now)) follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);
     GroundTex.deck(ctx, (state.pier || []).filter(inPort), onScreen);  // the quay's planks, sharp close in
@@ -431,8 +449,47 @@ function frame(now) {
     const o = state.overseer;
     if (o?.anchor && o.bubble && now < o.bubbleUntil) Life.bubble(ctx, o.anchor, o.bubble);
   }
-  requestAnimationFrame(frame);
 }
+
+// Plan 39: a picture of one place as it looks now, by day or night, with nobody but ``who`` there.
+// It is drawn beside the map, whose camera is put back in the same moment.
+function shoot(key, { night = false, who = [], w = 480, h = 270, zoom = 1.5 } = {}) {
+  const p = state.places[key];
+  if (!p || !state.world) return null;
+  const was = { ctx, view: state.view, replay: state.replay, replayWorld: state.replayWorld, agents: state.agents, selected: state.selected };
+  const cam = { x: Cam.x, y: Cam.y, zoom: Cam.zoom, follow: Cam.follow }, shot = document.createElement("canvas");
+  shot.width = w; shot.height = h;
+  try {
+    ctx = shot.getContext("2d");
+    state.view = { w, h, dpr: 1 };
+    state.replay = state.world.round;
+    state.replayWorld = { ...state.world, night, weather: "clear" };
+    const there = who.filter((s) => was.agents[s]?.body);
+    state.agents = Object.fromEntries(there.map((s, i) => {
+      const [x, y] = slot(key, i, there.length), a = was.agents[s];
+      return [s, { colour: a.colour, hair: a.hair, body: { ...a.body, place: key, status: "awake" }, gx: x, gy: y, tx: x, ty: y }];
+    }));
+    Cam.zoom = zoom; Cam.follow = null; Cam.version++;
+    Iso.lookAt(p.x + p.w / 2, p.y + p.h / 2, w, h + 60);
+    paint(performance.now(), true);
+    return shot.toDataURL("image/jpeg", 0.82);
+  } finally {
+    ctx = was.ctx;
+    Object.assign(state, { view: was.view, replay: was.replay, replayWorld: was.replayWorld, agents: was.agents, selected: was.selected });
+    Object.assign(Cam, cam); Cam.version++;
+  }
+}
+
+// What the other scripts may ask of the map (cinema.js, away.js, the Chronicle).
+window.Viewer = {
+  state, shoot,
+  async replay(round) {
+    if (state.replay === null) await toggleReplay();
+    $("replay-round").value = String(round);
+    await showReplay(round);
+  },
+  look(key) { const p = state.places[key]; if (p) Iso.lookAt(p.x + p.w / 2, p.y + p.h / 2, state.view.w, state.view.h); },
+};
 
 function pick(sx, sy) {
   let best = null, dist = 16 * Cam.zoom;
@@ -574,6 +631,7 @@ async function start() {
   setOverseer((await api("/api/overseer/where")).place);
   Pantheon.subscribe(onMessage);  // live events (transport.js)
   window.Ending?.check();
+  window.Away?.greet(state);
   requestAnimationFrame(frame);
 }
 

@@ -27,7 +27,7 @@ function element(id) {
     appendChild(child) { el.children.push(child); return child; },
     get lastChild() { return el.children[el.children.length - 1]; },
     querySelector: (sel) => element(sel), querySelectorAll: () => [],
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 768, height: 512 }),
+    getBoundingClientRect: () => el.rect || ({ left: 0, top: 0, width: 768, height: 512 }),
     getContext: () => ctx, closest: () => null, remove() {},
     addEventListener: (name, cb) => ((el.listeners ||= {})[name] = cb),
     width: 0, height: 0,
@@ -39,6 +39,9 @@ function element(id) {
 const ctx = new Proxy({}, {
   get(_, name) {
     if (name === "measureText") return (t) => ({ width: String(t).length * 5 });
+    if (name === "drawImage") return (source) => {
+      if (source && (source.width === 0 || source.height === 0)) throw new Error("empty canvas passed to drawImage");
+    };
     if (name in calls) return () => { calls[name] += 1; };
     return typeof name === "string" && /^[a-z]/.test(name) ? () => ctx : undefined;
   },
@@ -113,6 +116,14 @@ if (which === "viewer") {
   }
   result.badges = elements.badges?.innerHTML.split('class="badge').length - 1;
   result.clock = elements.clock?.textContent;
+  const mapSize = [elements.map.width, elements.map.height];
+  elements.stage.rect = { left: 0, top: 0, width: 0, height: 0 };
+  (listeners.resize || []).forEach((cb) => cb());
+  try { frames.shift()?.(3000); } catch (err) { errors.push(`hidden frame: ${err.stack}`); }
+  result.hiddenCanvasPreserved = elements.map.width === mapSize[0] && elements.map.height === mapSize[1] && mapSize[0] > 0;
+  elements.stage.rect = { left: 0, top: 0, width: 768, height: 512 };
+  (listeners.resize || []).forEach((cb) => cb());
+  try { frames.shift()?.(3016); } catch (err) { errors.push(`restored frame: ${err.stack}`); }
 } else {
   for (const cb of listeners.load || []) cb();
   await settle();

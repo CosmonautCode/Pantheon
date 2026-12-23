@@ -28,7 +28,7 @@
         <select id="me-open" title="Open another map">${options()}</select>
         <input id="me-label" class="me-name" value="${esc(ed.label)}" maxlength="60" ${off ? "disabled" : ""} title="The map's name">
         <span id="me-status" class="state"></span><span class="grow" id="me-note">${esc(message)}</span>
-        <button id="me-new">New map</button><button id="me-copy" class="${off ? "primary" : ""}">Duplicate</button>
+        <button id="me-new">New map</button><button id="me-share" title="Save this map as a file to give to someone">Share</button><button id="me-copy" class="${off ? "primary" : ""}">Duplicate</button>
         ${off ? "" : '<button class="danger" id="me-delete">Delete</button><button class="primary" id="me-save">Save</button>'}
         <button class="back" id="back">Back</button></div>
       ${off ? '<p class="menu-hint">A built-in map is read-only. Press <b>Duplicate</b> to make your own copy to change, or <b>New map</b> to start from empty sea.</p>' : ""}
@@ -103,6 +103,7 @@
     q("#me-redo").onclick = () => T.redo(ed) && hooks.changed();
     q("#me-fit").onclick = () => { window.MapEditInput.fit(st); st.moved = true; hooks.render(); };
     q("#back").onclick = async () => { if (await mayLeave()) { st.alive = false; st.back(); } };
+    q("#me-share").onclick = async () => { try { const out = await Share.file("map", ed.key, ed.label); q("#me-note").textContent = out.saved ? `Saved ${out.saved}` : out.detail || ""; } catch (err) { q("#me-note").textContent = err.message; } };
     q("#me-copy").onclick = async () => (await mayLeave()) && made(call(`/api/editor/maps/${ed.key}/copy`, "POST", { name: `${ed.label} (copy)` }));
     q("#me-new").onclick = async () => { if (await mayLeave()) q("#me-dialog").classList.remove("hidden"); };
     q("#nm-cancel").onclick = () => q("#me-dialog").classList.add("hidden");

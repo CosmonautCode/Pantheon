@@ -26,7 +26,7 @@ async def hug(ctx: RunContext[TurnRun], villager: str) -> str:
         villager: Who you hug.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     if get_relationship_manager().row(body.slug)["feeling"] < HUG_FEELING:
         raise Refused(f"You are not close enough to {body.first_name} for a hug. Ask first.")
     common.aim(run, body)
@@ -47,7 +47,7 @@ async def thank(ctx: RunContext[TurnRun], villager: str, for_what: str) -> str:
         for_what: What for.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     common.aim(run, body)
     bodies.add_stats(body.slug, social=3, mood=2)
     events.record(
@@ -65,7 +65,7 @@ async def apologise(ctx: RunContext[TurnRun], villager: str, for_what: str) -> s
         for_what: What you are sorry for.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     common.aim(run, body)
     events.record(
         run, "apologised", f'{_me(run)} apologised to {body.first_name} for {for_what.strip()}.',

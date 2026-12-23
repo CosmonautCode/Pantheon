@@ -20,7 +20,7 @@ __all__ = ["DEEDS", "TRADE_OF", "describe", "on_round", "todo"]
 
 DEEDS = 4
 TRADE_OF = {  # workplace: the skill its work uses
-    "farm": "farming", "olive_grove": "farming", "workshop": "crafting", "cafe": "cooking",
+    "farm": "farming", "workshop": "crafting", "cafe": "cooking",
     "tavern": "cooking", "clinic": "medicine", "press": "writing", "library": "writing",
     "market": "trading", "black_market": "trading", "bank": "trading",
 }  # fmt: skip

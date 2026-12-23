@@ -68,7 +68,8 @@ def facts(me: Body) -> str:
         f"€{rules['upkeep']} a day; customs {rules['import_duty']}% on imports; regime "
         f"{n.get('regime', 'democracy')}; governor "
         f"{agents.name_of(governor) if governor else 'nobody'}. "
-        f"You carry €{me.credits}, have €{saved} saved and owe the Bank €{owed}. Your standing "
+        f"You carry €{me.credits} of your own (not the Treasury's), have €{saved} saved and owe "
+        f"the Bank €{owed}. Your standing "
         f"in the village is {standing} of 100.",
     ]
     place = _place_line(me)

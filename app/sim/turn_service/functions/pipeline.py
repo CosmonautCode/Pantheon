@@ -13,6 +13,7 @@ from app.foundation.common_service.models.tools import FREE_REFUSALS, TurnRun
 from app.foundation.database_service.repositories import bodies, journal, observations, turns
 from app.foundation.events_service import get_event_hub
 from app.mind.social_service import get_social_manager
+from app.sim.ambition_service import get_ambition_manager
 from app.sim.turn_service.functions import budgets, live, perceive, prompts, view
 from app.sim.turn_service.models.turn import TurnOutcome
 from app.world.disaster_service import get_disaster_manager
@@ -66,7 +67,7 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
         body = bodies.get(slug)
         if body is None or body.status not in ("awake", "detained"):
             return TurnOutcome(slug, kind, None, "skipped")
-        calls, minutes = budgets.for_kind(kind)
+        calls, minutes = budgets.for_turn(kind, slug, round_no)
         run = TurnRun(slug=slug, round=round_no, turn_id=turns.start(round_no, kind), kind=kind,
                       calls_left=calls, minutes_left=minutes, place=body.place)  # fmt: skip
         prepared = view.prepare(run, trigger)
@@ -76,7 +77,8 @@ async def run_turn(slug: str, kind: str, round_no: int, trigger: list[dict] | No
             tools=prepared.tools_text, recently=prepared.recently, laws=prepared.laws,
             extra_todo=prepared.todo, query=prepared.query, round_no=round_no,
             places=frozenset(p.key for p in get_map_manager().places()),
-            office=get_governance_manager().governor_briefing(slug),
+            office=[*(get_governance_manager().governor_briefing(slug) or []),
+                    get_ambition_manager().line(slug)],
         )  # fmt: skip
         composed = social.compose(layers)
         shared, own = social.split(composed)

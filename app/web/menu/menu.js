@@ -42,9 +42,10 @@
   // The menu fades out, then the simulation page fades in (the flag tells it to).
   function enterSim() {
     sessionStorage.setItem("pantheon-fade-in", "1");
+    sessionStorage.setItem("pantheon-away", "1");
     document.body.classList.add("leaving");
     Music.fadeOut();
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = Comfort.calm();
     setTimeout(() => { location.href = "../viewer/index.html"; }, calm ? 0 : 450);
   }
 
@@ -71,7 +72,7 @@
     g.querySelector("#gate-go").focus();
   }
 
-  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = () => Comfort.calm();
 
   // The menu fades out, the AI page is drawn, and it fades in.
   function goAi() {
@@ -95,7 +96,7 @@
 
   async function home() {
     el.innerHTML = `<div class="menu-home skeleton" aria-busy="true"><div class="sk" style="height:44px;width:75%"></div>
-      <div class="brand-rule"></div>${skButtons(6)}</div>`;
+      <div class="brand-rule"></div>${skButtons(7)}</div>`;
     const [{ simulations, last }, ai] = await Promise.all([api("/api/sims"), api("/api/ai/ready").catch(() => null)]);
     const lastSim = simulations.find((s) => s.id === last);
     const noAi = ai && !ai.ready;
@@ -107,12 +108,14 @@
       ${noAi ? '<p class="menu-hint">No AI provider is set up yet. Open <b>AI</b> to add an NVIDIA key or a local model.</p>' : ""}
       <nav class="menu-buttons">${cont}
         ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}
+        ${item("m-scenarios", "Scenarios", "Interesting starts to play through and watch")}
         ${item("m-load", "Load simulation", n ? `${n} saved` : "Nothing saved yet", { off: !n })}
         ${item("m-editor", "Editor", "Make and change maps and agents")}
         ${item("m-ai", "AI", aiNote, { tip: "Where the villagers think: NVIDIA, a local model, or both" })}
         ${item("m-settings", "Settings", "Music")}</nav></div>`;
     el.querySelector(".menu-item")?.focus();
     document.getElementById("m-new").onclick = async () => { if (await aiReady()) Setup.show(el, home); };
+    document.getElementById("m-scenarios").onclick = () => Scenarios.show(el, home);
     document.getElementById("m-ai").onclick = goAi;
     document.getElementById("m-load").onclick = load;
     document.getElementById("m-settings").onclick = () => AppSettings.show(el, home);
@@ -128,16 +131,32 @@
     const sims = [...simulations].sort((a, b) => (b.last_played || 0) - (a.last_played || 0));
     el.innerHTML = `<div class="menu-panel"><div class="page-head"><h2>Load simulation</h2><span class="count">${sims.length} saved</span></div>
       ${sims.length ? `<div class="sim-list scroll">${sims.map((s) => `<div class="sim"><canvas data-map="${esc(s.map)}" aria-hidden="true"></canvas>
-        <div><div class="name">${esc(s.name)}</div><div class="meta">${esc(s.map)} | ${s.ended_day != null ? `ended on day ${s.ended_day}` : `day ${s.day}`} | ${ago(s.last_played)}</div></div>
+        <div><div class="name">${esc(s.name)}</div><div class="meta">${esc(s.map)} | ${s.ended_day != null ? `ended on day ${s.ended_day}` : `day ${s.day}`} | ${ago(s.last_played)}${s.parent ? ` | branched from ${esc(s.parent.name)}, day ${s.parent.day}` : ""}</div></div>
+        ${s.parent && sims.some((p) => p.id === s.parent.id) ? `<button data-compare="${esc(s.id)}" title="Set it beside the world it came from">Compare</button>` : "<span></span>"}
+        <button data-share="${esc(s.id)}" title="Save the whole world as one file to give to someone">Share</button>
+        <button data-days="${esc(s.id)}" title="The nights kept of it: branch from any of them">Days</button>
         <button class="primary" data-open="${esc(s.id)}" title="Open it where it left off">Open</button>
         <button class="danger" data-del="${esc(s.id)}" title="Delete this simulation and its saves for good">Delete</button></div>`).join("")}</div>`
         : '<div class="empty-state"><p>No saved simulations yet.</p><button class="primary" id="first">New simulation</button></div>'}
-      <div class="panel-foot"><button class="back" id="back">Back</button></div></div>`;
+      <p class="error" id="load-note" role="status"></p>
+      <div class="panel-foot"><button class="back" id="back">Back</button><button id="load-open" title="Add a world someone gave you as a .pantheon file">Open a shared world</button></div></div>`;
     document.getElementById("back").onclick = home;
+    const note = (t) => (document.getElementById("load-note").textContent = t);
+    document.getElementById("load-open").onclick = async () => {
+      try { const added = await Share.openSimulation(); if (added) load(); } catch (e) { note(Share.say(e)); }
+    };
+    el.querySelectorAll("[data-share]").forEach((b) => (b.onclick = async () => {
+      b.disabled = true; note("Making the file. A big world takes a little while.");
+      try { const out = await Share.simulation(b.dataset.share); note(out.saved ? `Saved ${out.saved}` : out.detail || ""); } catch (e) { note(Share.say(e)); }
+      b.disabled = false;
+    }));
     document.getElementById("first")?.addEventListener("click", () => Setup.show(el, home));
     el.querySelectorAll("[data-open]").forEach((b) => (b.onclick = async () => {
       if (await aiReady()) launch(() => post(`/api/sims/${b.dataset.open}/open`), "Opening the simulation");
     }));
+    const pick = (id) => sims.find((s) => s.id === id);
+    el.querySelectorAll("[data-days]").forEach((b) => (b.onclick = () => Days.show(el, pick(b.dataset.days), load)));
+    el.querySelectorAll("[data-compare]").forEach((b) => (b.onclick = () => Days.compare(el, pick(b.dataset.compare), load)));
     el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
       const name = b.closest(".sim")?.querySelector(".name")?.textContent || "this simulation";
       if (!(await Confirm.ask({ title: `Delete ${name}?`, text: "The simulation and all its saves are deleted for good. This cannot be undone.", yes: "Delete", danger: true }))) return;

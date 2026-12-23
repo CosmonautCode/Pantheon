@@ -32,7 +32,7 @@ const CAST = {
 // The trades a role names, and what each wears or carries (the first that matches is used).
 const TRADES = [
   [/doctor|nurse|medic|clinic|surgeon|healer/, { coat: "#f4f6f8", extras: ["stethoscope"] }],
-  [/farm|grow|garden|olive|shepherd/, { hat: "straw", extras: ["overalls"], legs: "#6f7d32" }],
+  [/farm|grow|garden|shepherd/, { hat: "straw", extras: ["overalls"], legs: "#6f7d32" }],
   [/fish|sailor|harbou?r|boat|port|sea/, { hat: "beanie", hands: ["rod"] }],
   [/constable|police|guard|watch|officer|sheriff|soldier/, { hat: "cap", hatColour: "#1d2f66", extras: ["uniform"] }],
   [/bank|financ|account|treasur|clerk|mayor|governor|politic|lawyer|judge|council/, { extras: ["suit"], tie: "#c9a23a" }],

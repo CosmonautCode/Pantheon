@@ -23,8 +23,11 @@ TREASURY = "treasury"
 
 def _payer(trader: str | None, price: int) -> str:
     body = bodies.get(trader) if trader else None
-    if body and not body.is_dead and body.credits - round(price * 1.1) >= restock.FLOAT:
-        return trader  # type: ignore[return-value]
+    economy = get_economy_manager()
+    if body and not body.is_dead and (
+        economy.means(economy.payer(body.slug)) - round(price * 1.1) >= restock.FLOAT
+    ):
+        return body.slug
     return TREASURY
 
 
@@ -42,7 +45,8 @@ def order(round_no: int) -> dict[str, int]:
         price = boat_trade.wholesale_price(kind)
         payer = _payer(trader, price)
         try:
-            cost = economy.import_purchase(payer, price, round_no, f"Food order: {kind}")
+            who = payer if payer == TREASURY else economy.payer(payer)
+            cost = economy.import_purchase(who, price, round_no, f"Food order: {kind}")
         except Refused:
             break  # neither the trader nor the Treasury can pay
         village.add_to_market(kind)

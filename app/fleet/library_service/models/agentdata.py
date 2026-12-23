@@ -11,6 +11,15 @@ from pydantic import BaseModel, Field, field_validator
 __all__ = ["AgentData"]
 
 
+class AmbitionData(BaseModel):
+    """What the agent wants from life (plan 39). Whether it fits a world is checked there."""
+
+    kind: str = Field(pattern=r"^[a-z]{2,20}$")
+    target: str = Field("", max_length=60)
+    amount: int = Field(0, ge=0, le=100000)
+    why: str = Field("", max_length=160)
+
+
 class AgentData(BaseModel):
     slug: str = Field(pattern=r"^[a-z][a-z0-9_]{1,31}$")
     name: str = Field(min_length=1, max_length=40)
@@ -22,6 +31,7 @@ class AgentData(BaseModel):
     model: str | None = Field(None, max_length=120)
     home: int = Field(0, ge=0, le=80)
     workplace: str = Field("", pattern=r"^([a-z][a-z0-9_]{1,40})?$")  # plan 37: a place key
+    ambition: AmbitionData | None = None  # None: they choose for themselves
     based_on: str | None = None
     builtin: bool = False
 

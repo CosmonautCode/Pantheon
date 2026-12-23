@@ -9,7 +9,13 @@ from app.foundation.common_service.models.tools import ANY_TURN, Refused, ToolDe
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events, items, metric_flows
 from app.world.economy_service import get_economy_manager
-from app.world.item_service.functions import catalogue, food_sources, inventory, own_stock
+from app.world.item_service.functions import (
+    catalogue,
+    food_sources,
+    inventory,
+    own_stock,
+    quality,
+)
 from app.world.needs_service import get_needs_manager
 
 __all__ = [
@@ -121,11 +127,12 @@ async def give_item(ctx: RunContext[TurnRun], villager: str, item: str) -> str:
     other = bodies.get(slug) if slug else None
     if other is None or other.place != run.place or slug == run.slug:
         raise Refused(f"{villager} is not here.")
+    made = (items.get(items.take_one(run.slug, found.kind) or 0) or {}).get("quality")
     inventory.give(run.slug, other.slug, found.kind)
-    me = agents.name_of(run.slug).split()[0]
-    events.record(run, "gave", f"{me} gave {other.first_name} a {found.kind}.", target=other.slug,
-                  data={"item": found.kind,
-                        "deed": "flowers" if found.kind == "flowers" else "gift"})  # fmt: skip
+    me, name = agents.name_of(run.slug).split()[0], quality.label(found.kind, made)
+    deed = "flowers" if found.kind == "flowers" else quality.GIFT.get(made or "plain", "gift")
+    events.record(run, "gave", f"{me} gave {other.first_name} a {name}.", target=other.slug,
+                  data={"item": found.kind, "quality": made or "plain", "deed": deed})  # fmt: skip
     if found.kind in ("flowers", "painting", "gift_box"):
         bodies.add_stats(other.slug, mood=5)
     return f"You gave {other.first_name} the {found.kind}."

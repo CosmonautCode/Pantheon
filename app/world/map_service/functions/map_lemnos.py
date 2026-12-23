@@ -2,9 +2,11 @@
 ``scripts/trace_svg.py``): its real coast, lakes and roads on a 150 x 124 grid.
 
 The main town is Myrina, on the west coast, laid out round its Square; the Harbour is just south
-of town, the houses stand in two groups (north of town and to its south-west), the Farm, the
-Olive Grove and the Park lie to the north-east, and the Statue of Themis stands south-east of the
-Harbour. The places and the roads are the user's "New Map Design", made in the editor.
+of town, the houses stand in two groups (north of town and to its south-west), the Park lies to
+the north-east with the Farm (wide, with a paddock) just north of it, and the Statue of Themis
+stands south-east of the Harbour. The places and the roads are the user's "New Map Design", made
+in the editor, and the user's "New Map Layout" of 2026-12-23: no Olive Grove, the bigger Farm
+and the roads round it redrawn.
 """
 
 from __future__ import annotations
@@ -46,10 +48,9 @@ LEMNOS = MapSpec(
         {"cafe": (20, 71, 6, 3), "square": (33, 69, 10, 5), "market": (33, 76, 9, 3),
          "town_hall": (35, 63, 7, 3), "press": (44, 76, 5, 3), "watch_house": (52, 73, 5, 3),
          "clinic": (48, 68, 6, 3), "port": (36, 88, 5, 2), "library": (25, 61, 6, 3),
-         "park": (56, 63, 7, 2), "farm": (57, 54, 10, 4), "workshop": (45, 62, 7, 3),
+         "park": (56, 63, 7, 2), "farm": (59, 50, 14, 7), "workshop": (45, 62, 7, 3),
          "terminal": (53, 95, 3, 2), "bank": (26, 66, 5, 3), "tavern": (49, 56, 6, 3),
-         "black_market": (77, 55, 3, 2), "graveyard": (51, 79, 6, 3),
-         "olive_grove": (57, 49, 8, 4)},
+         "black_market": (77, 55, 3, 2), "graveyard": (51, 79, 6, 3)},
     ),
     is_land=_land, roads_y=(), roads_x=(), pier_length=6, tiles_per_minute=4,
     is_lake=is_lake, mask=MASK, pier_dir="left",

@@ -1,4 +1,4 @@
-"""Trade with the Mainland, the island's only door (plan 15). The boat sells imports (money
+"""Trade with Altis, the island's only door (plan 15). The boat sells imports (money
 leaves the island) and buys exports (money comes in); customs on both go to the Treasury.
 While it is in, the Market trader may buy its cargo wholesale for his stall; he chooses what
 and how much."""
@@ -20,7 +20,8 @@ from app.foundation.database_service.repositories import (
     world_state,
 )
 from app.world.economy_service import get_economy_manager
-from app.world.item_service.functions import catalogue, inventory
+from app.world.item_service.functions import catalogue, inventory, quality
+from app.world.neighbour_service import get_neighbour_manager
 from app.world.village_service import get_village_manager
 
 __all__ = [
@@ -46,8 +47,6 @@ EXPORTS = (
     "toolkit",
     "gift_box",
     "flowers",
-    "olives",
-    "olive_oil",
 )
 WHOLESALE, EXPORT_SHARE, MASTER_SHARE = 0.7, 0.8, 0.9  # of the island price (Trading 3)
 _PORT = frozenset({"port"})
@@ -63,8 +62,16 @@ def _docked() -> None:
         raise Refused("The boat is not in. It docks at 06:00 most mornings and leaves at 09:00.")
 
 
+def _asked(kind: str, share: float = 1.0) -> int:
+    """What the boat asks now: the island price, and what the other island adds or takes off."""
+    village = get_village_manager()
+    food = catalogue.is_food(kind)  # a good harvest in Altis makes food cheaper
+    factor = get_neighbour_manager().import_factor(village.current_round(), food)
+    return max(1, round(_base(kind) * share * factor))
+
+
 def wholesale_price(kind: str) -> int:
-    return max(1, round(_base(kind) * WHOLESALE))
+    return _asked(kind, WHOLESALE)
 
 
 async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
@@ -89,7 +96,8 @@ async def buy_wholesale(ctx: RunContext[TurnRun], item: str, count: int) -> str:
     for _ in range(min(max(1, count), have, 20)):
         try:
             spent += economy.import_purchase(
-                run.slug, wholesale_price(found.kind), run.round, f"Wholesale {found.kind}"
+                economy.payer(run.slug), wholesale_price(found.kind), run.round,
+                f"Wholesale {found.kind}",
             )
         except Refused:
             break
@@ -128,7 +136,7 @@ def trader_todo(slug: str, round_no: int) -> list[str]:
 
 async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
     """Buy an import from the boat while it is docked (06:00 to 09:00). The price goes to the
-    Mainland and customs duty to the Treasury.
+    Altis and customs duty to the Treasury.
 
     Args:
         item: What to buy (what is left of its cargo, or the trader's special goods).
@@ -144,7 +152,7 @@ async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
         left = [k for k, n in village.boat_cargo().items() if n] + sorted(specials)
         raise Refused(f"The boat has for sale: {', '.join(left) or 'nothing left'}.")
     paid = get_economy_manager().import_purchase(
-        run.slug, _base(found.kind), run.round, f"A {found.kind}"
+        run.slug, _asked(found.kind), run.round, f"A {found.kind}"
     )
     if found.kind not in specials:
         village.take_boat_cargo(found.kind)
@@ -163,7 +171,7 @@ def _sold_today(round_no: int) -> int:
 
 
 async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
-    """Sell your goods to the boat for the Mainland (fish, produce, crafts, paintings). Money
+    """Sell your goods to the boat for Altis (fish, produce, crafts, paintings). Money
     comes into the island; export duty goes to the Treasury.
 
     Args:
@@ -178,8 +186,11 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
     if _sold_today(run.round) >= cap:
         raise Refused(f"The boat has bought all it will today ({cap} items).")
     item_id = inventory.take(run.slug, found.kind)
+    made = (items.get(item_id) or {}).get("quality")
     items.move(item_id, None, "gone")
-    share = MASTER_SHARE if bodies.get(run.slug).skill("trading") >= 3 else EXPORT_SHARE
+    master = bodies.get(run.slug).skill("trading") >= 3
+    share = quality.factor(made) * (MASTER_SHARE if master else EXPORT_SHARE)
+    share *= get_neighbour_manager().export_factor(run.round)
     kept = get_economy_manager().export_sale(
         run.slug, max(1, round(_base(found.kind) * share)), run.round, f"A {found.kind}"
     )
@@ -190,11 +201,11 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
     events.record(
         run, "exported", f"{agents.name_of(run.slug).split()[0]} sold a {found.kind} to the boat."
     )
-    return f"Sold to the Mainland. You keep €{kept} after export duty."
+    return f"Sold to Altis. You keep €{kept} after export duty."
 
 
 TOOLS = (
     ToolDef(buy_wholesale, tier="place", places=_PORT, minutes=10),
     ToolDef(buy_from_boat, tier="place", places=_PORT, minutes=5),
-    ToolDef(sell_to_boat, tier="place", places=_PORT, minutes=5),
+    ToolDef(sell_to_boat, tier="place", places=_PORT, minutes=5, needs=frozenset({"boat_in"})),
 )

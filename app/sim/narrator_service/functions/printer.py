@@ -9,6 +9,7 @@ from app.agent.llm_service.service import GenerationRequest, LlmError, Sampling
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import events, public
 from app.foundation.events_service import get_event_hub
+from app.sim.narrator_service.functions import news
 from app.world.governance_service import get_governance_manager
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
@@ -17,11 +18,9 @@ __all__ = ["PRINT_HOUR", "print_due"]
 
 logger = logging.getLogger(__name__)
 PRINT_HOUR = 7
-_NEWS = {
-    "proposal_passed", "proposal_rejected", "ruling", "collapsed", "faded", "died", "buried",
-    "project_done",
-    "event_held", "project_started", "event_proposed", "proposal_submitted", "promise_broken",
-    "loan_defaulted", "world_glitch", "price_hike", "salary_unpaid", "upkeep_warning",
+_NEWS = news.BIG | {
+    "collapsed", "project_started", "event_proposed", "occasion_booked", "occasion_moved",
+    "occasion_cancelled", "promise_broken", "price_hike", "salary_unpaid", "upkeep_warning",
 }  # fmt: skip
 _INSTRUCTIONS = (
     "You are the Printer, who sets the village's morning paper, THE DAILY GATE. Write the front "
@@ -62,6 +61,8 @@ async def print_due(round_no: int) -> bool:
         f"day {day + d}: {maps.describe_weather(k).split(' (')[0]}" for d, k in days
     )
     text += f"\n\nWEATHER OUTLOOK (right four times in five): {outlook}."
+    poll = get_governance_manager().election_poll(round_no)
+    text += f"\n\n{poll}" if poll else ""
     text += "\n\n" + get_governance_manager().treasury_notice(round_no)
     public.save_newspaper(day, text, round_no)
     events.append(round_no, "newspaper", actor="printer", place="press",

@@ -95,7 +95,8 @@ def serve_meal(buyer: str, place: str, eater: str | None = None) -> tuple[str, i
         raise Refused(f"A meal here costs €{cost} and you have €{cash}.")
     dish = _use_stock(place)
     left = _pay_owner(buyer, place, cost, "A meal")
-    after = bodies.add_stats(eater or buyer, fullness=40, energy=8, health=2, mood=2)
+    after = bodies.add_stats(eater or buyer, fullness=40, energy=8, health=2, mood=2,
+                             warmth=20)  # fmt: skip
     return dish, left, after
 
 

@@ -57,7 +57,7 @@ async def tell(
         heard_from: If someone told you this, who (so the story keeps its source).
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     common.aim(run, body)
     text = " ".join(fact.split())[:300]
     if not text:
@@ -87,7 +87,7 @@ async def ask_about(ctx: RunContext[TurnRun], villager: str, topic: str) -> str:
         topic: What you want to know about.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     common.aim(run, body)
     me = agents.name_of(run.slug).split()[0]
     line = f"What do you know about {topic.strip()}?"

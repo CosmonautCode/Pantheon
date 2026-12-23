@@ -50,7 +50,7 @@
     target?.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
   }
 
-  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = () => Comfort.calm();
 
   // A new step: the frame and the card slide to it (transform only), and the card's text fades
   // in. Between steps they follow the page at once, with no animation to lag behind a scroll.

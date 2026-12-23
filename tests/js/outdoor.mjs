@@ -30,7 +30,7 @@ const { Iso, Ground, GroundTex, Outdoor, Trees, Eng, Boat, Heli } = context.wind
 const report = { failures: [], items: {}, newImagesSecondFrame: 0, treeImages: 0, kinds: [0, 0], groundOps: 0, graves: [], deckFar: 0, deckNear: 0, craft: 0, pier: 0 };
 const rows = Array.from({ length: 40 }, (_, y) => [...Array(60)].map((_, x) => (x < 3 ? "~" : y === 20 ? "." : x === 3 && y < 12 ? "W" : y > 30 ? "T" : '"')).join(""));
 Ground.setGrid(rows);
-const SIZES = { square: [10, 5], market: [9, 3], port: [5, 2], park: [7, 2], farm: [10, 4], olive_grove: [8, 4], graveyard: [6, 3] };
+const SIZES = { square: [10, 5], market: [9, 3], port: [5, 2], park: [7, 2], farm: [14, 7], graveyard: [6, 3] };
 const places = Object.entries(SIZES).map(([kind, [w, h]], i) => ({ key: kind, kind, x: 6 + (i % 3) * 14, y: 2 + Math.floor(i / 3) * 6, w, h, door: [6 + (i % 3) * 14 + Math.floor(w / 2), 2 + Math.floor(i / 3) * 6 + h], open: true, state: "fine" }));
 
 const frame = () => {

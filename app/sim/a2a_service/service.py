@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from app.foundation.common_service.models.tools import ToolDef, TurnRun
+from app.foundation.database_service.models import Body
+from app.sim.a2a_service.functions import common as a2a_common
 from app.sim.a2a_service.functions import conflict as a2a_conflict
 from app.sim.a2a_service.functions import conflict_more as a2a_conflict_more
 from app.sim.a2a_service.functions import conversations as a2a_conversations
@@ -38,6 +40,12 @@ class A2AManager:
 
     def todo(self, slug: str) -> list[str]:
         return a2a_family.todo(slug) + a2a_views.todo(slug) + a2a_sharing.todo(slug)
+
+    async def reach(self, run: TurnRun, name: str) -> Body:
+        """The villager ``name``, here or walked to. Raises ``Refused`` when out of reach."""
+        body = await a2a_common.reach(run, name)
+        a2a_common.aim(run, body)
+        return body
 
     def spouse(self, slug: str) -> str | None:
         return a2a_family.spouse(slug)

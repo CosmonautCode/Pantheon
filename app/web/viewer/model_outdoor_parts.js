@@ -54,6 +54,7 @@ function stall(x, y, i, width = 1.65) {
     E.poly(ctx, q.map((p) => S(...p)), E.lit(f, G.canvas[0]));
     const L = x1 - x0 + 0.1;
     for (let u = 0, k = 0; u < L; u += 0.2, k++) if (k % 2) E.rect(ctx, f, u, 0, Math.min(L, u + 0.2), 1, G.canvas[1]);
+    window.Snow?.cover(ctx, f);
     for (let u = 0; u < L - 1e-6; u += 0.1) {   // a scalloped valance
       const a = S(x0 - 0.05 + u, y1 + 0.35, BASE + 21), b = S(x0 + 0.05 + u, y1 + 0.35, BASE + 21), m = S(x0 + u, y1 + 0.35, BASE + 19.4);
       E.poly(ctx, [a, b, [m[0] + 0.05 * R2 * zm * 0.5, m[1]]], E.lit(f, G.canvas[Math.floor(u / 0.2 + 1e-6) % 2]));

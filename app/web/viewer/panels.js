@@ -107,7 +107,7 @@ function onTurn(state, msg) {
 function renderBadges(state) {
   const html = Object.entries(state.agents).map(([slug, a]) => {
     const b = a.body, dead = b.status === "dead";
-    return `<div class="badge${a.acting && !dead ? " acting" : ""}${dead ? " dead" : ""}" data-slug="${slug}" title="${esc(b.name)}${dead ? " (dead)" : ""}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash €${b.credits}. Click for the full card.">
+    return `<div class="badge${a.acting && !dead ? " acting" : ""}${dead ? " dead" : ""}${a.selected ? " chosen" : ""}" data-slug="${slug}" tabindex="0" role="button" title="${esc(b.name)}${dead ? " (dead)" : ""}: health ${b.health}, energy ${b.energy}, fullness ${b.fullness}, mood ${b.mood}, social ${b.social}, cash €${b.credits}. Click for the full card.">
       <span class="n"><i class="sw" style="background:${a.colour}"></i>${esc(b.name.split(" ")[0])}</span>
       <span class="s">&#9829;${b.health} &#9889;${b.energy} &#127838;${b.fullness} €${b.credits} ${b.status === "awake" ? "" : b.status}</span>${dead ? '<b class="gone">DEAD</b>' : ""}</div>`;
   }).join("");
@@ -131,6 +131,7 @@ function renderCard(state) {
     <div class="row">${esc(d.role)} | ${esc(d.temperament)}</div>
     <div class="row">at ${esc(state.places[b.place]?.name || b.place)} | ${b.status}${b.mood_word ? " | feels " + esc(b.mood_word) : ""}</div>
     <div class="stats">${STATS.map(([k, label, tip]) => `<span class="stat" title="${esc(tip)}">${label} ${k === "credits" ? "€" : ""}${b[k]}</span>`).join("")}<span class="stat" title="Standing: how the village regards them on average (trust and feeling), 0 to 100">&#9733;${d.standing ?? 50}</span></div>
+    ${(d.ambitions || []).filter((a) => a.status === "open").map((a) => `<div class="row" title="${esc(a.why)}">${a.rank ? "this week" : "wants most"}: to ${esc(a.text)} (${a.progress}%)</div>`).join("")}
     <div class="row">intends: ${esc(b.intention || "-")}</div>
     <div class="row">carries: ${esc(d.items.join(", ") || "nothing")}</div>
     <div class="row" title="Skills, 0 to 3. They grow by study at the Library, by lessons and slowly by work.">skills: ${skillsOf(b)}</div>

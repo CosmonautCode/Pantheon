@@ -9,16 +9,18 @@ import json
 import math
 from functools import lru_cache
 
+from app import defaults
 from app.foundation.common_service import seeded
 from app.foundation.database_service.errors import DatabaseNotConfigured
 from app.foundation.database_service.repositories import world_state
+from app.world.map_service.functions import seasons
 
 __all__ = [
     "BLOCK", "KINDS", "describe", "forecast", "natural", "override", "set_override", "weather_at",
 ]  # fmt: skip
 
 BLOCK = 3
-KINDS = ("clear", "cloudy", "fog", "rain", "storm", "heatwave")
+KINDS = ("clear", "cloudy", "fog", "rain", "storm", "heatwave", "snow")
 # Where each kind tends to go next (weights). Storms are short; clear spells last.
 _NEXT = {
     "clear": {"clear": 62, "cloudy": 28, "fog": 4, "heatwave": 6},
@@ -27,6 +29,7 @@ _NEXT = {
     "rain": {"rain": 45, "cloudy": 35, "storm": 12, "clear": 8},
     "storm": {"rain": 55, "storm": 25, "cloudy": 20},
     "heatwave": {"heatwave": 55, "clear": 40, "cloudy": 5},
+    "snow": {"snow": 60, "cloudy": 25, "clear": 15},  # only for forecasts: rain, in winter
 }
 _WORDS = {
     "clear": "clear skies",
@@ -35,20 +38,25 @@ _WORDS = {
     "rain": "steady rain",
     "storm": "a storm (walking takes twice as long; the boat stays away)",
     "heatwave": "a heatwave (thirsty, tiring work)",
+    "snow": "falling snow",
 }
 
 
-def _season(block: int) -> float:
-    """-1 (winter) to 1 (summer), a 40-day year."""
-    return math.sin(2 * math.pi * (block * BLOCK) / (40 * 24))
+def _summer(block: int, season_days: int, first: int) -> float:
+    """-1 (winter) to 1 (summer). A world without seasons has a 40-day year; with them, the peaks
+    are in the middle of summer and of winter."""
+    if not season_days:
+        return math.sin(2 * math.pi * (block * BLOCK) / (40 * 24))
+    day = block * BLOCK / 24 + first * season_days
+    return math.sin(2 * math.pi * (day - season_days / 2) / (4 * season_days))
 
 
 @lru_cache(maxsize=8)
-def _chain(seed: int, blocks: int) -> tuple[str, ...]:
+def _chain(seed: int, blocks: int, season_days: int, first: int) -> tuple[str, ...]:
     state, found = "clear", []
     for block in range(blocks):
         weights = dict(_NEXT[state])
-        summer = _season(block)
+        summer = _summer(block, season_days, first)
         if "heatwave" in weights:
             weights["heatwave"] = max(0, weights["heatwave"] * (1 + 2 * summer))
         for wet in ("rain", "storm"):
@@ -56,14 +64,19 @@ def _chain(seed: int, blocks: int) -> tuple[str, ...]:
                 weights[wet] = max(0, weights[wet] * (1 - 0.5 * summer))
         kinds, values = zip(*weights.items(), strict=True)
         state = seeded.rng(seed, block, "front").choices(kinds, weights=values)[0]
-        found.append(state)
+        start, end = block * BLOCK, block * BLOCK + BLOCK - 1
+        winter = seasons.index(start) == seasons.WINTER
+        # every winter comes in with snow: any block that touches its first day
+        starts = any(seasons.index(r) == seasons.WINTER and seasons.first_day(r)
+                     for r in (start, end))  # fmt: skip
+        found.append("snow" if starts or (winter and state == "rain") else state)
     return tuple(found)
 
 
 def natural(seed: int, round_no: int) -> str:
     block = max(0, round_no) // BLOCK
     size = (block // 256 + 1) * 256  # grow in steps so the cache is reused
-    return _chain(seed, size)[block]
+    return _chain(seed, size, int(defaults.SEASON_DAYS), seasons.first())[block]
 
 
 def override() -> dict | None:

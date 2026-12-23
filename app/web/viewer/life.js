@@ -203,6 +203,7 @@ function sky(ctx, world, vw, vh, now) {
       ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(0, 0, vw, vh);
     }
   }
+  if (world.weather === "snow") window.Snow?.flakes(ctx, vw, vh, now);
   if (world.weather === "fog") { ctx.fillStyle = "rgba(225,232,238,0.45)"; ctx.fillRect(0, 0, vw, vh); }
   if (world.weather === "heatwave") { ctx.fillStyle = "rgba(255,180,60,0.1)"; ctx.fillRect(0, 0, vw, vh); }
 }

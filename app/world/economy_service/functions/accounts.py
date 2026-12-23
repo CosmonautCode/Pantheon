@@ -1,11 +1,12 @@
 """The closed economy (plan 15): every euro moves between accounts. Only money that crosses
 the island's edge (imports, exports, the Overseer's gifts and fines) is recorded as a money
 flow; transfers inside the island are not. Accounts are villagers
-(their cash), the Treasury, the Bank's reserve and the Mainland, the one account outside the
-island, reached only through the boat (and the Overseer's gifts, logged as from it).
+(their cash), the Treasury, the Bank's reserve and Altis, the one account outside the
+island, reached only through the boat (and the Overseer's gifts, logged as from it). Each shop has
+a till, an account of its own (``tills.py``).
 
 ``pay`` is the one way money moves. ``sale`` is a payment for goods or work, taxed at the
-nation's tax rate. Trade with the Mainland is taxed by customs and counted each day.
+nation's tax rate. Trade with Altis is taxed by customs and counted each day.
 """
 
 from __future__ import annotations
@@ -15,11 +16,11 @@ import json
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import bodies, metric_flows, town, world_state
-from app.world.economy_service.functions import bank, econ_rules, ledger, shop_prices
+from app.world.economy_service.functions import bank, econ_rules, ledger, shop_prices, tills
 
 __all__ = [
-    "BANK", "MAINLAND", "TREASURY", "export_sale", "flows", "import_purchase", "money_supply",
-    "pay", "sale",
+    "BANK", "MAINLAND", "TREASURY", "export_sale", "flows", "hold", "import_purchase",
+    "money_supply", "pay", "release", "sale",
 ]  # fmt: skip
 
 TREASURY, BANK, MAINLAND = "treasury", "bank", "mainland"
@@ -34,6 +35,8 @@ def _out(account: str, amount: int, why: str) -> None:
         if bank.reserve() < amount:
             raise Refused(f"The Bank holds only €{bank.reserve()}.")
         bank.add_reserve(-amount)
+    elif tills.is_till(account):
+        tills.take(account, amount, why)
     else:
         ledger.spend(account, amount, why)
 
@@ -45,6 +48,8 @@ def _in(account: str, amount: int) -> None:
         ledger.treasury_add(amount)
     elif account == BANK:
         bank.add_reserve(amount)
+    elif tills.is_till(account):
+        tills.add(account, amount)
     else:
         ledger.earn(account, amount)
 
@@ -62,6 +67,15 @@ def pay(payer: str, payee: str, amount: int, why: str) -> None:
             metric_flows.add(round_no, money_earned=amount)
         else:
             metric_flows.add(round_no, money_spent=amount)
+
+
+def hold(account: str, amount: int, why: str) -> None:
+    """Money set aside (a buy order): it is in no account until it is paid or released."""
+    _out(account, amount, why)
+
+
+def release(account: str, amount: int) -> None:
+    _in(account, amount)
 
 
 def _owed_tax(seller: str, amount: int) -> int:
@@ -83,10 +97,11 @@ def sale(buyer: str, seller: str, amount: int, why: str) -> int:
     if town.laws_of("state_jobs") and seller in shop_prices.owners():
         pay(buyer, TREASURY, amount, why)
         return 0
-    pay(buyer, seller, amount, why)
+    into = tills.payer(seller)  # a shop's takings go into its till
+    pay(buyer, into, amount, why)
     tax = _owed_tax(seller, amount) if seller not in (TREASURY, BANK, MAINLAND) else 0
     if tax:
-        pay(seller, TREASURY, min(tax, bodies.get(seller).credits), "Tax")
+        pay(into, TREASURY, min(tax, tills.means(into)), "Tax")
     return amount - tax
 
 
@@ -100,7 +115,7 @@ def _day_key(round_no: int) -> str:
 
 
 def flows(round_no: int) -> dict[str, int]:
-    """Trade with the Mainland on ``round_no``'s day: imports, exports, customs, gifts."""
+    """Trade with Altis on ``round_no``'s day: imports, exports, customs, gifts."""
     return {"imports": 0, "exports": 0, "customs": 0, "gifts": 0,
             **json.loads(world_state.get(_day_key(round_no)) or "{}")}  # fmt: skip
 
@@ -113,7 +128,7 @@ def _count(round_no: int, **add: int) -> None:
 
 
 def import_purchase(buyer: str, price: int, round_no: int, why: str) -> int:
-    """Buy from the Mainland: the price leaves the island, customs duty goes to the Treasury.
+    """Buy from Altis: the price leaves the island, customs duty goes to the Treasury.
     Returns the total paid."""
     duty = round(price * float(econ_rules.get()["import_duty"]) / 100)
     pay(buyer, MAINLAND, price, why)
@@ -124,7 +139,7 @@ def import_purchase(buyer: str, price: int, round_no: int, why: str) -> int:
 
 
 def export_sale(seller: str, price: int, round_no: int, why: str) -> int:
-    """Sell to the Mainland: the price enters the island, export duty goes to the Treasury.
+    """Sell to Altis: the price enters the island, export duty goes to the Treasury.
     Returns what the seller keeps."""
     duty = round(price * float(econ_rules.get()["export_duty"]) / 100)
     _in(seller, price)
@@ -141,5 +156,6 @@ def money_supply() -> dict[str, int]:
     cash = sum(b.credits for b in bodies.all_bodies())
     treasury = ledger.treasury()
     reserve = bank.reserve()
-    return {"villagers": cash, "treasury": treasury, "bank": reserve,
-            "total": cash + treasury + reserve}  # fmt: skip
+    shops = tills.total()
+    return {"villagers": cash, "treasury": treasury, "bank": reserve, "shops": shops,
+            "total": cash + treasury + reserve + shops}  # fmt: skip

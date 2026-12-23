@@ -43,9 +43,16 @@
     return `<article class="bill">
       <header><span class="bill-no">Proposal ${p.id}</span><span class="tag">${esc(p.kind.replace(/_/g, " "))}</span>
         <span class="muted">by ${Desk.who(p.author)} | closes ${esc(Desk.time(p.closes_round))}</span></header>
-      <p class="bill-text" title="${esc(p.text)}">${esc(p.text)}</p>${voteBar(tally(p.votes), rules.pass_share, voters)}${roll(p, people, true)}
-      ${comments.length ? `<details class="debate"><summary>Debate (${comments.length})</summary>${comments.map((c) =>
-        `<p><b>${Desk.who(c.author)}</b>: ${esc(c.text)}</p>`).join("")}</details>` : ""}</article>`;
+      <p class="bill-text" title="${esc(p.text)}">${esc(p.text)}</p>${voteBar(tally(p.votes), rules.pass_share, voters)}
+      <div class="bill-more">${roll(p, people, true)}${comments.length ? `<details class="debate"><summary>Debate (${comments.length})</summary>${comments.map((c) =>
+        `<p><b>${Desk.who(c.author)}</b>: ${esc(c.text)}</p>`).join("")}</details>` : ""}</div></article>`;
+  }
+
+  // A request to the governor while votes are suspended: no tally, only who asked and until when.
+  function request(p) {
+    return `<article class="bill request"><header><span class="bill-no">Request ${p.id}</span><span class="tag">${esc(p.kind.replace(/_/g, " "))}</span>
+        <span class="muted">by ${Desk.who(p.author)} | until ${esc(Desk.time(p.closes_round))}</span></header>
+      <p class="bill-text" title="${esc(p.text)}">${esc(p.text)}</p><p class="muted">For the governor to grant or refuse.</p><div class="bill-more"></div></article>`;
   }
 
   function decided(p, people) {
@@ -77,5 +84,5 @@
   // "€3 of €20 aid, €0 of €30 repairs", or "not set".
   const budget = (b) => (b ? `€${b.spent.aid}/${b.caps.aid} aid, €${b.spent.repairs}/${b.caps.repairs} repairs` : "not set");
 
-  window.Ballot = { tally, roll, card, decided, election, council, budget };
+  window.Ballot = { tally, roll, card, request, decided, election, council, budget };
 })();

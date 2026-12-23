@@ -35,7 +35,7 @@ async def start_conversation(ctx: RunContext[TurnRun], villager: str, topic: str
         topic: What about.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     if get_needs_manager().too_tired_to_talk(body, run.round):
         raise Refused(f"{body.first_name} is too tired to talk tonight. Let them sleep.")
     if _busy(run.slug) or _busy(body.slug):

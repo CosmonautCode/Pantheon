@@ -1,4 +1,4 @@
-// The Mainland's people (doc 35, section 2c): four to a helicopter. They step out of it when it
+// Altis's people (doc 35, section 2c): four to a helicopter. They step out of it when it
 // has landed, walk the paths to where the server says they are needed, work there, and walk back
 // to board. How they look: model_responders.js.
 (() => {

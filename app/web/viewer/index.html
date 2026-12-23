@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="../menu/menu.css">
   <link rel="stylesheet" href="../menu/confirm.css">
   <link rel="stylesheet" href="../menu/ai.css">
+  <link rel="stylesheet" href="../comfort.css">
 </head>
 <body>
   <header class="bar">
@@ -47,9 +48,11 @@
         <button id="zoom-in" title="Zoom in (+ or wheel)">+</button>
         <button id="zoom-out" title="Zoom out (- or wheel)">&minus;</button>
         <button id="home" title="Whole island (R)">&#8962;</button>
+        <button id="cinema" title="Cinema: the camera goes to what matters most, with captions and no panels (C). Any click ends it.">cinema</button>
+        <button id="clip" title="Record the map to a video, 60 seconds at most">record</button>
         <button id="follow" title="Follow: the villager you selected, or whoever is acting now (F). Dragging stops it.">follow</button>
       </div>
-      <div class="hint">drag to pan, wheel to zoom, Q / E to rotate, click a villager</div>
+      <div class="hint">drag to pan, wheel to zoom, Q / E to rotate, click a villager, ? for keys</div>
       <div id="tip" class="tip hidden"></div>
       <div id="card" class="card hidden"></div>
     </section>
@@ -69,6 +72,7 @@
     <div id="badges" class="badges"></div></footer>
   </div>
   <main id="page" class="page hidden"></main>
+  <script src="../comfort.js"></script>
   <script src="../transport.js"></script>
   <script src="../viewer/iso.js"></script>
   <script src="../viewer/ground.js"></script>
@@ -89,6 +93,7 @@
   <script src="../viewer/model_cast.js"></script>
   <script src="../viewer/models.js"></script>
   <script src="../viewer/model_trees.js"></script>
+  <script src="../viewer/snow.js"></script>
   <script src="../viewer/trees.js"></script>
   <script src="../viewer/model_outdoor.js"></script>
   <script src="../viewer/model_outdoor_parts.js"></script>
@@ -99,6 +104,8 @@
   <script src="../viewer/model_vessels.js"></script>
   <script src="../viewer/model_heli.js"></script>
   <script src="../viewer/model_responders.js"></script>
+  <script src="../viewer/model_animals.js"></script>
+  <script src="../viewer/creatures.js"></script>
   <script src="../viewer/homes.js"></script>
   <script src="../viewer/fire.js"></script>
   <script src="../viewer/construction.js"></script>
@@ -127,6 +134,9 @@
   <script src="../desk/agents.js"></script>
   <script src="../desk/events.js"></script>
   <script src="../desk/pages2.js"></script>
+  <script src="../desk/rumours.js"></script>
+  <script src="../desk/diplomacy.js"></script>
+  <script src="../desk/chronicle.js"></script>
   <script src="../desk/rules.js"></script>
   <script src="../desk/ballot.js"></script>
   <script src="../desk/chamber.js"></script>
@@ -155,7 +165,10 @@
   <script src="../viewer/escload.js"></script>
   <script src="../viewer/escmenu.js"></script>
   <script src="../viewer/ending.js"></script>
+  <script src="../viewer/cinema.js"></script>
+  <script src="../viewer/away.js"></script>
   <script src="../viewer/busy.js"></script>
+  <script src="../viewer/keys.js"></script>
   <script src="../viewer/viewer.js"></script>
 </body>
 </html>

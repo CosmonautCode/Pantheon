@@ -46,7 +46,7 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "WAGE_FALLBACK": ("Work and pay", "Fallback wage", "Used only when no wage is set (€)", True),
     "FARM_OUTPUT_PER_SHIFT": ("Work and pay", "Farm output", "Crops made by a shift at the Farm", True),
     "HARVEST_BASE": ("Work and pay", "Apple harvest", "Apples picked, plus Farming skill", True),
-    "SHIFT_OUTPUT": ("Work and pay", "Shift output", "Goods a shift makes at the Harbour, the Olive Grove and the Workshop", True),
+    "SHIFT_OUTPUT": ("Work and pay", "Shift output", "Goods a shift makes at the Harbour and the Workshop", True),
     "WORKSHOP_FINISHED": ("Work and pay", "Workshop goods", "Every third Workshop shift makes a chair, lantern or toolkit for export", True),
     "FISH_CHANCE": ("Work and pay", "Fishing luck", "How often a rod off the pier catches a fish (0 to 1)", True),
     "UPKEEP_HOUR": ("Work and pay", "Upkeep hour", "When house upkeep is taken", True),
@@ -78,16 +78,27 @@ CATALOGUE: dict[str, tuple[str, str, str, bool]] = {
     "BANK_DEFAULT_GRACE": ("Bank and justice", "Default after", "Hours past due before a loan defaults", True),
     "BANK_BAN_HOURS": ("Bank and justice", "Borrowing ban", "Hours a defaulter cannot borrow", True),
     "CRIMES": ("Bank and justice", "Crimes", "For each crime: fine (€), hours detained, damages (€)", True),
+    "JURY_TRIALS": ("Bank and justice", "Jury trials", "Killing, arson, wounding, blackmail, fraud and large thefts go before five villagers, who can be wrong", True),
     "FIRE_CHANCE": ("Disasters", "Random fires", "Chance of a fire somewhere on the island each day (0 to 1); doubled in a heatwave", True),
     "WEAR_FLOOR": ("Disasters", "Wear floor", "Weather and age never take a building below this condition", True),
     "OVERGROWTH": ("Disasters", "Overgrowth", "Neglected places and roads grow over", True),
+    "SEASON_DAYS": ("Village life", "Days in a season", "A year is four seasons, from spring. In winter it snows, little grows and people need fires. 0: no seasons", True),
+    "FIRST_SEASON": ("Village life", "First season", "The season of day 1", False),
+    "NEIGHBOUR": ("Village life", "Diplomacy", "Malden and Altis write letters, sign treaties and have their own troubles; Altis's help costs more or less by how it sees us. Rules only: it calls no model", True),
+    "ANIMALS": ("Village life", "Animals", "Goats and hens at the Farm give milk and eggs when it is worked, strays come on the boat to be adopted, and the fishing boat goes out to sea", True),
+    "BUSINESSES": ("Economy", "Businesses", "Each shop has its own till. It belongs to the Treasury until a villager buys it, and one that cannot pay its wages is sold by the Bank", True),
+    "SEASON_YIELD": ("Economy", "Seasonal yield", "What a shift makes in spring, summer, autumn and winter, against the usual (1)", True),
+    "FIREWOOD": ("Village life", "Firewood", "Hours a log burns, its price, logs from a shift and from gathering, and when the village pile is full", True),
+    "DIRECTOR": ("Village life", "Story Director", "What happens when the village is quiet for long, or in trouble for long: off, calm (after 24 quiet hours), natural (12) or dramatic (5)", True),
     "CALENDAR": ("Village life", "Calendar", "Weekly events: name, place, from, to, what it gives", True),
 }  # fmt: skip
 
 # Settings that take one of a few words.
 CHOICES: dict[str, tuple[str, ...]] = {
+    "FIRST_SEASON": ("spring", "summer", "autumn", "winter"),
+    "DIRECTOR": ("off", "calm", "natural", "dramatic"),
     "TURN_MODE": ("turns", "dynamic"),
     "STARTING_REGIME": ("democracy", "emergency rule", "dictatorship"),
 }
 # Numbers with a lowest and a highest value.
-LIMITS: dict[str, tuple[int, int]] = {"TURN_LANES": (1, 8)}
+LIMITS: dict[str, tuple[int, int]] = {"TURN_LANES": (1, 8), "SEASON_DAYS": (0, 60)}

@@ -127,7 +127,7 @@ def test_the_clerk_calls_the_vote_naming_the_candidates(world):
     elections.open_election(2, "there is no governor")
     found = elections.current()
     found["candidates"], found["votes"] = ["hugo"], {"hugo": "hugo"}
-    elections._save(found)
+    elections.save(found)
     elections.on_round(6, "democracy")  # 12:00
     notice = [e["text"] for e in events.latest(20, "clerk_notice") if "calls everyone" in e["text"]]
     assert notice and "Hugo Fenn" in notice[0] and "1 of" in notice[0]

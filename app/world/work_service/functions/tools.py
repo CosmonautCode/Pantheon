@@ -9,7 +9,7 @@ from app.foundation.common_service.models.tools import REGULAR_ONLY, Refused, To
 from app.foundation.database_service.models import Body
 from app.foundation.database_service.repositories import bodies, events
 from app.world.needs_service import get_needs_manager
-from app.world.work_service.functions import shift, skills
+from app.world.work_service.functions import blocks, shift, skills
 
 __all__ = [
     "TOOLS",
@@ -39,8 +39,8 @@ def _other(run: TurnRun, name: str) -> Body:
 
 
 async def work(ctx: RunContext[TurnRun]) -> str:
-    """Work a shift. At your own place you make goods to sell (Farm, Olive Grove, Harbour,
-    Workshop, Graveyard) or keep your shop going; public servants are paid a daily salary. At
+    """Work a shift. At your own place you make goods to sell (Farm, Harbour, Workshop,
+    Graveyard) or keep your shop going; public servants are paid a daily salary. At
     someone else's place you work only when they hired you, and they pay your wage. For
     several hours in a row, use start_shift."""
     run = ctx.deps
@@ -132,7 +132,8 @@ async def help_with_work(ctx: RunContext[TurnRun], villager: str) -> str:
 
 _WORKPLACES = frozenset(shift.JOBS)
 TOOLS = (
-    ToolDef(work, tier="place", places=_WORKPLACES, minutes=45, kinds=REGULAR_ONLY),
+    ToolDef(work, tier="place", places=_WORKPLACES, minutes=45, kinds=REGULAR_ONLY,
+            later=blocks.book_work),
     ToolDef(study_skill, tier="place", places=frozenset({"library"}), minutes=45,
             kinds=REGULAR_ONLY),
     ToolDef(treat_agent, tier="place", places=frozenset({"clinic"}), minutes=20,

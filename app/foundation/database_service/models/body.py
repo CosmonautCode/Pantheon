@@ -10,7 +10,7 @@ from app import defaults
 
 __all__ = ["AWAY", "DEAD", "REMOVED", "STATS", "Body"]
 
-STATS = ("health", "energy", "fullness", "mood", "social")
+STATS = ("health", "energy", "fullness", "mood", "social", "warmth")
 DEAD = "dead"  # final (doc 24): nothing brings a villager back
 AWAY = "away"  # the user's villager left for now (plan 27): no turns, no needs, unseen
 REMOVED = "removed"  # the place of someone the Overseer took out: no list shows them
@@ -29,6 +29,7 @@ class Body(BaseModel):
     fullness: int = defaults.BODY["fullness"]
     mood: int = defaults.BODY["mood"]
     social: int = defaults.BODY["social"]
+    warmth: int = 100  # falls only in winter (plan 39)
     credits: int = defaults.BODY["credits"]
     skills: dict[str, int] = {}
     collapses: list[int] = []

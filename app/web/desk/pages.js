@@ -44,7 +44,7 @@ Desk.register("Overview", async (el) => {
   const open = (town.proposals || []).filter((p) => p.status === "open").length;
   const tile = (v, l, cls = "") => `<div class="tile ${cls}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   const sick = bodies.filter((b) => b.sick).length;
-  el.innerHTML = `<div class="overview fit-page"><h2>${esc(w.time)} | ${esc(w.weather)}${w.paused ? ' <span class="tag cat-crime">paused</span>' : ""}</h2>
+  el.innerHTML = `<div class="overview fit-page"><h2>${esc(w.time)} | ${w.season_text ? `${esc(w.season_text)} | ` : ""}${esc(w.weather)}${w.paused ? ' <span class="tag cat-crime">paused</span>' : ""}</h2>
     <div class="tiles ov-tiles">${tile(bodies.length, "villagers living")}${tile(sick, "villagers sick", sick ? "warn" : "")}
       ${tile(Desk.bar(avg("mood"), "average mood"), "average mood")}${tile(Desk.bar(avg("health"), "average health"), "average health")}
       ${tile(`€${eco.treasury ?? 0}`, "Treasury")}${tile(open, "open proposals")}</div>
@@ -57,5 +57,5 @@ Desk.register("Overview", async (el) => {
     </div></div>`;
 });
 
-window.addEventListener("load", () => Desk.start(["Overview", "Timeline", "Agents", "Relationships", "Government", "Economy", "Events", "Insights", "Overseer"]));
+window.addEventListener("load", () => Desk.start(["Overview", "Timeline", "Agents", "Relationships", "Rumours", "Government", "Economy", "Events", "Insights", "Overseer"]));
 })();

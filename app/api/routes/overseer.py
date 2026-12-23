@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.fleet.runtime_service import get_runtime_manager
 from app.sim.narrator_service import get_narrator_manager
+from app.sim.scenario_service import get_scenario_manager
 from app.world.construction_service import get_construction_manager
 
 __all__ = ["router"]
@@ -107,6 +108,12 @@ class WorldEvent(BaseModel):
     text: str = Field("", max_length=400)  # empty: the default text of a known kind
 
 
+def _allow(power: str) -> None:
+    """Plan 39: a scenario in play may hold a power back. Pause and speed are always yours."""
+    if not get_scenario_manager().allowed(power):
+        raise HTTPException(403, "This scenario does not give you that power")
+
+
 @router.post("/pause")
 async def pause() -> dict:
     get_runtime_manager().pause()
@@ -127,6 +134,7 @@ async def speed(body: Speed) -> dict:
 
 @router.post("/message")
 async def message(body: Message) -> dict:
+    _allow("message")
     try:
         event_id = get_narrator_manager().overseer_message(body.agent, body.text)
     except KeyError as err:
@@ -136,6 +144,7 @@ async def message(body: Message) -> dict:
 
 @router.post("/world_event")
 async def world_event(body: WorldEvent) -> dict:
+    _allow("world_event")
     return {"event_id": get_narrator_manager().world_event(body.kind, body.text)}
 
 
@@ -160,6 +169,7 @@ async def inbox() -> list[dict]:
 
 @router.post("/appear")
 async def appear(body: Appear) -> dict:
+    _allow("appear")
     try:
         event_id = get_narrator_manager().appear(body.place, body.text)
     except KeyError as err:
@@ -174,6 +184,7 @@ async def where() -> dict:
 
 @router.post("/god")
 async def god(body: GodAct) -> dict:
+    _allow(body.action)
     names = _PARAMS.get(body.action)
     if names is None:
         raise HTTPException(422, f"action must be one of {', '.join(_PARAMS)}")
@@ -207,6 +218,7 @@ async def custom_items() -> list[dict]:
 
 @router.post("/avatar")
 async def avatar(body: AvatarAct) -> dict:
+    _allow("appear")
     params = {name: getattr(body, name) for name in _AVATAR[body.action]}
     try:
         return {"event_id": get_narrator_manager().avatar(body.action, **params)}

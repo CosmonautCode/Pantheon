@@ -28,9 +28,12 @@
   // The floor of the house: the open election and every proposal still being voted on.
   function floor(t, p, rules, people) {
     const open = t.proposals.filter((x) => x.status === "open");
-    const items = (p.election ? Ballot.election(p.election) : "") + open.map((x) => Ballot.card(x, rules, people)).join("");
-    return `<section class="ch-ballot"><h3 class="ch-role">On the floor of the house</h3>
-      <div class="ch-bills">${items || '<p class="ch-vacant">Nothing is up for a vote. Any villager may propose at the Government Hall.</p>'}</div></section>`;
+    const asked = t.proposals.filter((x) => x.status === "request");
+    const items = (p.election ? Ballot.election(p.election) : "") + open.map((x) => Ballot.card(x, rules, people)).join("") + asked.map(Ballot.request).join("");
+    const none = asked.length || p.regime !== "dictatorship" ? "Nothing is up for a vote. Any villager may propose at the Government Hall."
+      : "No requests. Votes are suspended: a proposal at the Government Hall goes to the ruler.";
+    return `<section class="ch-ballot"><h3 class="ch-role">${open.length || !asked.length ? "On the floor of the house" : "Requests to the ruler"}</h3>
+      <div class="ch-bills">${items || `<p class="ch-vacant">${none}</p>`}</div></section>`;
   }
 
   function render(t, p, people, rules) {

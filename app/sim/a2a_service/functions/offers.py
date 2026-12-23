@@ -41,7 +41,7 @@ async def offer(ctx: RunContext[TurnRun], villager: str, give: str, want: str = 
     public = villager.strip().lower() in ("market", "anyone", "everyone")
     if public and run.place != "market":
         raise Refused("Public offers are posted at the Market.")
-    body = None if public else common.here(run, villager)
+    body = None if public else await common.reach(run, villager)
     if len(offers.open_from(run.slug)) >= OPEN_LIMIT:
         raise Refused("You already have 3 open offers. Wait for answers first.")
     given, wanted = goods.parse(give), goods.parse(want)
@@ -71,7 +71,7 @@ async def request(ctx: RunContext[TurnRun], villager: str, want: str, reason: st
         reason: Why you need it.
     """
     run = ctx.deps
-    body = common.here(run, villager)
+    body = await common.reach(run, villager)
     common.aim(run, body)
     wanted = goods.parse(want)
     text = f'{_first(run.slug)} asked {body.first_name} for {goods.describe(wanted)}: "{reason}"'

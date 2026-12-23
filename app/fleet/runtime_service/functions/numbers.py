@@ -43,7 +43,7 @@ OLD = {  # the factory values before doc 34 (a saved dict is laid over the facto
 OLD_DOC35 = {  # the factory values before doc 35
     "FARM_OUTPUT_PER_SHIFT": 4,
     "HARVEST_BASE": 4,
-    "SHIFT_OUTPUT": {"port": 1, "olive_grove": 1, "workshop": 1},
+    "SHIFT_OUTPUT": {"port": 1, "workshop": 1},
     "FISH_CHANCE": 0.5,
     "WORKSHOP_FINISHED": False,
     "TAVERN_STOCK": [],
@@ -52,7 +52,17 @@ OLD_DOC35 = {  # the factory values before doc 35
     "OVERGROWTH": False,
     "ECON_RULES": {"boat_buys": 12, "export_duty": 5},
 }
-MARKS: tuple[tuple[str, dict[str, Any]], ...] = (("doc34", OLD), ("doc35", OLD_DOC35))
+OLD_DOC39 = {  # the factory values before plan 39
+    "DIRECTOR": "calm",  # older saves had a small chance of an event at noon
+    "JURY_TRIALS": False,
+    "NEIGHBOUR": False,
+    "BUSINESSES": False,
+    "ANIMALS": False,
+    "SEASON_DAYS": 0,  # and no seasons: winter must not fall on them in one night
+}
+MARKS: tuple[tuple[str, dict[str, Any]], ...] = (
+    ("doc34", OLD), ("doc35", OLD_DOC35), ("doc39", OLD_DOC39),
+)  # fmt: skip
 
 
 def _values(olds: list[dict[str, Any]], saved: dict[str, Any]) -> dict[str, Any]:

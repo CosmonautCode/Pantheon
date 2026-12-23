@@ -1,26 +1,43 @@
 """World events (doc 02): rare stresses with real effects. The Overseer can trigger them from
-the Desk; otherwise one may happen at noon, with a small seeded chance.
+the Desk, and the Story Director plays some of them (``director.py``).
 """
 
 from __future__ import annotations
 
-from app.foundation.common_service import seeded, village_time
+from app.foundation.common_service import seeded
 from app.foundation.database_service.repositories import bodies, events, items
 from app.world.disaster_service import get_disaster_manager
+from app.world.governance_service import get_governance_manager
 from app.world.village_service import get_village_manager
 
-__all__ = ["AUTO_CHANCE", "AUTO_KINDS", "KINDS", "maybe_happen", "trigger"]
+__all__ = ["KINDS", "trigger"]
 
-KINDS = ("sickness", "shortage", "found_item", "glitch", "festival", "bounty", "fire")
+KINDS = ("sickness", "shortage", "found_item", "glitch", "festival", "bounty", "fire",
+         "plague_boat")  # fmt: skip
 _FIRE_AT = ("workshop", "press", "library", "cafe", "watch_house")
-# Doc 35: random fires have their own daily roll (FIRE_CHANCE), so the noon roll skips fire.
-AUTO_KINDS = tuple(k for k in KINDS if k != "fire")
-AUTO_CHANCE = 0.15
 _FOUND = ("lantern", "book", "toolkit", "medicine")
 
 
 def _living() -> list:
     return bodies.living()
+
+
+def _plague_boat(round_no: int, rng, living: list, text: str | None) -> int:
+    """Plan 39: a sick ship. With the Harbour closed nobody comes ashore, and nobody catches it."""
+    shut = get_village_manager().closed_now() | get_governance_manager().closed_places()
+    if "port" in shut:
+        return events.append(round_no, "world_plague_turned", actor="overseer", place="port",
+                             text="A ship with sick people aboard finds the Harbour closed, and "
+                             "sails on.", data={"reach": "village"})  # fmt: skip
+    well = [b for b in living if not b.sick and b.status not in ("away", "zombie")]
+    caught = rng.sample(well, min(2, len(well)))
+    for body in caught:
+        bodies.update(body.slug, sick=True)
+    names = " and ".join(b.first_name for b in caught)
+    return events.append(round_no, "world_sickness", actor="overseer", place="port",
+                         text=text or f"A ship lands with sick people aboard. {names} helped them "
+                         "ashore, and now they cough too. Closing the Harbour would keep the next "
+                         "ship away.", data={"reach": "village"})  # fmt: skip
 
 
 def trigger(kind: str, round_no: int, text: str | None = None) -> int:
@@ -39,6 +56,8 @@ def trigger(kind: str, round_no: int, text: str | None = None) -> int:
             text=text or "A cough is going round the village.",
             data={"reach": "village"},
         )
+    if kind == "plague_boat" and living:
+        return _plague_boat(round_no, rng, living, text)
     if kind == "shortage":
         village.close_for("market", round_no + 6)
         return events.append(
@@ -116,13 +135,3 @@ def trigger(kind: str, round_no: int, text: str | None = None) -> int:
     return events.append(
         round_no, f"world_{kind}", actor="overseer", text=text or kind, data={"reach": "village"}
     )
-
-
-def maybe_happen(round_no: int) -> int | None:
-    village = get_village_manager()
-    if village_time.hour_of(round_no) != 12:
-        return None
-    rng = seeded.rng(village.seed(), round_no, "world_event_roll")
-    if rng.random() >= AUTO_CHANCE:
-        return None
-    return trigger(rng.choice(AUTO_KINDS), round_no)

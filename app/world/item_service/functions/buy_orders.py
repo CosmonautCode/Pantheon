@@ -12,8 +12,8 @@ from pydantic_ai import RunContext
 
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
-from app.foundation.database_service.repositories import bodies, items, world_state
 from app.foundation.database_service.repositories import events as log
+from app.foundation.database_service.repositories import items, world_state
 from app.foundation.database_service.repositories import jobs as register
 from app.world.economy_service import get_economy_manager
 from app.world.item_service.functions import catalogue
@@ -22,7 +22,7 @@ from app.world.village_service import get_village_manager
 __all__ = ["TOOLS", "cancel_buy_order", "open_orders", "post_buy_order", "sell_to_order", "todo"]
 
 _SHOPS = frozenset({"cafe", "market", "tavern", "workshop", "press"})
-_PRODUCERS = ("farm", "port", "olive_grove")  # their keepers sell what they make
+_PRODUCERS = ("farm", "port")  # their keepers sell what they make
 MAX_OPEN = 4
 
 
@@ -63,9 +63,11 @@ async def post_buy_order(ctx: RunContext[TurnRun], item: str, price: int, count:
     if len(mine) >= MAX_OPEN:
         raise Refused(f"You have {MAX_OPEN} open buy orders. Cancel one first.")
     total = price * count
-    if bodies.get(run.slug).credits < total:
+    economy = get_economy_manager()
+    payer = economy.payer(run.slug)
+    if economy.means(payer) < total:
         raise Refused(f"You need €{total} to hold for this order.")
-    get_economy_manager().spend(run.slug, total, "A buy order")
+    economy.hold(payer, total, "A buy order")
     orders = _load()
     order = {"id": max((o["id"] for o in orders), default=0) + 1, "buyer": run.slug,
              "item": found.kind, "price": price, "left": count, "place": run.place,
@@ -129,7 +131,8 @@ async def cancel_buy_order(ctx: RunContext[TurnRun], order_id: int) -> str:
     back = order["left"] * order["price"]
     order["left"] = 0
     _save(orders)
-    get_economy_manager().earn(run.slug, back)
+    economy = get_economy_manager()
+    economy.release(economy.payer(run.slug), back)
     return f"Order #{order_id} is cancelled. €{back} comes back to you."
 
 

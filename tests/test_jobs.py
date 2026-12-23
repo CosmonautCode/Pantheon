@@ -154,7 +154,7 @@ def test_the_editor_keeps_an_agents_workplace_and_refuses_an_unknown_one(world, 
     assert library.save_agent(tmp_path, AgentData(**base)).workplace == "port"
     with pytest.raises(ValueError):
         library.save_agent(tmp_path, AgentData(**{**base, "workplace": "moon"}))
-    assert "olive_grove" in library.workplaces()
+    assert "farm" in library.workplaces()
 
 
 def test_under_state_jobs_nobody_takes_over_and_staff_are_paid_by_the_treasury(world):
