@@ -19,8 +19,8 @@ window.Comfort = (() => {
   let normal = null;  // the charts' own colours, kept when the safe ones are in use
   function apply(v = read()) {
     const root = document.documentElement;
-    root.style.setProperty("--text-zoom", String(v.text));
-    root.toggleAttribute("data-calm", calm(v));
+    root?.style?.setProperty?.("--text-zoom", String(v.text));
+    root?.toggleAttribute?.("data-calm", calm(v));
     const series = window.Charts?.SERIES;
     if (series) {
       normal ??= series.slice();
@@ -51,7 +51,7 @@ window.Comfort = (() => {
   }
 
   apply();
-  addEventListener("DOMContentLoaded", () => apply());
-  addEventListener("storage", (e) => e.key === KEY && apply());
+  window.addEventListener?.("DOMContentLoaded", () => apply());
+  window.addEventListener?.("storage", (e) => e.key === KEY && apply());
   return { KEY, SIZES, SAFE, read, set, apply, calm, caption };
 })();
