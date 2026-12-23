@@ -1,6 +1,7 @@
-// World sounds (doc 35, section 9), made in the browser with Web Audio: a fire's crackle, the
-// fire bell, the helicopter's rotor, a siren, rifle shots and hammering. Only the zombie groans
-// are recordings. A sound plays only when its source is on screen and is quieter the
+// World sounds (doc 35, section 9), made in the browser with Web Audio: the fire bell, the
+// helicopter's rotor, a siren, rifle shots and hammering. A burning place makes no sound (the
+// user's rule of 2026-12-23: its whoosh and ticks were harsh). Only the zombie groans are
+// recordings. A sound plays only when its source is on screen and is quieter the
 // further it is from the middle. The volume is set on the Settings page, and starts at half.
 (() => {
 "use strict";
@@ -89,7 +90,6 @@ function groan(ctx, k, at) {
 
 // Each sound, at loudness ``k`` (0 to 1), from the audio time ``at``.
 const SOUNDS = {
-  fire: (ctx, k, at) => { noise(ctx, 0.35 * k, at, 0.5, 500, "lowpass", 0.15); for (let i = 0; i < 4; i++) noise(ctx, 1.1 * k, at + i * 0.09 + Math.random() * 0.05, 0.05, 1800 + Math.random() * 1500); },
   bell: (ctx, k, at) => { for (let i = 0; i < 3; i++) for (const [freq, gain] of [[880, 0.3], [2110, 0.12]]) tone(ctx, "sine", freq, freq * 0.995, gain * k, at + i * 0.55, 1.4); },
   rotor: (ctx, k, at) => { for (let i = 0; i < 6; i++) noise(ctx, 3 * k, at + i * 0.087, 0.08, 320, "lowpass", 0.015); },
   siren: (ctx, k, at) => { for (let i = 0; i < 3; i++) { tone(ctx, "triangle", 620, 930, 0.28 * k, at + i * 0.7, 0.4); tone(ctx, "triangle", 930, 620, 0.28 * k, at + i * 0.7 + 0.35, 0.4); } },
@@ -98,7 +98,7 @@ const SOUNDS = {
   hammer: (ctx, k, at) => { noise(ctx, 0.8 * k, at, 0.05, 2200, "bandpass", 0.001); tone(ctx, "sine", 240, 170, 0.35 * k, at, 0.09); },
 };
 // The least time between two of the same sound, in milliseconds.
-const EVERY = { fire: () => 420, rotor: () => 520, hammer: () => 650, groan: () => 8000 + Math.random() * 8000, bell: () => 5000, siren: () => 3000, shot: () => 90 };
+const EVERY = { rotor: () => 520, hammer: () => 650, groan: () => 8000 + Math.random() * 8000, bell: () => 5000, siren: () => 3000, shot: () => 90 };
 
 // Play ``name`` from a screen point, unless it is too soon after the last.
 function play(name, sx, sy, w, h, now = performance.now()) {

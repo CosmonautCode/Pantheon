@@ -42,3 +42,10 @@ def test_world_sounds_start_at_half_volume():
 def test_the_settings_page_has_a_world_sound_slider():
     settings = (WEB / "menu" / "settings.js").read_text("utf-8")
     assert 'id="world-sound"' in settings and "pantheon.worldSound" in settings
+
+
+def test_a_burning_place_makes_no_sound_but_the_fire_bell_still_rings():
+    sound = (WEB / "viewer" / "sound.js").read_text("utf-8")
+    viewer = (WEB / "viewer" / "viewer.js").read_text("utf-8")
+    assert "fire:" not in sound and 'play("fire"' not in viewer
+    assert "bell:" in sound and 'fire_alarm: "bell"' in viewer
