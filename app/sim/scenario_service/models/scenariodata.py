@@ -1,5 +1,6 @@
-"""One scenario, as its file holds it: the world it starts from, what happens in it, what wins and
-what loses, and which Overseer powers are allowed."""
+"""One scenario, as its file holds it: the world it starts from, what happens in it, how many days
+its story lasts and which Overseer powers are held back until then. Win, lose and medals are from
+when scenarios had goals: old and shared files may still hold them."""
 
 from __future__ import annotations
 
@@ -56,8 +57,8 @@ class ScenarioData(BaseModel):
     steps: list[Step] = []
     days: int = Field(7, ge=1, le=120)  # the last day
     end_hour: int = Field(21, ge=0, le=23)
-    early: int | None = Field(None, ge=1)  # from this day on, meeting every goal wins at once
-    win: list[Condition] = Field(min_length=1)
+    early: int | None = Field(None, ge=1)  # not used now
+    win: list[Condition] = []  # not used now: a scenario has no goal (old files may hold one)
     lose: list[Condition] = []
     medals: Medals | None = None
     powers: list[str] | None = None  # allowed until it is over. ``None``: every power

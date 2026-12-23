@@ -1,14 +1,11 @@
 {
  "key": "plague-ship", "label": "Plague Ship",
- "tagline": "Stop an illness that comes in on the boat.",
- "story": "Ships from a sick port call at the Harbour every morning, and two more people cough after each one. It passes between people who share a room. The Clinic can treat the sick, the Government Hall can close the Harbour, and closing it also keeps the food away.",
- "seed": 88, "days": 7, "end_hour": 21, "early": 4,
+ "tagline": "A cough comes in on the morning boat.",
+ "story": "Ships from a sick port call at the Harbour every morning, and two more people cough after each one. The illness passes between people who share a room. The Clinic can treat the sick, and the Government Hall can close the Harbour, but that also keeps the food away. See what the village chooses.",
+ "seed": 88, "days": 7, "end_hour": 21,
  "values": {"DIRECTOR": "off", "STARTING_OFFICES": {"mayor": "cyrus", "treasurer": "waffles", "constable": "rex"}},
  "steps": [
   {"title": "The sick ship", "day": 1, "hour": 9, "action": "world_event", "params": {"kind": "plague_boat"}, "repeat_hours": 24}
  ],
- "win": [{"metric": "sick", "op": "==", "value": 0}, {"metric": "deaths", "op": "<=", "value": 2}],
- "lose": [{"metric": "deaths", "op": ">", "value": 2}],
- "medals": {"metric": "deaths", "op": "<=", "silver": 1, "gold": 0},
  "powers": ["thought", "message", "announce"]
 }

@@ -1,7 +1,7 @@
 {
  "key": "last-light", "label": "Last Light",
- "tagline": "Keep six people alive until the helicopter comes.",
- "story": "Somebody on the island has been bitten. By the second night it will be more than one. The Mainland knows, and its soldiers land on day 3 at 07:00. Until then the villagers have their houses, their tools and each other. You can send a thought or speak through the statue, and no more.",
+ "tagline": "A bite on the island, and three days until the helicopter.",
+ "story": "Somebody on the island has been bitten, and by the second night it will be more than one. The Mainland knows, and its soldiers land on day 3 at 07:00. Until then the villagers have their houses, their tools and each other. Watch who hides, who helps and who runs.",
  "seed": 41, "days": 3, "end_hour": 8,
  "villagers": ["mira", "jonas", "odette", "rex", "tilly", "silas", "bram", "cyrus", "nell", "rosa"],
  "values": {"DIRECTOR": "off"},
@@ -10,8 +10,5 @@
   {"title": "Word from the Mainland", "day": 1, "hour": 20, "action": "announce", "params": {"style": "overseer", "message": "The Mainland has heard. Soldiers land on day 3 at 07:00. Bar your doors, stay together, and stay alive."}},
   {"title": "The helicopter", "day": 3, "hour": 7, "action": "send_aid", "params": {"key": "soldiers", "message": "The helicopter is here."}}
  ],
- "win": [{"metric": "living", "op": ">=", "value": 6}],
- "lose": [{"metric": "living", "op": "<", "value": 3}],
- "medals": {"metric": "living", "op": ">=", "silver": 8, "gold": 10},
  "powers": ["thought", "announce", "message"]
 }

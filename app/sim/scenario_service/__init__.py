@@ -1,4 +1,4 @@
-"""Scenarios with a goal, how they end, and the achievements (plan 39, feature 18)."""
+"""Scenarios: interesting starts to play through and watch, with no goal (plan 39, feature 18)."""
 
 from app.sim.scenario_service.models import Condition, Medals, ScenarioData, Step
 from app.sim.scenario_service.service import ScenarioManager

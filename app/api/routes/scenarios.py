@@ -1,5 +1,4 @@
-"""Scenarios and achievements (plan 39, feature 18): the list, play one, make your own, and how the
-one in play stands."""
+"""Scenarios (plan 39, feature 18): the list, play one, make your own, and the one in play."""
 
 from __future__ import annotations
 
@@ -29,13 +28,12 @@ def _find(request: Request, key: str) -> ScenarioData:
 def scenarios(request: Request) -> dict[str, Any]:
     manager = get_scenario_manager()
     found = get_library_manager().scenarios(request.app.state.settings.LIBRARY_DIR)
-    return {"scenarios": [manager.card(s) for s in found], "measures": manager.measures(),
-            "achievements": manager.achievements()}  # fmt: skip
+    return {"scenarios": [manager.card(s) for s in found]}
 
 
 @router.get("/now")
 def now() -> dict[str, Any]:
-    """The scenario of the open simulation: its goals as they stand, or ``null``."""
+    """The scenario of the open simulation, or ``null``."""
     found = get_scenario_manager().view(get_village_manager().current_round())
     return {"scenario": found}
 

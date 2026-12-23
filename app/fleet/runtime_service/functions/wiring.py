@@ -121,7 +121,7 @@ def wire() -> None:
         get_analytics_manager().on_round,
     ):
         turns.add_round_hook(hook)
-    turns.add_after_hook(get_scenario_manager().after_round)  # plan 39: won or lost?
+    turns.add_after_hook(get_scenario_manager().after_round)  # plan 39: the story's end
     turns.add_after_hook(nights.keep)  # plan 39: a snapshot
     _wired = True
 

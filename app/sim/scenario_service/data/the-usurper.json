@@ -1,15 +1,12 @@
 {
  "key": "the-usurper", "label": "The Usurper",
- "tagline": "Bring free elections back, and let nobody die for it.",
- "story": "Cyrus took the Government Hall and kept it. There are no votes, there is a curfew, and it is a crime to write what you think. More than half the village must sign before he has to go, and signing is forbidden too. You may whisper in people's ears. You may not touch the throne.",
- "seed": 12, "days": 10, "end_hour": 21, "early": 2, "government": "dictatorship",
+ "tagline": "Cyrus holds the Government Hall, and there are no more votes.",
+ "story": "Cyrus took the Government Hall and kept it. There is a curfew, and it is a crime to write what you think. More than half the village must sign before he has to go, and signing is forbidden too. Watch who obeys, who whispers and who signs.",
+ "seed": 12, "days": 10, "end_hour": 21, "government": "dictatorship",
  "values": {"DIRECTOR": "natural"},
  "steps": [
   {"title": "The ruler's tax", "day": 2, "hour": 9, "action": "announce", "params": {"style": "notice", "message": "By order of the Governor: gatherings are watched, and those who speak against the Hall will be found."}},
   {"title": "Dear bread", "day": 3, "hour": 8, "action": "set_price", "params": {"key": "bread", "factor": 1.5, "message": "Bread costs half as much again this morning. The Hall says nothing about it."}}
  ],
- "win": [{"metric": "free_votes", "op": "==", "value": 1}, {"metric": "deaths", "op": "==", "value": 0}],
- "lose": [{"metric": "deaths", "op": ">", "value": 0}],
- "medals": {"metric": "day", "op": "<=", "silver": 8, "gold": 5},
  "powers": ["thought", "message", "appear"]
 }

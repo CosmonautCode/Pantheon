@@ -176,7 +176,7 @@ button.danger:hover { border-color: var(--warn); color: var(--warn); }
    it, and a blur repaints every frame), and the statue rests while the AI page covers it. */
 .esc-veil:has(.esc-wide) { backdrop-filter: none; background: rgba(2, 6, 9, 0.8); }
 .esc-box.esc-wide { backdrop-filter: none; background: rgba(8, 16, 22, 0.97); }
-body.menu-page:has(.menu-panel.ai-page) #menu-backdrop { display: none; }
+body.menu-page:has(.menu-panel.ai-page) #menu-backdrop, body.menu-page:has(.menu-panel.scenarios) #menu-backdrop { display: none; }
 
 /* Back sits at the bottom right of every screen. */
 .panel-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
@@ -270,15 +270,12 @@ body.menu-page.leaving > * { opacity: 0; transition: opacity 0.45s ease; }
 .compare .two ul { padding-left: 18px; font-size: 13px; line-height: 1.5; } .compare .two li { overflow-wrap: anywhere; }
 @media (max-width: 800px) { .sim { grid-template-columns: 64px minmax(0, 1fr); } .compare .two { grid-template-columns: 1fr; } }
 
-/* Plan 39: scenarios, their goal form and the achievements. */
+/* Plan 39: scenarios and their story form. */
 .scenario-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; margin-bottom: 22px; }
 .scenario { display: flex; flex-direction: column; gap: 8px; } .scenario p { margin: 0; line-height: 1.5; }
 .scenario .tagline { font-size: 15px; }
 .scenario-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 6px; } .scenario-foot .muted { flex: 1; }
 .goal-line { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 8px 0; } .scenario .goal-line { display: block; }
-.goal-line input[type=number], .goal-row input { width: 84px; } .goal-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.goal-line input[type=number] { width: 84px; }
 #scn-story { width: 100%; resize: vertical; }
-.achievements { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.achievements li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--dim); }
-.achievements li.earned { color: var(--ink); background: var(--soft); } .achievements small { color: var(--dim); }
-.scenarios .panel-foot { display: flex; gap: 10px; }
+.scenarios .panel-foot { display: flex; gap: 10px; } .scenario-intro { margin: 0 0 10px; }

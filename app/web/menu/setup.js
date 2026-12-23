@@ -103,7 +103,7 @@
     }
   }
 
-  // ``making``: the screen makes a scenario with a goal instead of starting a world (scenarios.js).
+  // ``making``: the screen makes a scenario (a start to watch) instead of starting a world (scenarios.js).
   async function show(el, back, making = null) {
     el.innerHTML = `<div class="menu-panel wide skeleton" aria-busy="true"><div class="sk sk-title"></div><div class="setup">
       <section class="card2 preview"><div class="sk" style="height:46px"></div><div class="sk" style="flex:1;margin-top:12px"></div></section>
@@ -127,7 +127,7 @@
           <button id="dice" title="Pick another seed">&#9861;</button><small>Chance only: weather, the boat, wear, world events. The same seed repeats them.</small></div></section>
       <section class="card2 options">
         <div class="section-head"><h3>Name</h3></div><input id="sim-name" class="name-input" type="text" maxlength="40" value="${making ? "My scenario" : "My world"}">
-        ${making ? Scenarios.form(making.measures) : ""}
+        ${making ? Scenarios.form() : ""}
         <div class="section-head"><h3>Agents <span id="n-agents"></span></h3><span><button class="linkish" id="all">All</button><button class="linkish" id="none">None</button></span></div>
         <div class="roster">${setup.roster.map((v) => `<label class="agent-chip" title="${esc(v.role)}"><input type="checkbox" data-villager="${v.slug}" checked><i style="background:${esc(v.colour)}"></i>${esc(v.name)}</label>`).join("")}</div>
         <div class="section-head"><h3>Round mode</h3><span class="muted">can change later on the AI page</span></div>

@@ -108,7 +108,7 @@
       ${noAi ? '<p class="menu-hint">No AI provider is set up yet. Open <b>AI</b> to add an NVIDIA key or a local model.</p>' : ""}
       <nav class="menu-buttons">${cont}
         ${item("m-new", "New simulation", "Choose a world, its agents and its rules", { primary: !lastSim })}
-        ${item("m-scenarios", "Scenarios", "Worlds with a goal, and your achievements")}
+        ${item("m-scenarios", "Scenarios", "Interesting starts to play through and watch")}
         ${item("m-load", "Load simulation", n ? `${n} saved` : "Nothing saved yet", { off: !n })}
         ${item("m-editor", "Editor", "Make and change maps and agents")}
         ${item("m-ai", "AI", aiNote, { tip: "Where the villagers think: NVIDIA, a local model, or both" })}
