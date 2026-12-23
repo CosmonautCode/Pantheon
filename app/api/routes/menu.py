@@ -8,7 +8,6 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.fleet.lab_service import get_lab_manager
 from app.fleet.library_service import get_library_manager
 from app.fleet.runtime_service import get_runtime_manager
 from app.foundation.app_settings_service import get_app_settings_manager
@@ -25,8 +24,7 @@ router = APIRouter(prefix="/api/sims")
 async def simulations(request: Request) -> dict[str, Any]:
     settings = request.app.state.settings
     runtime = get_runtime_manager()
-    mine = [s for s in runtime.simulations(settings) if not s.get("lab")]  # those are on its page
-    return {"simulations": mine, "open": runtime.current()[0],
+    return {"simulations": runtime.simulations(settings), "open": runtime.current()[0],
             "last": get_app_settings_manager().values()["last_simulation"],
             "job": runtime.job()}  # fmt: skip
 
@@ -60,10 +58,7 @@ class NewSimulation(BaseModel):
 
 
 def need_ai() -> None:
-    """A simulation needs a provider that can answer (plan 28): a key or a local model, and one
-    that the Lab is not using."""
-    if get_lab_manager().running():
-        raise HTTPException(409, "The Lab is playing an experiment. Stop it first.")
+    """A simulation needs a provider that can answer (plan 28): a key or a local model."""
     found = get_runtime_manager().ai_ready()
     if not found["ready"]:
         raise HTTPException(

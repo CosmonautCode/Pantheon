@@ -28,7 +28,6 @@ from app.api.routes import (
     economy,
     editor,
     insight,
-    lab,
     overseer,
     pages,
     player,
@@ -40,7 +39,6 @@ from app.api.routes import (
 from app.api.routes import menu as menu_routes
 from app.api.routes import settings as settings_routes
 from app.config import Settings, get_settings
-from app.fleet.lab_service import get_lab_manager
 from app.fleet.library_service import get_library_manager
 from app.fleet.runtime_service import get_runtime_manager
 from app.foundation.app_settings_service import get_app_settings_manager
@@ -83,7 +81,7 @@ def create_app(settings: Settings | None = None, owns_world: bool = True) -> Fas
     app.state.owns_world = owns_world
     for module in (
         world, agents, insight, economy, overseer, simulation, settings_routes, menu_routes,
-        editor, scenarios, lab, share, pages, player, ai, arrivals,
+        editor, scenarios, share, pages, player, ai, arrivals,
     ):  # fmt: skip
         app.include_router(module.router)
     app.mount("/static", pages.FreshStatic(directory=pages.WEB_DIR), name="static")  # old links
@@ -140,7 +138,6 @@ async def world_open(settings: Settings) -> AsyncIterator[None]:
     try:
         yield
     finally:
-        await get_lab_manager().stop()
         await runtime.close_simulation()
         await runtime.close()
 
