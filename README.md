@@ -47,7 +47,7 @@ and the village grows its own history from that. You watch, and when you want to
       <strong>Watch a living island</strong>
       <br />
       An isometric map with a Square, a Market, a Harbour, a Farm and a Government Hall. Pan, turn
-      and zoom, or let cinema mode find the action for you.
+      and zoom, follow a villager, or record a clip of the map.
     </td>
     <td width="50%" valign="top">
       <img src=".github/readme/villager.png" alt="A villager card with needs, goals, relationships and the latest turn" width="100%" />
@@ -122,8 +122,9 @@ and the village grows its own history from that. You watch, and when you want to
 </details>
 
 <p align="center">
-  <img src=".github/readme/winter.webp" alt="A flight over the village under snow in The Long Winter" width="49%" />
-  <img src=".github/readme/cinema.gif" alt="Cinema mode following the action" width="49%" />
+  <img src=".github/readme/winter.webp" alt="A flight over the village under snow in The Long Winter" width="70%" />
+  <br />
+  <sub>The Long Winter: the island under snow.</sub>
 </p>
 
 ### Features
@@ -147,8 +148,8 @@ and the village grows its own history from that. You watch, and when you want to
 - **Animals** — Goats and hens at the Farm, strays that come on the boat, pets that follow their
   owners, gulls and a dolphin at the Harbour.
 - **Scenarios** — Last Light, The Usurper, Two Houses, Plague Ship and The Long Winter.
-- **The Chronicle** — The run as a book with portraits and pictures, and cinema mode that takes the
-  camera to what matters most.
+- **The Chronicle** — The run as a book with portraits and pictures. "While you were away" catches
+  you up when you open a save.
 - **Rewind and branch** — The world is kept every village night. Start a new simulation from any
   kept night.
 - **Step in as the Overseer** — Send thoughts, speak through the statue, give gifts, bring in a
@@ -264,7 +265,6 @@ Or choose **Scenarios** and pick a story to start from.
 | 1 to 9, 0 | The tabs across the top |
 | W A S D or arrows | Move the camera |
 | Q and E | Turn the camera |
-| C | Cinema mode |
 | Esc | Close a card, or open the menu |
 | ? | Every key |
 

@@ -224,7 +224,6 @@ const NOW_EVENTS = new Set(["aid_landed", "aid_left", "fire_started", "fire_out"
 function onWorldEvent(e) {
   if (state.replay !== null) return;
   Panels.addFeed(state, e, true);
-  window.Cinema?.note(e);
   const a = state.agents[e.actor];
   Poses.note(a, e);  // doc 34: talk, work and eat poses
   if (e.actor === "soldiers" && (e.kind === "shot" || e.kind === "zombie_shot")) Crew.fire(e.place, performance.now());  // the soldiers there
@@ -423,7 +422,7 @@ function paint(now, still = false) {
     if (!still) Iso.ease();
     Models.frame(still);  // new building images wait until the zoom rests (models.js)
     Outdoor.frame(still);  // and so do the open places' props (outdoor.js)
-    if (!still && !window.Cinema?.steer(now)) follow();
+    if (!still) follow();
     Ground.draw(ctx, dpr);
     Ground.waves(ctx, now);
     GroundTex.deck(ctx, (state.pier || []).filter(inPort), onScreen);  // the quay's planks, sharp close in
@@ -480,7 +479,7 @@ function shoot(key, { night = false, who = [], w = 480, h = 270, zoom = 1.5 } = 
   }
 }
 
-// What the other scripts may ask of the map (cinema.js, away.js, the Chronicle).
+// What the other scripts may ask of the map (away.js, clip.js, the Chronicle).
 window.Viewer = {
   state, shoot,
   async replay(round) {
