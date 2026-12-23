@@ -7,12 +7,26 @@ window.Scenarios = (() => {
 
   const POWERS = { thought: "thoughts", message: "messages", announce: "the statue's voice", gift: "gifts", appear: "appearing" };
   const powers = (p) => (!p ? "" : `<p class="goal-line muted">Until it is told, your powers are ${p.map((k) => POWERS[k] || k).join(", ")}.</p>`);
-  const card = (s) => `<article class="card2 scenario"><div class="section-head"><h3>${esc(s.label)}</h3><span class="muted">${s.days} days</span></div>
-    <p class="tagline">${esc(s.tagline)}</p><p class="muted">${esc(s.story)}</p>${powers(s.powers)}
+  // A built-in one has its own scene and colour (scenario_art.js); one of your own shows its map.
+  const OWN = "#7fb0c8";
+  const card = (s) => {
+    const art = s.builtin ? ScenarioArt.of(s.key) : null;
+    return `<article class="card2 scenario" style="--t:${art ? art.tint : OWN}">
+    <div class="scn-art">${art ? art.art() : `<canvas data-map="${esc(s.map)}"></canvas>`}</div><div class="scn-body">
+    <div class="section-head"><h3>${esc(s.label)}</h3><span class="scn-days">${s.days} days</span></div>
+    ${s.tagline ? `<p class="tagline">${esc(s.tagline)}</p>` : ""}<p class="muted">${esc(s.story)}</p>${powers(s.powers)}
     <div class="scenario-foot"><span class="muted"></span>
       <button data-share="${esc(s.key)}" title="Save this scenario as a file to give to someone">Share</button>
       ${s.builtin ? "" : `<button class="danger" data-del="${esc(s.key)}" title="Delete this scenario. Worlds already started from it stay">Delete</button>`}
-      <button class="primary" data-play="${esc(s.key)}">Play</button></div></article>`;
+      <button class="primary" data-play="${esc(s.key)}">Play</button></div></div></article>`;
+  };
+  function maps(el) {  // one request per map
+    const found = {};
+    for (const c of el.querySelectorAll(".scn-art canvas[data-map]")) {
+      found[c.dataset.map] ||= api(`/api/sims/maps/${c.dataset.map}`).catch(() => null);
+      found[c.dataset.map].then((m) => m && Setup.drawPreview(c, m, 360, false));
+    }
+  }
 
   async function show(el, back) {
     const data = await api("/api/scenarios");
@@ -23,6 +37,7 @@ window.Scenarios = (() => {
       <div class="scroll"><div class="scenario-grid">${data.scenarios.map(card).join("")}</div></div>
       <div class="panel-foot"><button class="back" id="back">Back</button><button id="scn-make" title="Choose a world, then tell its story">Make your own</button></div></div>`;
     el.querySelector("#back").onclick = back;
+    maps(el);
     el.querySelector("#scn-make").onclick = () => Setup.show(el, () => show(el, back), { done: () => show(el, back) });
     el.querySelectorAll("[data-play]").forEach((b) => (b.onclick = () => {
       const s = data.scenarios.find((x) => x.key === b.dataset.play);
