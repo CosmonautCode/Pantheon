@@ -64,9 +64,12 @@ def _chain(seed: int, blocks: int, season_days: int, first: int) -> tuple[str, .
                 weights[wet] = max(0, weights[wet] * (1 - 0.5 * summer))
         kinds, values = zip(*weights.items(), strict=True)
         state = seeded.rng(seed, block, "front").choices(kinds, weights=values)[0]
-        winter = seasons.index(block * BLOCK) == seasons.WINTER
-        starts = winter and seasons.first_day(block * BLOCK)  # every winter comes in with snow
-        found.append("snow" if winter and (state == "rain" or starts) else state)
+        start, end = block * BLOCK, block * BLOCK + BLOCK - 1
+        winter = seasons.index(start) == seasons.WINTER
+        # every winter comes in with snow: any block that touches its first day
+        starts = any(seasons.index(r) == seasons.WINTER and seasons.first_day(r)
+                     for r in (start, end))  # fmt: skip
+        found.append("snow" if starts or (winter and state == "rain") else state)
     return tuple(found)
 
 

@@ -250,8 +250,10 @@ async def test_snow_lies_all_winter_through_dry_hours(world):
 
 
 def test_every_winter_comes_in_with_snow_on_its_first_day(world):
+    first = [r for r in range(WINTER - 24, WINTER + 48)
+             if village_time.day_of(r) == village_time.day_of(WINTER)]  # fmt: skip
     for seed in range(6):
-        assert {weather.natural(seed, r) for r in range(WINTER, WINTER + 24)} == {"snow"}
+        assert {weather.natural(seed, r) for r in first} == {"snow"}
 
 
 def test_a_world_that_starts_in_winter_starts_under_snow(world):
