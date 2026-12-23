@@ -124,7 +124,8 @@ def _goods(slug: str, place: str, keeper: str | None, works: bool, round_no: int
         produced, where = quantity, " It goes to the Market stall."
     else:
         try:
-            produced = get_item_manager().grant(keeper, goods, quantity)
+            made = get_item_manager().quality_for(slug) if goods in employment.FINISHED else "plain"
+            produced = get_item_manager().grant(keeper, goods, quantity, made)
         except Refused:
             return " Hands are full, so nothing more could be made."
         where = "" if keeper == slug else " It goes to your employer."

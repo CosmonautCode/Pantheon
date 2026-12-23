@@ -19,7 +19,7 @@ from app.foundation.database_service.repositories import (
 )
 from app.mind.relationship_service import get_relationship_manager
 from app.world.economy_service import get_economy_manager
-from app.world.item_service.functions import catalogue, inventory
+from app.world.item_service.functions import catalogue, inventory, quality
 from app.world.map_service import get_map_manager
 from app.world.village_service import get_village_manager
 
@@ -98,9 +98,12 @@ async def craft(ctx: RunContext[TurnRun], recipe: str) -> str:
     for part, n in needs.items():
         for _ in range(n):
             items.move(inventory.take(run.slug, part), None, "gone")
-    inventory.grant(run.slug, kind)
-    events.record(run, "crafted", f"{me.first_name} made a {kind} at the Workshop.")
-    return f"You made a {kind}."
+    made = quality.of_maker(run.slug)
+    inventory.grant(run.slug, kind, made=made)
+    name = quality.label(kind, made)
+    events.record(run, "crafted", f"{me.first_name} made a {name} at the Workshop.",
+                  data={"quality": made})  # fmt: skip
+    return f"You made a {name}."
 
 
 async def harvest(ctx: RunContext[TurnRun]) -> str:

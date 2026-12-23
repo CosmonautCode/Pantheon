@@ -16,6 +16,7 @@ from app.world.item_service.functions import inventory as item_inventory
 from app.world.item_service.functions import kitchen as item_kitchen
 from app.world.item_service.functions import menu_price as item_menu_price
 from app.world.item_service.functions import place_stock as item_place_stock
+from app.world.item_service.functions import quality as item_quality
 from app.world.item_service.functions import restock as item_restock
 from app.world.item_service.functions import selling as item_selling
 from app.world.item_service.functions import shelf as item_shelf
@@ -37,8 +38,13 @@ class ItemManager:
     def carried(self, slug: str) -> dict[str, int]:
         return dict(item_inventory.carried(slug))
 
-    def grant(self, slug: str, kind: str, count: int = 1) -> int:
-        return item_inventory.grant(slug, kind, count)
+    def grant(self, slug: str, kind: str, count: int = 1, made: str = "plain") -> int:
+        """``made``: plain, good or fine (plan 39)."""
+        return item_inventory.grant(slug, kind, count, made)
+
+    def quality_for(self, maker: str) -> str:
+        """How well this villager makes things now."""
+        return item_quality.of_maker(maker)
 
     def take(self, slug: str, kind: str) -> int:
         return item_inventory.take(slug, kind)

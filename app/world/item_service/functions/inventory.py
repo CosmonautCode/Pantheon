@@ -7,7 +7,7 @@ from collections import Counter
 from app import defaults
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import items
-from app.world.item_service.functions import shelf
+from app.world.item_service.functions import quality, shelf
 
 __all__ = ["carried", "carry_limit", "check_room", "describe", "give", "grant", "take"]
 
@@ -17,7 +17,7 @@ def carried(slug: str, held_in: str = "hand") -> Counter[str]:
 
 
 def describe(slug: str, held_in: str = "hand") -> str:
-    found = carried(slug, held_in)
+    found = Counter(quality.label(i["kind"], i.get("quality")) for i in items.held(slug, held_in))
     return ", ".join(f"{n} {k}" if n > 1 else k for k, n in sorted(found.items())) or "nothing"
 
 
@@ -39,14 +39,14 @@ def check_room(slug: str, kind: str) -> int:
     return room
 
 
-def grant(slug: str, kind: str, count: int = 1) -> int:
+def grant(slug: str, kind: str, count: int = 1, made: str = "plain") -> int:
     """Give new items to ``slug``. Refuses when the hands are full. Returns how many."""
-    made = min(check_room(slug, kind), count)
+    given = min(check_room(slug, kind), count)
     if kind == "backpack":
-        made = min(made, 1)
-    for _ in range(made):
-        items.add(kind, slug)
-    return made
+        given = min(given, 1)
+    for _ in range(given):
+        items.add(kind, slug, quality=made)
+    return given
 
 
 def take(slug: str, kind: str, held_in: str = "hand") -> int:

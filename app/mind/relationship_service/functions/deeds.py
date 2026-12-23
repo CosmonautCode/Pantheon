@@ -8,7 +8,8 @@ from app.mind.relationship_service.functions import score
 __all__ = ["DEEDS", "ROMANCE", "apply_deed"]
 
 # Romance moves only when the observer already feels warmly (feeling 30+); harm cools it.
-ROMANCE = {"hugged": 4, "walked": 5, "flowers": 7, "gift": 2, "treated_to_food": 3,
+ROMANCE = {"hugged": 4, "walked": 5, "flowers": 7, "gift": 2, "good_gift": 3, "fine_gift": 4,
+           "treated_to_food": 3,
            "apology_accepted": 1, "insulted": -6, "shoved": -12, "punched": -25,
            "stolen_from": -20, "promise_broken": -4}  # fmt: skip
 
@@ -18,6 +19,8 @@ DEEDS: dict[str, tuple[int, int]] = {
     "promise_broken": (-8, -4),
     "loan_defaulted": (-8, -4),
     "gift": (1, 4),
+    "good_gift": (2, 6),  # plan 39: a well made thing pleases more
+    "fine_gift": (3, 8),
     "helped": (5, 6),
     "taught": (5, 6),
     "treated": (5, 6),

@@ -20,7 +20,7 @@ from app.foundation.database_service.repositories import (
     world_state,
 )
 from app.world.economy_service import get_economy_manager
-from app.world.item_service.functions import catalogue, inventory
+from app.world.item_service.functions import catalogue, inventory, quality
 from app.world.neighbour_service import get_neighbour_manager
 from app.world.village_service import get_village_manager
 
@@ -187,8 +187,10 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
     if _sold_today(run.round) >= cap:
         raise Refused(f"The boat has bought all it will today ({cap} items).")
     item_id = inventory.take(run.slug, found.kind)
+    made = (items.get(item_id) or {}).get("quality")
     items.move(item_id, None, "gone")
-    share = MASTER_SHARE if bodies.get(run.slug).skill("trading") >= 3 else EXPORT_SHARE
+    master = bodies.get(run.slug).skill("trading") >= 3
+    share = quality.factor(made) * (MASTER_SHARE if master else EXPORT_SHARE)
     share *= get_neighbour_manager().export_factor(run.round)
     kept = get_economy_manager().export_sale(
         run.slug, max(1, round(_base(found.kind) * share)), run.round, f"A {found.kind}"
