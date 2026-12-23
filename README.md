@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/python-3.11+-3776ab?style=flat-square&labelColor=27272a" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/made%20with-uv-de5fe9?style=flat-square&labelColor=27272a" alt="Made with uv" />
   <img src="https://img.shields.io/badge/built%20on-pydantic--ai-e92063?style=flat-square&labelColor=27272a" alt="Built on Pydantic AI" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-commercial-52525b?style=flat-square&labelColor=27272a" alt="Commercial licence" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-free_to_use-52525b?style=flat-square&labelColor=27272a" alt="Free to use licence" /></a>
 </p>
 
 </div>
@@ -172,7 +172,7 @@ and the village grows its own history from that. You watch, and when you want to
 <br />
 
 > **Stable · v1.0.0**<br />
-> Buy Pantheon from the official Pantheon website (coming soon) and download `Pantheon.exe`.
+> Download `Pantheon.exe` free from the [releases page](https://github.com/CosmonautCode/Pantheon/releases).
 
 1. Put `Pantheon.exe` anywhere, for example on the Desktop, and double-click it. The first start
    shows the temple logo for some seconds while it unpacks itself.
@@ -192,7 +192,7 @@ The desktop app keeps its data in `%LOCALAPPDATA%\Pantheon`.
 
 ## Run from source
 
-For people with access to this repository. Buyers use the desktop app above.
+Run Pantheon from its source code, unchanged. Most players use the desktop app above.
 
 ```bash
 # Clone and enter the project
@@ -357,16 +357,15 @@ To change the logo or the splash, edit `scripts/make_icon.py` and run
 
 Copyright (c) 2026 CosmonautCode. All rights reserved.
 
-Pantheon is commercial software. It is not free and it is not open source. A licence comes with
-each copy bought from the official Pantheon website. The full terms are in [LICENSE](LICENSE). In
-short:
+Pantheon is free to download and use, but it is not open source. The full terms are in
+[LICENSE](LICENSE). In short:
 
 | You may | You may not |
 |---|---|
-| Play the copy you bought on your own computers | Change the game, or share a changed version |
-| Keep backup copies for yourself | Copy, re-upload, resell or share the game or your licence |
-| Make and share screenshots, videos and streams, and earn from them | Use its art, music, characters or code in other work |
-| Share your own saves, villagers, maps and scenarios | Use it to build or train a competing product or an AI model |
+| Download Pantheon from this repository and play it on your own computers | Change or rework the game, or share a changed version |
+| Run it from the source code, unchanged | Re-upload, sell or redistribute the game or any part of it |
+| Make and share screenshots, videos and streams, and earn from them | Claim the game, or any part of it, as your own work |
+| Share your own saves, villagers, maps and scenarios | Use its art, music, characters or code in other work, or to train an AI model |
 
 The third-party open-source components that Pantheon uses stay under their own licences (see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
