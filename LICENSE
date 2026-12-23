@@ -2,8 +2,8 @@ Pantheon - End User Licence Agreement
 
 Copyright (c) 2026 CosmonautCode. All rights reserved.
 
-By downloading, installing or using Pantheon you agree to this licence. If you do not agree, do
-not download, install or use it.
+By buying, downloading, installing or using Pantheon you agree to this licence. If you do not
+agree, do not download, install or use it.
 
 1. Ownership
 
@@ -11,35 +11,42 @@ Pantheon (the "Software") includes its source code, object code, executables, de
 models, music, sounds, characters, maps, scenarios, logos, documents and data files, and every
 copy or part of them. The Software is the property of the copyright holder named above. It is
 protected by copyright law and by international treaties. The Software is licensed, not sold.
-This licence gives you only the rights written in section 2. The copyright holder keeps every
+This licence gives you only the rights written in section 3. The copyright holder keeps every
 other right.
 
-2. What you may do
+2. Buying a licence
 
-The copyright holder gives you a free, personal, non-exclusive, non-transferable and revocable
-licence to:
+The Software is paid software. You get a licence only when you buy one from the official
+Pantheon website, or from another seller that the copyright holder names there (an "official
+store"), and pay the price in full. A copy that you got any other way gives you no rights. The
+official store's own terms of sale apply to the purchase, refunds included.
 
-  a. download the Software from the official Pantheon repository or its releases page;
+3. What you may do
+
+When you have bought a licence, the copyright holder gives you a personal, non-exclusive,
+non-transferable and revocable licence to:
+
+  a. download the Software from the official store;
   b. install it and use it on computers that you own or control, for your own personal,
      non-commercial use;
-  c. run it from its source code, unchanged, for the same personal use;
-  d. make backup copies for your own use;
-  e. make and share screenshots, videos, streams and written content that show the Software,
+  c. make backup copies for your own use;
+  d. make and share screenshots, videos, streams and written content that show the Software,
      and earn money from them (for example from advertising or donations), if you do not
      present the content as made or approved by the copyright holder;
-  f. share saves, villagers, maps and scenarios that you made with the Software, through the
-     Software's own sharing feature or as the files it makes.
+  e. share saves, villagers, maps and scenarios that you made with the Software, through the
+     Software's own sharing feature or as the files it makes. The people you share them with
+     need their own licence to use them.
 
-3. What you may not do
+4. What you may not do
 
 You may not, unless the copyright holder gives you permission in writing:
 
   a. modify, translate, adapt or make derivative works of the Software, or publish or share a
      changed version of it;
-  b. copy, distribute, publish, re-upload, mirror, sell, rent, lease, lend or sublicense the
-     Software or any part of it, or make it available for others to download (send people to the
-     official repository instead);
-  c. use the Software, or any part of it, for a commercial purpose, except as section 2e allows;
+  b. copy, distribute, publish, re-upload, mirror, sell, resell, rent, lease, lend, share or
+     sublicense the Software, any part of it or your licence, or make it available for others to
+     download (send people to the official store instead);
+  c. use the Software, or any part of it, for a commercial purpose, except as section 3d allows;
   d. reverse engineer, decompile or disassemble the Software, except where the law expressly
      permits it despite this restriction;
   e. take out and use the Software's artwork, models, music, sounds, characters or code in any
@@ -50,51 +57,48 @@ You may not, unless the copyright holder gives you permission in writing:
   h. get around any technical limit in the Software, or help another person to do any of the
      things in this section.
 
-4. The source code
+5. The source code
 
-The source code is visible so that you can read it and run the Software from it. This does not
-make the Software open source, and it does not give you any right that section 2 does not give.
-Viewing the repository, and forking it where the code-hosting service's own terms require, are
-allowed only to the extent those terms require. A fork gives no right to change, publish or
-distribute the Software.
+The source code is not part of what you buy. It is confidential. If you get access to it in any
+way, this licence gives you no right to use, run, build, copy, change or share it.
 
-5. Your content
+6. Your content
 
 Your saves, and the villagers, maps and scenarios that you make, belong to you. When you share
 them with other people, you let those people use them with the Software.
 
-6. AI providers and AI output
+7. AI providers and AI output
 
 The Software sends prompts to the AI provider that you choose, or runs a model on your own
 computer. You are responsible for your own accounts and keys, and you must follow the terms of
 each provider and model that you use. What the villagers say and do comes from language models.
 It can be wrong, strange or upsetting, and it is not the copyright holder's view or advice.
 
-7. Updates
+8. Updates
 
 The copyright holder may update, change or stop the Software at any time. This licence covers
 every update, unless an update comes with a different licence.
 
-8. Feedback
+9. Feedback
 
 If you send ideas, reports or suggestions about the Software, the copyright holder may use them
 freely and with no obligation to you.
 
-9. Third-party components
+10. Third-party components
 
 The Software uses third-party open-source components (for example Python, FastAPI, Uvicorn,
 pywebview, llama.cpp and their dependencies). Each of those components stays under its own
 licence, listed in THIRD_PARTY_NOTICES.md. This licence does not change those licences, and it
 does not restrict the rights they give you over those components alone.
 
-10. No warranty
+11. No warranty
 
 The Software is provided "as is" and "as available", without warranty of any kind, express or
 implied, including the warranties of merchantability, fitness for a particular purpose and
 non-infringement. The copyright holder does not promise that the Software will work without
 errors or interruptions, or that it will keep your data safe. Keep your own backups.
 
-11. Limitation of liability
+12. Limitation of liability
 
 To the full extent the law permits, the copyright holder is not liable for any direct, indirect,
 incidental, special or consequential damage, loss of data or loss of profit that comes from the
@@ -102,14 +106,13 @@ Software or its use, even if told that such damage was possible. Nothing in this
 liability that the law does not allow to be limited, or takes away a right that consumer law
 gives you and that cannot be taken away.
 
-12. Termination
+13. Termination
 
 This licence lasts until it ends. If you break it, your permission to use the Software ends at
-once, without notice. The copyright holder may also end this licence for anyone. When it ends,
-you must stop all use and delete every copy. Sections 1, 3, 4, 8, 10 and 11 continue after it
-ends.
+once, without notice, and you get no refund. When it ends, you must stop all use and delete
+every copy. Sections 1, 4, 5, 9, 11 and 12 continue after it ends.
 
-13. Contact
+14. Contact
 
 For permission requests or questions about this licence, contact the copyright holder through the
-official Pantheon repository.
+official Pantheon website.

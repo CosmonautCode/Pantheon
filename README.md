@@ -4,15 +4,15 @@
 
 <h3>An island of eighteen AI villagers who live, remember, trade, vote and look after each other.</h3>
 
-<a href="#download">Download</a> · <a href="#quick-start">Quick start</a> · <a href="#what-you-can-do">Features</a> · <a href="#setup-guide">Setup guide</a> · <a href="CHANGELOG.md">Changelog</a>
+<a href="#get-pantheon">Get Pantheon</a> · <a href="#run-from-source">Run from source</a> · <a href="#what-you-can-do">Features</a> · <a href="#setup-guide">Setup guide</a> · <a href="CHANGELOG.md">Changelog</a>
 
 <p>
-  <a href="https://github.com/CosmonautCode/Pantheon/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-d9b45a?style=flat-square&labelColor=27272a" alt="Release 1.0.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v1.0.0-d9b45a?style=flat-square&labelColor=27272a" alt="Release 1.0.0" /></a>
   <img src="https://img.shields.io/badge/platform-Windows-0a7ac2?style=flat-square&labelColor=27272a" alt="Windows" />
   <img src="https://img.shields.io/badge/python-3.11+-3776ab?style=flat-square&labelColor=27272a" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/made%20with-uv-de5fe9?style=flat-square&labelColor=27272a" alt="Made with uv" />
   <img src="https://img.shields.io/badge/built%20on-pydantic--ai-e92063?style=flat-square&labelColor=27272a" alt="Built on Pydantic AI" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-free_to_play-52525b?style=flat-square&labelColor=27272a" alt="Free to play licence" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-commercial-52525b?style=flat-square&labelColor=27272a" alt="Commercial licence" /></a>
 </p>
 
 </div>
@@ -24,8 +24,8 @@
 </p>
 
 <p align="center">
-  <a href="#download"><img src="https://img.shields.io/badge/Download-Windows-d9b45a?style=for-the-badge&labelColor=27272a" alt="Download for Windows" height="24" /></a>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/Run_from_source-uv-27272a?style=for-the-badge" alt="Run from source" height="24" /></a>
+  <a href="#get-pantheon"><img src="https://img.shields.io/badge/Get_Pantheon-Windows-d9b45a?style=for-the-badge&labelColor=27272a" alt="Get Pantheon for Windows" height="24" /></a>
+  <a href="#setup-guide"><img src="https://img.shields.io/badge/Setup_guide-5_steps-27272a?style=for-the-badge" alt="Setup guide" height="24" /></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/What's_new-1.0.0-27272a?style=for-the-badge" alt="What's new in 1.0.0" height="24" /></a>
 </p>
 
@@ -163,14 +163,14 @@ and the village grows its own history from that. You watch, and when you want to
 
 ---
 
-## Download
+## Get Pantheon
 
 <details open>
 <summary><strong>Windows 10 and 11</strong> · desktop app · x64</summary>
 <br />
 
 > **Stable · v1.0.0**<br />
-> Download `Pantheon.exe` from the [v1.0.0 release](https://github.com/CosmonautCode/Pantheon/releases/tag/v1.0.0).
+> Buy Pantheon from the official Pantheon website (coming soon) and download `Pantheon.exe`.
 
 1. Put `Pantheon.exe` anywhere, for example on the Desktop, and double-click it. The first start
    shows the temple logo for some seconds while it unpacks itself.
@@ -185,17 +185,12 @@ The desktop app keeps its data in `%LOCALAPPDATA%\Pantheon`.
 
 </details>
 
-<details>
-<summary><strong>From source</strong> · Windows, macOS, Linux · Python 3.11+</summary>
-<br />
-
-See [Quick start](#quick-start).
-
-</details>
 
 ---
 
-## Quick start
+## Run from source
+
+For people with access to this repository. Buyers use the desktop app above.
 
 ```bash
 # Clone and enter the project
@@ -229,7 +224,7 @@ keys, and each simulation has its own folder under `app/data/simulations/`.
   Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`. uv can also fetch Python for you.
 - **Git**: [git-scm.com](https://git-scm.com/downloads).
 
-Skip this step if you use the desktop app.
+Only needed to run from source. Skip this step if you use the desktop app.
 
 ### 2. Start Pantheon
 Double-click `Pantheon.exe`, or run `uv run python -m app.main` from the project folder.
@@ -357,13 +352,14 @@ To change the logo or the splash, edit `scripts/make_icon.py` and run
 
 Copyright (c) 2026 CosmonautCode. All rights reserved.
 
-Pantheon is free to download and play, but it is not open source. The full terms are in
-[LICENSE](LICENSE). In short:
+Pantheon is commercial software. It is not free and it is not open source. A licence comes with
+each copy bought from the official Pantheon website. The full terms are in [LICENSE](LICENSE). In
+short:
 
 | You may | You may not |
 |---|---|
-| Download Pantheon from this repository and play it on your own computers | Change the game, or share a changed version |
-| Run it from the source code, unchanged | Re-upload, sell or redistribute the game or any part of it |
+| Play the copy you bought on your own computers | Change the game, or share a changed version |
+| Keep backup copies for yourself | Copy, re-upload, resell or share the game or your licence |
 | Make and share screenshots, videos and streams, and earn from them | Use its art, music, characters or code in other work |
 | Share your own saves, villagers, maps and scenarios | Use it to build or train a competing product or an AI model |
 
