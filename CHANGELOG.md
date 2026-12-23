@@ -72,6 +72,7 @@ Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
 - Scenario goals, medals and achievements, and the scenario card over the map.
 - The Lab.
 - Cinema mode (the cinema button and the C key). The record button stays.
+- The sound of a burning place (a whoosh and sharp ticks). The fire bell still rings.
 
 ### Fixed
 - The map stays drawn after another tab is shown.
