@@ -15,6 +15,10 @@ window.Away = (() => {
     if (cards.length >= LEAST) show(cards);
   }
 
+  // An event with no place (an ambition reached, news from abroad) shows where its villager is
+  // now, else their home, else the Square: every card has a picture.
+  const spot = (c) => c.place || Viewer.whereIs(c.actor) || ["square", "town_hall"].find((k) => Viewer.state.places[k]) || null;
+
   function show(cards) {
     const veil = document.createElement("div");
     veil.className = "esc-veil";
@@ -29,13 +33,14 @@ window.Away = (() => {
     veil.querySelector("#away-go").focus({ preventScroll: true });
     veil.querySelectorAll("[data-n]").forEach((b) => (b.onclick = async () => {
       const c = cards[Number(b.dataset.n)];
-      shut(); await Viewer.replay(c.round); Viewer.look(c.place);
+      shut(); await Viewer.replay(c.round); Viewer.look(spot(c));
     }));
     // One picture a frame, so the page opens at once.
     let n = 0;
     const draw = () => {
       if (n >= cards.length || !veil.isConnected) return;
-      const c = cards[n], shot = Viewer.shoot(c.place, { night: c.night, who: [c.actor, c.target], w: 320, h: 180 });
+      const c = cards[n], place = spot(c);
+      const shot = place && Viewer.shoot(place, { night: c.night, who: [c.actor, c.target], w: 320, h: 180 });
       if (shot) veil.querySelectorAll(".away-shot")[n].style.backgroundImage = `url(${shot})`;
       n += 1; requestAnimationFrame(draw);
     };

@@ -17,8 +17,8 @@
       if (room < lanes) return `Your graphics card has room for ${room} requests at a time, so at most ${room} villagers think at the same time. Each one thinks a little slower.`;
       return `Up to ${lanes} villagers can think at the same time. Each one thinks a little slower.`;
     }
-    let text = `NVIDIA allows ${info.rpm} requests a minute per key. Dynamic mode keeps to this limit. With few keys, it may be no faster.`;
-    if (lanes > info.concurrency) text += ` The NVIDIA settings allow ${info.concurrency} requests at the same time, so at most ${info.concurrency} villagers act at once.`;
+    let text = `${info.online} allows ${info.rpm} requests a minute per key (as set on the AI page). Dynamic mode keeps to this limit. With few keys, it may be no faster.`;
+    if (lanes > info.concurrency) text += ` The ${info.online} settings allow ${info.concurrency} requests at the same time, so at most ${info.concurrency} villagers act at once.`;
     return text;
   }
 

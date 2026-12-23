@@ -1,41 +1,40 @@
-// The AI page (plan 28), shared by the main menu and the Esc menu: the provider (NVIDIA, Local
-// or Hybrid), this computer, the NVIDIA keys and pace, the local models (ai_models.js) and the
-// local engine. Pantheon only recommends: nothing downloads or switches without a press. While
+// The AI page (plan 28), shared by the main menu and the Esc menu: the provider (online, Local
+// or Hybrid), this computer, the online provider (ai_online.js: any OpenAI-compatible provider,
+// plan 41), the local models (ai_models.js) and the local engine. Pantheon only recommends: nothing downloads or switches without a press. While
 // the page is open it checks the server every 2 s, so downloads and the engine stay current.
 "use strict";
 (() => {
   const { call, esc } = AppSettings;
-  const PROVIDERS = [
-    ["nvidia", "NVIDIA", "needs a key", "Hosted models. Fast and strong. Limited by each key's quota."],
-    ["local", "Local", "no key", "A model on this computer. Free and private. Speed depends on your hardware."],
-    ["hybrid", "Hybrid", "key + local", "NVIDIA first. When NVIDIA fails too often, the local model takes over while the keys cool off."],
-  ];
-  const PACE = [
-    ["llm_model", "Model", "text", "The NVIDIA model every villager thinks with"],
-    ["llm_rpm", "Requests a minute", "number", "Per key: the most the provider allows you"],
-    ["llm_concurrency", "Requests at once", "number", "How many villagers may think at the same time"],
-  ];
+  // The first button carries the online provider's own name (plan 41). Its mode id stays "nvidia".
+  const providers = (s) => {
+    const p = { id: s.nvidia.preset.id, ...s.nvidia.preset }, n = p.name;
+    return [
+      ["nvidia", n, AiOnline.badge(p), AiOnline.about(p)],
+      ["local", "Local", "no key", "A model on this computer. Free and private. Speed depends on your hardware."],
+      ["hybrid", "Hybrid", `${n} + local`, `${n} first. When ${n} fails too often, the local model takes over while it cools off.`],
+    ];
+  };
   const chip = (cls, text) => `<span class="ai-chip ${cls}">${esc(text)}</span>`;
 
   function chips(s) {
-    const eng = s.engine.state, using = s.route.using === "local" ? "Local" : "NVIDIA";
+    const n = AiOnline.name(s), eng = s.engine.state, using = s.route.using === "local" ? "Local" : n;
     return [
-      s.ready.has_key ? chip("ok", "NVIDIA: key set") : chip("", "NVIDIA: no key"),
+      s.ready.has_key ? chip("ok", `${n}: set up`) : chip("", `${n}: not set up`),
       eng === "running" ? chip("ok", "Local: running") : eng === "starting" ? chip("wait", "Local: starting") : eng === "failed" ? chip("warn", "Local: failed") : chip("", "Local: stopped"),
       chip("", `Now thinking with: ${s.provider === "local" ? "Local" : using}`),
       s.ready.ready ? "" : chip("warn", "Not ready to start a simulation"),
     ].join("");
   }
 
-  const providerCard = (s) => `<section class="card2 full" id="ai-provider"><h3>Provider</h3><div class="ai-providers">${PROVIDERS.map(([id, name, badge, about]) =>
+  const providerCard = (s) => `<section class="card2 full" id="ai-provider"><h3>Provider</h3><div class="ai-providers">${providers(s).map(([id, name, badge, about]) =>
     `<button class="ai-prov${s.provider === id ? " on" : ""}" data-provider="${id}" aria-pressed="${s.provider === id}">
       <span class="ai-prov-head"><b>${name}</b><small>${badge}</small></span><span class="ai-prov-about">${about}</span></button>`).join("")}</div>
     ${s.provider === "hybrid" ? `<div class="ai-hybrid">
-      <label><b>Switch to local after</b><span><input id="h-limit" type="number" min="1" max="50" value="${s.hybrid.hybrid_fail_limit}"> failed NVIDIA requests in
+      <label><b>Switch to local after</b><span><input id="h-limit" type="number" min="1" max="50" value="${s.hybrid.hybrid_fail_limit}"> failed ${esc(AiOnline.name(s))} requests in
         <input id="h-window" type="number" min="10" max="3600" value="${s.hybrid.hybrid_window_seconds}"> s</span></label>
-      <label><b>Let NVIDIA cool off for</b><span><input id="h-cool" type="number" min="10" max="7200" value="${s.hybrid.hybrid_cooloff_seconds}"> s, then try it again</span></label>
+      <label><b>Let ${esc(AiOnline.name(s))} cool off for</b><span><input id="h-cool" type="number" min="10" max="7200" value="${s.hybrid.hybrid_cooloff_seconds}"> s, then try it again</span></label>
       <label><b>A failure is</b><span class="muted">HTTP 429, a timeout, or a server error</span></label>
-      <div class="ai-hybrid-save"><button id="h-save">Save</button><span class="muted">${s.route.breaker === "open" ? `NVIDIA cools off: ${s.route.cooloff_left} s left` : `NVIDIA is ${s.route.breaker === "trial" ? "on trial" : "in use"}`}</span></div></div>` : ""}
+      <div class="ai-hybrid-save"><button id="h-save">Save</button><span class="muted">${s.route.breaker === "open" ? `${esc(AiOnline.name(s))} cools off: ${s.route.cooloff_left} s left` : `${esc(AiOnline.name(s))} is ${s.route.breaker === "trial" ? "on trial" : "in use"}`}</span></div></div>` : ""}
     ${s.ready.why ? `<p class="ai-warn">${esc(s.ready.why)}</p>` : ""}</section>`;
 
   function computerCard(hw) {
@@ -49,14 +48,6 @@
       ${cell("Disk for models", `${hw.disk_free_gb} GB free`, hw.models_folder)}</div>${AiModels.slowWarning({ hardware: hw })}
       <p class="muted">Level: <b>${level}</b>.${hw.engine_found ? "" : " The local engine (llama-server) is not in this copy of Pantheon, so a model cannot start yet."}</p></section>`;
   }
-
-  const nvidiaCard = (s) => `<section class="card2" id="ai-nvidia"><h3>NVIDIA</h3>
-    <ul class="key-list">${s.nvidia.keys.map((k, i) => `<li><span>${esc(k)}</span><button class="danger" data-remove="${i}" title="Remove this key">Remove</button></li>`).join("")
-      || '<li class="muted">No key yet.</li>'}</ul>
-    <div class="add-key"><input id="new-key" type="password" placeholder="Paste a key: nvapi-..." autocomplete="off"><button id="add-key" class="primary">Add key</button></div>
-    <div class="settings-form">${PACE.map(([k, label, kind, help]) => `<div class="setting"><div class="lbl"><b>${label}</b><small>${help}</small></div>
-      <div class="control"><input data-k="${k}" type="${kind}" value="${esc(s.nvidia[k.replace("llm_", "")])}"></div></div>`).join("")}</div>
-    <div class="key-test"><button id="test-key">Test the connection</button><button id="save-pace">Save</button><span id="key-note"></span></div></section>`;
 
   // Round mode (plan 31): only inside a simulation. A change applies at once.
   const roundCard = (s) => !s.round ? "" : `<section class="card2" id="ai-rounds"><h3>Round mode</h3>
@@ -86,7 +77,7 @@
       el.innerHTML = `<div class="menu-panel wide ai-page"><div class="page-head"><h2>AI</h2><div class="ai-chips" id="ai-chips">${parts["ai-chips"]}</div><button class="small" id="ai-tour" title="A short walk round this page">Show me around</button></div>
         <p class="muted ai-lead">Where the villagers think. Pantheon recommends. You choose, download and connect.</p>
         <p class="ai-warn ai-msg" id="ai-msg" role="status"></p>
-        <div class="settings-grid scroll">${providerCard(s)}${computerCard(s.hardware)}${nvidiaCard(s)}${roundCard(s)}
+        <div class="settings-grid scroll">${providerCard(s)}${computerCard(s.hardware)}${AiOnline.card(s)}${roundCard(s)}
           <section class="card2 full"><div id="ai-models">${parts["ai-models"]}</div>${AiModels.addForm()}</section>
           <section class="card2 full" id="ai-engine">${parts["ai-engine"]}</section></div>
         <div class="settings-save"><span class="muted">Changes apply at once. Downloads continue when you leave this page.</span>${back ? '<button class="back" id="back">Back</button>' : ""}</div></div>`;
@@ -123,7 +114,8 @@
       });
       el.querySelector("#ai-tour").onclick = () => AiTour.start(el, () => s, act);
       el.querySelector("#hw-again").onclick = () => act(() => call("/api/ai/hardware", "POST"));
-      el.querySelector("#add-key").onclick = () => act(() => call("/api/ai/nvidia/keys", "POST", { key: el.querySelector("#new-key").value }), "#key-note");
+      AiOnline.wire(el, call, act);
+      el.querySelector("#add-key")?.addEventListener("click", () => act(() => call("/api/ai/nvidia/keys", "POST", { key: el.querySelector("#new-key").value }), "#key-note"));
       el.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = async () => {
         if (await Confirm.ask({ title: "Remove this key?", text: "The key is removed from Pantheon. You can add it again later.", yes: "Remove", danger: true }))
           act(() => call(`/api/ai/nvidia/keys/${b.dataset.remove}`, "DELETE"));

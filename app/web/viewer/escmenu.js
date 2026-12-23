@@ -44,7 +44,7 @@
       <button id="esc-resume" title="Back to the island (Esc)">Resume</button>
       <button id="esc-save" title="Save this simulation under a name">Save simulation</button>
       <button id="esc-load" title="Load a save of this simulation, or another simulation">Load simulation</button>
-      <button id="esc-ai" title="Where the villagers think: NVIDIA, a local model, or both">AI</button>
+      <button id="esc-ai" title="Where the villagers think: an online provider, a local model, or both">AI</button>
       <button id="esc-settings" title="Music">Settings</button>
       <button id="esc-menu" title="Save, close this simulation and go to the main menu">Back to main menu</button></div>
       <p id="esc-note" class="muted"></p>`;

@@ -103,8 +103,9 @@ async def _finish(row: dict, why: str | None, round_no: int) -> None:
     data = {"ambition": row["id"]}
     if not why and want.kind not in kinds.PRIVATE:
         news = f"{agents.name_of(slug)} has done what they always wanted: to {what}."
-        events.append(round_no, "ambition_reached", actor=slug, text=news,
-                      data={**data, "reach": "village"})  # fmt: skip
+        body = bodies.get(slug)  # where it came true: the recap and the Chronicle show it there
+        events.append(round_no, "ambition_reached", actor=slug, place=body.place if body else None,
+                      text=news, data={**data, "reach": "village"})  # fmt: skip
         return
     text = f"You have done what you always wanted: to {what}."
     if why:

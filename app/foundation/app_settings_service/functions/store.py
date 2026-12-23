@@ -21,6 +21,11 @@ DEFAULTS: dict[str, Any] = {
     "llm_timeout_seconds": 180.0,
     "last_simulation": None,
     "nvidia_keys": [],  # encrypted; read through the service, never returned in full
+    # Plan 41: the online provider (a preset id), the other providers' keys (encrypted, by
+    # preset) and each provider's own address, model and pace, kept while another is in use.
+    "llm_provider": "nvidia",
+    "provider_keys": {},
+    "provider_setup": {},
     # The AI page (plan 28): the provider, the local model in use and the Hybrid breaker.
     "ai_provider": "nvidia",  # nvidia | local | hybrid
     "local_model": None,  # an id in models/manifest.json

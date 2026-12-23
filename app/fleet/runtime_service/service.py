@@ -199,6 +199,15 @@ class RuntimeManager:
         """Apply changed app settings (keys, model, pacing) to the model client now."""
         runtime_world.configure_model(settings)
 
+    def switch_online_provider(self, settings: Settings, preset_id: str) -> None:
+        """Plan 41: another online provider (``KeyError`` for an unknown one), applied now."""
+        runtime_ai.switch_online(preset_id)
+        runtime_world.configure_model(settings)
+
+    async def list_online_models(self) -> list[str]:
+        """The models the online provider serves (``ModelListFailed``)."""
+        return await runtime_ai.list_models()
+
     def ai_status(self) -> dict[str, Any]:
         """Everything the AI page shows (plan 28)."""
         return runtime_ai.status()

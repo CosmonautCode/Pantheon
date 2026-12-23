@@ -18,12 +18,15 @@ from app.agent.llm_service.errors import (
     LlmRateLimitedError,
     LlmTimeoutError,
     LlmUnavailableError,
+    ModelListFailed,
 )
 from app.agent.llm_service.functions import agent as llm_agent
 from app.agent.llm_service.functions import client as llm_client
 from app.agent.llm_service.functions import generate as llm_generate
 from app.agent.llm_service.functions import limiter as llm_limiter
 from app.agent.llm_service.functions import local_client as llm_local
+from app.agent.llm_service.functions import model_list as llm_model_list
+from app.agent.llm_service.functions import presets as llm_presets
 from app.agent.llm_service.functions import provider_log as llm_provider_log
 from app.agent.llm_service.functions import route as llm_route
 from app.agent.llm_service.functions import stats as llm_stats
@@ -49,6 +52,7 @@ __all__ = [
     "LlmRateLimitedError",
     "LlmTimeoutError",
     "LlmUnavailableError",
+    "ModelListFailed",
     "ModelState",
     "Sampling",
 ]
@@ -69,20 +73,34 @@ class LlmManager:
         rpm: int,
         first_pause: float,
         max_backoff: float,
+        preset: str = llm_presets.DEFAULT,
     ) -> None:
+        """``preset``: the online provider (plan 41), for its request profile and keys rule."""
         normalized_keys = tuple(
             dict.fromkeys(key.strip() for key in api_keys if key and key.strip())
         )
         llm_client.configure(
             api_keys=normalized_keys, base_url=base_url, model=model, timeout=timeout,
-            max_retries=max_retries,
+            max_retries=max_retries, profile=llm_presets.profile(preset),
+            keyless=llm_presets.get(preset)["keys"] != "required",
         )  # fmt: skip
         llm_limiter.configure(
             max_concurrency=max_concurrency, rpm=rpm, first_pause=first_pause,
-            max_backoff=max_backoff, key_count=len(normalized_keys),
+            max_backoff=max_backoff, key_count=max(1, len(normalized_keys)),
         )  # fmt: skip
         # Cached agents hold the old client and its old keys: build them again on the new one.
         llm_agent.reset()
+
+    def presets(self) -> list[dict[str, Any]]:
+        """The online providers the AI page offers (plan 41)."""
+        return llm_presets.public()
+
+    def preset(self, preset_id: str) -> dict[str, Any]:
+        return llm_presets.get(preset_id)
+
+    async def list_models(self, base_url: str, api_key: str | None) -> list[str]:
+        """The models the online provider at ``base_url`` serves (``ModelListFailed``)."""
+        return await llm_model_list.fetch(base_url, api_key)
 
     def configure_route(self, mode: str, *, fail_limit: int, window: float, cooloff: float) -> None:
         """The provider mode (``nvidia``, ``local`` or ``hybrid``) and the Hybrid breaker."""

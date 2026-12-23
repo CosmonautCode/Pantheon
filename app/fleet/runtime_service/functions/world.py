@@ -29,13 +29,16 @@ def _pick(settings: Settings, field: str, saved: object) -> object:
 
 
 def configure_model(settings: Settings) -> None:
-    """Keys: the environment, else the encrypted keys in ``app.db``, else the older registry
-    keys. Pacing and model: the environment if set there, else ``app.db``."""
+    """Keys: for NVIDIA the environment, else the encrypted keys in ``app.db``, else the older
+    registry keys. Another online provider (plan 41): its keys in ``app.db``. Pacing and model:
+    the environment if set there, else ``app.db``."""
     app = get_app_settings_manager()
     app.open(settings.APP_PATH)
     saved = app.values()
-    api_keys = [key.get_secret_value() for key in settings.NVIDIA_API_KEYS] or app.api_keys()
-    if not api_keys:
+    nvidia = saved["llm_provider"] == "nvidia"
+    env_keys = [key.get_secret_value() for key in settings.NVIDIA_API_KEYS] if nvidia else []
+    api_keys = env_keys or app.api_keys()
+    if not api_keys and nvidia:
         registry = get_registry_manager()
         # The older registry keys exist only once a simulation is open; a first start has none.
         old = registry.get_setting if registry.is_open() else (lambda key: None)
@@ -46,14 +49,16 @@ def configure_model(settings: Settings) -> None:
         api_keys = [key for key in (key_a, key_b) if key]
     get_llm_manager().configure(
         api_keys=api_keys,
-        base_url=_pick(settings, "LLM_BASE_URL", saved["llm_base_url"]),
-        model=_pick(settings, "LLM_MODEL", saved["llm_model"]),
+        base_url=_pick(settings, "LLM_BASE_URL", saved["llm_base_url"]) if nvidia
+        else saved["llm_base_url"],
+        model=_pick(settings, "LLM_MODEL", saved["llm_model"]) if nvidia else saved["llm_model"],
         timeout=_pick(settings, "LLM_TIMEOUT_SECONDS", saved["llm_timeout_seconds"]),
         max_retries=settings.LLM_MAX_RETRIES,
         max_concurrency=_pick(settings, "LLM_MAX_CONCURRENCY", saved["llm_concurrency"]),
         rpm=_pick(settings, "LLM_RATE_LIMIT_RPM", saved["llm_rpm"]),
         first_pause=_pick(settings, "LLM_BACKOFF_SECONDS", saved["llm_backoff_seconds"]),
         max_backoff=_pick(settings, "LLM_MAX_BACKOFF_SECONDS", saved["llm_max_backoff_seconds"]),
+        preset=saved["llm_provider"],
     )
     ai.apply()  # the provider (NVIDIA, local or Hybrid) and the local engine (plan 28)
     get_memory_manager().configure(settings.EMBEDDING_MODEL, enabled=settings.USE_LOCAL_MODELS)

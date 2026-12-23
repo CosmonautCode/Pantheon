@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from app import defaults
+from app.agent.llm_service import get_llm_manager
 from app.agent.local_model_service import get_local_model_manager
 from app.foundation.app_settings_service import get_app_settings_manager
 from app.foundation.events_service import get_event_hub
@@ -92,9 +93,10 @@ async def set_mode(mode: str, lanes: int | None = None) -> dict[str, Any]:
 def info() -> dict[str, Any]:
     """The mode and what the warning under Dynamic needs (plan 31, User interface)."""
     saved = get_app_settings_manager().values()
-    keys = len(saved["nvidia_keys"]) or 1
+    keys = len(get_app_settings_manager().api_keys()) or 1  # the online provider's (plan 41)
     return {
         "mode": defaults.TURN_MODE, "provider": saved["ai_provider"], "rpm": saved["llm_rpm"],
+        "online": get_llm_manager().preset(saved["llm_provider"])["name"],
         "keys": keys, "concurrency": saved["llm_concurrency"], "lanes": defaults.TURN_LANES,
         "max_lanes": MAX_LANES,
         "local_slots": get_local_model_manager().slots_for(saved["local_model"], MAX_LANES),

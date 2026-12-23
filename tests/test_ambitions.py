@@ -112,6 +112,7 @@ async def test_coming_true_lifts_the_mood_and_the_village_hears_it(world):
     assert manager.view("rosa")[0]["status"] == "reached"
     told = [e for e in events.latest(10) if e["kind"] == "ambition_reached"]
     assert told and told[0]["data"]["reach"] == "village" and "Rosa" in told[0]["text"]
+    assert told[0]["place"] == bodies.get("rosa").place  # the recap's card has a picture
 
 
 async def test_a_secret_wish_coming_true_is_not_news(world, monkeypatch):
