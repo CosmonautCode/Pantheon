@@ -489,6 +489,11 @@ window.Viewer = {
     await showReplay(round);
   },
   look(key) { const p = state.places[key]; if (p) Iso.lookAt(p.x + p.w / 2, p.y + p.h / 2, state.view.w, state.view.h); },
+  // Where a villager is now, else their home (a card whose event has no place, away.js).
+  whereIs(slug) {
+    const b = state.agents[slug]?.body, home = b && (b.home ? `home_${b.home}` : "port");
+    return [b?.place, home].find((k) => k && state.places[k]) || null;
+  },
 };
 
 function pick(sx, sy) {
