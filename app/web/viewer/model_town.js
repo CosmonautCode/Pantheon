@@ -41,6 +41,12 @@ function table(x, y, top, umbrella) {
       const a0 = Math.PI + (i / 8) * Math.PI, a1 = Math.PI + ((i + 1) / 8) * Math.PI;
       E.poly(ctx, [[sx, sy - 3 * z], [sx + Math.cos(a0) * R, sy + Math.sin(a0) * R * -0.3 + 2 * z], [sx + Math.cos(a1) * R, sy + Math.sin(a1) * R * -0.3 + 2 * z]], i % 2 ? umbrella : "#f4f0e6");
     }
+    const d = window.Snow?.level() || 0;
+    if (d) {  // snow lying on the canopy, thicker towards its peak
+      const r = R * (0.55 + 0.35 * d), pts = [[sx, sy - 3.6 * z]];
+      for (let i = 0; i <= 8; i++) { const a = Math.PI + (i / 8) * Math.PI; pts.push([sx + Math.cos(a) * r, sy + Math.sin(a) * r * -0.3 + (1.2 - 0.6 * (i % 2)) * z]); }
+      E.poly(ctx, pts, "#f3f7fc");
+    }
   });
 }
 function barrels(x, y, n = 2) {

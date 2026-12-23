@@ -55,7 +55,7 @@ window.Snow = (() => {
   if (plainCyl) E.cylinder = (ctx, x, y, z0, z1, r, colour, top) => plainCyl(ctx, x, y, z0, z1, r, colour, W.depth >= 0.5 && E.state.pass === "scene" ? WHITE : top);
 
   // ---- the ground: one tile at a time, into the cached terrain image (ground.js) -------------
-  const ROAD = new Set([".", "D", "P"]), BARE = new Set(["~", "w"]);
+  const ROAD = new Set([".", "D"]), BARE = new Set(["~", "w"]);  // paved places (P) lie white
   function tile(ctx, P, x, y, ch, z) {
     const d = W.depth;
     if (!d || BARE.has(ch)) return;
@@ -95,29 +95,69 @@ window.Snow = (() => {
     const H = (40 + k * 12) * z, w = (11 + k * 3) * z;
     for (let i = 0; i < 6; i++) { const t = i / 6, b = sy - 5 * z - t * (H - 10 * z); tier(ctx, sx, b - H * 0.26, b, w * (1 - t * 0.8) * 0.95, z, 6); }
   };
-  const cap = (ctx, sx, y, rx, ry) => { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.ellipse(sx, y, rx, ry, 0, Math.PI, 0); ctx.fill(); };
-  T.cypress = (ctx, sx, sy, z, k = 0.5, ...rest) => {
-    cypress(ctx, sx, sy, z, k, ...rest);
-    if (W.depth >= 0.3) cap(ctx, sx, sy - (42 + k * 14) * z * 0.62, (4.6 + k) * z * 0.9, 6 * z);
+  // The cypress: snow along both edges where they slope in towards the tip, and a cap on it.
+  T.cypress = (ctx, sx, sy, z, k = 0.5, sway = 0, ...rest) => {
+    cypress(ctx, sx, sy, z, k, sway, ...rest);
+    if (W.depth < 0.3) return;
+    const { L, R, tip } = T.cypressSides(sx, sy, z, k, sway), d = W.depth;
+    // A thin line of snow just inside each sloping edge, from the widest point up to the tip.
+    ctx.strokeStyle = WHITE; ctx.lineWidth = (0.5 + 0.7 * d) * z; ctx.lineCap = "round";
+    for (const edge of [L, R]) {
+      ctx.beginPath();
+      edge.slice(2).forEach(([x, y], i) => { const px = x + (sx - x) * 0.18; i ? ctx.lineTo(px, y) : ctx.moveTo(px, y); });
+      ctx.stroke();
+    }
+    ctx.lineCap = "butt";
+    ctx.fillStyle = WHITE;  // a few dabs caught in the foliage
+    for (let i = 0; i < 7; i++) {
+      const t = 2 + E.hash(i, k * 7) * 6, j = Math.floor(t), q = t - j, a = L[j], b = R[j];
+      const x = a[0] + (b[0] - a[0]) * (0.25 + E.hash(k * 3, i) * 0.5), y = a[1] + (L[j + 1][1] - a[1]) * q;
+      ctx.beginPath(); ctx.ellipse(x, y, 0.9 * z, 0.6 * z, 0, 0, 7); ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(tip[0], tip[1] + 1.6 * z, 0.9 * z, 1.8 * z, 0, 0, 7); ctx.fill();
   };
-  T.broadleaf = (ctx, sx, sy, z, k = 0.5, ...rest) => {
-    broadleaf(ctx, sx, sy, z, k, ...rest);
-    if (W.depth >= 0.3) cap(ctx, sx, sy - 24 * z, 10 * z * W.depth, 5 * z * W.depth);
+  // The broadleaf: snow on the upper side of every clump of leaves, clipped to the clump.
+  T.broadleaf = (ctx, sx, sy, z, k = 0.5, sway = 0, ...rest) => {
+    broadleaf(ctx, sx, sy, z, k, sway, ...rest);
+    if (W.depth < 0.3) return;
+    const { cx, cy, u, clumps } = T.crown(sx, sy, z, k, sway), d = W.depth;
+    for (const [dx, dy, r] of [...clumps].sort((a, b) => b[1] - a[1])) {  // the lowest first: higher clumps lie over them
+      const x = cx + dx * u, y = cy + dy * u, rr = r * u * 0.92;
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.clip();
+      ctx.fillStyle = E.shade(WHITE, dx > 0 ? 0.94 : 1);
+      ctx.beginPath(); ctx.ellipse(x - rr * 0.1, y - rr * (1.15 - 0.45 * d), rr * 1.05, rr * 0.75, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    }
   };
 
   // ---- falling snow, over everything, in screen space ------------------------------------------
+  // The flakes hang in the world, not on the screen: a pan carries them with the island.
+  const wrap = (v, m) => ((v % m) + m) % m;
   function flakes(ctx, vw, vh, now) {
-    const calm = window.Comfort?.calm(), n = calm ? 120 : 260, t = calm ? 0 : now;
+    const calm = window.Comfort?.calm(), n = calm ? 120 : 260, t = calm ? 0 : now, { x: cx, y: cy } = Iso.Cam;
     ctx.fillStyle = "rgba(255,255,255,0.85)";
     for (let i = 0; i < n; i++) {
       const r = 0.8 + Ground.hash(i, 3) * 1.8, fall = 0.012 + r * 0.01;
-      const x = (Ground.hash(i, 1) * vw + Math.sin(t / 1400 + i) * 14 + t * 0.006) % vw, y = (Ground.hash(i, 2) * vh + t * fall) % vh;
-      ctx.beginPath(); ctx.arc(x < 0 ? x + vw : x, y, r, 0, 7); ctx.fill();
+      const x = wrap(Ground.hash(i, 1) * vw + Math.sin(t / 1400 + i) * 14 + t * 0.006 + cx, vw);
+      const y = wrap(Ground.hash(i, 2) * vh + t * fall + cy, vh);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+  }
+  // Snow on a plank deck drawn each frame (the quay and the pier: ground_tex.js).
+  function deck(ctx, quad) {
+    if (!W.depth) return;
+    ctx.globalAlpha = Math.min(0.9, 0.95 * W.depth); Ground.poly(ctx, quad, "#eef2f6"); ctx.globalAlpha = 1;
+    const [a, b, , d] = quad;  // footprints: a few grey marks across the deck
+    ctx.fillStyle = "rgba(150,155,165,0.35)";
+    for (let i = 0; i < 3; i++) {
+      const u = 0.2 + Ground.hash(i, a[0]) * 0.6, v = 0.2 + Ground.hash(a[1], i) * 0.6;
+      const x = a[0] + (b[0] - a[0]) * u + (d[0] - a[0]) * v, y = a[1] + (b[1] - a[1]) * u + (d[1] - a[1]) * v;
+      ctx.beginPath(); ctx.ellipse(x, y, 1.6 * Iso.Cam.zoom, 0.8 * Iso.Cam.zoom, 0, 0, 7); ctx.fill();
     }
   }
 
   // For what draws its faces itself (the awnings, the market's canvas): their snow on top.
   const onFace = (ctx, f) => { if (W.depth > 0 && E.state.pass === "scene") cover(ctx, f); };
 
-  return { set, tile, flakes, cover: onFace, frozen: () => W.depth > 0, level: () => W.depth };
+  return { set, tile, flakes, deck, cover: onFace, frozen: () => W.depth > 0, level: () => W.depth };
 })();

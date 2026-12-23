@@ -93,12 +93,16 @@ function park(P, stands = () => true) {
       E.drawFaces(ctx, E.box(x0, P.y + 0.05, BASE, x1, P.y + 0.3, BASE + 6, "#3f7a35", { topColour: "#4f8f40" }));
       ctx.fillStyle = "#5a9c48";
       for (let x = x0 + 0.1; x < x1 - 0.05; x += 0.2) { const [sx, sy] = S(x, P.y + 0.18, BASE + 6); ctx.beginPath(); ctx.arc(sx, sy, 1.8 * Iso.Cam.zoom, 0, 7); ctx.fill(); }
+      if (window.Snow?.level()) {  // snow along the hedge's top, over its leafy bumps
+        ctx.fillStyle = "#f3f7fc";
+        for (let x = x0 + 0.1; x < x1 - 0.05; x += 0.2) { const [sx, sy] = S(x, P.y + 0.18, BASE + 6); ctx.beginPath(); ctx.ellipse(sx, sy - 0.9 * Iso.Cam.zoom, 1.9 * Iso.Cam.zoom, 1.2 * Iso.Cam.zoom, 0, 0, 7); ctx.fill(); }
+      }
     }), 12));
   }
   const bx = P.x + P.w * 0.61, by = Math.min(P.y + P.h - 0.25, mid + 0.6);
   const bath = mark(K.prop(bx - 0.2, by - 0.2, bx + 0.2, by + 0.2, (ctx) => {
     drum(ctx, bx, by, BASE, BASE + 1, 0.2, "#cbbfa6"); drum(ctx, bx, by, BASE + 1, BASE + 7, 0.07, "#cbbfa6");
-    drum(ctx, bx, by, BASE + 7, BASE + 8.4, 0.28, "#cbbfa6", "#5b9cc4");
+    drum(ctx, bx, by, BASE + 7, BASE + 8.4, 0.28, "#cbbfa6", window.Snow?.frozen() ? "#dceaf3" : "#5b9cc4");  // frozen in winter
   }), 12);
   const bin = mark(K.prop(P.x + P.w * 0.51 - 0.1, P.y + 0.6, P.x + P.w * 0.51 + 0.1, P.y + 0.8, (ctx) => drum(ctx, P.x + P.w * 0.51, P.y + 0.7, BASE, BASE + 5, 0.09, "#2e5a3a", "#1e2a22")), 8);
   const items = [...hedge, bath, bin, lamp(P.x + P.w * 0.29, P.y + 0.6, 18), lamp(P.x + P.w * 0.74, P.y + 0.6, 18)];
