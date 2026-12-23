@@ -105,6 +105,7 @@ function applyWorld(world, animate, keepCamera = false) {
   if (!world.places && live.length && (live.some((k) => !state.places[k]) || Object.keys(state.places).some((k) => !world.place_states[k]))) reloadMap();
   if (world.map) {
     Ground.setGrid(world.map.grid);
+    state.grid = world.map.grid;  // plan 39: where the open sea is (creatures.js)
     Paths.setGrid(world.map.grid, world.map.walkable);
     if (!keepCamera) Iso.fit(state.view.w, state.view.h);
     state.trees = []; state.lamps = [];
@@ -127,6 +128,8 @@ function applyWorld(world, animate, keepCamera = false) {
     a.shutIn = !!state.places[body.place]?.boarded;
     a.panic = body.status === "awake" && (world.zombies || []).some((z) => world.agents.find((b) => b.slug === z)?.place === body.place);
   }
+  const sailing = Creatures.atSea(world);  // plan 39: drawn on the fishing boat instead
+  for (const a of Object.values(state.agents)) a.atSea = !!a.body && sailing.has(a.body.slug);
   Paths.setOvergrown(world.overgrown_roads);  // doc 35: overgrown roads are slow
   placeAgents(animate);
   renderClock();
@@ -361,7 +364,7 @@ function objects(now) {
     list.push([Iso.depth(cx, cy), () => Boat.draw(ctx, cx, cy, now, dir, moving)]);
   }
   for (const a of Object.values(state.agents)) {
-    if (!a.body || a.body.status === "away") { a.anchor = null; continue; }
+    if (!a.body || a.body.status === "away" || a.atSea) { a.anchor = null; continue; }
     Paths.step(a, now);
     list.push([atDoorDepth(a) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
   }
@@ -370,6 +373,7 @@ function objects(now) {
   Heli.update(w.flights, now);
   Crew.update(w, state.places, now);
   list.push(...Crew.items(() => ctx, state.places, now));
+  list.push(...Creatures.items(() => ctx, state, now, (x, y) => onScreen(x, y)));  // plan 39
   const c = w.crate && state.places[w.crate.place];
   if (c) list.push([Iso.depth(c.x + c.w / 2, c.y + c.h / 2), () => Heli.crate(ctx, w.crate, state.places)]);
   const craft = Heli.craft(state.places, now);
