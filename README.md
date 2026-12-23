@@ -348,7 +348,6 @@ To change the logo or the splash, edit `scripts/make_icon.py` and run
 | Need | Start here |
 |---|---|
 | What changed in each version | [CHANGELOG.md](CHANGELOG.md) |
-| Ideas for later versions | [BACKLOG.md](BACKLOG.md) |
 | Open-source parts and their licences | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | What you may and may not do | [LICENSE](LICENSE) |
 

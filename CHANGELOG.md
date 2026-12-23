@@ -51,6 +51,10 @@ Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
 - Keyboard use on the world page: Space or P pauses, comma and full stop change the speed,
   [ and ] step through the villagers, 1 to 0 open the tabs and ? lists every key.
 - A save keeps a copy of each database before an update migrates it.
+- Any AI provider that speaks the OpenAI format. The AI page offers NVIDIA, OpenAI, Google
+  Gemini, Anthropic, xAI, DeepSeek, Mistral, Ollama, LM Studio or a custom address. Each
+  provider keeps its own keys, address and model. "List models" asks the provider which models
+  it serves. Each request is shaped to what the provider accepts.
 
 ### Changed
 - Lemonos has a new map layout. The Farm is bigger (14 x 7), north of the Park, with a fenced
@@ -59,6 +63,8 @@ Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
 - The Chamber always shows one whole proposal on the floor.
 - "Mainland" is now "Altis" everywhere. Kastri is now Malden.
 - The main menu shows "1.0.0" (`APP_VERSION` in `app/config.py`).
+- The licence is an end user licence for a paid game. The README is written for the public
+  release, with a flight over the island and screenshots.
 
 ### Removed
 - The Olive Grove, olives and olive oil. An older save loses any olives that it still holds.
@@ -69,6 +75,7 @@ Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
 - The map stays drawn after another tab is shown.
 - Villagers in the Park stay in front of the hedge and the benches.
 - Animals are there as soon as a world is made or opened.
+- Every "While you were away" card has a picture, also for a reached ambition.
 
 ## [0.5.0] - 2026-12-17
 
