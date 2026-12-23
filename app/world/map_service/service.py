@@ -149,6 +149,10 @@ class MapManager:
     def snow(self) -> int:
         return map_seasons.snow()
 
+    def begin_snow(self, round_no: int) -> None:
+        """A world that starts in winter starts under snow."""
+        map_seasons.begin(round_no)
+
     def walk_energy(self, a: str, b: str) -> int:
         return map_paths.walk_energy(a, b)
 

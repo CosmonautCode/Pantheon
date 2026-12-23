@@ -108,6 +108,7 @@ def open_world(
     # Now, not at the first hour: a new world is paused, and its government must already show.
     get_governance_manager().found(village.current_round())
     get_animal_manager().settle(village.current_round())  # plan 39: on the map while paused
+    get_map_manager().begin_snow(village.current_round())  # plan 39: a winter start lies white
     configure_model(settings)
     wiring.wire()
     return slugs

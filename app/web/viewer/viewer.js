@@ -98,6 +98,7 @@ function applyWorld(world, animate, keepCamera = false) {
   state.world = Buildings.world = { ...(state.world || {}), ...world };
   if (world.places) world.places.forEach((p) => (state.places[p.key] = p));
   if (world.places) Ground.setPlaces(Object.values(state.places));  // their paving and crops are terrain
+  if ("snow" in world) window.Snow?.set(world.snow);  // plan 39: how deep it lies
   // doc 35: each place's live state (open, condition, state, fire, overgrowth) on every refresh
   for (const [key, live] of Object.entries(world.place_states || {})) if (state.places[key]) Object.assign(state.places[key], live);
   // A place was built, or a building site came or went: the map itself changed, so fetch it whole.

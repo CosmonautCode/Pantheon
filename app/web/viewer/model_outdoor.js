@@ -76,16 +76,26 @@ function square(P) {
     ctx.stroke();
   };
   const R = 1.5 * f, fountain = mark(K.prop(cx - R, cy - R, cx + R, cy + R, (ctx) => {
-    const zm = Iso.Cam.zoom;
+    const zm = Iso.Cam.zoom, ice = window.Snow?.frozen();  // plan 39: frozen while snow lies
+    const deep = ice ? "#b9d3e3" : "#3f7fa6", water = ice ? "#dceaf3" : "#5b9cc4";
     drum(ctx, cx, cy, BASE, BASE + 4, R, "#d6cab2", "#e6dcc6");
-    E.poly(ctx, ring(cx, cy, R * 0.88, BASE + 4), "#3f7fa6"); E.poly(ctx, ring(cx - 0.08 * f, cy - 0.08 * f, R * 0.73, BASE + 4), "#5b9cc4");
-    ctx.strokeStyle = "rgba(230,245,255,0.6)"; ctx.lineWidth = 0.7 * zm;
+    E.poly(ctx, ring(cx, cy, R * 0.88, BASE + 4), deep); E.poly(ctx, ring(cx - 0.08 * f, cy - 0.08 * f, R * 0.73, BASE + 4), water);
+    ctx.strokeStyle = ice ? "rgba(140,170,195,0.55)" : "rgba(230,245,255,0.6)"; ctx.lineWidth = 0.7 * zm;
     for (const r of [0.37, 0.57]) { ctx.beginPath(); ring(cx, cy, R * r, BASE + 4).forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath(); ctx.stroke(); }
     drum(ctx, cx, cy, BASE + 4, BASE + 15, 0.22 * f, "#d6cab2");
-    drum(ctx, cx, cy, BASE + 15, BASE + 17, 0.75 * f, "#d6cab2", "#5b9cc4");
+    drum(ctx, cx, cy, BASE + 15, BASE + 17, 0.75 * f, "#d6cab2", water);
     drum(ctx, cx, cy, BASE + 17, BASE + 24, 0.13 * f, "#d6cab2");
-    drum(ctx, cx, cy, BASE + 24, BASE + 25.4, 0.38 * f, "#d6cab2", "#5b9cc4");
+    drum(ctx, cx, cy, BASE + 24, BASE + 25.4, 0.38 * f, "#d6cab2", water);
     drum(ctx, cx, cy, BASE + 25.4, BASE + 28, 0.07 * f, "#e6dcc6");
+    if (ice) {  // icicles hang from the bowls where the water fell
+      ctx.strokeStyle = "rgba(235,246,252,0.95)"; ctx.lineWidth = 1.1 * zm; ctx.beginPath();
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2, c = Math.cos(a) * f, s = Math.sin(a) * f, long = 1.5 + E.hash(i, 3) * 2.5;
+        for (const [r, z] of [[0.75, BASE + 15], [0.38, BASE + 24]]) { const [x0, y0] = S(cx + c * r, cy + s * r, z); ctx.moveTo(x0, y0); ctx.lineTo(x0, y0 + long * zm); }
+      }
+      ctx.stroke();
+      return;
+    }
     ctx.strokeStyle = "rgba(200,232,250,0.85)"; ctx.lineWidth = 0.9 * zm; ctx.beginPath();   // water falling from the bowls
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2, c = Math.cos(a) * f, s = Math.sin(a) * f;

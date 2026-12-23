@@ -22,6 +22,7 @@ function awning(b, u0, u1, z, out, drop, colours) {
     if (!E.visible(f)) return;
     E.poly(ctx, p.map((q) => E.S(...q)), E.lit(f, colours[0]));
     for (let u = 0, k = 0; u < u1 - u0; u += 0.16, k++) if (k % 2) E.rect(ctx, f, u, 0, Math.min(u1 - u0, u + 0.16), 1, colours[1]);
+    window.Snow?.cover(ctx, f);
     for (let u = 0; u < u1 - u0; u += 0.08) {  // a scalloped valance
       const a = E.S(b.x0 + u0 + u, b.y1 + out, z - drop), c = E.S(b.x0 + u0 + u + 0.08, b.y1 + out, z - drop), m = E.S(b.x0 + u0 + u + 0.04, b.y1 + out, z - drop - 1.6);
       E.poly(ctx, [a, c, m], E.lit(f, colours[Math.round(u / 0.16) % 2]));

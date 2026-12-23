@@ -2,7 +2,9 @@
 what each does to the land, and the snow that lies. With ``SEASON_DAYS`` 0 (older saves) there are
 none.
 
-State: ``world_state["snow"]``, how deep the snow lies, 0 to 100.
+State: ``world_state["snow"]``, how deep the snow lies, 0 to 100. In winter it only grows: it lies
+until the season ends, then melts (the user's choice of 2026-12-23). A world that starts in winter
+starts under snow.
 """
 
 from __future__ import annotations
@@ -11,12 +13,13 @@ from app import defaults
 from app.foundation.common_service import village_time
 from app.foundation.database_service.repositories import world_state
 
-__all__ = ["NAMES", "WINTER", "describe", "days_to_winter", "first", "half_way", "index", "settle",
-           "snow", "snowing", "yields"]  # fmt: skip
+__all__ = ["NAMES", "START_DEPTH", "WINTER", "begin", "describe", "days_to_winter", "first",
+           "first_day", "half_way", "index", "settle", "snow", "snowing", "yields"]  # fmt: skip
 
 NAMES = ("spring", "summer", "autumn", "winter")
 AUTUMN, WINTER = 2, 3
-_FALLS, _TRODDEN, _MELTS = 8, 1, 6  # snow an hour: while it snows, in dry winter hours, after
+_FALLS, _MELTS = 8, 6  # snow an hour: while it snows, and after the winter
+START_DEPTH = 60  # the snow that lies when a world starts in winter
 
 
 def index(round_no: int) -> int | None:
@@ -34,6 +37,11 @@ def first() -> int:
 
 def _day_in(round_no: int) -> int:
     return (village_time.day_of(round_no) - 1) % int(defaults.SEASON_DAYS) + 1
+
+
+def first_day(round_no: int) -> bool:
+    """The first day of a season."""
+    return index(round_no) is not None and _day_in(round_no) == 1
 
 
 def half_way(round_no: int) -> bool:
@@ -72,13 +80,19 @@ def snow() -> int:
     return world_state.get_int("snow", 0)
 
 
+def begin(round_no: int) -> None:
+    """A world that starts in winter starts under snow."""
+    if round_no == 0 and index(round_no) == WINTER and not snow():
+        world_state.set_value("snow", START_DEPTH)
+
+
 def settle(round_no: int, weather: str) -> None:
-    """One hour of snow falling, trodden down or melting."""
+    """One hour of snow falling, lying (all winter) or melting (after it)."""
     before = snow()
     if snowing(weather, round_no):
         change = _FALLS
     else:
-        change = -_TRODDEN if index(round_no) == WINTER else -_MELTS
+        change = 0 if index(round_no) == WINTER else -_MELTS
     depth = max(0, min(100, before + change))
     if depth != before:
         world_state.set_value("snow", depth)

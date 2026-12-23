@@ -236,3 +236,26 @@ def test_the_treasury_pays_the_banker_when_the_bank_cannot(world, monkeypatch):
     world_state.set_value("treasury", 0)
     payroll._banker_wage(36, {})
     assert events.latest(1)[0]["kind"] == "salary_unpaid"
+
+
+async def test_snow_lies_all_winter_through_dry_hours(world):
+    maps = get_map_manager()
+    maps.set_weather("snow", WINTER, 4)
+    for r in range(WINTER, WINTER + 4):
+        await maps.on_round(r)
+    maps.set_weather("clear", WINTER + 4, 48)
+    for r in range(WINTER + 4, WINTER + 52):
+        await maps.on_round(r)
+    assert maps.snow() == 32
+
+
+def test_every_winter_comes_in_with_snow_on_its_first_day(world):
+    for seed in range(6):
+        assert {weather.natural(seed, r) for r in range(WINTER, WINTER + 24)} == {"snow"}
+
+
+def test_a_world_that_starts_in_winter_starts_under_snow(world):
+    get_sim_settings_manager().set_values({"FIRST_SEASON": "winter"})
+    maps = get_map_manager()
+    maps.begin_snow(0)
+    assert maps.snow() == 60 and "Snow covers the ground" in maps.describe_season(0)
