@@ -477,10 +477,11 @@ function shoot(key, { night = false, who = [], w = 480, h = 270, zoom = 1.5 } = 
 window.Viewer = {
   state, shoot,
   async replay(round) {
-    if (state.replay === null) await toggleReplay();
+    if (!replaying()) return enterReplay(round);
     $("replay-round").value = String(round);
     await showReplay(round);
   },
+  replaying, leaveReplay,
   look(key) { const p = state.places[key]; if (p) Iso.lookAt(p.x + p.w / 2, p.y + p.h / 2, state.view.w, state.view.h); },
   // Where a villager is now, else their home (a card whose event has no place, away.js).
   whereIs(slug) {
@@ -506,8 +507,15 @@ function placeAt(sx, sy) {
   return Object.values(state.places).find((p) => gx >= p.x && gx < p.x + p.w && gy >= p.y && gy < p.y + p.h + 1);
 }
 
+// Replay ends cleanly (the user's report of 2026-12-23): the button reads "back to live", the bar's
+// newest hour, resume and Esc all end it. An hour still loading when replay ends, or when a
+// newer hour is asked for, is dropped, so it cannot bring replay back.
+let replayAsk = 0;
+
 async function showReplay(round) {
-  const r = await api(`/api/world/replay?round=${round}`);
+  if (round >= state.world.round) return leaveReplay();  // the newest hour is the live map
+  const ask = ++replayAsk, r = await api(`/api/world/replay?round=${round}`);
+  if (ask !== replayAsk || !document.body.classList.contains("replaying")) return;
   state.replay = round;
   state.replayWorld = { time: r.time, night: r.night, weather: r.weather, round: r.round, hour: (6 + r.round) % 24 };
   for (const body of r.agents) { const a = state.agents[body.slug]; if (a) a.body = { ...a.body, place: body.place, status: body.status }; }
@@ -518,22 +526,32 @@ async function showReplay(round) {
   showTab("feed");
 }
 
-async function toggleReplay() {
-  const slider = $("replay-round");
-  if (state.replay === null) {
-    slider.max = String(state.world.round);
-    slider.value = String(Math.max(0, state.world.round - 1));
-    slider.classList.remove("hidden");
-    document.body.classList.add("replaying");
-    await showReplay(Number(slider.value));
-  } else {
-    state.replay = null;
-    slider.classList.add("hidden");
-    document.body.classList.remove("replaying");
-    Panels.refilter(state);
-    await refresh(true);
-  }
+function replaying() { return document.body.classList.contains("replaying"); }
+
+async function enterReplay(round = state.world.round - 1) {
+  const slider = $("replay-round"), button = $("replay");
+  slider.max = String(state.world.round);
+  slider.value = String(Math.max(0, Math.min(round, state.world.round - 1)));
+  slider.classList.remove("hidden");
+  document.body.classList.add("replaying");
+  button.textContent = "back to live"; button.title = "Leave the replay and see the island now (Esc)";
+  try { await showReplay(Number(slider.value)); } catch { await leaveReplay(); }
 }
+
+async function leaveReplay() {
+  replayAsk++;  // an hour still loading is dropped
+  const button = $("replay");
+  state.replay = null;
+  state.replayWorld = null;
+  $("replay-round").classList.add("hidden");
+  document.body.classList.remove("replaying");
+  button.textContent = "replay"; button.title = "Look back at any past hour, rebuilt from the event log";
+  Panels.refilter(state);
+  renderClock();
+  await refresh(true);
+}
+
+async function toggleReplay() { return replaying() ? leaveReplay() : enterReplay(); }
 
 function showTab(name) {
   for (const t of ["live", "feed", "me"]) {
@@ -658,6 +676,7 @@ $("replay-round").oninput = (e) => showReplay(Number(e.target.value));
 $("play").onclick = () => {
   if (READ_ONLY) return;
   const resume = !!state.world.paused;
+  if (resume && replaying()) leaveReplay();  // resuming plays the live island
   Busy.press($("play"), resume, () => post(`/api/overseer/${resume ? "resume" : "pause"}`).then(() => refresh(false)));
 };
 $("speed").onchange = (e) => { if (READ_ONLY) return; post("/api/overseer/speed", { seconds_per_round: Number(e.target.value) }); };

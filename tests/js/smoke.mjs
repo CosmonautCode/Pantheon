@@ -113,6 +113,9 @@ if (which === "viewer") {
   if (fixtures["/api/world/replay"]) {
     try { await elements.replay.onclick(); await settle(); } catch (err) { errors.push(`replay: ${err.stack}`); }
     result.replayClock = elements.clock?.textContent;
+    try { await elements.replay.onclick(); await settle(); } catch (err) { errors.push(`replay end: ${err.stack}`); }
+    result.replayLeft = { clock: elements.clock?.textContent, button: elements.replay.textContent,
+      bar: elements["replay-round"].classList.contains("hidden"), body: document.body.classList.contains("replaying") };
   }
   result.badges = elements.badges?.innerHTML.split('class="badge').length - 1;
   result.clock = elements.clock?.textContent;

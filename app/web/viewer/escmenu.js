@@ -92,6 +92,7 @@
     if (e.key !== "Escape" || e.repeat) return;
     const card = document.getElementById("card");
     if (!veil && card && !card.classList.contains("hidden")) return;  // Esc closes a card first
+    if (!veil && window.Viewer?.replaying()) return window.Viewer.leaveReplay();  // then a replay
     if (!veil) return open();
     // On a page of the menu (AI, Settings, Load, Save), Esc goes back one layer to PAUSED.
     const box = document.getElementById("esc-box");

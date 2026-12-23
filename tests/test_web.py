@@ -49,7 +49,7 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     with TestClient(create_app()) as client:
         fixtures = {p: client.get(p).json() for p in PATHS}
     for key in ("/api/world", "/api/world?include_map=false"):
-        fixtures[key].update(night=True, boat=True, hour=23)  # draw the night and the boat
+        fixtures[key].update(night=True, boat=True, hour=23, round=3)  # night, boat, past hours
     fixtures["/api/overseer/where"] = {"place": "square"}
     assert fixtures["/api/world/ending"] == {"ended": False}
     fixtures["/api/world/ending"] = ENDED
@@ -61,6 +61,9 @@ def test_the_viewer_and_the_desk_render_without_errors(settings, fake, monkeypat
     assert viewer["hiddenCanvasPreserved"]
     assert viewer["calls"]["fill"] > 48 * 32  # every tile, then buildings and villagers
     assert viewer["badges"] == 18 and viewer["replayClock"].startswith("REPLAY | Day 1")
+    left = viewer["replayLeft"]  # replay ends cleanly: no outline, no bar, the live clock
+    assert left["bar"] and not left["body"] and left["button"] == "replay"
+    assert not left["clock"].startswith("REPLAY")
     desk = _run("desk", path)
     assert desk["errors"] == []
     assert all(size > 50 for name, size in desk["pages"].items() if name != "World")
