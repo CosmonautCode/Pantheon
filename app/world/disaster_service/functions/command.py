@@ -1,4 +1,4 @@
-"""The governor commands the Mainland's people (doc 35 section 2c): who tells them that help has
+"""The governor commands Altis's people (doc 35 section 2c): who tells them that help has
 come, and the tools to direct the crews and to send them home. Soldiers take their orders with
 ``order_troops`` (``troops.py``)."""
 
@@ -30,9 +30,9 @@ def alert(kind: str, round_no: int) -> dict[str, str]:
     if body is None or body.is_dead or body.status in ("zombie", "away"):
         return {}
     if kind not in _HOW:
-        text = f"The Mainland has sent {kind}: it is for the island, to share as you see fit."
+        text = f"Altis has sent {kind}: it is for the island, to share as you see fit."
     else:
-        text = (f"The Mainland has sent {kind}. They are under your control. Direct them "
+        text = (f"Altis has sent {kind}. They are under your control. Direct them "
                 f"({_HOW[kind]}) or send them away (dismiss_aid).")  # fmt: skip
     events.append(round_no, "aid_alert", actor="mainland", target=governor, public=False,
                   text=text, data={"kind": kind})  # fmt: skip
@@ -50,11 +50,11 @@ def _crews() -> list[dict]:
 
 def _refuse_unless_governor(slug: str) -> None:
     if town.holder("mayor") != slug:
-        raise Refused("The Mainland's people take orders only from the governor.")
+        raise Refused("Altis's people take orders only from the governor.")
 
 
 async def direct_aid(ctx: RunContext[TurnRun], kind: str, place: str) -> str:
-    """As governor: send the Mainland's medics or firefighters to a place. They work there
+    """As governor: send Altis's medics or firefighters to a place. They work there
     first, then go wherever else they are needed. (Soldiers: order_troops.)
 
     Args:
@@ -74,13 +74,13 @@ async def direct_aid(ctx: RunContext[TurnRun], kind: str, place: str) -> str:
     if not flights.direct(kind, target):
         raise Refused(f"There are no {kind} here to direct.")
     name = maps.place(target).name
-    events.record(run, "aid_directed", f"Governor {agents.name_of(run.slug)} sent the Mainland's "
+    events.record(run, "aid_directed", f"Governor {agents.name_of(run.slug)} sent Altis's "
                   f"{kind} to {name}.", data={"reach": "village"})  # fmt: skip
     return f"The {kind} set off for {name}."
 
 
 async def dismiss_aid(ctx: RunContext[TurnRun], kind: str) -> str:
-    """As governor: send the Mainland's people home. They walk back to their helicopter and fly
+    """As governor: send Altis's people home. They walk back to their helicopter and fly
     off.
 
     Args:
@@ -108,7 +108,7 @@ def todo(slug: str) -> list[str]:
     for crew in crews:
         places = {v["place"] for v in people if v["flight"] == crew["id"]}
         at = ", ".join(sorted(p.name for key in places if (p := maps.place(key))))
-        lines.append(f"The Mainland's {crew['kind']} are under your control, now at {at}: "
+        lines.append(f"Altis's {crew['kind']} are under your control, now at {at}: "
                      f"{_HOW[crew['kind']]}; dismiss_aid sends them home.")  # fmt: skip
     return lines
 

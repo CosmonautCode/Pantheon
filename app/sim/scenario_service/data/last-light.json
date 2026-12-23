@@ -1,13 +1,13 @@
 {
  "key": "last-light", "label": "Last Light",
  "tagline": "A bite on the island, and three days until the helicopter.",
- "story": "Somebody on the island has been bitten, and by the second night it will be more than one. The Mainland knows, and its soldiers land on day 3 at 07:00. Until then the villagers have their houses, their tools and each other. Watch who hides, who helps and who runs.",
+ "story": "Somebody on the island has been bitten, and by the second night it will be more than one. Altis knows, and its soldiers land on day 3 at 07:00. Until then the villagers have their houses, their tools and each other. Watch who hides, who helps and who runs.",
  "seed": 41, "days": 3, "end_hour": 8,
  "villagers": ["mira", "jonas", "odette", "rex", "tilly", "silas", "bram", "cyrus", "nell", "rosa"],
  "values": {"DIRECTOR": "off"},
  "steps": [
   {"title": "The first bite", "day": 1, "hour": 18, "action": "outbreak", "params": {"agent": "silas", "message": "Silas came back from the shore with a bite on his arm, and his eyes are wrong."}},
-  {"title": "Word from the Mainland", "day": 1, "hour": 20, "action": "announce", "params": {"style": "overseer", "message": "The Mainland has heard. Soldiers land on day 3 at 07:00. Bar your doors, stay together, and stay alive."}},
+  {"title": "Word from Altis", "day": 1, "hour": 20, "action": "announce", "params": {"style": "overseer", "message": "Altis has heard. Soldiers land on day 3 at 07:00. Bar your doors, stay together, and stay alive."}},
   {"title": "The helicopter", "day": 3, "hour": 7, "action": "send_aid", "params": {"key": "soldiers", "message": "The helicopter is here."}}
  ],
  "powers": ["thought", "announce", "message"]

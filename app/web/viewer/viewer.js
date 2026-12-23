@@ -367,7 +367,7 @@ function objects(now) {
     Paths.step(a, now);
     list.push([atDoorDepth(a) + 0.05, () => (a.anchor = Life.villager(ctx, a, now))]);
   }
-  // Doc 35: the Mainland's people, the food crate and the helicopter.
+  // Doc 35: Altis's people, the food crate and the helicopter.
   const w = state.world;
   Heli.update(w.flights, now);
   Crew.update(w, state.places, now);

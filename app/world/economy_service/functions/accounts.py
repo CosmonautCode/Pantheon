@@ -1,12 +1,12 @@
 """The closed economy (plan 15): every euro moves between accounts. Only money that crosses
 the island's edge (imports, exports, the Overseer's gifts and fines) is recorded as a money
 flow; transfers inside the island are not. Accounts are villagers
-(their cash), the Treasury, the Bank's reserve and the Mainland, the one account outside the
+(their cash), the Treasury, the Bank's reserve and Altis, the one account outside the
 island, reached only through the boat (and the Overseer's gifts, logged as from it). Each shop has
 a till, an account of its own (``tills.py``).
 
 ``pay`` is the one way money moves. ``sale`` is a payment for goods or work, taxed at the
-nation's tax rate. Trade with the Mainland is taxed by customs and counted each day.
+nation's tax rate. Trade with Altis is taxed by customs and counted each day.
 """
 
 from __future__ import annotations
@@ -115,7 +115,7 @@ def _day_key(round_no: int) -> str:
 
 
 def flows(round_no: int) -> dict[str, int]:
-    """Trade with the Mainland on ``round_no``'s day: imports, exports, customs, gifts."""
+    """Trade with Altis on ``round_no``'s day: imports, exports, customs, gifts."""
     return {"imports": 0, "exports": 0, "customs": 0, "gifts": 0,
             **json.loads(world_state.get(_day_key(round_no)) or "{}")}  # fmt: skip
 
@@ -128,7 +128,7 @@ def _count(round_no: int, **add: int) -> None:
 
 
 def import_purchase(buyer: str, price: int, round_no: int, why: str) -> int:
-    """Buy from the Mainland: the price leaves the island, customs duty goes to the Treasury.
+    """Buy from Altis: the price leaves the island, customs duty goes to the Treasury.
     Returns the total paid."""
     duty = round(price * float(econ_rules.get()["import_duty"]) / 100)
     pay(buyer, MAINLAND, price, why)
@@ -139,7 +139,7 @@ def import_purchase(buyer: str, price: int, round_no: int, why: str) -> int:
 
 
 def export_sale(seller: str, price: int, round_no: int, why: str) -> int:
-    """Sell to the Mainland: the price enters the island, export duty goes to the Treasury.
+    """Sell to Altis: the price enters the island, export duty goes to the Treasury.
     Returns what the seller keeps."""
     duty = round(price * float(econ_rules.get()["export_duty"]) / 100)
     _in(seller, price)

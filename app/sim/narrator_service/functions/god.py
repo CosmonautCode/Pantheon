@@ -56,7 +56,7 @@ def money(round_no: int, amount: int, agent: str | None, message: str, treasury:
     if treasury and amount > 0 and economy.treasury() < amount * len(slugs):
         raise ValueError("the Treasury cannot pay that")
     for slug in slugs:
-        if amount > 0:  # from the Treasury, or else a gift from the Mainland (counted as such)
+        if amount > 0:  # from the Treasury, or else a gift from Altis (counted as such)
             economy.pay("treasury" if treasury else "mainland", slug, amount, "Themis")
         else:
             taken = min(-amount, bodies.get(slug).credits)

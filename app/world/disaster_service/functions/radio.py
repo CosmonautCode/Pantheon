@@ -31,17 +31,17 @@ def orders() -> list[dict]:
 
 
 async def radio_order(ctx: RunContext[TurnRun], item: str, count: int) -> str:
-    """Order goods from the Mainland by radio. They come on the next boat (06:00) and are handed
+    """Order goods from Altis by radio. They come on the next boat (06:00) and are handed
     to you there. You pay now: the wholesale price plus a 20% radio fee.
 
     Args:
-        item: What (anything the Mainland sells: tea, medicine, parts, construction material ...).
+        item: What (anything Altis sells: tea, medicine, parts, construction material ...).
         count: How many (1 to 10).
     """
     run = ctx.deps
     kind = get_item_manager().known(item)
     if kind is None or kind in _NOT_BY_RADIO:
-        raise Refused(f"The Mainland does not send {item} by order.")
+        raise Refused(f"Altis does not send {item} by order.")
     count = max(1, min(10, int(count)))
     price = round(get_item_manager().wholesale_price(kind) * FEE) * count
     get_economy_manager().pay(run.slug, "mainland", price, f"A radio order of {kind}")

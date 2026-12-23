@@ -1,4 +1,4 @@
-"""Facade of the disaster domain: fires and insurance, the Radio Station, aid from the Mainland
+"""Facade of the disaster domain: fires and insurance, the Radio Station, aid from Altis
 (responders and soldiers), evacuation and the outbreak (doc 35)."""
 
 from __future__ import annotations

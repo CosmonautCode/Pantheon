@@ -1,4 +1,4 @@
-"""Soldiers from the Mainland (doc 35 section 2c, Q2c-1): four soldiers with rifles who follow
+"""Soldiers from Altis (doc 35 section 2c, Q2c-1): four soldiers with rifles who follow
 the governor's orders (the ruler's, in a dictatorship) for 48 hours.
 
 Unless ordered otherwise they spread out, one at each of the busiest places. Orders: spread out,
@@ -48,7 +48,7 @@ def _soldiers() -> list[dict]:
 
 
 async def order_troops(ctx: RunContext[TurnRun], order: str, target: str) -> str:
-    """As governor: order the Mainland's soldiers. spread (target: "all": one at each of the
+    """As governor: order Altis's soldiers. spread (target: "all": one at each of the
     busiest places), patrol (a place), guard (a place), arrest (a villager: they split up at
     once to search for them),
     enforce_curfew (target: "night"), clear (a place: shoot the zombies there), or shoot (a

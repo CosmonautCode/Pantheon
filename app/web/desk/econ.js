@@ -36,7 +36,7 @@
       <div class="m-head"><h3>Money on the island</h3><span class="m-total" title="All money on the island">${gbp(m.total)}</span></div>
       <div class="m-bar" title="Who holds the money">${parts.map(([n, v, c]) => `<i style="width:${share(v)}%;background:${c}" title="${n}: ${gbp(v)} (${Math.round(share(v))}%)"></i>`).join("")}</div>
       <div class="m-legend">${parts.map(([n, v, c]) => `<span><i style="background:${c}"></i>${n} <b>${gbp(v)}</b> <span class="muted">${Math.round(share(v))}%</span></span>`).join("")}</div>
-      <h4>Trade with the Mainland today</h4>
+      <h4>Trade with Altis today</h4>
       <div class="m-stats">
         ${stat(gbp(m.imports), "imports", "Spent on goods from the boat: money leaving the island")}
         ${stat(gbp(m.exports), "exports", "Earned selling to the boat: money arriving")}

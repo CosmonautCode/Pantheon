@@ -1,4 +1,4 @@
-"""What our governor can do about the other island, and what the radio brings in."""
+"""What our governor can do about other nations (Malden and Altis), and what the radio brings in."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import village_time
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import events, town
-from app.world.neighbour_service.functions import letters, treaties
+from app.world.neighbour_service.functions import altis_letters, letters, treaties
 from app.world.neighbour_service.functions import state as store
 
 __all__ = ["TOOLS", "answer_letter", "contact", "end_treaty", "flags", "offer_treaty", "todo"]
@@ -16,52 +16,77 @@ _MAYOR = frozenset({"office:mayor", "neighbour"})
 _WHERE = frozenset({"town_hall", "radio_station"})
 
 
-def _kind(text: str) -> str:
-    found = next((k for k in treaties.KINDS if k in text.strip().lower()), None)
+def _nation(text: str) -> str:
+    found = next((n for n in store.NATIONS if n in text.strip().lower()), None)
     if found is None:
-        raise Refused(f"A treaty is one of: {', '.join(treaties.KINDS)}.")
+        raise Refused("Say which nation: malden or altis.")
     return found
 
 
-async def answer_letter(ctx: RunContext[TurnRun], agree: bool) -> str:
-    """As governor: answer the letter from the other island.
+def _kind(text: str, nation: str) -> str:
+    kinds = treaties.kinds_of(nation)
+    found = next((k for k in kinds if k in text.strip().lower()), None)
+    if found is None:
+        raise Refused(f"A treaty with {nation.title()} is one of: {', '.join(kinds)}.")
+    return found
+
+
+_ANSWER = {"malden": letters.answer, "altis": altis_letters.answer}
+
+
+def _waiting() -> list[str]:
+    return [n for n in store.NATIONS if store.load(n)["letter"]]
+
+
+async def answer_letter(ctx: RunContext[TurnRun], agree: bool, nation: str = "") -> str:
+    """As governor: answer the letter that waits from another nation.
 
     Args:
         agree: True to do what they ask, false to refuse.
+        nation: malden or altis (needed only when both have written).
     """
-    state = store.load()
-    text = letters.answer(state, agree, ctx.deps.round)
+    waiting = _waiting()
+    who = _nation(nation) if nation.strip() else waiting[0] if len(waiting) == 1 else None
+    if who is None:
+        raise Refused("Letters wait from Malden and from Altis. Say which: malden or altis.")
+    state = store.load(who)
+    text = _ANSWER[who](state, agree, ctx.deps.round)
     store.save(state)
     return text
 
 
-async def offer_treaty(ctx: RunContext[TurnRun], kind: str) -> str:
-    """As governor: offer the other island a treaty. trade: no tariffs, cheaper goods and better
-    prices. aid: each helps the other in need. fishing: they pay €10 a day to fish our water.
+async def offer_treaty(ctx: RunContext[TurnRun], nation: str, kind: str) -> str:
+    """As governor: offer a nation a treaty. Malden: trade (no tariffs, cheaper goods, better
+    prices), aid (each helps the other in need) or fishing (they pay €10 a day to fish our water).
+    Altis: aid (its help a fifth cheaper) or trade (goods 10% cheaper, ours 10% dearer).
 
     Args:
-        kind: trade, aid or fishing.
+        nation: malden or altis.
+        kind: the treaty, as above.
     """
-    kind, state = _kind(kind), store.load()
-    if kind in treaties.in_force():
-        raise Refused(f"The {kind} treaty is already in force.")
+    who = _nation(nation)
+    kind, state = _kind(kind, who), store.load(who)
+    if kind in treaties.in_force(who):
+        raise Refused(f"The {kind} treaty with {state['name']} is already in force.")
     if state["regard"] <= -30 or not treaties.takes(state, kind):
-        who = state["governor"]["name"]
-        return f"{who} of {state['name']} answers: not now. We do not know you well enough."
+        leader = state["governor"]["name"]
+        return f"{leader} of {state['name']} answers: not now. We do not know you well enough."
     treaties.sign(state, kind, ctx.deps.round)
     store.save(state)
     return f"They agree. The {kind} treaty with {state['name']} is signed."
 
 
-async def end_treaty(ctx: RunContext[TurnRun], kind: str) -> str:
-    """As governor: break a treaty with the other island. They will not like it.
+async def end_treaty(ctx: RunContext[TurnRun], nation: str, kind: str) -> str:
+    """As governor: break a treaty with a nation. They will not like it.
 
     Args:
-        kind: trade, aid or fishing.
+        nation: malden or altis.
+        kind: the treaty to end.
     """
-    kind, state = _kind(kind), store.load()
-    if kind not in treaties.in_force():
-        raise Refused(f"There is no {kind} treaty to end.")
+    who = _nation(nation)
+    kind, state = _kind(kind, who), store.load(who)
+    if kind not in treaties.in_force(who):
+        raise Refused(f"There is no {kind} treaty with {state['name']} to end.")
     treaties.end(state, kind, ctx.deps.round, by_us=True, why="Our governor ended it.")
     store.save(state)
     return f"The {kind} treaty is over."
@@ -85,7 +110,7 @@ def contact(run: TurnRun, message: str) -> str:
     feels = next(words for limit, words in _FEELS if state["regard"] < limit)
     trouble = f" They say {state['trouble']['words']}." if state["trouble"] else ""
     tariff = f" There is a tariff of {state['tariff']}%." if state["tariff"] else ""
-    return (f"{state['name']} answers. {feels}. {state['governor']['name']} governs "
+    return (f"{state['name']} answers. {feels}. Speaker {state['governor']['name']} leads "
             f"{state['people']} people there. They have food for {round(state['food'])} days."
             f"{trouble}{tariff}")  # fmt: skip
 
@@ -93,18 +118,20 @@ def contact(run: TurnRun, message: str) -> str:
 def flags(run: TurnRun) -> set[str]:
     if not store.active() or town.holder("mayor") != run.slug:
         return set()
-    return {"neighbour", "abroad_letter"} if store.load()["letter"] else {"neighbour"}
+    return {"neighbour", "abroad_letter"} if _waiting() else {"neighbour"}
 
 
 def todo(slug: str) -> list[str]:
-    """The governor alone reads the letter that waits."""
+    """The governor alone reads the letters that wait."""
     if not store.active() or town.holder("mayor") != slug:
         return []
-    letter = store.load()["letter"]
-    if not letter:
-        return []
-    return [f"LETTER FROM ABROAD: {letter['text']} Answer with answer_letter before "
-            f"{village_time.label(letter['until'])}."]  # fmt: skip
+    found = []
+    for nation in _waiting():
+        letter = store.load(nation)["letter"]
+        until = village_time.label(letter["until"])
+        found.append(f"LETTER FROM {nation.upper()}: {letter['text']} Answer with answer_letter "
+                     f"(nation {nation}) before {until}.")  # fmt: skip
+    return found
 
 
 TOOLS = (

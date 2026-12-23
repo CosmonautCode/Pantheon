@@ -1,4 +1,4 @@
-"""The Mainland's helicopters on the island (doc 35 section 2c). A helicopter waits where it
+"""Altis's helicopters on the island (doc 35 section 2c). A helicopter waits where it
 landed until its work is done: its crew of four gets out, walks to the job, works, walks back,
 boards, and only then does it fly off.
 
@@ -56,7 +56,7 @@ def _board(flight: dict, crew: list[dict], round_no: int, why: str) -> None:
     flight.update(phase="boarding", hold=landing + far + 1)
     if crew:
         events.append(round_no, "aid_returning", actor="mainland", place=flight["place"],
-                      text=f"{why} The Mainland's {flight['kind']} walk back to their "
+                      text=f"{why} Altis's {flight['kind']} walk back to their "
                       "helicopter.", data={"reach": "village"})  # fmt: skip
 
 
@@ -132,7 +132,7 @@ def tick(round_no: int, playing: bool = True) -> bool:
         elif flight["phase"] == "boarding":
             people = [v for v in people if v.get("flight") != flight["id"]]
             events.append(round_no, "aid_left", actor="mainland", place=flight["place"],
-                          text="The Mainland's helicopter takes off and flies home.",
+                          text="Altis's helicopter takes off and flies home.",
                           data={"reach": "village", "kind": flight["kind"]})  # fmt: skip
             changed = True
             continue

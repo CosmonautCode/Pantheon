@@ -81,11 +81,12 @@ def rumours() -> dict:
     return get_rumour_manager().page()
 
 
-@router.get("/neighbour")
-def neighbour() -> dict:
-    """Plan 39: the other island, the treaties and the history between us; ``null`` without one."""
+@router.get("/diplomacy")
+def diplomacy() -> dict:
+    """Plan 39: Malden and Altis, one card each, with the treaties and the history between us;
+    ``null`` in a world without them."""
     village = get_village_manager()
-    return {"neighbour": get_neighbour_manager().view(village.current_round())}
+    return {"nations": get_neighbour_manager().view(village.current_round())}
 
 
 @router.get("/town")

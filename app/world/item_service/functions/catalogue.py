@@ -52,6 +52,8 @@ ITEMS: dict[str, Item] = {
         Item("flowers", 1, "a bunch of wild flowers (a nice gift)"),
         Item("medicine", 5, "medicine", {"health": 10}, cures=True),
         Item("book", 3, "a book"),
+        Item("m16", 60, "an M16 rifle from Altis: whoever it is used on dies",
+             target={"health": -100}, consumed=False),
         Item("backpack", 12, "a sturdy pack that raises your carrying limit to 15 items"),
         Item("parts", 3, "useful parts for building"),
         Item(

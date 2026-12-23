@@ -61,7 +61,7 @@ class TurnManager:
 
     def start(self, default_speed: float) -> None:
         turn_clock.start(default_speed)
-        turn_missions.start()  # doc 35: the Mainland's helicopters work in real time
+        turn_missions.start()  # doc 35: Altis's helicopters work in real time
 
     async def stop(self) -> None:
         await turn_timelapse.stop()

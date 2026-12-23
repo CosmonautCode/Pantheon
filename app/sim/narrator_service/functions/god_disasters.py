@@ -57,7 +57,7 @@ def put_out_fire(round_no: int, place: str, message: str) -> int:
 
 
 def send_aid(round_no: int, key: str, message: str) -> int:
-    """Aid from the Mainland, free and at once (lands on the Square without a Helipad).
+    """Aid from Altis, free and at once (lands on the Square without a Helipad).
     The governor is alerted and decides: direct them, or send them away."""
     if key not in _AID:
         raise ValueError(f"aid is one of {', '.join(_AID)}")

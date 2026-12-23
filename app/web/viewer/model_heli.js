@@ -1,4 +1,4 @@
-// The craft, part 2: the Mainland helicopter, a light single-engine machine about 2.3 tiles
+// The craft, part 2: Altis helicopter, a light single-engine machine about 2.3 tiles
 // long with a 3.2-tile rotor. A faceted cabin with a glass nose, the engine cowling, a tapered
 // tail boom with its fin and stabiliser, skids, a rotor disc that lies flat in the camera's view,
 // and navigation lights. Livery by what it carries.

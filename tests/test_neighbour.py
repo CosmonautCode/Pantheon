@@ -1,5 +1,6 @@
-"""Plan 39, feature 13: the neighbouring island is a model of rules. Its letters, treaties and
-tariffs change what our boat trade costs, and a vote here can break a treaty there."""
+"""Plan 39, feature 13: Malden (once Kastri), the neighbouring island, is a model of rules. Its
+letters, treaties and tariffs change what our boat trade costs, and a vote here can break a treaty
+there."""
 
 from __future__ import annotations
 
@@ -70,7 +71,7 @@ def test_a_free_trade_treaty_makes_the_boat_cheaper_and_pays_us_more(world):
     _answer(True)
     assert items.wholesale_price("medicine") < before
     assert abroad.export_factor(10) > 1
-    assert "Free trade with Kastri" in " ".join(get_governance_manager().laws_text())
+    assert "Free trade with Malden" in " ".join(get_governance_manager().laws_text())
 
 
 async def test_a_vote_that_repeals_the_treaty_breaks_it_and_they_put_a_tariff_on_us(world):
@@ -116,7 +117,7 @@ async def test_only_the_governor_reads_the_letter_and_answers_it_in_a_turn(world
     town.set_office("mayor", "cyrus", 0)
     _letter("pact", regard=40)
     abroad = get_neighbour_manager()
-    assert "LETTER FROM ABROAD" in abroad.todo("cyrus")[0] and abroad.todo("mira") == []
+    assert "LETTER FROM MALDEN" in abroad.todo("cyrus")[0] and abroad.todo("mira") == []
     world.script["cyrus"] = [[call("answer_letter", agree=True)],
                              [call("end_turn", mood="fine", intention="carry on")]]  # fmt: skip
     await get_turn_manager().run_turn("cyrus", "regular", 4)

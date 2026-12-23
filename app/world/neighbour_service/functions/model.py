@@ -1,7 +1,8 @@
-"""The other island as numbers: its people, food, money and mood, and one day of its life. Nothing
-here touches our world, so the same seed always gives the same neighbour.
+"""Malden, the Free Traders' island, as numbers: its people, food, money and mood, and one day of
+its life. Nothing here touches our world, so the same seed always gives the same Malden.
 
-A governor's character decides what those numbers make them do:
+It is a trading republic of about two hundred people, led by an elected Speaker ("governor" in
+the code). The Speaker's character decides what those numbers make them do:
 greedy (tariffs and demands), proud (never asks, easily hurt), kind (gives and forgives) or
 wary (keeps away until you prove yourself).
 """
@@ -30,9 +31,10 @@ def _ruler(rng: Random, not_this: str = "") -> dict[str, str]:
 
 
 def first(rng: Random) -> dict[str, Any]:
-    """The neighbour on day 1."""
-    return {"name": "Kastri", "flag": rng.choice(_FLAGS), "governor": _ruler(rng),
-            "people": rng.randint(240, 420), "food": rng.randint(14, 30),
+    """Malden on day 1."""
+    return {"id": "malden", "name": "Malden", "full": "Malden Free Traders",
+            "flag": rng.choice(_FLAGS), "governor": _ruler(rng),
+            "people": rng.randint(180, 240), "food": rng.randint(14, 30),
             "money": rng.randint(600, 1600), "mood": rng.randint(50, 70),
             "regard": 0, "tariff": 0, "closed_until": 0, "trouble": None, "last_letter": 0,
             "letter": None, "signed": [], "arrivals": 0, "welcomed": 0, "history": []}  # fmt: skip

@@ -196,7 +196,7 @@ SEASON_DAYS = 8  # days in a season; a year is four. 0: no seasons (older saves)
 FIRST_SEASON = "spring"  # the season of day 1
 ANIMALS = True  # goats and hens at the Farm, pets, fishing trips (off for older saves)
 BUSINESSES = True  # shops have a till and an owner, and can be sold and lost (off for older saves)
-NEIGHBOUR = True  # the other island: letters, treaties and tariffs (off for older saves)
+NEIGHBOUR = True  # diplomacy: Malden and Altis, letters, treaties, events (off for older saves)
 # What a shift makes in each season, against the usual: spring, summer, autumn, winter.
 SEASON_YIELD = {"farm": [0.8, 1.3, 1.5, 0.3], "port": [1.0, 1.0, 1.0, 0.7]}
 # A log's hours and price, how many work and gathering give, and when the village pile is full.

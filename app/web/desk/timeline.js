@@ -14,7 +14,7 @@ const ACTIONS = {
   start_fire: ["building", "fire_level", "message"], put_out_fire: ["fire_place", "message"],  // doc 35
   send_aid: ["aid_key", "message"], outbreak: ["agent", "message"], cure_outbreak: ["message"],
 };
-const LABEL = { announce: "announcement", money: "money in or out", influence: "influence people", thought: "plant a thought", set_price: "change a price", close_place: "close a place", gift: "gifts", set_weather: "weather", set_condition: "building condition", world_event: "world event", start_fire: "start a fire", put_out_fire: "put out a fire", send_aid: "aid from the Mainland", outbreak: "zombie outbreak", cure_outbreak: "cure the outbreak" };
+const LABEL = { announce: "announcement", money: "money in or out", influence: "influence people", thought: "plant a thought", set_price: "change a price", close_place: "close a place", gift: "gifts", set_weather: "weather", set_condition: "building condition", world_event: "world event", start_fire: "start a fire", put_out_fire: "put out a fire", send_aid: "aid from Altis", outbreak: "zombie outbreak", cure_outbreak: "cure the outbreak" };
 const EVENT_KINDS = ["sold", "bought", "worked", "crafted", "fished", "harvested", "voted", "event_held", "said", "repaired", "stole", "punched", "treated", "helped"];
 const roundAt = (day, hour) => (day - 1) * 24 + hour - 6;
 const dayOf = (round) => Math.floor((6 + round) / 24) + 1;

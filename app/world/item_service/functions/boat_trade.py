@@ -1,4 +1,4 @@
-"""Trade with the Mainland, the island's only door (plan 15). The boat sells imports (money
+"""Trade with Altis, the island's only door (plan 15). The boat sells imports (money
 leaves the island) and buys exports (money comes in); customs on both go to the Treasury.
 While it is in, the Market trader may buy its cargo wholesale for his stall; he chooses what
 and how much."""
@@ -65,7 +65,8 @@ def _docked() -> None:
 def _asked(kind: str, share: float = 1.0) -> int:
     """What the boat asks now: the island price, and what the other island adds or takes off."""
     village = get_village_manager()
-    factor = get_neighbour_manager().import_factor(village.current_round())
+    food = catalogue.is_food(kind)  # a good harvest in Altis makes food cheaper
+    factor = get_neighbour_manager().import_factor(village.current_round(), food)
     return max(1, round(_base(kind) * share * factor))
 
 
@@ -135,7 +136,7 @@ def trader_todo(slug: str, round_no: int) -> list[str]:
 
 async def buy_from_boat(ctx: RunContext[TurnRun], item: str) -> str:
     """Buy an import from the boat while it is docked (06:00 to 09:00). The price goes to the
-    Mainland and customs duty to the Treasury.
+    Altis and customs duty to the Treasury.
 
     Args:
         item: What to buy (what is left of its cargo, or the trader's special goods).
@@ -170,7 +171,7 @@ def _sold_today(round_no: int) -> int:
 
 
 async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
-    """Sell your goods to the boat for the Mainland (fish, produce, crafts, paintings). Money
+    """Sell your goods to the boat for Altis (fish, produce, crafts, paintings). Money
     comes into the island; export duty goes to the Treasury.
 
     Args:
@@ -200,7 +201,7 @@ async def sell_to_boat(ctx: RunContext[TurnRun], item: str) -> str:
     events.record(
         run, "exported", f"{agents.name_of(run.slug).split()[0]} sold a {found.kind} to the boat."
     )
-    return f"Sold to the Mainland. You keep €{kept} after export duty."
+    return f"Sold to Altis. You keep €{kept} after export duty."
 
 
 TOOLS = (

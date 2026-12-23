@@ -1,8 +1,9 @@
-"""Treaties between the two islands. A treaty is a law of ours, so a vote can repeal it like any
-other, and then it is broken. What they do to prices is here too.
+"""Treaties with another nation. A treaty is a law of ours, so a vote can repeal it like any other,
+and then it is broken. Each law names its nation (a law from before Altis names none: Malden).
 
-trade: no tariffs, imports 20% cheaper and exports 20% dearer. aid: each helps the other in need.
-fishing: they pay for the right to fish our side of the border.
+Malden: trade (no tariffs, imports 20% cheaper, exports 20% dearer), aid (each helps the other in
+need) and fishing (they pay to fish our side). Altis: aid (its help a fifth cheaper) and trade
+(imports 10% cheaper, exports 10% dearer); those prices are in ``altis.py``.
 """
 
 from __future__ import annotations
@@ -13,8 +14,8 @@ from app.foundation.database_service.repositories import town
 from app.world.economy_service import get_economy_manager
 from app.world.neighbour_service.functions import state as store
 
-__all__ = ["KINDS", "daily", "end", "export_factor", "import_factor", "in_force",
-           "notice_broken", "sign", "takes"]  # fmt: skip
+__all__ = ["ALTIS_KINDS", "KINDS", "daily", "end", "export_factor", "import_factor", "in_force",
+           "kinds_of", "notice_broken", "sign", "takes"]  # fmt: skip
 
 FISHING_PAY = 10  # euros a day
 KINDS = {
@@ -22,17 +23,29 @@ KINDS = {
     "aid": "The islands help each other: when one is in need, the other sends what it can.",
     "fishing": "A fishing border: boats from {name} may fish on our side, and pay for it.",
 }
-_NEEDS = {"trade": 0, "aid": 20, "fishing": -10}  # the regard they ask before they sign
+ALTIS_KINDS = {
+    "aid": "Help in need from {name}: its help costs a fifth less.",
+    "trade": "Trade with {name}: goods from the boat 10% cheaper, ours sold 10% dearer.",
+}
+_NEEDS = {"trade": -10, "aid": 20, "fishing": -10}  # Malden: trade comes easy to Free Traders
+_ALTIS_NEEDS = {"aid": 25, "trade": 50}  # Cooperative, Friendly
 _WARY = 15  # and what a wary governor asks on top
 
 
-def in_force() -> dict[str, int]:
-    """The treaties that hold now, and the law each is."""
-    return {law["data"]["treaty"]: law["id"] for law in town.laws_of("treaty")}
+def kinds_of(nation: str) -> dict[str, str]:
+    return ALTIS_KINDS if nation == "altis" else KINDS
+
+
+def in_force(nation: str = "malden") -> dict[str, int]:
+    """The treaties with ``nation`` that hold now, and the law each is."""
+    return {law["data"]["treaty"]: law["id"] for law in town.laws_of("treaty")
+            if law["data"].get("nation", "malden") == nation}  # fmt: skip
 
 
 def takes(state: dict[str, Any], kind: str) -> bool:
-    """Whether their governor would sign this."""
+    """Whether they would sign this."""
+    if state["id"] == "altis":
+        return state["regard"] >= _ALTIS_NEEDS[kind]
     character = state["governor"]["character"]
     if character == "greedy" and kind == "aid":
         return False
@@ -40,10 +53,10 @@ def takes(state: dict[str, Any], kind: str) -> bool:
 
 
 def sign(state: dict[str, Any], kind: str, round_no: int) -> None:
-    text = KINDS[kind].format(name=state["name"])
-    town.add_law(None, "treaty", text, {"treaty": kind}, round_no)
+    text = kinds_of(state["id"])[kind].format(name=state["name"])
+    town.add_law(None, "treaty", text, {"treaty": kind, "nation": state["id"]}, round_no)
     state["signed"] = sorted({*state["signed"], kind})
-    if kind == "trade":
+    if kind == "trade" and "tariff" in state:
         state["tariff"] = 0
     store.change_regard(state, 15)
     store.tell(state, round_no, "treaty_signed", f"A treaty with {state['name']} is signed. {text}",
@@ -52,13 +65,13 @@ def sign(state: dict[str, Any], kind: str, round_no: int) -> None:
 
 def end(state: dict[str, Any], kind: str, round_no: int, *, by_us: bool, why: str) -> None:
     """It is broken by one side; the one who is left thinks less of the other."""
-    law = in_force().get(kind)
+    law = in_force(state["id"]).get(kind)
     if law:
         town.end_law(law)
     state["signed"] = [k for k in state["signed"] if k != kind]
     if by_us:
-        store.change_regard(state, -45 if state["governor"]["character"] == "proud" else -30)
-        if kind == "trade":
+        store.change_regard(state, -45 if state["governor"].get("character") == "proud" else -30)
+        if kind == "trade" and state["id"] == "malden":
             state["tariff"] = 25
     store.tell(state, round_no, "treaty_broken", f"The {kind} treaty with {state['name']} is "
                f"broken. {why}", treaty=kind, by_us=by_us)  # fmt: skip
@@ -66,7 +79,7 @@ def end(state: dict[str, Any], kind: str, round_no: int, *, by_us: bool, why: st
 
 def notice_broken(state: dict[str, Any], round_no: int) -> None:
     """A treaty they signed is no longer our law: the village repealed it."""
-    held = in_force()
+    held = in_force(state["id"])
     for kind in [k for k in state["signed"] if k not in held]:
         end(state, kind, round_no, by_us=True, why="The village repealed it.")
 

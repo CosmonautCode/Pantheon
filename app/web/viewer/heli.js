@@ -1,4 +1,4 @@
-// The Helipad and the Mainland's helicopters (doc 35, section 2c). The server lists the flights
+// The Helipad and Altis's helicopters (doc 35, section 2c). The server lists the flights
 // on the island (world.flights). A new one flies in from the sea and lands; it waits, rotor still,
 // while its crew works (crew.js); when the server takes it off the list its crew is aboard, and
 // it spins up and flies away.

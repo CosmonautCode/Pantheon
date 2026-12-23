@@ -151,3 +151,34 @@
 .chamber .r-help, .chamber .r-unit, .chamber .muted { color: var(--dim); }
 
 @container (max-width: 1000px) { .ch-hall { padding-left: 80px; padding-right: 80px; } .ch-side { display: none; } }
+
+/* Diplomacy (plan 39): one stone panel per nation, the relation as a bar of seven levels. */
+.dp-grid { flex: 1 1 0; min-height: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr); gap: clamp(12px, 1.8cqw, 28px); }
+.dp-card .cv-scroll { display: flex; flex-direction: column; gap: 6px; padding-right: 4px; font-size: 13px; }
+.dp-card h4 { margin: 12px 0 2px; font-family: Georgia, "Times New Roman", serif; font-size: 11px; font-weight: 400;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); }
+.dp-card p { margin: 0; line-height: 1.5; }
+.dp-dim { color: var(--dim); }
+.dp-head { display: flex; align-items: center; gap: 12px; }
+.dp-flag svg { display: block; width: 54px; height: 36px; border: 1px solid var(--line); border-radius: 3px; }
+.dp-rel { margin: 8px 0 4px; cursor: help; }
+.dp-rel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.dp-rel-head b { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.dp-rel-head span { color: var(--dim); font-variant-numeric: tabular-nums; }
+.dp-bar { position: relative; display: flex; gap: 2px; height: 10px; }
+.dp-bar i { border-radius: 2px; background: var(--c); opacity: 0.32; }
+.dp-bar i.on { opacity: 1; }
+.dp-mark { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--gold-2);
+  border: 1px solid var(--stone); }
+.dp-ends { display: flex; justify-content: space-between; margin-top: 3px; font-size: 11px; color: var(--dim); }
+.dp-table { width: 100%; border-collapse: collapse; background: none; }
+.dp-table th, .dp-table td { padding: 5px 6px; text-align: left; vertical-align: top; background: none; border-bottom: 1px solid var(--line); }
+.dp-table th { width: 38%; font-weight: 600; color: var(--dim); }
+.dp-event { display: block; margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(201, 164, 92, 0.12); color: var(--gold-2); }
+.dp-letter { padding: 10px 12px; border-radius: 8px; background: #ece3cf; color: #2d2416; font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px; line-height: 1.5; }
+.dp-hist { list-style: none; margin: 0; padding: 0; }
+.dp-hist li { padding: 6px 0; border-bottom: 1px solid var(--line); line-height: 1.45; }
+.dp-hist .cv-when { margin-right: 6px; }
+@container (max-width: 900px) { .dp-grid { grid-template-columns: 1fr; grid-template-rows: auto; } }

@@ -1,5 +1,5 @@
 """People from the other island come ashore (plan 39): real villagers, through the same door as any
-newcomer. With nobody left in the library to play them, they travel on to the Mainland."""
+newcomer. With nobody left in the library to play them, they travel on to Altis."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ async def on_round(round_no: int) -> None:
         waiting = newcomer.candidates(own.LIBRARY_DIR)
         if not waiting:
             events.append(round_no, "abroad_news", actor="neighbour", place="port",
-                          text="The people from the other island travel on to the Mainland.",
+                          text="The people from the other island travel on to Altis.",
                           data={"reach": "village"})  # fmt: skip
             return
         who = seeded.rng(village.seed(), round_no, "migrant", str(n)).choice(waiting)

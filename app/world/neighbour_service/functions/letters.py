@@ -62,7 +62,8 @@ def open_one(state: dict[str, Any], round_no: int) -> None:
         state["trouble"]["asked"] = True
     amount = DEMAND if kind == "demand" else AID
     text = _TEXT[kind].format(
-        governor=state["governor"]["name"], name=state["name"], food=round(state["food"]),
+        governor=f"Speaker {state['governor']['name']}", name=state["name"],
+        food=round(state["food"]),
         money=state["money"], people=state["people"], amount=amount, count=REFUGEES,
         trouble=(state["trouble"] or {}).get("words", ""),
     )  # fmt: skip

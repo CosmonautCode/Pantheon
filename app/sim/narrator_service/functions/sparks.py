@@ -134,17 +134,17 @@ def _storm(_rng: random.Random, round_no: int) -> str | None:
 
 
 def _letter(rng: random.Random, round_no: int) -> str | None:
-    """A letter from the Mainland: a small inheritance, or an old bill."""
+    """A letter from Altis: a small inheritance, or an old bill."""
     people = _people()
     if not people:
         return None
     body, good = rng.choice(people), rng.random() < 0.5
     if good:
         get_economy_manager().pay("mainland", body.slug, 30, "An inheritance")
-        text = "A letter from the Mainland: an aunt you hardly knew left you €30."
+        text = "A letter from Altis: an aunt you hardly knew left you €30."
     else:
         get_economy_manager().add_debt(body.slug, 20)
-        text = ("A letter from the Mainland: an old bill in your name, €20. The Treasury pays it "
+        text = ("A letter from Altis: an old bill in your name, €20. The Treasury pays it "
                 "for now, and you owe the Treasury.")  # fmt: skip
         get_economy_manager().pay("treasury", "mainland", 20, "An old bill")
     _tell(round_no, "world_letter", text, target=body.slug, public=False)
@@ -205,10 +205,10 @@ def _healer(_rng: random.Random, round_no: int) -> str | None:
 def _aid(_rng: random.Random, round_no: int) -> str | None:
     if get_economy_manager().treasury() >= 300:
         return None
-    get_economy_manager().pay("mainland", "treasury", 150, "A collection on the Mainland")
-    _tell(round_no, "world_collection", "The Mainland heard how hard things are here. A "
+    get_economy_manager().pay("mainland", "treasury", 150, "A collection on Altis")
+    _tell(round_no, "world_collection", "Altis heard how hard things are here. A "
           "collection of €150 reached the Treasury.")  # fmt: skip
-    return "the Mainland sent €150"
+    return "Altis sent €150"
 
 
 SPARKS = (

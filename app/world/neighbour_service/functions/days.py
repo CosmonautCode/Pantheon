@@ -1,4 +1,5 @@
-"""The neighbour's day, at 05:00, before our boat comes in: their figures move, and they act."""
+"""Each nation's day, at 05:00, before our boat comes in: Malden's figures move and it acts, and
+Altis has its day and its letters."""
 
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ from app.foundation.common_service import seeded, village_time
 from app.foundation.database_service.repositories import events, world_state
 from app.world.economy_service import get_economy_manager
 from app.world.map_service import get_map_manager
-from app.world.neighbour_service.functions import letters, model, treaties
+from app.world.neighbour_service.functions import altis, altis_letters, letters, model, treaties
 from app.world.neighbour_service.functions import state as store
 
 __all__ = ["HOUR", "on_round", "take_arrivals"]
@@ -61,6 +62,17 @@ def on_round(round_no: int) -> None:
     _act(state, round_no)
     letters.expire(state, round_no)
     letters.open_one(state, round_no)
+    store.save(state)
+    _altis(round_no)
+
+
+def _altis(round_no: int) -> None:
+    state = store.load("altis")
+    rng = seeded.rng(world_state.get_int("seed", 7), round_no, "altis")
+    treaties.notice_broken(state, round_no)
+    altis.day(state, round_no, rng)
+    altis_letters.expire(state, round_no)
+    altis_letters.open_one(state, round_no, rng)
     store.save(state)
 
 

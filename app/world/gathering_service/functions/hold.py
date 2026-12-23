@@ -50,7 +50,7 @@ def _ties(event: dict, there: list[Body], round_no: int) -> None:
 
 
 def _feast(there: list[Body]) -> str:
-    """The Treasury buys food from the Mainland, if it is not poor."""
+    """The Treasury buys food from Altis, if it is not poor."""
     economy, cost = get_economy_manager(), _FOOD * len(there)
     if not there or economy.treasury() < _RICH:
         return " Everyone brought what they had."

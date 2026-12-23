@@ -1,4 +1,4 @@
-// The Mainland's people and the zombies (the user's designs of 2026-12-19) on the detailed
+// Altis's people and the zombies (the user's designs of 2026-12-19) on the detailed
 // villager figure (model_people.js), with their kit drawn over it in the figure's own frame (y up
 // from the feet, x to its front side): firefighters in navy turnout gear with a helmet, a tank and
 // a hose; medics in white and red with a trauma bag, who kneel at work; soldiers in camouflage

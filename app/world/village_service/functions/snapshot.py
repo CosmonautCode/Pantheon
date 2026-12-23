@@ -37,7 +37,7 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
         },  # fmt: skip
         "agents": [b.model_dump() for b in bodies.all_bodies()],
     }
-    # doc 35: the Mainland's people, the helicopter's last landing and the outbreak (kept by
+    # doc 35: Altis's people, the helicopter's last landing and the outbreak (kept by
     # the disaster domain in world_state; read here, so the village does not import it)
     data["visitors"] = json.loads(world_state.get("visitors") or "[]")
     data["flights"] = json.loads(world_state.get("flights") or "[]")  # helicopters on the ground
@@ -68,10 +68,13 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
     return data
 
 
+_BUILT_IN_GUNS = ("m16",)  # the item catalogue's own: Altis's rifles (diplomacy)
+
+
 def _guns() -> list[str]:
     """The item kinds that kill when used on someone."""
-    return [i["kind"] for i in custom_items.all_items()
-            if i["target_effects"].get("health", 0) <= -100]  # fmt: skip
+    return [*_BUILT_IN_GUNS, *(i["kind"] for i in custom_items.all_items()
+                               if i["target_effects"].get("health", 0) <= -100)]  # fmt: skip
 
 
 def _place_states(maps: Any, round_no: int, weather: str, shut: frozenset[str]) -> dict:
