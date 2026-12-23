@@ -1,5 +1,8 @@
 """Building tools (doc 35 section 2): the foreman picks the site, anyone delivers materials and
-works at the site for the contract's wage. Offered only while a contract is open."""
+works at the site for the contract's wage. Offered only while a contract is open. Delivering and
+building are offered anywhere while a site is being built, not only to a villager who starts the
+hour at it (the user's report of 2026-12-23): a villager who walks to the site during the hour
+can use them at once. Away from a site they say where the sites are."""
 
 from __future__ import annotations
 
@@ -8,7 +11,13 @@ from pydantic_ai import RunContext
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused, ToolDef, TurnRun
 from app.foundation.database_service.repositories import bodies, events, items
-from app.world.construction_service.functions import contracts, kinds, overlap, place_add
+from app.world.construction_service.functions import (
+    contracts,
+    kinds,
+    overlap,
+    place_add,
+    site_names,
+)
 
 __all__ = [
     "TOOLS", "build_here", "buildable_places", "check_contracts", "choose_site",
@@ -23,7 +32,10 @@ def _first(slug: str) -> str:
 def _here(run: TurnRun) -> dict:
     found = next((c for c in contracts.active() if c["site"] == run.place), None)
     if found is None:
-        raise Refused("There is no building site here.")
+        where = [f"{site_names.name(c)} ({c['chosen']['name']})" if c.get("chosen")
+                 else site_names.name(c) for c in contracts.active() if c["site"]]  # fmt: skip
+        hint = f" Go to one first: {' or '.join(where)}." if where else ""
+        raise Refused("There is no building site here." + hint)
     return found
 
 
@@ -38,11 +50,14 @@ async def check_contracts(ctx: RunContext[TurnRun]) -> str:
             lines.append(f"#{c['id']} {c['kind'].replace('_', ' ')}: the foreman must pick a "
                          f"site ({choices}).")  # fmt: skip
             continue
+        where = f" ({c['chosen']['name']})" if c.get("chosen") else ""
         lines.append(
-            f"#{c['id']} {c['kind'].replace('_', ' ')} at {c['site']}: "
-            f"{round(contracts.progress(c) * 100)}% built; material "
+            f"#{c['id']} {c['kind'].replace('_', ' ')} at {site_names.name(c)}{where}: "
+            f"{round(contracts.progress(c) * 100)}% built, work {have['hours']:g}/"
+            f"{need['hours']} hours, material "
             f"{have['construction_material']}/{need['construction_material']}, parts "
-            f"{have['parts']}/{need['parts']}; €{c['wage']} a day for builders."
+            f"{have['parts']}/{need['parts']}, €{c['wage']} a day for builders. "
+            f"{site_names.step(c)}"
         )
     return "\n".join(lines) or "Nothing is being built. buildable_places lists what can be."
 
@@ -104,8 +119,11 @@ async def deliver_materials(ctx: RunContext[TurnRun], item: str, count: int) -> 
     if not held:
         raise Refused(f"You carry no {kind.replace('_', ' ')}.")
     taken = contracts.deliver(contract, run.slug, kind, len(held))
+    if not taken and contract["have"][kind] >= contract["need"][kind]:
+        raise Refused(f"The site has all the {kind.replace('_', ' ')} it needs. "
+                      + site_names.step(contract))  # fmt: skip
     if not taken:
-        raise Refused("The site needs no more of that (or the budget has run out).")
+        raise Refused("The site's budget cannot pay for any more.")
     for item_row in held[:taken]:
         items.move(item_row["id"], None, "gone")
     events.record(run, "delivered", f"{_first(run.slug)} delivered {taken} "
@@ -132,8 +150,6 @@ def flags(run: TurnRun) -> set[str]:
     if not found:
         return set()
     flags_ = {"contract_open"}
-    if any(c["site"] == run.place for c in found):
-        flags_.add("at_site")
     if any(c["status"] == "site" and c["foreman"] in (None, run.slug) for c in found):
         flags_.add("picks_site")
     return flags_
@@ -148,9 +164,12 @@ def todo(slug: str) -> list[str]:
             lines.append(f"You are foreman of the new {what}: pick its site (check_contracts, "
                          "then choose_site).")  # fmt: skip
         elif c["status"] == "building":
-            lines.append(f"The {what} is being built ({round(contracts.progress(c) * 100)}%): "
-                         f"work there for €{c['wage']} a day, or bring construction material "
-                         "and parts (the site pays for them).")  # fmt: skip
+            boss = " You are its foreman: your hours count one and a half." if (
+                c["foreman"] == slug) else ""  # fmt: skip
+            lines.append(
+                f"The {what} is being built ({round(contracts.progress(c) * 100)}%, "
+                f"€{c['wage']} a day for builders). {site_names.step(c)}{boss}"
+            )
     return lines[:2]
 
 
@@ -158,6 +177,6 @@ TOOLS = (
     ToolDef(buildable_places, minutes=2),
     ToolDef(check_contracts, tier="situational", needs=frozenset({"contract_open"}), minutes=2),
     ToolDef(choose_site, tier="situational", needs=frozenset({"picks_site"}), minutes=5),
-    ToolDef(deliver_materials, tier="situational", needs=frozenset({"at_site"}), minutes=5),
-    ToolDef(build_here, tier="situational", needs=frozenset({"at_site"}), minutes=45),
+    ToolDef(deliver_materials, tier="situational", needs=frozenset({"contract_open"}), minutes=5),
+    ToolDef(build_here, tier="situational", needs=frozenset({"contract_open"}), minutes=45),
 )

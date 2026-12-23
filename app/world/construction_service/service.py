@@ -7,6 +7,7 @@ from app.world.construction_service.functions import contracts as build_contract
 from app.world.construction_service.functions import kinds as build_kinds
 from app.world.construction_service.functions import overlap as build_overlap
 from app.world.construction_service.functions import place_add as build_place_add
+from app.world.construction_service.functions import site_names as build_site_names
 from app.world.construction_service.functions import sites as build_sites
 from app.world.construction_service.functions import tools as build_tools
 from app.world.map_service import MapData
@@ -64,8 +65,13 @@ class ConstructionManager:
     def overlay(self, data: MapData) -> MapData:
         return build_place_add.overlay(data)
 
+    def name_sites(self) -> None:
+        """Call each building site after what will stand there (after the map is laid out)."""
+        build_site_names.apply(build_contracts.active())
+
     async def on_round(self, round_no: int) -> None:
         build_overlap.separate(round_no)  # an older save's overlapping sites move apart
+        build_site_names.apply(build_contracts.active())
 
     def flags(self, run: TurnRun) -> set[str]:
         return build_tools.flags(run)

@@ -7,7 +7,7 @@ land while nothing is built on it yet (``separate``)."""
 from __future__ import annotations
 
 from app.foundation.database_service.repositories import events
-from app.world.construction_service.functions import contracts, place_add, sites
+from app.world.construction_service.functions import contracts, place_add, site_names, sites
 
 __all__ = ["renew", "separate"]
 
@@ -41,6 +41,7 @@ def separate(round_no: int) -> None:
         place_add.add_place(key, new["x"], new["y"], new["w"], new["h"])
         c["chosen"] = new
         contracts.put(c)
+        site_names.apply(contracts.active())
         what = c["kind"].replace("_", " ")
         events.append(round_no, "site_moved", actor="clerk", place=key,
                       text=f"The Clerk notes: the building site of the {what} overlapped "

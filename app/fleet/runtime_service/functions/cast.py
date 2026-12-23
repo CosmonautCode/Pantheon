@@ -48,3 +48,4 @@ def load_map(own: Settings) -> None:
         data = MapData.model_validate(json.loads(path.read_text("utf-8")))
         # Doc 35: the places this world has built (or is building) stand again.
         get_map_manager().register_map(get_construction_manager().overlay(data))
+        get_construction_manager().name_sites()

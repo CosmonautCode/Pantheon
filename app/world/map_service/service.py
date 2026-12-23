@@ -13,6 +13,7 @@ from app.world.map_service.functions import paths as map_paths
 from app.world.map_service.functions import places as map_places
 from app.world.map_service.functions import preview as map_preview
 from app.world.map_service.functions import seasons as map_seasons
+from app.world.map_service.functions import site_names as map_site_names
 from app.world.map_service.functions import tiles as map_tiles
 from app.world.map_service.functions import tools as map_tools
 from app.world.map_service.functions import walking as map_walking
@@ -66,6 +67,10 @@ class MapManager:
     def name_houses(self, residents: dict[int, list[str]]) -> None:
         """Call each house after who lives there (house number to first names)."""
         map_house_names.name_houses(map_places.PLACES, residents)
+
+    def name_sites(self, names: dict[str, tuple[str, str]]) -> None:
+        """Call each building site after what will stand there (key to name and blurb)."""
+        map_site_names.name_sites(map_places.PLACES, names)
 
     def places(self) -> list[Place]:
         return list(map_places.PLACES.values())

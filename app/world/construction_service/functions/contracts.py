@@ -20,7 +20,7 @@ import json
 from app.foundation.common_service import agents
 from app.foundation.common_service.models.tools import Refused
 from app.foundation.database_service.repositories import events, world_state
-from app.world.construction_service.functions import kinds, place_add, sites
+from app.world.construction_service.functions import kinds, place_add, site_names, sites
 from app.world.disaster_service import get_disaster_manager
 from app.world.economy_service import get_economy_manager
 from app.world.map_service import get_map_manager
@@ -129,6 +129,7 @@ def choose_site(contract_id: int, number: int, slug: str | None, round_no: int) 
     place_add.add_place(key, site["x"], site["y"], site["w"], site["h"])
     contract.update(status="building", site=key, chosen=site)
     put(contract)
+    site_names.apply(active())
     events.append(round_no, "site_chosen", actor=slug or "clerk", place=key,
                   text=f"The site of {_name(contract['kind'])} is chosen: {site['name']}.",
                   data={"reach": "village", "contract": contract_id})  # fmt: skip
@@ -192,6 +193,7 @@ def finish(contract: dict, round_no: int) -> str:
         get_economy_manager().treasury_add(contract["budget"])
     contract.update(status="done", budget=0, place=key, done=round_no)
     put(contract)
+    site_names.apply(active())  # the map was laid out again: the other sites keep their names
     name = get_map_manager().place(key).name
     events.append(round_no, "place_built", actor="clerk", place=key,
                   text=f"{name.capitalize()} is finished and open!",
