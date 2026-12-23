@@ -1,6 +1,6 @@
 [project]
 name = "pantheon"
-version = "0.5.0"
+version = "1.0.0"
 description = "Pantheon: an island village of ten LLM agents with long-horizon memory, trust, needs and a turn-based world."
 readme = "README.md"
 requires-python = ">=3.11,<3.15"

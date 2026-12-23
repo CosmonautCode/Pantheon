@@ -11,8 +11,8 @@ after each other, turn by turn. It recreates the **Emergence World** experience 
 2026) on top of the memory and trust systems built for the **Long Horizon Telegram Agent**
 (`C:\Users\crims\Desktop\HyenaBot`).
 
-Status: **version 1.0.0 is being built** (seasons and snow, politics, trials, businesses,
-scenarios, the Chronicle, animals, and diplomacy with Malden and the Altis Federation).
+Status: **version 1.0.0** (seasons and snow, politics, trials, businesses, scenarios, the
+Chronicle, animals, and diplomacy with Malden and the Altis Federation). See `CHANGELOG.md`.
 
 ## Getting started
 

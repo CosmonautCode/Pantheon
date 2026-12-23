@@ -2,10 +2,73 @@
 
 All notable changes to Pantheon are in this file.
 
-Versioning: Pantheon is in alpha, so every version is 0.x until 1.0.0 is reached. Each feature
+Versioning: versions before 1.0.0 were alpha releases. Each feature
 branch merged into `main` starts a new minor version (0.4.0, 0.5.0). Each fix branch merged into
 `main` on its own is a patch version (0.4.1). Work committed straight to `main` before the first
 feature branch is in 0.0.1 and 0.1.x, one version for each milestone. Dates are commit dates.
+
+## [1.0.0] - 2026-12-23
+
+Merge of `feat/1.0.0`. The first full release: Pantheon is no longer in alpha.
+
+### Added
+- Seasons: a year of four 8-day seasons. Harvests follow the season. Winter brings cold as a
+  need, firewood and a village woodpile, and coats on the boat.
+- Snow on the map. Every winter starts with a day of snow. In winter the snow only builds up
+  and lies until spring. Ground, roofs, ledges, awnings, trees, the café's umbrellas, the
+  hedges, the quay and the pier turn white. The fountain and the birdbath freeze. Falling snow
+  stays in place when the camera pans.
+- Living politics and trials: the Clerk names real problems and offers laws as answers.
+  Candidates make promises that the game checks, debate, and get a poll in the paper.
+- Occasions and the Story Director: a wedding, a funeral, an opening or an inauguration
+  follows a marriage, a burial, a finished place or an election.
+- Ambitions, rumours and reputation. Each villager wants one thing that the game can measure.
+- Rewind and branch: the world is kept each village night at 04:00. A branch starts a new
+  simulation from any kept night.
+- Scenarios: Last Light, The Usurper, Two Houses, Plague Ship and The Long Winter. Each is a
+  start to play through and watch, with no goal. Every scenario starts with all 18 villagers.
+  Each scenario card has its own small scene and colour.
+- The Chronicle and cinema mode: the camera goes to what matters most. The run is a book with
+  portraits and pictures.
+- Businesses: each shop has its own till for its sales, stock and staff.
+- Made things are plain, good or fine, by the maker's crafting skill.
+- Animals: the Farm's goats and hens give milk and eggs. Strays come on the boat to be adopted.
+  Pets follow their owners. Gulls and a dolphin at the Harbour.
+- Diplomacy, in place of the Abroad tab: Malden (the Free Traders) and the Altis Federation.
+  - Our relation with each nation is on a bar from -100 to +100, in seven levels from Hostile
+    to Allied. The level sets the price and the wait for aid from Altis.
+  - Altis has random events: war, a good harvest, a strike and a plague. They change prices,
+    boat loads and aid.
+  - Altis writes letters: a war levy, a free arms shipment in war, treaty offers, a levy, a
+    grant and a survey.
+  - The M16, a new item. An arms shipment brings 4 to the Government Hall, and the governor
+    decides who gets them.
+- The island's name follows its government: the Lemonos Republic, the Greater Lemonos State
+  under a dictatorship and the People's Union of Lemonos under communism.
+- Sharing: a villager, a map or a scenario is one small file. A whole simulation is one
+  `.pantheon` file. A file from someone else is shown and checked before it is added.
+- Comfort settings: text size, colour-blind chart colours, less motion and sound captions.
+- Keyboard use on the world page: Space or P pauses, comma and full stop change the speed,
+  [ and ] step through the villagers, 1 to 0 open the tabs and ? lists every key.
+- A save keeps a copy of each database before an update migrates it.
+
+### Changed
+- Lemonos has a new map layout. The Farm is bigger (14 x 7), north of the Park, with a fenced
+  paddock.
+- Under a ruler, a proposal becomes a request that the governor grants, refuses or lets lapse.
+- The Chamber always shows one whole proposal on the floor.
+- "Mainland" is now "Altis" everywhere. Kastri is now Malden.
+- The main menu shows "1.0.0" (`APP_VERSION` in `app/config.py`).
+
+### Removed
+- The Olive Grove, olives and olive oil. An older save loses any olives that it still holds.
+- Scenario goals, medals and achievements, and the scenario card over the map.
+- The Lab.
+
+### Fixed
+- The map stays drawn after another tab is shown.
+- Villagers in the Park stay in front of the hedge and the benches.
+- Animals are there as soon as a world is made or opened.
 
 ## [0.5.0] - 2026-12-17
 

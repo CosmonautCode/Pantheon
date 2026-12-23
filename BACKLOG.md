@@ -44,3 +44,9 @@ touches. Plans live in `docs/` (not tracked); this file is the long-term scratch
 - **Design.** A vote rule, `roll_call`. When it is on, the `voted` event text names the choice,
   and `list_proposals` shows the names.
 - **Files.** `governance_service/functions/vote_rules.py`, `tools.py`.
+
+## Set aside from 1.0.0
+
+- **Interiors.** Rooms you can see into. After 1.0.0.
+- **New trades and the guided start.** Dropped from 1.0.0 for now.
+- **Installer and update notice.** After a code-signing certificate.
