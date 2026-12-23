@@ -44,6 +44,7 @@ class World:
         self.v_slug = ""  # whose goods the shift being worked makes
         self.wood, self.cold_nights = 0.0, Counter()
         self.kettle_empty_day: int | None = None
+        self.farm_worked = False  # plan 39: the animals are fed when the Farm is worked
 
     # --- the hour ---------------------------------------------------------------------------
 
@@ -52,6 +53,9 @@ class World:
         self.season = day // days_in % 4 if days_in else None
         if h == 20 and self.season == WINTER:
             self.heat()
+        if h == 6 and self.r.farm_animals and self.farm_worked:  # plan 39: milk and eggs
+            self.v["jonas"].food.update(milk=3, egg=3)
+            self.farm_worked = False
         if h == 6:
             self.docked = True
             trade.dock(self)
@@ -173,6 +177,8 @@ class World:
         place = "field" if v.employer == TREASURY else v.place
         if v.employer and v.employer != TREASURY:
             place = self.v[v.employer].place
+        if place == "farm":
+            self.farm_worked = True
         if place == "field":
             if self.season == WINTER:  # nothing grows: public works cut wood
                 self.wood += defaults.FIREWOOD["shift"]

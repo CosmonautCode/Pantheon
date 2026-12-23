@@ -49,6 +49,9 @@ def snapshot(*, include_map: bool = True) -> dict[str, Any]:
     grown = json.loads(world_state.get("overgrowth") or "{}").get("roads", {})
     data["overgrown_roads"] = {k: v for k, v in grown.items() if v > 20}
     data["government"] = regime_style.style()  # the flags on the map
+    data["animals"] = {"farm": json.loads(world_state.get("farm_animals") or "null"),  # plan 39
+                       "pets": json.loads(world_state.get("pets") or "[]"),
+                       "trips": json.loads(world_state.get("fishing_trips") or "[]")}  # fmt: skip
     nation = json.loads(world_state.get("nations") or "{}").get("halden", {})
     data["flag"] = nation.get("flag")
     shut = frozenset(closures.closed_now(round_no))

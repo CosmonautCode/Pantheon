@@ -21,10 +21,11 @@ WEIGHTS = {
     **dict.fromkeys(("event_held", "secret_out", "confronted", "stole", "broke_in", "fire_out",
                      "place_built", "election_opened", "proposal_passed", "loan_defaulted",
                      "treaty_signed", "freezing", "issue_named", "abroad_letter", "business_sold",
-                     "business_failed"), 50),
+                     "boat_lost", "crew_found", "business_failed"), 50),
     **dict.fromkeys(("proposal_rejected", "proposal_submitted", "ruling", "fainted", "shoved",
                      "group_formed", "world_sickness", "skill_up", "abroad_news", "insulted",
                      "director", "treated"), 35),
+    **dict.fromkeys(("adopted", "named_pet", "pet_mourns", "trip_back"), 30),
     **dict.fromkeys(("helped", "taught", "hugged", "mourned", "gave", "article_written"), 22),
     **dict.fromkeys(("announced", "said", "asked", "told"), 12),
 }  # fmt: skip

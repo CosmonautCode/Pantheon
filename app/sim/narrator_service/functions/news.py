@@ -17,4 +17,5 @@ BIG = frozenset({
     "secret_found", "stores_counted", "freezing",
     "abroad_letter", "abroad_answered", "abroad_news", "treaty_signed", "treaty_broken",
     "business_sold", "business_offered", "business_failed", "business_inherited",
+    "boat_lost", "crew_found", "stray_arrived", "adopted", "pet_mourns", "animal_lost",
 })  # fmt: skip

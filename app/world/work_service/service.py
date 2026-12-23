@@ -18,6 +18,7 @@ from app.world.work_service.functions import shift as work_shift
 from app.world.work_service.functions import skills as work_skills
 from app.world.work_service.functions import staff_pay as work_staff_pay
 from app.world.work_service.functions import tools as work_tools
+from app.world.work_service.functions import trips as work_trips
 from app.world.work_service.functions import upkeep as work_upkeep
 
 __all__ = ["WorkManager"]
@@ -65,7 +66,7 @@ class WorkManager:
     def flags(self, run) -> set[str]:
         golfer = {"golfer"} if items.count(run.slug, "golf_club") else set()  # lessons need a club
         return (golfer | work_burial.flags(run) | work_upkeep.flags(run)
-                | work_job_tools.flags(run))  # fmt: skip
+                | work_job_tools.flags(run) | work_trips.flags(run))  # fmt: skip
 
     def payday(self, round_no: int, pay, shifts_at) -> list[str]:
         return (work_employment.payday(round_no, pay, shifts_at)
@@ -81,7 +82,8 @@ class WorkManager:
 
     def tools(self) -> tuple[ToolDef, ...]:
         return (work_tools.TOOLS + work_clinic.TOOLS + work_upkeep.TOOLS + work_employment.TOOLS
-                + work_burial.TOOLS + work_blocks.TOOLS + work_job_tools.TOOLS)  # fmt: skip
+                + work_burial.TOOLS + work_blocks.TOOLS + work_job_tools.TOOLS
+                + work_trips.TOOLS)  # fmt: skip
 
     # --- Work blocks (doc 34, O11) ---------------------------------------------------------
 
@@ -89,11 +91,12 @@ class WorkManager:
         work_jobs.sweep(round_no)  # plan 37: the gone leave their jobs; vacancies are filled
         work_job_tools.announce(round_no)
         work_blocks.on_round(round_no)
+        work_trips.on_round(round_no)  # plan 39: boats come home, the lost are found or not
         work_learning.on_round(round_no)  # doc 36: work, cooking, trading ... teach their skill
 
     def working(self, round_no: int) -> set[str]:
-        """Who worked a block shift this round: they take no turn."""
-        return work_blocks.working(round_no)
+        """Who worked a block shift this round, or is out at sea: they take no turn."""
+        return work_blocks.working(round_no) | work_trips.at_sea(round_no)
 
     def work_block(self, slug: str) -> dict | None:
         return work_blocks.active(slug)

@@ -19,6 +19,7 @@ from app.sim.narrator_service import get_narrator_manager
 from app.sim.rumour_service import get_rumour_manager
 from app.sim.scenario_service import get_scenario_manager
 from app.sim.turn_service import get_turn_manager
+from app.world.animal_service import get_animal_manager
 from app.world.construction_service import get_construction_manager
 from app.world.disaster_service import get_disaster_manager
 from app.world.economy_service import get_economy_manager
@@ -49,7 +50,7 @@ def wire() -> None:
         get_economy_manager(), get_item_manager(), get_work_manager(), get_narrator_manager(),
         get_governance_manager(), get_justice_manager(), get_gathering_manager(),
         get_disaster_manager(), get_construction_manager(), get_rumour_manager(),
-        get_neighbour_manager(),
+        get_neighbour_manager(), get_animal_manager(),
     ):  # fmt: skip
         tools.register(owner.tools())
     turns, a2a = get_turn_manager(), get_a2a_manager()
@@ -93,6 +94,8 @@ def wire() -> None:
         flags=lambda run: economy.flags(run, work.keeper_of("bank")),  # plan 37: who keeps it now
         todo=lambda slug: economy.todo(slug, village.current_round(), work.keeper_of("bank")),
     )
+    animals = get_animal_manager()
+    turns.add_view_provider(flags=animals.flags, todo=animals.todo)  # plan 39: pets
     abroad = get_neighbour_manager()
     turns.add_view_provider(flags=abroad.flags, todo=abroad.todo)  # plan 39
     get_gathering_manager().on_held("trial", get_justice_manager().verdict)  # plan 39
@@ -103,6 +106,7 @@ def wire() -> None:
         abroad.on_round,  # plan 39: at 05:00, before the boat
         get_village_manager().on_round,
         migrants.on_round,  # after the boat has docked
+        animals.on_round,  # milk and eggs at 06:00, strays off the boat
         get_disaster_manager().on_round,  # doc 35: fires burn after the hour's wear
         work.on_round,  # doc 34: work blocks play their shifts before turns are chosen
         get_item_manager().on_round,

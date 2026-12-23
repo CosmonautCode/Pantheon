@@ -57,6 +57,7 @@ OLD_DOC39 = {  # the factory values before plan 39
     "JURY_TRIALS": False,
     "NEIGHBOUR": False,
     "BUSINESSES": False,
+    "ANIMALS": False,
     "SEASON_DAYS": 0,  # and no seasons: winter must not fall on them in one night
 }
 MARKS: tuple[tuple[str, dict[str, Any]], ...] = (

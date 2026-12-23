@@ -22,7 +22,7 @@ from collections.abc import Callable
 from typing import Any
 
 __all__ = [
-    "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
+    "ANIMALS", "BACKPACK_CAPACITY", "BANK_BAN_HOURS", "BANK_DEFAULT_GRACE", "BANK_GARNISH",
     "BANK_LOW_STANDING", "BED_REST", "BODY", "BUSINESSES", "CALENDAR", "CARRY_LIMIT",
     "CONDITION_START_RANGE", "CRIMES", "DAMP_HOUSE", "DEBT_BANK_DAYS", "DEBT_WARN_DAYS",
     "DIRECTOR", "ECON_RULES", "FAINT_REST", "FARM_OUTPUT_PER_SHIFT", "FIREWOOD", "FIRE_CHANCE",
@@ -190,10 +190,11 @@ FIRE_CHANCE = 0.10  # a random fire somewhere on the island, a day (doubled in a
 WEAR_FLOOR = 10  # weather and age never take a place below this; only fire and the like do
 OVERGROWTH = True  # neglected places and roads grow over (off for older saves)
 
-# --- The seasons (plan 39) -----------------------------------------------------------------
+# --- The seasons, the Story Director and the new parts of plan 39 ---------------------------
 
 SEASON_DAYS = 8  # days in a season; a year is four. 0: no seasons (older saves)
 FIRST_SEASON = "spring"  # the season of day 1
+ANIMALS = True  # goats and hens at the Farm, pets, fishing trips (off for older saves)
 BUSINESSES = True  # shops have a till and an owner, and can be sold and lost (off for older saves)
 NEIGHBOUR = True  # the other island: letters, treaties and tariffs (off for older saves)
 # What a shift makes in each season, against the usual: spring, summer, autumn, winter.
@@ -201,9 +202,6 @@ SEASON_YIELD = {"farm": [0.8, 1.3, 1.5, 0.3], "port": [1.0, 1.0, 1.0, 0.7],
                 "olive_grove": [0.5, 0.5, 2.0, 0.5]}  # fmt: skip
 # A log's hours and price, how many work and gathering give, and when the village pile is full.
 FIREWOOD = {"burn": 12, "price": 1, "shift": 4, "gather": 4, "pile": 60}
-
-# --- The Story Director (plan 39) ---------------------------------------------------------
-
 DIRECTOR = "natural"  # how soon it stirs a quiet village: off, calm, natural or dramatic
 
 # --- The calendar ----------------------------------------------------------------------------

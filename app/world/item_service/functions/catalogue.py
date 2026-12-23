@@ -37,6 +37,8 @@ ITEMS: dict[str, Item] = {
         Item("bread", 2, "a loaf", {"fullness": 18}),
         Item("apple", 1, "a crisp apple", {"fullness": 10, "mood": 1}),
         Item("fish", 3, "a fresh fish", {"fullness": 25}),
+        Item("milk", 2, "a jug of goat's milk", {"fullness": 15, "health": 1}),  # plan 39
+        Item("egg", 2, "a fresh egg", {"fullness": 12}),
         Item("stew", 4, "a bowl of stew", {"fullness": 40, "health": 2, "energy": 4, "warmth": 20}),
         Item("tea", 1, "a cup of tea", {"energy": 5, "mood": 3, "warmth": 10}),
         Item("flour", 1, "a bag of flour: bake bread with it at home"),

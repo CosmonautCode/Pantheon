@@ -98,6 +98,7 @@ class Rules:
     state_jobs: bool = False
     meal_cap: int = 0
     bank_backed: bool = False  # plan 39: the Treasury pays the banker when the Bank cannot
+    farm_animals: bool = False  # plan 39: the Farm's 3 goats and 6 hens, fed by Farm work
     season_days: int = 0  # plan 39: 0 is the year without seasons
     tax_fix: bool = False  # tax on a day's takings, not rounded away on each small sale
 
